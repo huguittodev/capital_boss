@@ -6,66 +6,124 @@ export const SAVE_SCHEMA_VERSION = 3 as const;
 export type TimestampMs = number;
 
 export type SectorId =
-  | 'shop'
-  | 'taxi'
-  | 'it_company'
-  | 'charter_airline'
-  | 'restaurant'
-  | 'supermarket'
-  | 'ecommerce'
-  | 'transport'
-  | 'construction'
-  | 'real_estate'
-  | 'banking'
-  | 'investment_fund'
-  | 'insurance'
-  | 'hospitality'
-  | 'airline'
+  | 'coffee_chain'
   | 'game_studio'
-  | 'saas'
-  | 'ai_lab'
-  | 'social_network'
-  | 'marketing_agency'
-  | 'automotive'
-  | 'energy'
-  | 'sports_club'
-  | 'logistics'
-  | 'tech_hardware';
+  | 'saas_startup'
+  | 'ev_automaker'
+  | 'esports_club'
+  | 'entertainment_holding'
+  | 'tech_holding'
+  | 'mobility_holding';
 
 export type GrowthStrategy = 'conservative' | 'balanced' | 'aggressive';
 export type FacilityId = 'garage' | 'hangar' | 'harbor';
 export type VehicleCategory = 'car' | 'aircraft' | 'yacht';
 export type BankCardId = 'base' | 'silver' | 'gold' | 'platinum' | 'diamond';
 
-export interface TaxiCarInstance {
-  readonly id: string;
-  readonly modelId: string;
+export type CoffeeMenuItemId = 'pastries' | 'cold_brew' | 'specialty_roast';
+
+export interface CoffeeChainState {
+  readonly branches: number;
+  readonly baristas: number;
+  readonly unlockedMenuItems: readonly CoffeeMenuItemId[];
+  readonly reputation: number; // 0..100
 }
 
-export interface TaxiBusinessState {
-  readonly fleetSlots: number;
-  readonly cars: readonly TaxiCarInstance[];
-  readonly fareMode: 'economy' | 'standard' | 'premium';
-}
+export type GameGenreId = 'rpg' | 'survival' | 'shooter' | 'city_builder' | 'racing';
+export type GameScopeId = 'indie' | 'aa' | 'aaa';
+export type GameFocusId = 'gameplay' | 'graphics' | 'story';
 
-export interface ItActiveProject {
-  readonly projectId: string;
+export interface ActiveGameDev {
+  readonly title: string;
+  readonly genre: GameGenreId;
+  readonly scope: GameScopeId;
+  readonly focus: GameFocusId;
   readonly startedAtMs: TimestampMs;
   readonly endsAtMs: TimestampMs;
 }
 
-export interface ItBusinessState {
+export interface PublishedGame {
+  readonly id: string;
+  readonly title: string;
+  readonly genre: GameGenreId;
+  readonly scope: GameScopeId;
+  readonly score: number;
+  readonly copiesSold: number;
+  readonly hourlyRoyalty: MoneyString;
+  readonly releasedAtMs: TimestampMs;
+}
+
+export interface GameStudioState {
   readonly developers: number;
-  readonly designers: number;
-  readonly activeProject: ItActiveProject | null;
-  readonly completedProjectsCount: number;
+  readonly artists: number;
+  readonly engineLevel: number;
+  readonly activeProject: ActiveGameDev | null;
+  readonly publishedGames: readonly PublishedGame[];
+  readonly fanbase: number;
+}
+
+export type SaasPlanTier = 'starter' | 'pro' | 'enterprise';
+
+export interface SaasStartupState {
+  readonly productQuality: number; // 0..100
+  readonly serverRacks: number;
+  readonly engineers: number;
+  readonly subscribers: number;
+  readonly planTier: SaasPlanTier;
+}
+
+export type EvModelId = 'ev_compact' | 'ev_suv' | 'ev_gt' | 'ev_hyper';
+
+export interface EvAutomakerState {
+  readonly factoryLines: number;
+  readonly batteryRdLevel: number;
+  readonly unlockedModels: readonly EvModelId[];
+  readonly activeModelId: EvModelId;
+  readonly totalUnitsProduced: number;
+}
+
+export type EsportsPlayerTier = 'rookie' | 'star' | 'champion';
+export type EsportsTournamentId =
+  | 'city_open'
+  | 'continental_split'
+  | 'global_masters'
+  | 'world_championship';
+
+export interface EsportsRosterPlayer {
+  readonly id: string;
+  readonly handle: string;
+  readonly tier: EsportsPlayerTier;
+  readonly skill: number;
+  readonly hourlySalary: MoneyString;
+}
+
+export interface ActiveEsportsTournament {
+  readonly tournamentId: EsportsTournamentId;
+  readonly startedAtMs: TimestampMs;
+  readonly endsAtMs: TimestampMs;
+}
+
+export interface EsportsTournamentResult {
+  readonly tournamentId: EsportsTournamentId;
+  readonly placement: 1 | 2 | 3;
+  readonly prizeMoney: MoneyString;
+  readonly fansGained: number;
+  readonly completedAtMs: TimestampMs;
+}
+
+export interface EsportsClubState {
+  readonly arenaLevel: number;
+  readonly roster: readonly EsportsRosterPlayer[];
+  readonly fans: number;
+  readonly trophies: number;
+  readonly activeTournament: ActiveEsportsTournament | null;
+  readonly lastResult: EsportsTournamentResult | null;
 }
 
 export interface BusinessEntity {
   readonly id: string;
   readonly name: string;
   readonly sectorId: SectorId;
-  readonly subtypeId?: string;
   readonly level: number;
   readonly employees: number;
   readonly initialCapital: MoneyString;
@@ -76,9 +134,13 @@ export interface BusinessEntity {
   readonly debt: MoneyString;
   readonly valuation: MoneyString;
   readonly strategy: GrowthStrategy;
-  readonly shopPricingMode?: 'low' | 'balanced' | 'high';
-  readonly taxiState?: TaxiBusinessState;
-  readonly itState?: ItBusinessState;
+  readonly coffeeState?: CoffeeChainState;
+  readonly gameStudioState?: GameStudioState;
+  readonly saasState?: SaasStartupState;
+  readonly evState?: EvAutomakerState;
+  readonly esportsState?: EsportsClubState;
+  readonly mergerId?: string;
+  readonly mergerStage?: number;
   readonly createdAtMs: TimestampMs;
 }
 
@@ -150,7 +212,15 @@ export type TransactionType =
   | 'tap_upgrade'
   | 'business_purchase'
   | 'business_upgrade'
-  | 'it_project_payout'
+  | 'business_sale'
+  | 'business_merger'
+  | 'coffee_action'
+  | 'game_studio_dev'
+  | 'game_studio_release'
+  | 'saas_action'
+  | 'ev_action'
+  | 'esports_action'
+  | 'esports_prize'
   | 'item_purchase'
   | 'item_sale'
   | 'facility_purchase'
@@ -222,11 +292,15 @@ export type EngineFailureReason =
   | 'business_not_found'
   | 'max_level_reached'
   | 'max_slots_reached'
+  | 'slots_full'
   | 'facility_required'
   | 'already_owned'
   | 'project_in_progress'
+  | 'project_already_active'
   | 'project_not_ready'
   | 'requirements_not_met'
+  | 'requirement_not_met'
+  | 'invalid_action'
   | 'item_not_found'
   | 'insufficient_shares'
   | 'invalid_input';

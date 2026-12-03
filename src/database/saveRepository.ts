@@ -1,9 +1,12 @@
+import { isSupportedBusinessSectorId } from '@/config/businesses';
 import { ECONOMY_CONFIG } from '@/config/economy';
 import {
   SAVE_SCHEMA_VERSION,
+  addMoney,
   createInitialMarketState,
   ensureCatalogMarketEntries,
   getTapReward,
+  type BusinessEntity,
   type GameState,
   type TransactionRecord,
   type TransactionType,
@@ -86,13 +89,23 @@ function normalizeLoadedGameState(raw: unknown): GameState | null {
     nextRng = updatedRng;
   }
 
+  let migratedBalance = candidate.profile.balance;
+  const supportedBusinesses: BusinessEntity[] = [];
+  for (const biz of candidate.businesses) {
+    if (biz && typeof biz.sectorId === 'string' && isSupportedBusinessSectorId(biz.sectorId)) {
+      supportedBusinesses.push(biz);
+    } else if (biz && typeof biz.valuation === 'string') {
+      migratedBalance = addMoney(migratedBalance, biz.valuation);
+    }
+  }
+
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     profile: {
       id: candidate.profile.id ?? 'player-1',
       bossName: candidate.profile.bossName ?? 'Boss',
-      balance: candidate.profile.balance,
-      totalEarnedLifetime: candidate.profile.totalEarnedLifetime ?? candidate.profile.balance,
+      balance: migratedBalance,
+      totalEarnedLifetime: candidate.profile.totalEarnedLifetime ?? migratedBalance,
       totalTaps: candidate.profile.totalTaps ?? 0,
       tapLevel,
       baseTapReward: candidate.profile.baseTapReward ?? getTapReward(tapLevel),
@@ -101,7 +114,7 @@ function normalizeLoadedGameState(raw: unknown): GameState | null {
         ? candidate.profile.claimedRewardIds
         : [],
     },
-    businesses: candidate.businesses,
+    businesses: supportedBusinesses,
     ownedFacilities: Array.isArray(candidate.ownedFacilities) ? candidate.ownedFacilities : [],
     ownedItems: Array.isArray(candidate.ownedItems) ? candidate.ownedItems : [],
     ownedCollectionIds: Array.isArray(candidate.ownedCollectionIds)

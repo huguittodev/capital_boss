@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { Lock } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -8,64 +7,40 @@ import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import {
   BUSINESS_CATEGORIES,
-  SHOP_SUBTYPE_LIST,
   type ActiveBusinessSectorId,
   type BusinessCategoryMeta,
-  type ShopSubtypeSpec,
 } from '@/config/businesses';
 import { gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
-import { SectorBadgeIcon } from './BusinessesScreen';
+import { SectorBadgeIcon, StickyBalanceFooter } from './BusinessesScreen';
 
 export function NewBusinessScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const balance = useGameStore((s) => s.gameState.profile.balance);
-  const ownedFacilities = useGameStore((s) => s.gameState.ownedFacilities);
   const buyBusiness = useGameStore((s) => s.buyBusiness);
 
-  const [step, setStep] = useState<'category' | 'shop_subtype'>('category');
   const [confirmSector, setConfirmSector] = useState<ActiveBusinessSectorId | null>(null);
-  const [confirmSubtype, setConfirmSubtype] = useState<ShopSubtypeSpec | null>(null);
   const [companyName, setCompanyName] = useState('');
 
   const handleCategorySelect = (cat: BusinessCategoryMeta) => {
-    if (cat.requiresFacility && !ownedFacilities.includes(cat.requiresFacility)) {
-      router.push('/items');
-      return;
-    }
-
-    if (cat.sectorId === 'shop') {
-      setStep('shop_subtype');
-      return;
-    }
-
     setConfirmSector(cat.sectorId);
-    setConfirmSubtype(null);
     setCompanyName(t(cat.defaultBusinessNameKey));
   };
 
-  const handleSubtypeSelect = (sub: ShopSubtypeSpec) => {
-    setConfirmSector('shop');
-    setConfirmSubtype(sub);
-    setCompanyName(t(sub.defaultBusinessNameKey));
-  };
-
   const resolveLaunchCost = (): string => {
-    if (confirmSubtype) return confirmSubtype.openingCost;
     const cat = BUSINESS_CATEGORIES.find((c) => c.sectorId === confirmSector);
     return cat?.fromCost ?? '0.00';
   };
 
   const handleConfirmLaunch = () => {
     if (!confirmSector) return;
-    const ok = buyBusiness(confirmSector, companyName, confirmSubtype?.id);
+    const ok = buyBusiness(confirmSector, companyName);
     if (ok) {
       setConfirmSector(null);
-      setConfirmSubtype(null);
       router.replace('/businesses');
     }
   };
@@ -74,77 +49,34 @@ export function NewBusinessScreen() {
   const canAffordLaunch = gteMoney(balance, launchCost);
 
   return (
-    <ScreenContainer>
-      {step === 'category' ? (
-        <>
-          <PageHeader title={t('businesses.chooseCategory')} />
+    <View style={styles.screenRoot}>
+      <ScreenContainer>
+        <PageHeader title={t('businesses.chooseCategory')} />
 
-          <View style={styles.grid}>
-            {BUSINESS_CATEGORIES.map((cat) => {
-              const facilityLocked =
-                cat.requiresFacility !== undefined &&
-                !ownedFacilities.includes(cat.requiresFacility);
+        <View style={styles.grid}>
+          {BUSINESS_CATEGORIES.map((cat) => (
+            <Pressable
+              key={cat.sectorId}
+              onPress={() => handleCategorySelect(cat)}
+              style={({ pressed }) => [styles.gridCard, pressed && styles.pressed]}
+            >
+              <SectorBadgeIcon sectorId={cat.sectorId} size={22} />
 
-              return (
-                <Pressable
-                  key={cat.sectorId}
-                  onPress={() => handleCategorySelect(cat)}
-                  style={({ pressed }) => [styles.gridCard, pressed && styles.pressed]}
-                >
-                  <SectorBadgeIcon sectorId={cat.sectorId} size={22} />
-
-                  <View style={styles.gridCardBody}>
-                    <Text style={styles.gridTitle}>{t(cat.nameKey)}</Text>
-                    {facilityLocked ? (
-                      <View style={styles.lockedRow}>
-                        <Lock size={12} color={colors.gold} />
-                        <Text style={styles.lockedText}>{t('businesses.requiresHangar')}</Text>
-                      </View>
-                    ) : (
-                      <Text style={styles.gridPrice}>
-                        {t('businesses.fromPrice', {
-                          price: formatMoney(cat.fromCost, i18n.language, { compact: true }),
-                        })}
-                      </Text>
-                    )}
-                    <Text style={styles.gridDesc}>{t(cat.descriptionKey)}</Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        </>
-      ) : (
-        <>
-          <PageHeader title={t('businesses.chooseShopType')} />
-
-          <View style={styles.subtypeList}>
-            {SHOP_SUBTYPE_LIST.map((sub, idx) => (
-              <Pressable
-                key={sub.id}
-                onPress={() => handleSubtypeSelect(sub)}
-                style={({ pressed }) => [styles.subtypeCard, pressed && styles.pressed]}
-              >
-                <View style={styles.subtypeBadge}>
-                  <Text style={styles.subtypeBadgeText}>{'$'.repeat(idx + 1)}</Text>
-                </View>
-                <View style={styles.subtypeMeta}>
-                  <Text style={styles.subtypeName}>{t(sub.nameKey)}</Text>
-                  <Text style={styles.subtypeCost}>
-                    {t('businesses.openingCosts', {
-                      price: formatMoney(sub.openingCost, i18n.language, { compact: false }),
-                    })}
-                  </Text>
-                </View>
-              </Pressable>
-            ))}
-
-            <Pressable onPress={() => setStep('category')} style={styles.backTextBtn}>
-              <Text style={styles.backText}>{t('common.back')}</Text>
+              <View style={styles.gridCardBody}>
+                <Text style={styles.gridTitle}>{t(cat.nameKey)}</Text>
+                <Text style={styles.gridPrice}>
+                  {t('businesses.fromPrice', {
+                    price: formatMoney(cat.fromCost, i18n.language, { compact: true }),
+                  })}
+                </Text>
+                <Text style={styles.gridDesc}>{t(cat.descriptionKey)}</Text>
+              </View>
             </Pressable>
-          </View>
-        </>
-      )}
+          ))}
+        </View>
+      </ScreenContainer>
+
+      <StickyBalanceFooter balance={balance} />
 
       {/* Name & Confirm Launch Modal */}
       <Modal
@@ -211,11 +143,15 @@ export function NewBusinessScreen() {
           </View>
         </View>
       </Modal>
-    </ScreenContainer>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screenRoot: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -245,62 +181,6 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textMuted,
     marginTop: 2,
-  },
-  lockedRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  lockedText: {
-    ...typography.caption,
-    color: colors.gold,
-    fontWeight: '700',
-  },
-  subtypeList: {
-    gap: spacing.md,
-  },
-  subtypeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
-    padding: spacing.lg,
-  },
-  subtypeBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.full,
-    backgroundColor: colors.borderAccent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  subtypeBadgeText: {
-    ...typography.body,
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  subtypeMeta: {
-    flex: 1,
-    gap: 2,
-  },
-  subtypeName: {
-    ...typography.h2,
-    color: colors.textPrimary,
-  },
-  subtypeCost: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontVariant: ['tabular-nums'],
-  },
-  backTextBtn: {
-    alignSelf: 'center',
-    paddingVertical: spacing.sm,
-  },
-  backText: {
-    ...typography.body,
-    color: colors.primary,
-    fontWeight: '600',
   },
   pressed: {
     opacity: 0.82,

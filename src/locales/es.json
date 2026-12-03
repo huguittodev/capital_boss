@@ -62,118 +62,238 @@
     "nameLabel": "Nombre de la empresa",
     "namePlaceholder": "Escribe el nombre",
     "launchBtn": "Abrir • {{cost}}",
+    "balanceLabel": "Saldo",
     "slotsFull": "Máximo de 10 negocios alcanzado",
     "sectors": {
-      "shop": {
-        "name": "Tienda",
-        "defaultName": "Tienda Local",
-        "description": "Comercios y cadenas con mejoras de nivel y ajuste de precios."
+      "coffee_chain": {
+        "name": "Cafetería de Especialidad",
+        "defaultName": "Roast & Velvet",
+        "description": "Abre locales, equilibra baristas para mantener calidad y amplía tu carta."
       },
-      "taxi": {
-        "name": "Empresa de taxis",
-        "defaultName": "Taxis Ciudad",
-        "description": "Compra taxis para tu flota, amplía plazas y controla tarifas."
+      "game_studio": {
+        "name": "Estudio de Videojuegos",
+        "defaultName": "Estudio Vertex",
+        "description": "Combina género, enfoque y motor propio para lanzar éxitos con regalías por hora."
       },
-      "it_company": {
-        "name": "Empresa informática",
-        "defaultName": "Estudio NovaSoft",
-        "description": "Contrata programadores y diseñadores para completar proyectos."
+      "saas_startup": {
+        "name": "Startup Cloud SaaS",
+        "defaultName": "CloudStack IO",
+        "description": "Evita saturar servidores >85%, lanza mejoras de calidad y optimiza tus planes."
       },
-      "charter_airline": {
-        "name": "Aviación Chárter",
-        "defaultName": "SkyBoss Chárter",
-        "description": "Rentabiliza los aviones de tu Hangar generando ingresos por hora."
+      "ev_automaker": {
+        "name": "Fábrica de Coches EV",
+        "defaultName": "VoltMotors",
+        "description": "Amplía líneas de montaje e I+D de baterías para fabricar superdeportivos eléctricos."
+      },
+      "esports_club": {
+        "name": "Club de Esports",
+        "defaultName": "Apex Titans",
+        "description": "Ficha jugadores pro, amplía estadios y compite en torneos mundiales por trofeos."
+      },
+      "entertainment_holding": {
+        "name": "Holding de Entretenimiento",
+        "defaultName": "Grupo Pixel & Roast",
+        "description": "Conglomerado fusionado de cafeterías y estudio de videojuegos."
+      },
+      "tech_holding": {
+        "name": "Holding DeepTech",
+        "defaultName": "Nexus Cloud Interactive",
+        "description": "Gigante fusionado de infraestructura cloud y videojuegos."
+      },
+      "mobility_holding": {
+        "name": "Holding Movilidad Global",
+        "defaultName": "Corporación Volt Arena",
+        "description": "Alianza fusionada de coches eléctricos y franquicia global de esports."
       }
     },
-    "shopSubtypes": {
-      "local_shop": {
-        "name": "Tienda local",
-        "defaultName": "Comercio de Barrio"
+    "synergies": {
+      "activeTitle": "Sinergias Verticales Activas (+15% Ingresos)",
+      "bonusTag": "+{{pct}}% Sinergia",
+      "cloud_gaming": {
+        "name": "Red Cloud Gaming",
+        "description": "Cloud SaaS + Estudio de Videojuegos se potencian un +15%."
       },
-      "small_chain": {
-        "name": "Pequeña cadena de tiendas",
-        "defaultName": "Cadena Urbana"
+      "arena_caffeine": {
+        "name": "Energía de Estadio",
+        "description": "Cafetería + Club de Esports se potencian un +15%."
       },
-      "large_chain": {
-        "name": "Gran cadena de tiendas",
-        "defaultName": "Grupo MegaRetail"
-      }
-    },
-    "taxiCars": {
-      "taxi_compact": "Compacto Urbano",
-      "taxi_sedan": "Sedán Confort",
-      "taxi_electric": "Eléctrico Eco",
-      "taxi_vip": "Ejecutivo VIP"
-    },
-    "itProjects": {
-      "corp_site": {
-        "name": "Web Corporativa",
-        "description": "Proyecto rápido para comercios locales."
-      },
-      "fintech_app": {
-        "name": "App Móvil Fintech",
-        "description": "Aplicación financiera de alta demanda."
-      },
-      "cloud_suite": {
-        "name": "Suite Cloud SaaS",
-        "description": "Plataforma empresarial en la nube."
-      },
-      "ai_engine": {
-        "name": "Motor de IA Autónomo",
-        "description": "Infraestructura avanzada de inteligencia artificial."
+      "smart_mobility": {
+        "name": "Movilidad Conectada",
+        "description": "Cloud SaaS + Fábrica EV se potencian un +15%."
       }
     },
     "detail": {
       "incomePerHour": "Ingresos por hora",
       "valuation": "Valoración",
       "employees": "Empleados",
-      "stageUpgrade": "Mejora Fase {{level}}",
-      "upgradeCost": "Mejorar • {{cost}}",
-      "pricingTitle": "Estrategia de Precios",
-      "pricingLow": "Volumen (-8%)",
-      "pricingBalanced": "Equilibrado",
-      "pricingHigh": "Margen (+16%)",
-      "fleetTitle": "Flota de Taxis ({{used}}/{{max}} plazas)",
-      "expandSlots": "Ampliar +3 plazas • {{cost}}",
-      "fareTitle": "Tarifa de Viaje",
-      "fareEconomy": "Económica",
-      "fareStandard": "Estándar",
-      "farePremium": "Premium",
-      "activeFleet": "Vehículos Activos",
-      "noCars": "Sin taxis todavía. ¡Compra tu primer coche abajo para empezar a facturar!",
-      "buyTaxiTitle": "Comprar Taxis para la Flota",
-      "itStaffTitle": "Equipo del Estudio",
-      "developers": "Programadores",
-      "designers": "Diseñadores",
-      "salaryNote": "Los salarios se descuentan cada hora aunque no haya proyecto activo.",
+      "stageLabel": "Nivel",
+      "categoryLabel": "Categoría",
+      "requiredInvestment": "Inversión requerida",
+      "expectedProfitGrowth": "Crecimiento esperado",
+      "tabOverview": "Resumen",
+      "tabManage": "Gestión",
+      "timeRemaining": "{{duration}} restantes",
       "hireBtn": "Contratar • {{cost}}",
       "fireBtn": "Despedir",
-      "activeProjectTitle": "Proyecto en Curso",
-      "readyToClaim": "¡Proyecto listo! Cobrar {{payout}}",
-      "timeRemaining": "{{duration}} restantes",
-      "availableProjects": "Contratos de Software",
-      "projectReq": "Req: {{devs}} Prog, {{des}} Dis • {{duration}}",
-      "startProject": "Iniciar • {{cost}}",
-      "charterFleetTitle": "Aviones del Hangar Facturando",
-      "noAircraft": "No tienes aviones en el Hangar. Ve a Artículos -> Tienda de aviones.",
-      "charterBonus": "Eficiencia Chárter: +{{pct}}%"
+      "synergyActive": "Sinergia Vertical Activa: +{{pct}}% ingresos",
+      "coffeeBranchesTitle": "Locales y Expansión ({{count}}/{{max}})",
+      "openBranch": "Abrir Nuevo Local • {{cost}}",
+      "baristasTitle": "Baristas y Calidad de Servicio",
+      "serviceQuality": "Calidad Servicio: {{pct}}% ({{have}}/{{rec}} baristas)",
+      "baristaAdvice": "Mantén al menos 2 baristas por local para no perder velocidad ni ventas.",
+      "menuTitle": "Carta Artesanal",
+      "coffeeMenu": {
+        "pastries": "Bollería Artesana (+25%)",
+        "cold_brew": "Nitro Cold Brew (+35%)",
+        "specialty_roast": "Tueste de Reserva (+50%)"
+      },
+      "unlockedBadge": "Activo",
+      "reputationLabel": "Reputación de Marca: {{rep}}/100",
+      "branchTag": "{{count}} locales",
+      "studioEngineTitle": "Motor Gráfico Propio (Nv. {{level}}/{{max}})",
+      "upgradeEngine": "Mejorar Motor • {{cost}}",
+      "fanbaseLabel": "Fans del Estudio: {{count}}",
+      "studioTeamTitle": "Equipo de Desarrollo",
+      "developers": "Programadores",
+      "artists": "Arte y Diseño",
+      "salaryNote": "Los salarios corren cada hora; tus últimos 4 juegos generan regalías pasivas.",
+      "activeGameTitle": "Juego en Producción",
+      "releaseGameBtn": "¡Lanzar Juego y Ver Críticas!",
+      "newGameTitle": "Crear Nuevo Videojuego",
+      "gameTitleLabel": "Título del Juego",
+      "gameTitlePlaceholder": "ej. Neon Odyssey",
+      "genreLabel": "Género",
+      "scopeLabel": "Escala",
+      "focusLabel": "Enfoque Creativo",
+      "gameGenres": {
+        "rpg": "RPG",
+        "survival": "Supervivencia",
+        "shooter": "Shooter",
+        "city_builder": "Constructor",
+        "racing": "Carreras"
+      },
+      "gameScopes": {
+        "indie": "Indie",
+        "aa": "Estudio AA",
+        "aaa": "Superproducción AAA"
+      },
+      "gameFocuses": {
+        "gameplay": "Jugabilidad",
+        "graphics": "Gráficos",
+        "story": "Historia"
+      },
+      "startGameBtn": "Iniciar Desarrollo • {{cost}}",
+      "scopeReq": "Req: {{devs}} Prog, {{artists}} Arte, Motor Nv.{{engine}} • {{duration}}",
+      "publishedTitle": "Catálogo Publicado",
+      "noPublishedGames": "¡Publica tu primer juego arriba para cobrar lanzamiento y regalías!",
+      "copiesSold": "{{copies}} copias • ★ {{score}}",
+      "royaltiesPerHr": "+{{amount}}/h regalías",
+      "inDevTag": "En Desarrollo",
+      "saasMetricsTitle": "Operaciones Cloud",
+      "subscribersLabel": "Suscriptores",
+      "qualityLabel": "Calidad del Producto",
+      "serverLoadLabel": "Carga Servidores ({{used}}/{{cap}})",
+      "overloadWarning": "Carga >85% — ¡añade otro rack para quitar la penalización del -50%!",
+      "addServerRack": "Añadir Rack de Servidor • {{cost}}",
+      "planTierTitle": "Plan de Suscripción",
+      "saasPlans": {
+        "starter": "Starter ($9/usr)",
+        "pro": "Pro ($22/usr)",
+        "enterprise": "Enterprise ($48/usr)"
+      },
+      "planQualityHint": "Enterprise exige ≥80% de calidad para convertir al 100%; Pro ≥55%.",
+      "shipFeatureBtn": "Lanzar Mejora (+Calidad) • {{cost}}",
+      "growthCampaignBtn": "Campaña de Captación • {{cost}}",
+      "hireEngineerBtn": "Contratar Ingeniero ({{count}}) • {{cost}}",
+      "overloadTag": "¡Servidor Saturado!",
+      "factoryLinesTitle": "Líneas de Gigafábrica ({{count}}/{{max}})",
+      "addAssemblyLine": "Nueva Línea de Montaje • {{cost}}",
+      "batteryRdTitle": "I+D Baterías y Seguridad (Nv. {{level}}/{{max}})",
+      "batteryRdDesc": "Cada nivel sube el precio de venta +3% y reduce coste de fábrica -2,5%.",
+      "upgradeRdBtn": "Mejorar I+D • {{cost}}",
+      "activeLineTitle": "Modelo en Producción",
+      "unitsPerHour": "Ritmo: {{units}} coches/h",
+      "salePriceLabel": "Precio Venta",
+      "mfgCostLabel": "Coste Fábrica",
+      "marginPerCar": "Margen/Coche: +{{amount}}",
+      "modelLineupTitle": "Gama Eléctrica y Superdeportivos",
+      "unlockModel": "Desbloquear • {{cost}}",
+      "selectModel": "Fabricar Este",
+      "producingBadge": "Fabricando",
+      "requiresRd": "Requiere I+D Nv.{{level}}",
+      "evModels": {
+        "ev_compact": {
+          "name": "Volt EcoHatch",
+          "description": "Compacto eléctrico urbano de alto volumen."
+        },
+        "ev_suv": {
+          "name": "Volt Atlas SUV",
+          "description": "SUV eléctrico familiar de gran autonomía."
+        },
+        "ev_gt": {
+          "name": "Volt Apex GT",
+          "description": "Gran turismo eléctrico de doble motor."
+        },
+        "ev_hyper": {
+          "name": "Volt Hyperion X",
+          "description": "Hiperdeportivo eléctrico insignia con 4 motores."
+        }
+      },
+      "teamPowerLabel": "Poder del Equipo: {{power}}/100",
+      "fansLabel": "Afición",
+      "trophiesLabel": "Trofeos",
+      "arenaTitle": "Estadio de Esports (Nv. {{level}}/{{max}})",
+      "arenaCapacity": "Aforo del Estadio: {{seats}}",
+      "upgradeArena": "Ampliar Estadio • {{cost}}",
+      "rosterTitle": "Plantilla Pro ({{count}}/{{max}})",
+      "signPlayersTitle": "Ojeador de Agentes Libres",
+      "noRoster": "Aún sin jugadores pro. ¡Ficha talento abajo para entrar a torneos!",
+      "esportsTiers": {
+        "rookie": "Cantera Rookie",
+        "star": "Estrella de Liga",
+        "champion": "Campeón Mundial"
+      },
+      "activeTournamentTitle": "Torneo en Directo",
+      "claimTournamentBtn": "Ver Clasificación y Cobrar Premio",
+      "lastResultBanner": "Último Torneo: Puesto #{{place}} • +{{prize}} y +{{fans}} fans",
+      "tournamentsTitle": "Circuito Competitivo",
+      "tournamentReq": "Poder Mín. {{power}} • 1er Premio {{prize}} • {{duration}}",
+      "enterTournament": "Inscribir • {{cost}}",
+      "esportsTournaments": {
+        "city_open": "Open Metropolitano",
+        "continental_split": "Split Continental",
+        "global_masters": "Masters Global",
+        "world_championship": "Campeonato del Mundo"
+      },
+      "competingTag": "Compitiendo",
+      "conglomerateTitle": "Hoja de Ruta del Holding",
+      "conglomerateStage": "Fase {{stage}}/{{max}} ({{multiplier}}x ingresos)",
+      "advanceStage": "Subir Fase • {{cost}}",
+      "sellCompanyBtn": "Vender Empresa • {{value}}",
+      "sellCompanyTitle": "¿Vender empresa?",
+      "sellCompanyConfirm": "¿Liquidar {{name}} al 70% de su valoración por {{value}}? Liberará 1 hueco de negocio.",
+      "cancel": "Cancelar",
+      "confirmSell": "Vender"
     },
     "mergers": {
-      "title": "Fusiones Empresariales",
-      "subtitle": "Combina empresas mejoradas en megacorporaciones (disponible en Fase 2+).",
+      "title": "Fusiones de Holding",
+      "subtitle": "Combina empresas originales de Capital Boss en holdings globales multietapa.",
       "investment": "Inversión de apertura",
       "potentialIncome": "Ingresos potenciales",
-      "fashion_brand": {
-        "name": "Marca de Ropa",
-        "description": "Fusiona cadenas de tiendas con transporte urbano."
+      "mergeBtn": "Fusionar Empresas • {{cost}}",
+      "requirementsPending": "Requisitos Pendientes",
+      "stageTag": "Fase {{stage}}",
+      "entertainment_holding": {
+        "name": "Holding de Entretenimiento",
+        "description": "Une cadenas de cafeterías con un Estudio de Videojuegos."
       },
-      "tech_ecosystem": {
-        "name": "Ecosistema Tech",
-        "description": "Fusiona estudios IT con grandes cadenas comerciales."
+      "tech_holding": {
+        "name": "Holding DeepTech",
+        "description": "Une plataformas Cloud SaaS con tu Estudio de Videojuegos."
       },
-      "aviation_conglomerate": {
-        "name": "Grupo Aeronáutico",
-        "description": "Fusiona aviación chárter con movilidad terrestre."
+      "mobility_holding": {
+        "name": "Holding Movilidad Global",
+        "description": "Une fábricas EV con un Club de Esports de alcance mundial."
       }
     }
   },
@@ -186,7 +306,7 @@
       },
       "hangar": {
         "name": "Hangar",
-        "description": "Guarda aviones y desbloquea Aviación Chárter"
+        "description": "Guarda jets y aviones privados"
       },
       "harbor": {
         "name": "Puerto",
@@ -249,7 +369,6 @@
       "unlockFirst": "Desbloquea primero {{facility}} ({{cost}})",
       "unlockBtn": "Desbloquear {{facility}} • {{cost}}",
       "sellFor": "Vender • {{price}}",
-      "charterYield": "Ingreso chárter: {{amount}}/h",
       "emptyOwned": "Todavía no has comprado nada para tu {{facility}}.",
       "resaleNote": "Puedes revender cualquier vehículo en cualquier momento al 85% de su valor."
     }

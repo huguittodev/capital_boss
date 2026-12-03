@@ -1,7 +1,7 @@
 import type { ImageProps } from 'expo-image';
 
 import type { CollectionCategoryId } from '@/config/items';
-import type { FacilityId } from '@/engine';
+import type { EvModelId, FacilityId } from '@/engine';
 
 export type ItemPhotoSource = NonNullable<ImageProps['source']>;
 
@@ -61,11 +61,11 @@ export const COLLECTION_CATEGORY_PHOTOS: Readonly<Record<CollectionCategoryId, I
   islands: COLLECTION_ITEM_PHOTOS.island_azure_atoll,
 };
 
-export const TAXI_CAR_PHOTOS: Readonly<Record<string, ItemPhotoSource>> = {
-  taxi_compact: VEHICLE_PHOTOS.car_golfino,
-  taxi_sedan: VEHICLE_PHOTOS.car_corollaire,
-  taxi_electric: VEHICLE_PHOTOS.car_dmw_m4,
-  taxi_vip: VEHICLE_PHOTOS.car_rolce_phantom,
+export const EV_MODEL_PHOTOS: Readonly<Record<EvModelId, ItemPhotoSource>> = {
+  ev_compact: VEHICLE_PHOTOS.car_golfino,
+  ev_suv: VEHICLE_PHOTOS.car_dmw_m4,
+  ev_gt: VEHICLE_PHOTOS.car_porsha_911,
+  ev_hyper: VEHICLE_PHOTOS.car_bugati,
 };
 
 export function getFacilityPhoto(facilityId: FacilityId): ItemPhotoSource {
@@ -87,6 +87,6 @@ export function getCollectionCategoryPhoto(categoryId: CollectionCategoryId): It
   return COLLECTION_CATEGORY_PHOTOS[categoryId];
 }
 
-export function getTaxiCarPhoto(modelId: string): ItemPhotoSource {
-  return (TAXI_CAR_PHOTOS as Readonly<Record<string, ItemPhotoSource>>)[modelId] ?? VEHICLE_PHOTOS.car_golfino;
+export function getEvModelPhoto(modelId: EvModelId): ItemPhotoSource {
+  return EV_MODEL_PHOTOS[modelId] ?? VEHICLE_PHOTOS.car_golfino;
 }

@@ -1,49 +1,27 @@
 import type { MoneyString } from '@/engine/money';
-import type { FacilityId, SectorId } from '@/engine/types';
+import type {
+  CoffeeMenuItemId,
+  EsportsPlayerTier,
+  EsportsTournamentId,
+  EvModelId,
+  GameFocusId,
+  GameGenreId,
+  GameScopeId,
+  SaasPlanTier,
+  SectorId,
+} from '@/engine/types';
 
 export type ActiveBusinessSectorId = Extract<
   SectorId,
-  'shop' | 'taxi' | 'it_company' | 'charter_airline'
+  'coffee_chain' | 'game_studio' | 'saas_startup' | 'ev_automaker' | 'esports_club'
 >;
 
-export type ShopSubtypeId = 'local_shop' | 'small_chain' | 'large_chain';
-export type ShopPricingMode = 'low' | 'balanced' | 'high';
-export type TaxiFareMode = 'economy' | 'standard' | 'premium';
-export type ItStaffRole = 'developer' | 'designer';
+export type MergedBusinessSectorId = Extract<
+  SectorId,
+  'entertainment_holding' | 'tech_holding' | 'mobility_holding'
+>;
 
-export interface ShopSubtypeSpec {
-  readonly id: ShopSubtypeId;
-  readonly nameKey: string;
-  readonly defaultBusinessNameKey: string;
-  readonly openingCost: MoneyString;
-  readonly baseHourlyRevenue: MoneyString;
-  readonly baseHourlyExpense: MoneyString;
-  readonly upgradeBaseCost: MoneyString;
-  readonly upgradeCostRate: string;
-  readonly revenueGrowthRate: string;
-  readonly expenseGrowthRate: string;
-  readonly maxLevel: number;
-  readonly initialEmployees: number;
-}
-
-export interface TaxiCarModelSpec {
-  readonly id: string;
-  readonly nameKey: string;
-  readonly cost: MoneyString;
-  readonly hourlyRevenue: MoneyString;
-  readonly hourlyExpense: MoneyString;
-}
-
-export interface ItProjectSpec {
-  readonly id: string;
-  readonly nameKey: string;
-  readonly descriptionKey: string;
-  readonly minDevelopers: number;
-  readonly minDesigners: number;
-  readonly budgetCost: MoneyString;
-  readonly payoutReward: MoneyString;
-  readonly durationSeconds: number;
-}
+export type GameStudioStaffRole = 'developer' | 'artist';
 
 export interface BusinessCategoryMeta {
   readonly sectorId: ActiveBusinessSectorId;
@@ -52,203 +30,424 @@ export interface BusinessCategoryMeta {
   readonly descriptionKey: string;
   readonly fromCost: MoneyString;
   readonly accentColor: string;
-  readonly requiresFacility?: FacilityId;
 }
 
-export const SHOP_SUBTYPES: Readonly<Record<ShopSubtypeId, ShopSubtypeSpec>> = {
-  local_shop: {
-    id: 'local_shop',
-    nameKey: 'businesses.shopSubtypes.local_shop.name',
-    defaultBusinessNameKey: 'businesses.shopSubtypes.local_shop.defaultName',
-    openingCost: '1500.00',
-    baseHourlyRevenue: '620.00',
-    baseHourlyExpense: '140.00',
-    upgradeBaseCost: '750.00',
-    upgradeCostRate: '1.38',
-    revenueGrowthRate: '1.28',
-    expenseGrowthRate: '1.16',
-    maxLevel: 20,
-    initialEmployees: 2,
-  },
-  small_chain: {
-    id: 'small_chain',
-    nameKey: 'businesses.shopSubtypes.small_chain.name',
-    defaultBusinessNameKey: 'businesses.shopSubtypes.small_chain.defaultName',
-    openingCost: '12000.00',
-    baseHourlyRevenue: '4900.00',
-    baseHourlyExpense: '1100.00',
-    upgradeBaseCost: '5200.00',
-    upgradeCostRate: '1.40',
-    revenueGrowthRate: '1.30',
-    expenseGrowthRate: '1.17',
-    maxLevel: 20,
-    initialEmployees: 8,
-  },
-  large_chain: {
-    id: 'large_chain',
-    nameKey: 'businesses.shopSubtypes.large_chain.name',
-    defaultBusinessNameKey: 'businesses.shopSubtypes.large_chain.defaultName',
-    openingCost: '55000.00',
-    baseHourlyRevenue: '24000.00',
-    baseHourlyExpense: '5500.00',
-    upgradeBaseCost: '22000.00',
-    upgradeCostRate: '1.42',
-    revenueGrowthRate: '1.32',
-    expenseGrowthRate: '1.18',
-    maxLevel: 20,
-    initialEmployees: 25,
-  },
-};
+export interface CoffeeMenuItemSpec {
+  readonly id: CoffeeMenuItemId;
+  readonly nameKey: string;
+  readonly unlockCost: MoneyString;
+  readonly revenueBonus: string;
+}
 
-export const SHOP_SUBTYPE_LIST: readonly ShopSubtypeSpec[] = [
-  SHOP_SUBTYPES.local_shop,
-  SHOP_SUBTYPES.small_chain,
-  SHOP_SUBTYPES.large_chain,
-];
-
-export const TAXI_CONFIG = {
-  OPENING_COST: '4500.00',
-  INITIAL_FLEET_SLOTS: 3,
-  SLOTS_PER_EXPANSION: 3,
-  SLOT_EXPANSION_BASE_COST: '3500.00',
-  SLOT_EXPANSION_COST_MULTIPLIER: '1.75',
-  FARE_MULTIPLIERS: {
-    economy: { revenue: '0.88', expense: '0.85' },
-    standard: { revenue: '1.00', expense: '1.00' },
-    premium: { revenue: '1.18', expense: '1.12' },
-  } as const,
+export const COFFEE_CHAIN_CONFIG = {
+  OPENING_COST: '1500.00',
+  MAX_BRANCHES: 12,
+  BARISTAS_PER_BRANCH: 2,
+  BASE_HOURLY_REVENUE_PER_BRANCH: '580.00',
+  BASE_HOURLY_EXPENSE_PER_BRANCH: '110.00',
+  BARISTA_HIRE_COST: '350.00',
+  BARISTA_HOURLY_WAGE: '42.00',
+  BRANCH_UPGRADE_BASE_COST: '1200.00',
+  BRANCH_UPGRADE_RATE: '1.58',
+  BRANCH_REP_GAIN: 5,
+  MENU_REP_GAIN: 10,
+  MENU_ITEMS: [
+    {
+      id: 'pastries',
+      nameKey: 'businesses.detail.coffeeMenu.pastries',
+      unlockCost: '900.00',
+      revenueBonus: '0.25',
+    },
+    {
+      id: 'cold_brew',
+      nameKey: 'businesses.detail.coffeeMenu.cold_brew',
+      unlockCost: '2400.00',
+      revenueBonus: '0.35',
+    },
+    {
+      id: 'specialty_roast',
+      nameKey: 'businesses.detail.coffeeMenu.specialty_roast',
+      unlockCost: '6500.00',
+      revenueBonus: '0.50',
+    },
+  ] as readonly CoffeeMenuItemSpec[],
 } as const;
 
-export const TAXI_CAR_CATALOG: readonly TaxiCarModelSpec[] = [
-  {
-    id: 'taxi_compact',
-    nameKey: 'businesses.taxiCars.taxi_compact',
-    cost: '800.00',
-    hourlyRevenue: '240.00',
-    hourlyExpense: '60.00',
-  },
-  {
-    id: 'taxi_sedan',
-    nameKey: 'businesses.taxiCars.taxi_sedan',
-    cost: '3200.00',
-    hourlyRevenue: '980.00',
-    hourlyExpense: '220.00',
-  },
-  {
-    id: 'taxi_electric',
-    nameKey: 'businesses.taxiCars.taxi_electric',
-    cost: '11000.00',
-    hourlyRevenue: '3400.00',
-    hourlyExpense: '600.00',
-  },
-  {
-    id: 'taxi_vip',
-    nameKey: 'businesses.taxiCars.taxi_vip',
-    cost: '38000.00',
-    hourlyRevenue: '12500.00',
-    hourlyExpense: '2000.00',
-  },
-];
+export interface GameScopeSpec {
+  readonly id: GameScopeId;
+  readonly nameKey: string;
+  readonly minDevs: number;
+  readonly minArtists: number;
+  readonly minEngineLevel: number;
+  readonly budgetCost: MoneyString;
+  readonly durationSeconds: number;
+  readonly baseLaunchPayout: MoneyString;
+  readonly baseHourlyRoyalty: MoneyString;
+  readonly fanGain: number;
+}
 
-export const IT_CONFIG = {
-  OPENING_COST: '25000.00',
+export const GAME_STUDIO_CONFIG = {
+  OPENING_COST: '18000.00',
+  MAX_ENGINE_LEVEL: 5,
+  ENGINE_UPGRADE_BASE_COST: '22000.00',
+  ENGINE_UPGRADE_RATE: '2.15',
+  MAX_ROYALTY_GAMES: 4,
   STAFF: {
-    developer: {
-      hireCost: '1200.00',
-      hourlySalary: '320.00',
+    developer: { hireCost: '3200.00', hourlySalary: '180.00' },
+    artist: { hireCost: '2600.00', hourlySalary: '150.00' },
+  } as Readonly<
+    Record<GameStudioStaffRole, { readonly hireCost: MoneyString; readonly hourlySalary: MoneyString }>
+  >,
+  GENRES: ['rpg', 'survival', 'shooter', 'city_builder', 'racing'] as readonly GameGenreId[],
+  FOCUSES: ['gameplay', 'graphics', 'story'] as readonly GameFocusId[],
+  GENRE_PREFERRED_FOCUS: {
+    rpg: 'story',
+    survival: 'gameplay',
+    shooter: 'graphics',
+    city_builder: 'gameplay',
+    racing: 'graphics',
+  } as Readonly<Record<GameGenreId, GameFocusId>>,
+  SCOPES: [
+    {
+      id: 'indie',
+      nameKey: 'businesses.detail.gameScopes.indie',
+      minDevs: 1,
+      minArtists: 1,
+      minEngineLevel: 1,
+      budgetCost: '8000.00',
+      durationSeconds: 45,
+      baseLaunchPayout: '28000.00',
+      baseHourlyRoyalty: '1800.00',
+      fanGain: 1500,
     },
-    designer: {
-      hireCost: '1000.00',
-      hourlySalary: '260.00',
+    {
+      id: 'aa',
+      nameKey: 'businesses.detail.gameScopes.aa',
+      minDevs: 3,
+      minArtists: 2,
+      minEngineLevel: 2,
+      budgetCost: '45000.00',
+      durationSeconds: 120,
+      baseLaunchPayout: '165000.00',
+      baseHourlyRoyalty: '8500.00',
+      fanGain: 8000,
     },
-  } as const,
+    {
+      id: 'aaa',
+      nameKey: 'businesses.detail.gameScopes.aaa',
+      minDevs: 6,
+      minArtists: 4,
+      minEngineLevel: 4,
+      budgetCost: '220000.00',
+      durationSeconds: 240,
+      baseLaunchPayout: '920000.00',
+      baseHourlyRoyalty: '42000.00',
+      fanGain: 35000,
+    },
+  ] as readonly GameScopeSpec[],
 } as const;
 
-export const IT_PROJECT_CATALOG: readonly ItProjectSpec[] = [
+export interface SaasPlanSpec {
+  readonly id: SaasPlanTier;
+  readonly nameKey: string;
+  readonly arpu: MoneyString;
+  readonly minQuality: number;
+}
+
+export const SAAS_STARTUP_CONFIG = {
+  OPENING_COST: '85000.00',
+  INITIAL_QUALITY: 35,
+  INITIAL_SUBSCRIBERS: 900,
+  USERS_PER_RACK: 2500,
+  MAX_RACKS: 25,
+  RACK_UPGRADE_BASE_COST: '14000.00',
+  RACK_UPGRADE_RATE: '1.25',
+  RACK_HOURLY_COST: '500.00',
+  ENGINEER_HIRE_COST: '6500.00',
+  ENGINEER_HOURLY_SALARY: '320.00',
+  MAX_ENGINEERS: 30,
+  FEATURE_BASE_COST: '12000.00',
+  FEATURE_QUALITY_GAIN: 7,
+  GROWTH_BASE_COST: '15000.00',
+  GROWTH_BASE_USERS: 450,
+  OVERLOAD_LOAD_THRESHOLD: 0.85,
+  OVERLOAD_PENALTY_MULTIPLIER: '0.50',
+  PLANS: {
+    starter: {
+      id: 'starter',
+      nameKey: 'businesses.detail.saasPlans.starter',
+      arpu: '9.00',
+      minQuality: 25,
+    },
+    pro: {
+      id: 'pro',
+      nameKey: 'businesses.detail.saasPlans.pro',
+      arpu: '22.00',
+      minQuality: 55,
+    },
+    enterprise: {
+      id: 'enterprise',
+      nameKey: 'businesses.detail.saasPlans.enterprise',
+      arpu: '48.00',
+      minQuality: 80,
+    },
+  } as Readonly<Record<SaasPlanTier, SaasPlanSpec>>,
+} as const;
+
+export interface EvModelSpec {
+  readonly id: EvModelId;
+  readonly nameKey: string;
+  readonly descriptionKey: string;
+  readonly unlockCost: MoneyString;
+  readonly minRdLevel: number;
+  readonly salePrice: MoneyString;
+  readonly mfgCost: MoneyString;
+  readonly unitsPerHourPerLine: number;
+}
+
+export const EV_AUTOMAKER_CONFIG = {
+  OPENING_COST: '350000.00',
+  MAX_LINES: 12,
+  LINE_UPGRADE_BASE_COST: '220000.00',
+  LINE_UPGRADE_RATE: '1.52',
+  LINE_HOURLY_OVERHEAD: '3200.00',
+  MAX_BATTERY_RD: 10,
+  RD_BASE_COST: '140000.00',
+  RD_COST_RATE: '1.60',
+  RD_COST_REDUCTION_PER_LEVEL: 0.025,
+  RD_PRICE_BOOST_PER_LEVEL: 0.03,
+  MODELS: [
+    {
+      id: 'ev_compact',
+      nameKey: 'businesses.detail.evModels.ev_compact.name',
+      descriptionKey: 'businesses.detail.evModels.ev_compact.description',
+      unlockCost: '0.00',
+      minRdLevel: 1,
+      salePrice: '28000.00',
+      mfgCost: '22000.00',
+      unitsPerHourPerLine: 4,
+    },
+    {
+      id: 'ev_suv',
+      nameKey: 'businesses.detail.evModels.ev_suv.name',
+      descriptionKey: 'businesses.detail.evModels.ev_suv.description',
+      unlockCost: '180000.00',
+      minRdLevel: 2,
+      salePrice: '48000.00',
+      mfgCost: '34000.00',
+      unitsPerHourPerLine: 3,
+    },
+    {
+      id: 'ev_gt',
+      nameKey: 'businesses.detail.evModels.ev_gt.name',
+      descriptionKey: 'businesses.detail.evModels.ev_gt.description',
+      unlockCost: '540000.00',
+      minRdLevel: 4,
+      salePrice: '92000.00',
+      mfgCost: '60000.00',
+      unitsPerHourPerLine: 2,
+    },
+    {
+      id: 'ev_hyper',
+      nameKey: 'businesses.detail.evModels.ev_hyper.name',
+      descriptionKey: 'businesses.detail.evModels.ev_hyper.description',
+      unlockCost: '1800000.00',
+      minRdLevel: 7,
+      salePrice: '260000.00',
+      mfgCost: '155000.00',
+      unitsPerHourPerLine: 1,
+    },
+  ] as readonly EvModelSpec[],
+} as const;
+
+export interface EsportsTierSpec {
+  readonly id: EsportsPlayerTier;
+  readonly nameKey: string;
+  readonly signCost: MoneyString;
+  readonly hourlySalary: MoneyString;
+  readonly skill: number;
+  readonly fansGain: number;
+}
+
+export interface EsportsTournamentSpec {
+  readonly id: EsportsTournamentId;
+  readonly nameKey: string;
+  readonly minTeamPower: number;
+  readonly entryFee: MoneyString;
+  readonly durationSeconds: number;
+  readonly firstPrize: MoneyString;
+  readonly secondPrize: MoneyString;
+  readonly thirdPrize: MoneyString;
+  readonly fanReward: number;
+}
+
+export const ESPORTS_CLUB_CONFIG = {
+  OPENING_COST: '1200000.00',
+  MAX_ARENA_LEVEL: 10,
+  ARENA_UPGRADE_BASE_COST: '480000.00',
+  ARENA_UPGRADE_RATE: '1.65',
+  ARENA_HOURLY_OVERHEAD_PER_LEVEL: '9500.00',
+  MAX_ROSTER_SIZE: 5,
+  PLAYER_HANDLES: [
+    'Vortex',
+    'Kairo',
+    'Spectre',
+    'Nyx',
+    'Zenith',
+    'Hyperion',
+    'Aegis',
+    'Flux',
+    'Chrono',
+    'Solstice',
+    'Rift',
+    'Cobalt',
+  ] as readonly string[],
+  PLAYER_TIERS: {
+    rookie: {
+      id: 'rookie',
+      nameKey: 'businesses.detail.esportsTiers.rookie',
+      signCost: '85000.00',
+      hourlySalary: '1800.00',
+      skill: 11,
+      fansGain: 1200,
+    },
+    star: {
+      id: 'star',
+      nameKey: 'businesses.detail.esportsTiers.star',
+      signCost: '320000.00',
+      hourlySalary: '6200.00',
+      skill: 16,
+      fansGain: 5000,
+    },
+    champion: {
+      id: 'champion',
+      nameKey: 'businesses.detail.esportsTiers.champion',
+      signCost: '980000.00',
+      hourlySalary: '16500.00',
+      skill: 20,
+      fansGain: 18000,
+    },
+  } as Readonly<Record<EsportsPlayerTier, EsportsTierSpec>>,
+  TOURNAMENTS: [
+    {
+      id: 'city_open',
+      nameKey: 'businesses.detail.esportsTournaments.city_open',
+      minTeamPower: 20,
+      entryFee: '40000.00',
+      durationSeconds: 45,
+      firstPrize: '160000.00',
+      secondPrize: '95000.00',
+      thirdPrize: '55000.00',
+      fanReward: 3500,
+    },
+    {
+      id: 'continental_split',
+      nameKey: 'businesses.detail.esportsTournaments.continental_split',
+      minTeamPower: 45,
+      entryFee: '180000.00',
+      durationSeconds: 120,
+      firstPrize: '650000.00',
+      secondPrize: '360000.00',
+      thirdPrize: '210000.00',
+      fanReward: 12000,
+    },
+    {
+      id: 'global_masters',
+      nameKey: 'businesses.detail.esportsTournaments.global_masters',
+      minTeamPower: 70,
+      entryFee: '550000.00',
+      durationSeconds: 210,
+      firstPrize: '2100000.00',
+      secondPrize: '1150000.00',
+      thirdPrize: '640000.00',
+      fanReward: 35000,
+    },
+    {
+      id: 'world_championship',
+      nameKey: 'businesses.detail.esportsTournaments.world_championship',
+      minTeamPower: 90,
+      entryFee: '1500000.00',
+      durationSeconds: 360,
+      firstPrize: '6800000.00',
+      secondPrize: '3400000.00',
+      thirdPrize: '1850000.00',
+      fanReward: 90000,
+    },
+  ] as readonly EsportsTournamentSpec[],
+} as const;
+
+export interface HoldingSynergySpec {
+  readonly id: string;
+  readonly nameKey: string;
+  readonly descriptionKey: string;
+  readonly sectors: readonly [ActiveBusinessSectorId, ActiveBusinessSectorId];
+  readonly bonusMultiplier: string; // '0.15' => +15%
+}
+
+export const HOLDING_SYNERGIES: readonly HoldingSynergySpec[] = [
   {
-    id: 'corp_site',
-    nameKey: 'businesses.itProjects.corp_site.name',
-    descriptionKey: 'businesses.itProjects.corp_site.description',
-    minDevelopers: 1,
-    minDesigners: 1,
-    budgetCost: '2000.00',
-    payoutReward: '8500.00',
-    durationSeconds: 60,
+    id: 'cloud_gaming',
+    nameKey: 'businesses.synergies.cloud_gaming.name',
+    descriptionKey: 'businesses.synergies.cloud_gaming.description',
+    sectors: ['saas_startup', 'game_studio'],
+    bonusMultiplier: '0.15',
   },
   {
-    id: 'fintech_app',
-    nameKey: 'businesses.itProjects.fintech_app.name',
-    descriptionKey: 'businesses.itProjects.fintech_app.description',
-    minDevelopers: 3,
-    minDesigners: 2,
-    budgetCost: '12000.00',
-    payoutReward: '48000.00',
-    durationSeconds: 180,
+    id: 'arena_caffeine',
+    nameKey: 'businesses.synergies.arena_caffeine.name',
+    descriptionKey: 'businesses.synergies.arena_caffeine.description',
+    sectors: ['coffee_chain', 'esports_club'],
+    bonusMultiplier: '0.15',
   },
   {
-    id: 'cloud_suite',
-    nameKey: 'businesses.itProjects.cloud_suite.name',
-    descriptionKey: 'businesses.itProjects.cloud_suite.description',
-    minDevelopers: 6,
-    minDesigners: 4,
-    budgetCost: '60000.00',
-    payoutReward: '240000.00',
-    durationSeconds: 420,
-  },
-  {
-    id: 'ai_engine',
-    nameKey: 'businesses.itProjects.ai_engine.name',
-    descriptionKey: 'businesses.itProjects.ai_engine.description',
-    minDevelopers: 12,
-    minDesigners: 6,
-    budgetCost: '250000.00',
-    payoutReward: '1100000.00',
-    durationSeconds: 900,
+    id: 'smart_mobility',
+    nameKey: 'businesses.synergies.smart_mobility.name',
+    descriptionKey: 'businesses.synergies.smart_mobility.description',
+    sectors: ['saas_startup', 'ev_automaker'],
+    bonusMultiplier: '0.15',
   },
 ];
-
-export const CHARTER_AIRLINE_CONFIG = {
-  OPENING_COST: '250000.00',
-  BASE_HOURLY_OVERHEAD: '4500.00',
-  UPGRADE_BASE_COST: '180000.00',
-  UPGRADE_COST_RATE: '1.55',
-  MAX_LEVEL: 15,
-  REVENUE_BOOST_PER_LEVEL: '0.25',
-} as const;
 
 export const BUSINESS_CATEGORIES: readonly BusinessCategoryMeta[] = [
   {
-    sectorId: 'shop',
-    nameKey: 'businesses.sectors.shop.name',
-    defaultBusinessNameKey: 'businesses.sectors.shop.defaultName',
-    descriptionKey: 'businesses.sectors.shop.description',
-    fromCost: '1500.00',
-    accentColor: '#10B981',
+    sectorId: 'coffee_chain',
+    nameKey: 'businesses.sectors.coffee_chain.name',
+    defaultBusinessNameKey: 'businesses.sectors.coffee_chain.defaultName',
+    descriptionKey: 'businesses.sectors.coffee_chain.description',
+    fromCost: COFFEE_CHAIN_CONFIG.OPENING_COST,
+    accentColor: '#B45309',
   },
   {
-    sectorId: 'taxi',
-    nameKey: 'businesses.sectors.taxi.name',
-    defaultBusinessNameKey: 'businesses.sectors.taxi.defaultName',
-    descriptionKey: 'businesses.sectors.taxi.description',
-    fromCost: '4500.00',
-    accentColor: '#F59E0B',
+    sectorId: 'game_studio',
+    nameKey: 'businesses.sectors.game_studio.name',
+    defaultBusinessNameKey: 'businesses.sectors.game_studio.defaultName',
+    descriptionKey: 'businesses.sectors.game_studio.description',
+    fromCost: GAME_STUDIO_CONFIG.OPENING_COST,
+    accentColor: '#7C3AED',
   },
   {
-    sectorId: 'it_company',
-    nameKey: 'businesses.sectors.it_company.name',
-    defaultBusinessNameKey: 'businesses.sectors.it_company.defaultName',
-    descriptionKey: 'businesses.sectors.it_company.description',
-    fromCost: '25000.00',
-    accentColor: '#6366F1',
+    sectorId: 'saas_startup',
+    nameKey: 'businesses.sectors.saas_startup.name',
+    defaultBusinessNameKey: 'businesses.sectors.saas_startup.defaultName',
+    descriptionKey: 'businesses.sectors.saas_startup.description',
+    fromCost: SAAS_STARTUP_CONFIG.OPENING_COST,
+    accentColor: '#2563EB',
   },
   {
-    sectorId: 'charter_airline',
-    nameKey: 'businesses.sectors.charter_airline.name',
-    defaultBusinessNameKey: 'businesses.sectors.charter_airline.defaultName',
-    descriptionKey: 'businesses.sectors.charter_airline.description',
-    fromCost: '250000.00',
-    accentColor: '#0EA5E9',
-    requiresFacility: 'hangar',
+    sectorId: 'ev_automaker',
+    nameKey: 'businesses.sectors.ev_automaker.name',
+    defaultBusinessNameKey: 'businesses.sectors.ev_automaker.defaultName',
+    descriptionKey: 'businesses.sectors.ev_automaker.description',
+    fromCost: EV_AUTOMAKER_CONFIG.OPENING_COST,
+    accentColor: '#059669',
+  },
+  {
+    sectorId: 'esports_club',
+    nameKey: 'businesses.sectors.esports_club.name',
+    defaultBusinessNameKey: 'businesses.sectors.esports_club.defaultName',
+    descriptionKey: 'businesses.sectors.esports_club.description',
+    fromCost: ESPORTS_CLUB_CONFIG.OPENING_COST,
+    accentColor: '#E11D48',
   },
 ];
 
@@ -256,9 +455,13 @@ export interface MergerBlueprint {
   readonly id: string;
   readonly nameKey: string;
   readonly descriptionKey: string;
+  readonly resultSectorId: MergedBusinessSectorId;
+  readonly defaultMergedNameKey: string;
   readonly accentColor: string;
   readonly openingInvestment: MoneyString;
   readonly potentialHourlyIncome: MoneyString;
+  readonly stageMultipliers: readonly string[];
+  readonly stageUpgradeBaseCost: MoneyString;
   readonly requirements: readonly {
     readonly sectorId: ActiveBusinessSectorId;
     readonly count: number;
@@ -268,48 +471,81 @@ export interface MergerBlueprint {
 
 export const MERGER_BLUEPRINTS: readonly MergerBlueprint[] = [
   {
-    id: 'fashion_brand',
-    nameKey: 'businesses.mergers.fashion_brand.name',
-    descriptionKey: 'businesses.mergers.fashion_brand.description',
+    id: 'entertainment_holding',
+    nameKey: 'businesses.mergers.entertainment_holding.name',
+    descriptionKey: 'businesses.mergers.entertainment_holding.description',
+    resultSectorId: 'entertainment_holding',
+    defaultMergedNameKey: 'businesses.mergers.entertainment_holding.name',
     accentColor: '#8B5CF6',
-    openingInvestment: '3000000.00',
-    potentialHourlyIncome: '450000.00',
+    openingInvestment: '2500000.00',
+    potentialHourlyIncome: '420000.00',
+    stageMultipliers: ['1.00', '1.60', '2.40', '3.80'],
+    stageUpgradeBaseCost: '1600000.00',
     requirements: [
-      { sectorId: 'shop', count: 2, minLevel: 8 },
-      { sectorId: 'taxi', count: 1, minLevel: 1 },
+      { sectorId: 'coffee_chain', count: 2, minLevel: 4 },
+      { sectorId: 'game_studio', count: 1, minLevel: 2 },
     ],
   },
   {
-    id: 'tech_ecosystem',
-    nameKey: 'businesses.mergers.tech_ecosystem.name',
-    descriptionKey: 'businesses.mergers.tech_ecosystem.description',
+    id: 'tech_holding',
+    nameKey: 'businesses.mergers.tech_holding.name',
+    descriptionKey: 'businesses.mergers.tech_holding.description',
+    resultSectorId: 'tech_holding',
+    defaultMergedNameKey: 'businesses.mergers.tech_holding.name',
     accentColor: '#2563EB',
-    openingInvestment: '25000000.00',
-    potentialHourlyIncome: '4200000.00',
+    openingInvestment: '18000000.00',
+    potentialHourlyIncome: '3400000.00',
+    stageMultipliers: ['1.00', '1.60', '2.40', '3.80'],
+    stageUpgradeBaseCost: '11000000.00',
     requirements: [
-      { sectorId: 'it_company', count: 2, minLevel: 1 },
-      { sectorId: 'shop', count: 1, minLevel: 10 },
+      { sectorId: 'saas_startup', count: 2, minLevel: 4 },
+      { sectorId: 'game_studio', count: 1, minLevel: 3 },
     ],
   },
   {
-    id: 'aviation_conglomerate',
-    nameKey: 'businesses.mergers.aviation_conglomerate.name',
-    descriptionKey: 'businesses.mergers.aviation_conglomerate.description',
-    accentColor: '#0EA5E9',
-    openingInvestment: '180000000.00',
-    potentialHourlyIncome: '32000000.00',
+    id: 'mobility_holding',
+    nameKey: 'businesses.mergers.mobility_holding.name',
+    descriptionKey: 'businesses.mergers.mobility_holding.description',
+    resultSectorId: 'mobility_holding',
+    defaultMergedNameKey: 'businesses.mergers.mobility_holding.name',
+    accentColor: '#059669',
+    openingInvestment: '85000000.00',
+    potentialHourlyIncome: '16500000.00',
+    stageMultipliers: ['1.00', '1.60', '2.40', '3.80'],
+    stageUpgradeBaseCost: '52000000.00',
     requirements: [
-      { sectorId: 'charter_airline', count: 1, minLevel: 5 },
-      { sectorId: 'taxi', count: 1, minLevel: 1 },
+      { sectorId: 'ev_automaker', count: 1, minLevel: 5 },
+      { sectorId: 'esports_club', count: 1, minLevel: 3 },
     ],
   },
 ];
 
-export function isActiveBusinessSectorId(sectorId: SectorId): sectorId is ActiveBusinessSectorId {
+export function isActiveBusinessSectorId(sectorId: string): sectorId is ActiveBusinessSectorId {
   return (
-    sectorId === 'shop' ||
-    sectorId === 'taxi' ||
-    sectorId === 'it_company' ||
-    sectorId === 'charter_airline'
+    sectorId === 'coffee_chain' ||
+    sectorId === 'game_studio' ||
+    sectorId === 'saas_startup' ||
+    sectorId === 'ev_automaker' ||
+    sectorId === 'esports_club'
+  );
+}
+
+export const SECTOR_GRADIENTS: Readonly<Record<SectorId, readonly [string, string]>> = {
+  coffee_chain: ['#D97706', '#92400E'],
+  game_studio: ['#8B5CF6', '#5B21B6'],
+  saas_startup: ['#3B82F6', '#1D4ED8'],
+  ev_automaker: ['#10B981', '#047857'],
+  esports_club: ['#F43F5E', '#BE123C'],
+  entertainment_holding: ['#7C3AED', '#312E81'],
+  tech_holding: ['#2563EB', '#1E3A8A'],
+  mobility_holding: ['#059669', '#064E3B'],
+};
+
+export function isSupportedBusinessSectorId(sectorId: string): sectorId is SectorId {
+  return (
+    isActiveBusinessSectorId(sectorId) ||
+    sectorId === 'entertainment_holding' ||
+    sectorId === 'tech_holding' ||
+    sectorId === 'mobility_holding'
   );
 }

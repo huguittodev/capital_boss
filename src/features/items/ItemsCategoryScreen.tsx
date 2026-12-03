@@ -251,15 +251,6 @@ export function ItemsCategoryScreen() {
                 <Text style={styles.itemSubtitle}>
                   {vehicleSpec ? t(vehicleSpec.subtitleKey) : ''}
                 </Text>
-                {vehicleSpec && Number(vehicleSpec.charterHourlyRevenue) > 0 ? (
-                  <Text style={styles.emeraldCaption}>
-                    {t('items.detail.charterYield', {
-                      amount: formatMoney(vehicleSpec.charterHourlyRevenue, i18n.language, {
-                        compact: true,
-                      }),
-                    })}
-                  </Text>
-                ) : null}
               </View>
 
               <Pressable onPress={() => sellVehicleItem(item.owned.id)} style={styles.sellBtn}>
@@ -294,15 +285,6 @@ export function ItemsCategoryScreen() {
                   {t(item.spec.subtitleKey)}
                   {ownedCount > 0 ? ` • ${t('common.owned')}: ${ownedCount}` : ''}
                 </Text>
-                {Number(item.spec.charterHourlyRevenue) > 0 ? (
-                  <Text style={styles.emeraldCaption}>
-                    {t('items.detail.charterYield', {
-                      amount: formatMoney(item.spec.charterHourlyRevenue, i18n.language, {
-                        compact: true,
-                      }),
-                    })}
-                  </Text>
-                ) : null}
               </View>
 
               <Pressable

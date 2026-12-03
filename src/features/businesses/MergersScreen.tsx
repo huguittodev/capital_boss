@@ -1,81 +1,132 @@
+import { useRouter } from 'expo-router';
 import { CheckSquare, Square } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { BUSINESS_CATEGORIES, MERGER_BLUEPRINTS } from '@/config/businesses';
+import { gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
-import { SectorBadgeIcon } from './BusinessesScreen';
+import { SectorBadgeIcon, StickyBalanceFooter } from './BusinessesScreen';
 
 export function MergersScreen() {
   const { t, i18n } = useTranslation();
-  const gameState = useGameStore((s) => s.gameState);
+  const router = useRouter();
+  const businesses = useGameStore((s) => s.gameState.businesses);
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const executeBusinessMerger = useGameStore((s) => s.executeBusinessMerger);
+
+  const handleMerge = (blueprintId: string, defaultNameKey: string) => {
+    const ok = executeBusinessMerger(blueprintId, t(defaultNameKey));
+    if (ok) {
+      router.replace('/businesses');
+    }
+  };
 
   return (
-    <ScreenContainer>
-      <PageHeader title={t('businesses.mergers.title')} />
-      <Text style={styles.subtitle}>{t('businesses.mergers.subtitle')}</Text>
+    <View style={styles.screenRoot}>
+      <ScreenContainer>
+        <PageHeader title={t('businesses.mergers.title')} />
+        <Text style={styles.subtitle}>{t('businesses.mergers.subtitle')}</Text>
 
-      <View style={styles.list}>
-        {MERGER_BLUEPRINTS.map((blueprint) => (
-          <View key={blueprint.id} style={styles.card}>
-            <Text style={styles.cardTitle}>{t(blueprint.nameKey)}</Text>
-            <Text style={styles.cardDesc}>{t(blueprint.descriptionKey)}</Text>
+        <View style={styles.list}>
+        {MERGER_BLUEPRINTS.map((blueprint) => {
+          const allRequirementsMet = blueprint.requirements.every((req) => {
+            const matching = businesses.filter(
+              (b) => !b.mergerId && b.sectorId === req.sectorId && b.level >= req.minLevel,
+            );
+            return matching.length >= req.count;
+          });
+          const canAfford = gteMoney(balance, blueprint.openingInvestment);
+          const canMerge = allRequirementsMet && canAfford;
 
-            <View style={styles.reqList}>
-              {blueprint.requirements.map((req) => {
-                const matching = gameState.businesses.filter(
-                  (b) => b.sectorId === req.sectorId && b.level >= req.minLevel,
-                );
-                const met = matching.length >= req.count;
-                const cat = BUSINESS_CATEGORIES.find((c) => c.sectorId === req.sectorId);
+          return (
+            <View key={blueprint.id} style={styles.card}>
+              <Text style={styles.cardTitle}>{t(blueprint.nameKey)}</Text>
+              <Text style={styles.cardDesc}>{t(blueprint.descriptionKey)}</Text>
 
-                return (
-                  <View key={`${blueprint.id}-${req.sectorId}`} style={styles.reqRow}>
-                    <SectorBadgeIcon sectorId={req.sectorId} size={16} />
-                    <View style={styles.reqMeta}>
-                      <Text style={styles.reqName}>{cat ? t(cat.nameKey) : req.sectorId}</Text>
-                      <Text style={styles.reqCount}>
-                        {Math.min(matching.length, req.count)}/{req.count} (Lv. {req.minLevel}+)
-                      </Text>
+              <View style={styles.reqList}>
+                {blueprint.requirements.map((req) => {
+                  const matching = businesses.filter(
+                    (b) => !b.mergerId && b.sectorId === req.sectorId && b.level >= req.minLevel,
+                  );
+                  const met = matching.length >= req.count;
+                  const cat = BUSINESS_CATEGORIES.find((c) => c.sectorId === req.sectorId);
+
+                  return (
+                    <View key={`${blueprint.id}-${req.sectorId}`} style={styles.reqRow}>
+                      <SectorBadgeIcon sectorId={req.sectorId} size={16} />
+                      <View style={styles.reqMeta}>
+                        <Text style={styles.reqName}>{cat ? t(cat.nameKey) : req.sectorId}</Text>
+                        <Text style={styles.reqCount}>
+                          {Math.min(matching.length, req.count)}/{req.count} (Lv. {req.minLevel}+)
+                        </Text>
+                      </View>
+                      {met ? (
+                        <CheckSquare size={20} color={colors.emeraldDark} />
+                      ) : (
+                        <Square size={20} color={colors.textMuted} />
+                      )}
                     </View>
-                    {met ? (
-                      <CheckSquare size={20} color={colors.emeraldDark} />
-                    ) : (
-                      <Square size={20} color={colors.textMuted} />
-                    )}
-                  </View>
-                );
-              })}
-            </View>
+                  );
+                })}
+              </View>
 
-            <View style={styles.footerRow}>
-              <View>
-                <Text style={styles.footerLabel}>{t('businesses.mergers.investment')}</Text>
-                <Text style={styles.footerValue}>
-                  {formatMoney(blueprint.openingInvestment, i18n.language, { compact: true })}
-                </Text>
+              <View style={styles.footerRow}>
+                <View>
+                  <Text style={styles.footerLabel}>{t('businesses.mergers.investment')}</Text>
+                  <Text style={styles.footerValue}>
+                    {formatMoney(blueprint.openingInvestment, i18n.language, { compact: true })}
+                  </Text>
+                </View>
+                <View>
+                  <Text style={styles.footerLabel}>{t('businesses.mergers.potentialIncome')}</Text>
+                  <Text style={[styles.footerValue, styles.emeraldText]}>
+                    +{formatMoney(blueprint.potentialHourlyIncome, i18n.language, { compact: true })}
+                    {t('common.perHour')}
+                  </Text>
+                </View>
               </View>
-              <View>
-                <Text style={styles.footerLabel}>{t('businesses.mergers.potentialIncome')}</Text>
-                <Text style={[styles.footerValue, styles.emeraldText]}>
-                  +{formatMoney(blueprint.potentialHourlyIncome, i18n.language, { compact: true })}
-                  {t('common.perHour')}
+
+              <Pressable
+                onPress={() => handleMerge(blueprint.id, blueprint.defaultMergedNameKey)}
+                disabled={!canMerge}
+                style={({ pressed }) => [
+                  styles.mergeBtn,
+                  !canMerge && styles.mergeBtnDisabled,
+                  pressed && canMerge && styles.pressed,
+                ]}
+              >
+                <Text style={styles.mergeBtnText}>
+                  {allRequirementsMet
+                    ? t('businesses.mergers.mergeBtn', {
+                        cost: formatMoney(blueprint.openingInvestment, i18n.language, {
+                          compact: true,
+                        }),
+                      })
+                    : t('businesses.mergers.requirementsPending')}
                 </Text>
-              </View>
+              </Pressable>
             </View>
-          </View>
-        ))}
-      </View>
-    </ScreenContainer>
+          );
+        })}
+        </View>
+      </ScreenContainer>
+
+      <StickyBalanceFooter balance={balance} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screenRoot: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
   subtitle: {
     ...typography.body,
     color: colors.textSecondary,
@@ -141,5 +192,24 @@ const styles = StyleSheet.create({
   },
   emeraldText: {
     color: colors.emeraldDark,
+  },
+  mergeBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  mergeBtnDisabled: {
+    backgroundColor: colors.borderAccent,
+    opacity: 0.7,
+  },
+  mergeBtnText: {
+    ...typography.body,
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  pressed: {
+    opacity: 0.85,
   },
 });

@@ -1,11 +1,6 @@
 import { create } from 'zustand';
 
-import type {
-  ItStaffRole,
-  ShopPricingMode,
-  ShopSubtypeId,
-  TaxiFareMode,
-} from '@/config/businesses';
+import type { ActiveBusinessSectorId, GameStudioStaffRole } from '@/config/businesses';
 import { ECONOMY_CONFIG } from '@/config/economy';
 import {
   clearAllSaveData,
@@ -26,37 +21,55 @@ import {
   buyFacility as engineBuyFacility,
   buyRealEstateProperty as engineBuyRealEstateProperty,
   buyStockShares as engineBuyStockShares,
-  buyTaxiCar as engineBuyTaxiCar,
   buyVehicleItem as engineBuyVehicleItem,
-  claimItProject as engineClaimItProject,
+  claimEsportsTournament as engineClaimEsportsTournament,
   createInitialGameState,
-  expandTaxiSlots as engineExpandTaxiSlots,
-  fireItStaff as engineFireItStaff,
-  hireItStaff as engineHireItStaff,
+  executeBusinessMerger as engineExecuteBusinessMerger,
+  fireCoffeeBarista as engineFireCoffeeBarista,
+  fireGameStudioStaff as engineFireGameStudioStaff,
+  hireCoffeeBarista as engineHireCoffeeBarista,
+  hireGameStudioStaff as engineHireGameStudioStaff,
+  hireSaasEngineer as engineHireSaasEngineer,
   performTap as enginePerformTap,
+  releaseEsportsPlayer as engineReleaseEsportsPlayer,
+  releaseGameProject as engineReleaseGameProject,
+  runSaasGrowthCampaign as engineRunSaasGrowthCampaign,
   selectBankCard as engineSelectBankCard,
+  selectEvModel as engineSelectEvModel,
+  sellBusiness as engineSellBusiness,
   sellCryptoFraction as engineSellCryptoFraction,
   sellCryptoQuantity as engineSellCryptoQuantity,
   sellRealEstateProperty as engineSellRealEstateProperty,
   sellStockShares as engineSellStockShares,
-  sellTaxiCar as engineSellTaxiCar,
   sellVehicleItem as engineSellVehicleItem,
-  setShopPricingMode as engineSetShopPricingMode,
-  setTaxiFareMode as engineSetTaxiFareMode,
+  setSaasPlanTier as engineSetSaasPlanTier,
   settleTimeElapsed,
-  startItProject as engineStartItProject,
+  shipSaasFeature as engineShipSaasFeature,
+  signEsportsPlayer as engineSignEsportsPlayer,
+  startEsportsTournament as engineStartEsportsTournament,
+  startGameProject as engineStartGameProject,
+  unlockCoffeeMenuItem as engineUnlockCoffeeMenuItem,
+  unlockEvModel as engineUnlockEvModel,
   upgradeBusiness as engineUpgradeBusiness,
+  upgradeEvBatteryRd as engineUpgradeEvBatteryRd,
   upgradeRealEstateProperty as engineUpgradeRealEstateProperty,
   upgradeTapLevel as engineUpgradeTapLevel,
   gtMoney,
   type BankCardId,
+  type CoffeeMenuItemId,
   type EngineFailureReason,
   type EngineResult,
+  type EsportsPlayerTier,
+  type EsportsTournamentId,
+  type EvModelId,
   type FacilityId,
+  type GameFocusId,
+  type GameGenreId,
+  type GameScopeId,
   type GameState,
   type MoneyString,
   type OfflineSettlementSummary,
-  type SectorId,
+  type SaasPlanTier,
   type TransactionRecord,
 } from '@/engine';
 import i18n, { type SupportedLanguage } from '@/locales/i18n';
@@ -81,17 +94,34 @@ interface GameStoreState {
   bootstrap: () => Promise<void>;
   tap: () => MoneyString;
   upgradeTap: () => boolean;
-  buyBusiness: (sectorId: SectorId, customName?: string, subtypeId?: ShopSubtypeId) => boolean;
+  buyBusiness: (sectorId: ActiveBusinessSectorId, customName?: string) => boolean;
   upgradeBusiness: (businessId: string) => boolean;
-  setShopPricingMode: (businessId: string, mode: ShopPricingMode) => boolean;
-  buyTaxiCar: (businessId: string, carModelId: string) => boolean;
-  sellTaxiCar: (businessId: string, carInstanceId: string) => boolean;
-  expandTaxiSlots: (businessId: string) => boolean;
-  setTaxiFareMode: (businessId: string, mode: TaxiFareMode) => boolean;
-  hireItStaff: (businessId: string, role: ItStaffRole) => boolean;
-  fireItStaff: (businessId: string, role: ItStaffRole) => boolean;
-  startItProject: (businessId: string, projectId: string) => boolean;
-  claimItProject: (businessId: string) => boolean;
+  hireCoffeeBarista: (businessId: string) => boolean;
+  fireCoffeeBarista: (businessId: string) => boolean;
+  unlockCoffeeMenuItem: (businessId: string, itemId: CoffeeMenuItemId) => boolean;
+  hireGameStudioStaff: (businessId: string, role: GameStudioStaffRole) => boolean;
+  fireGameStudioStaff: (businessId: string, role: GameStudioStaffRole) => boolean;
+  startGameProject: (
+    businessId: string,
+    title: string,
+    genre: GameGenreId,
+    scope: GameScopeId,
+    focus: GameFocusId,
+  ) => boolean;
+  releaseGameProject: (businessId: string) => boolean;
+  shipSaasFeature: (businessId: string) => boolean;
+  runSaasGrowthCampaign: (businessId: string) => boolean;
+  hireSaasEngineer: (businessId: string) => boolean;
+  setSaasPlanTier: (businessId: string, planTier: SaasPlanTier) => boolean;
+  upgradeEvBatteryRd: (businessId: string) => boolean;
+  unlockEvModel: (businessId: string, modelId: EvModelId) => boolean;
+  selectEvModel: (businessId: string, modelId: EvModelId) => boolean;
+  signEsportsPlayer: (businessId: string, tier: EsportsPlayerTier) => boolean;
+  releaseEsportsPlayer: (businessId: string, playerId: string) => boolean;
+  startEsportsTournament: (businessId: string, tournamentId: EsportsTournamentId) => boolean;
+  claimEsportsTournament: (businessId: string) => boolean;
+  executeBusinessMerger: (blueprintId: string, customName?: string) => boolean;
+  sellBusiness: (businessId: string) => boolean;
   buyFacility: (facilityId: FacilityId) => boolean;
   buyVehicleItem: (itemId: string) => boolean;
   sellVehicleItem: (ownedItemId: string) => boolean;
@@ -238,50 +268,107 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     upgradeTap: () => commitEngineAction(engineUpgradeTapLevel(get().gameState, Date.now()), 'upgrade'),
 
-    buyBusiness: (sectorId, customName, subtypeId) =>
+    buyBusiness: (sectorId, customName) =>
       commitEngineAction(
-        engineBuyBusiness(get().gameState, sectorId, customName, Date.now(), subtypeId),
+        engineBuyBusiness(get().gameState, sectorId, customName, Date.now()),
         'buy_business',
       ),
 
     upgradeBusiness: (businessId) =>
       commitEngineAction(engineUpgradeBusiness(get().gameState, businessId, Date.now()), 'upgrade'),
 
-    setShopPricingMode: (businessId, mode) =>
-      commitEngineAction(engineSetShopPricingMode(get().gameState, businessId, mode), 'tap_money'),
+    hireCoffeeBarista: (businessId) =>
+      commitEngineAction(engineHireCoffeeBarista(get().gameState, businessId, Date.now()), 'upgrade'),
 
-    buyTaxiCar: (businessId, carModelId) =>
+    fireCoffeeBarista: (businessId) =>
+      commitEngineAction(engineFireCoffeeBarista(get().gameState, businessId), 'tap_money'),
+
+    unlockCoffeeMenuItem: (businessId, itemId) =>
       commitEngineAction(
-        engineBuyTaxiCar(get().gameState, businessId, carModelId, Date.now()),
+        engineUnlockCoffeeMenuItem(get().gameState, businessId, itemId, Date.now()),
         'buy_business',
       ),
 
-    sellTaxiCar: (businessId, carInstanceId) =>
+    hireGameStudioStaff: (businessId, role) =>
       commitEngineAction(
-        engineSellTaxiCar(get().gameState, businessId, carInstanceId, Date.now()),
+        engineHireGameStudioStaff(get().gameState, businessId, role, Date.now()),
+        'upgrade',
+      ),
+
+    fireGameStudioStaff: (businessId, role) =>
+      commitEngineAction(engineFireGameStudioStaff(get().gameState, businessId, role), 'tap_money'),
+
+    startGameProject: (businessId, title, genre, scope, focus) =>
+      commitEngineAction(
+        engineStartGameProject(get().gameState, businessId, title, genre, scope, focus, Date.now()),
+        'buy_business',
+      ),
+
+    releaseGameProject: (businessId) =>
+      commitEngineAction(
+        engineReleaseGameProject(get().gameState, businessId, Date.now()),
         'offline_claim',
       ),
 
-    expandTaxiSlots: (businessId) =>
-      commitEngineAction(engineExpandTaxiSlots(get().gameState, businessId, Date.now()), 'upgrade'),
+    shipSaasFeature: (businessId) =>
+      commitEngineAction(engineShipSaasFeature(get().gameState, businessId, Date.now()), 'upgrade'),
 
-    setTaxiFareMode: (businessId, mode) =>
-      commitEngineAction(engineSetTaxiFareMode(get().gameState, businessId, mode), 'tap_money'),
-
-    hireItStaff: (businessId, role) =>
-      commitEngineAction(engineHireItStaff(get().gameState, businessId, role, Date.now()), 'upgrade'),
-
-    fireItStaff: (businessId, role) =>
-      commitEngineAction(engineFireItStaff(get().gameState, businessId, role), 'tap_money'),
-
-    startItProject: (businessId, projectId) =>
+    runSaasGrowthCampaign: (businessId) =>
       commitEngineAction(
-        engineStartItProject(get().gameState, businessId, projectId, Date.now()),
+        engineRunSaasGrowthCampaign(get().gameState, businessId, Date.now()),
         'buy_business',
       ),
 
-    claimItProject: (businessId) =>
-      commitEngineAction(engineClaimItProject(get().gameState, businessId, Date.now()), 'offline_claim'),
+    hireSaasEngineer: (businessId) =>
+      commitEngineAction(engineHireSaasEngineer(get().gameState, businessId, Date.now()), 'upgrade'),
+
+    setSaasPlanTier: (businessId, planTier) =>
+      commitEngineAction(engineSetSaasPlanTier(get().gameState, businessId, planTier), 'tap_money'),
+
+    upgradeEvBatteryRd: (businessId) =>
+      commitEngineAction(engineUpgradeEvBatteryRd(get().gameState, businessId, Date.now()), 'upgrade'),
+
+    unlockEvModel: (businessId, modelId) =>
+      commitEngineAction(
+        engineUnlockEvModel(get().gameState, businessId, modelId, Date.now()),
+        'buy_business',
+      ),
+
+    selectEvModel: (businessId, modelId) =>
+      commitEngineAction(engineSelectEvModel(get().gameState, businessId, modelId), 'tap_money'),
+
+    signEsportsPlayer: (businessId, tier) =>
+      commitEngineAction(
+        engineSignEsportsPlayer(get().gameState, businessId, tier, Date.now()),
+        'buy_business',
+      ),
+
+    releaseEsportsPlayer: (businessId, playerId) =>
+      commitEngineAction(
+        engineReleaseEsportsPlayer(get().gameState, businessId, playerId),
+        'tap_money',
+      ),
+
+    startEsportsTournament: (businessId, tournamentId) =>
+      commitEngineAction(
+        engineStartEsportsTournament(get().gameState, businessId, tournamentId, Date.now()),
+        'buy_business',
+      ),
+
+    claimEsportsTournament: (businessId) =>
+      commitEngineAction(
+        engineClaimEsportsTournament(get().gameState, businessId, Date.now()),
+        'offline_claim',
+      ),
+
+    executeBusinessMerger: (blueprintId, customName) =>
+      commitEngineAction(
+        engineExecuteBusinessMerger(get().gameState, blueprintId, customName, Date.now()),
+        'buy_business',
+      ),
+
+    sellBusiness: (businessId) =>
+      commitEngineAction(engineSellBusiness(get().gameState, businessId, Date.now()), 'offline_claim'),
 
     buyFacility: (facilityId) =>
       commitEngineAction(engineBuyFacility(get().gameState, facilityId, Date.now()), 'buy_business'),

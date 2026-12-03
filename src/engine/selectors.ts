@@ -1,18 +1,20 @@
 import {
-  CHARTER_AIRLINE_CONFIG,
-  IT_CONFIG,
-  SHOP_SUBTYPES,
-  TAXI_CAR_CATALOG,
-  TAXI_CONFIG,
-  type ShopPricingMode,
-  type ShopSubtypeId,
+  COFFEE_CHAIN_CONFIG,
+  ESPORTS_CLUB_CONFIG,
+  EV_AUTOMAKER_CONFIG,
+  GAME_STUDIO_CONFIG,
+  HOLDING_SYNERGIES,
+  MERGER_BLUEPRINTS,
+  SAAS_STARTUP_CONFIG,
+  type ActiveBusinessSectorId,
+  type EvModelSpec,
+  type HoldingSynergySpec,
 } from '@/config/businesses';
 import { ECONOMY_CONFIG } from '@/config/economy';
 import { FORBS_NPCS } from '@/config/forbs';
 import {
   FACILITIES_CATALOG,
   findCollectionItemSpec,
-  findVehicleSpec,
 } from '@/config/items';
 import {
   findRealEstateSpec,
@@ -30,12 +32,17 @@ import {
 } from './money';
 import type {
   BusinessEntity,
+  CoffeeChainState,
   EconomicCyclePhase,
   EconomySnapshot,
+  EsportsClubState,
+  EvAutomakerState,
   GameState,
+  GameStudioState,
   GrowthStrategy,
-  OwnedItemRecord,
   OwnedProperty,
+  SaasStartupState,
+  SectorId,
   TimestampMs,
 } from './types';
 
@@ -56,12 +63,6 @@ const STRATEGY_EXPENSE_MULTIPLIERS: Readonly<Record<GrowthStrategy, string>> = {
   conservative: '0.90',
   balanced: '1.00',
   aggressive: '1.12',
-};
-
-const SHOP_PRICING_MULTIPLIERS: Readonly<Record<ShopPricingMode, { revenue: string; expense: string }>> = {
-  low: { revenue: '0.92', expense: '0.95' },
-  balanced: { revenue: '1.00', expense: '1.00' },
-  high: { revenue: '1.16', expense: '1.08' },
 };
 
 export interface BusinessHourlyNumbers {
@@ -96,36 +97,359 @@ export function getTapUpgradeCost(tapLevel: number): MoneyString {
   return toMoneyString(anchor.times(growth.pow(safeLevel - early.length)));
 }
 
-export function getTaxiSlotExpansionCost(business: BusinessEntity): MoneyString {
-  const slots = business.taxiState?.fleetSlots ?? TAXI_CONFIG.INITIAL_FLEET_SLOTS;
-  const expansionsDone = Math.max(
+export interface CoffeeChainMetrics {
+  readonly recommendedBaristas: number;
+  readonly serviceQualityRatio: number;
+  readonly hourlyRevenue: MoneyString;
+  readonly hourlyExpense: MoneyString;
+  readonly hourlyNetProfit: MoneyString;
+  readonly nextBranchCost: MoneyString | null;
+}
+
+export function getCoffeeChainMetrics(coffee: CoffeeChainState): CoffeeChainMetrics {
+  const recommendedBaristas = coffee.branches * COFFEE_CHAIN_CONFIG.BARISTAS_PER_BRANCH;
+  const staffingRatio = Math.min(1, coffee.baristas / Math.max(1, recommendedBaristas));
+  const serviceQualityRatio = 0.55 + 0.45 * staffingRatio;
+
+  let menuBonus = toDecimal(1);
+  for (const id of coffee.unlockedMenuItems) {
+    const item = COFFEE_CHAIN_CONFIG.MENU_ITEMS.find((m) => m.id === id);
+    if (item) {
+      menuBonus = menuBonus.plus(toDecimal(item.revenueBonus));
+    }
+  }
+
+  const repMult = toDecimal(1).plus(toDecimal(coffee.reputation).dividedBy(200));
+
+  const revDec = toDecimal(COFFEE_CHAIN_CONFIG.BASE_HOURLY_REVENUE_PER_BRANCH)
+    .times(coffee.branches)
+    .times(menuBonus)
+    .times(repMult)
+    .times(toDecimal(serviceQualityRatio));
+
+  const expDec = toDecimal(COFFEE_CHAIN_CONFIG.BASE_HOURLY_EXPENSE_PER_BRANCH)
+    .times(coffee.branches)
+    .plus(toDecimal(COFFEE_CHAIN_CONFIG.BARISTA_HOURLY_WAGE).times(coffee.baristas));
+  const netDec = revDec.minus(expDec);
+
+  const nextBranchCost =
+    coffee.branches >= COFFEE_CHAIN_CONFIG.MAX_BRANCHES
+      ? null
+      : toMoneyString(
+          toDecimal(COFFEE_CHAIN_CONFIG.BRANCH_UPGRADE_BASE_COST).times(
+            toDecimal(COFFEE_CHAIN_CONFIG.BRANCH_UPGRADE_RATE).pow(coffee.branches - 1),
+          ),
+        );
+
+  return {
+    recommendedBaristas,
+    serviceQualityRatio,
+    hourlyRevenue: toMoneyString(revDec),
+    hourlyExpense: toMoneyString(expDec),
+    hourlyNetProfit: toMoneyString(netDec),
+    nextBranchCost,
+  };
+}
+
+export interface GameStudioMetrics {
+  readonly hourlyRoyalties: MoneyString;
+  readonly hourlySalaries: MoneyString;
+  readonly hourlyNetProfit: MoneyString;
+  readonly nextEngineCost: MoneyString | null;
+}
+
+export function getGameStudioMetrics(studio: GameStudioState): GameStudioMetrics {
+  let royaltyDec = toDecimal(0);
+  const activeTitles = studio.publishedGames.slice(0, GAME_STUDIO_CONFIG.MAX_ROYALTY_GAMES);
+  for (const game of activeTitles) {
+    royaltyDec = royaltyDec.plus(toDecimal(game.hourlyRoyalty));
+  }
+
+  const salaryDec = toDecimal(GAME_STUDIO_CONFIG.STAFF.developer.hourlySalary)
+    .times(studio.developers)
+    .plus(toDecimal(GAME_STUDIO_CONFIG.STAFF.artist.hourlySalary).times(studio.artists));
+
+  const nextEngineCost =
+    studio.engineLevel >= GAME_STUDIO_CONFIG.MAX_ENGINE_LEVEL
+      ? null
+      : toMoneyString(
+          toDecimal(GAME_STUDIO_CONFIG.ENGINE_UPGRADE_BASE_COST).times(
+            toDecimal(GAME_STUDIO_CONFIG.ENGINE_UPGRADE_RATE).pow(studio.engineLevel - 1),
+          ),
+        );
+
+  return {
+    hourlyRoyalties: toMoneyString(royaltyDec),
+    hourlySalaries: toMoneyString(salaryDec),
+    hourlyNetProfit: toMoneyString(royaltyDec.minus(salaryDec)),
+    nextEngineCost,
+  };
+}
+
+export interface SaasMetrics {
+  readonly capacity: number;
+  readonly serverLoadRatio: number;
+  readonly isOverloaded: boolean;
+  readonly conversionRatio: number;
+  readonly hourlyRevenue: MoneyString;
+  readonly hourlyExpense: MoneyString;
+  readonly hourlyNetProfit: MoneyString;
+  readonly nextRackCost: MoneyString | null;
+  readonly nextFeatureCost: MoneyString | null;
+  readonly nextGrowthCost: MoneyString;
+}
+
+export function getSaasMetrics(saas: SaasStartupState): SaasMetrics {
+  const capacity = saas.serverRacks * SAAS_STARTUP_CONFIG.USERS_PER_RACK;
+  const serverLoadRatio = saas.subscribers / Math.max(1, capacity);
+  const isOverloaded = serverLoadRatio > SAAS_STARTUP_CONFIG.OVERLOAD_LOAD_THRESHOLD;
+
+  const plan = SAAS_STARTUP_CONFIG.PLANS[saas.planTier];
+  let conversionRatio: number;
+  if (saas.productQuality >= plan.minQuality) {
+    conversionRatio = Math.min(1.15, 0.85 + (saas.productQuality - plan.minQuality) * 0.005);
+  } else {
+    const deficit = plan.minQuality - saas.productQuality;
+    conversionRatio = Math.max(0.15, 0.85 - deficit * 0.025);
+  }
+
+  const overloadMult = isOverloaded
+    ? toDecimal(SAAS_STARTUP_CONFIG.OVERLOAD_PENALTY_MULTIPLIER)
+    : toDecimal(1);
+
+  const revDec = toDecimal(saas.subscribers)
+    .times(toDecimal(plan.arpu))
+    .times(toDecimal(conversionRatio))
+    .times(overloadMult);
+
+  const expDec = toDecimal(SAAS_STARTUP_CONFIG.RACK_HOURLY_COST)
+    .times(saas.serverRacks)
+    .plus(toDecimal(SAAS_STARTUP_CONFIG.ENGINEER_HOURLY_SALARY).times(saas.engineers));
+
+  const nextRackCost =
+    saas.serverRacks >= SAAS_STARTUP_CONFIG.MAX_RACKS
+      ? null
+      : toMoneyString(
+          toDecimal(SAAS_STARTUP_CONFIG.RACK_UPGRADE_BASE_COST).times(
+            toDecimal(SAAS_STARTUP_CONFIG.RACK_UPGRADE_RATE).pow(saas.serverRacks - 1),
+          ),
+        );
+
+  const qualityStepsDone = Math.max(
     0,
-    Math.floor((slots - TAXI_CONFIG.INITIAL_FLEET_SLOTS) / TAXI_CONFIG.SLOTS_PER_EXPANSION),
+    Math.floor((saas.productQuality - SAAS_STARTUP_CONFIG.INITIAL_QUALITY) / SAAS_STARTUP_CONFIG.FEATURE_QUALITY_GAIN),
   );
-  const base = toDecimal(TAXI_CONFIG.SLOT_EXPANSION_BASE_COST);
-  const mult = toDecimal(TAXI_CONFIG.SLOT_EXPANSION_COST_MULTIPLIER);
-  return toMoneyString(base.times(mult.pow(expansionsDone)));
+  const nextFeatureCost =
+    saas.productQuality >= 100
+      ? null
+      : toMoneyString(
+          toDecimal(SAAS_STARTUP_CONFIG.FEATURE_BASE_COST).times(
+            toDecimal('1.22').pow(qualityStepsDone),
+          ),
+        );
+
+  const nextGrowthCost = toMoneyString(
+    toDecimal(SAAS_STARTUP_CONFIG.GROWTH_BASE_COST).times(
+      toDecimal('1.18').pow(Math.max(0, saas.serverRacks - 1)),
+    ),
+  );
+
+  return {
+    capacity,
+    serverLoadRatio,
+    isOverloaded,
+    conversionRatio,
+    hourlyRevenue: toMoneyString(revDec),
+    hourlyExpense: toMoneyString(expDec),
+    hourlyNetProfit: toMoneyString(revDec.minus(expDec)),
+    nextRackCost,
+    nextFeatureCost,
+    nextGrowthCost,
+  };
+}
+
+export interface EvAutomakerMetrics {
+  readonly activeModel: EvModelSpec;
+  readonly unitSalePrice: MoneyString;
+  readonly unitMfgCost: MoneyString;
+  readonly unitProfit: MoneyString;
+  readonly unitsPerHour: number;
+  readonly hourlyRevenue: MoneyString;
+  readonly hourlyExpense: MoneyString;
+  readonly hourlyNetProfit: MoneyString;
+  readonly nextLineCost: MoneyString | null;
+  readonly nextRdCost: MoneyString | null;
+}
+
+export function getEvAutomakerMetrics(ev: EvAutomakerState): EvAutomakerMetrics {
+  const activeModel =
+    EV_AUTOMAKER_CONFIG.MODELS.find((m) => m.id === ev.activeModelId) ??
+    EV_AUTOMAKER_CONFIG.MODELS[0]!;
+  const rdStep = Math.max(0, ev.batteryRdLevel - 1);
+  const rdCostMult = Math.max(0.65, 1 - rdStep * EV_AUTOMAKER_CONFIG.RD_COST_REDUCTION_PER_LEVEL);
+  const rdPriceMult = 1 + rdStep * EV_AUTOMAKER_CONFIG.RD_PRICE_BOOST_PER_LEVEL;
+
+  const unitSaleDec = toDecimal(activeModel.salePrice).times(toDecimal(rdPriceMult));
+  const unitMfgDec = toDecimal(activeModel.mfgCost).times(toDecimal(rdCostMult));
+  const unitProfitDec = unitSaleDec.minus(unitMfgDec);
+  const unitsPerHour = ev.factoryLines * activeModel.unitsPerHourPerLine;
+
+  const revDec = unitSaleDec.times(unitsPerHour);
+  const expDec = unitMfgDec
+    .times(unitsPerHour)
+    .plus(toDecimal(EV_AUTOMAKER_CONFIG.LINE_HOURLY_OVERHEAD).times(ev.factoryLines));
+
+  const nextLineCost =
+    ev.factoryLines >= EV_AUTOMAKER_CONFIG.MAX_LINES
+      ? null
+      : toMoneyString(
+          toDecimal(EV_AUTOMAKER_CONFIG.LINE_UPGRADE_BASE_COST).times(
+            toDecimal(EV_AUTOMAKER_CONFIG.LINE_UPGRADE_RATE).pow(ev.factoryLines - 1),
+          ),
+        );
+
+  const nextRdCost =
+    ev.batteryRdLevel >= EV_AUTOMAKER_CONFIG.MAX_BATTERY_RD
+      ? null
+      : toMoneyString(
+          toDecimal(EV_AUTOMAKER_CONFIG.RD_BASE_COST).times(
+            toDecimal(EV_AUTOMAKER_CONFIG.RD_COST_RATE).pow(ev.batteryRdLevel - 1),
+          ),
+        );
+
+  return {
+    activeModel,
+    unitSalePrice: toMoneyString(unitSaleDec),
+    unitMfgCost: toMoneyString(unitMfgDec),
+    unitProfit: toMoneyString(unitProfitDec),
+    unitsPerHour,
+    hourlyRevenue: toMoneyString(revDec),
+    hourlyExpense: toMoneyString(expDec),
+    hourlyNetProfit: toMoneyString(revDec.minus(expDec)),
+    nextLineCost,
+    nextRdCost,
+  };
+}
+
+export interface EsportsMetrics {
+  readonly teamPower: number;
+  readonly arenaCapacity: number;
+  readonly hourlySponsorRevenue: MoneyString;
+  readonly hourlyArenaRevenue: MoneyString;
+  readonly hourlySalaries: MoneyString;
+  readonly hourlyNetProfit: MoneyString;
+  readonly nextArenaCost: MoneyString | null;
+}
+
+export function getEsportsMetrics(esports: EsportsClubState): EsportsMetrics {
+  let rawSkill = 0;
+  let salaryDec = toDecimal(0);
+  for (const player of esports.roster) {
+    rawSkill += player.skill;
+    salaryDec = salaryDec.plus(toDecimal(player.hourlySalary));
+  }
+  const teamPower = Math.min(100, rawSkill);
+  const arenaCapacity = esports.arenaLevel * 2500;
+
+  const powerBoost = toDecimal(1).plus(toDecimal(teamPower).times('0.015'));
+  const sponsorDec = toDecimal(esports.fans)
+    .times('8.00')
+    .plus(toDecimal(esports.trophies).times('15000.00'))
+    .times(powerBoost);
+
+  const attendanceFactor = Math.min(1.5, 0.4 + esports.fans / 40_000);
+  const arenaRevDec = toDecimal(esports.arenaLevel)
+    .times('18000.00')
+    .times(toDecimal(attendanceFactor));
+
+  const overheadDec = toDecimal(ESPORTS_CLUB_CONFIG.ARENA_HOURLY_OVERHEAD_PER_LEVEL).times(
+    esports.arenaLevel,
+  );
+  const totalExpDec = salaryDec.plus(overheadDec);
+  const netDec = sponsorDec.plus(arenaRevDec).minus(totalExpDec);
+
+  const nextArenaCost =
+    esports.arenaLevel >= ESPORTS_CLUB_CONFIG.MAX_ARENA_LEVEL
+      ? null
+      : toMoneyString(
+          toDecimal(ESPORTS_CLUB_CONFIG.ARENA_UPGRADE_BASE_COST).times(
+            toDecimal(ESPORTS_CLUB_CONFIG.ARENA_UPGRADE_RATE).pow(esports.arenaLevel - 1),
+          ),
+        );
+
+  return {
+    teamPower,
+    arenaCapacity,
+    hourlySponsorRevenue: toMoneyString(sponsorDec),
+    hourlyArenaRevenue: toMoneyString(arenaRevDec),
+    hourlySalaries: toMoneyString(totalExpDec),
+    hourlyNetProfit: toMoneyString(netDec),
+    nextArenaCost,
+  };
+}
+
+export function getActiveHoldingSynergies(
+  businesses: readonly BusinessEntity[],
+): readonly HoldingSynergySpec[] {
+  const activeSectors = new Set<SectorId>();
+  for (const biz of businesses) {
+    if (!biz.mergerId) {
+      activeSectors.add(biz.sectorId);
+    }
+  }
+  return HOLDING_SYNERGIES.filter(
+    (syn) => activeSectors.has(syn.sectors[0]) && activeSectors.has(syn.sectors[1]),
+  );
+}
+
+export function getSynergyRevenueMultiplier(
+  sectorId: SectorId,
+  allBusinesses: readonly BusinessEntity[] = [],
+): InstanceType<typeof MoneyDecimal> {
+  const activeSynergies = getActiveHoldingSynergies(allBusinesses);
+  let bonus = toDecimal(0);
+  for (const syn of activeSynergies) {
+    if (syn.sectors.includes(sectorId as ActiveBusinessSectorId)) {
+      bonus = bonus.plus(toDecimal(syn.bonusMultiplier));
+    }
+  }
+  return toDecimal(1).plus(bonus);
+}
+
+export function getBusinessResaleValue(business: BusinessEntity): MoneyString {
+  return toMoneyString(toDecimal(business.valuation).times('0.70'));
 }
 
 export function getBusinessUpgradeCost(business: BusinessEntity): MoneyString | null {
-  if (business.sectorId === 'shop') {
-    const subtypeId = (business.subtypeId as ShopSubtypeId | undefined) ?? 'local_shop';
-    const spec = SHOP_SUBTYPES[subtypeId] ?? SHOP_SUBTYPES.local_shop;
-    if (business.level >= spec.maxLevel) {
+  if (business.mergerId) {
+    const blueprint = MERGER_BLUEPRINTS.find((m) => m.id === business.mergerId);
+    const stage = business.mergerStage ?? 1;
+    if (!blueprint || stage >= blueprint.stageMultipliers.length) {
       return null;
     }
-    const base = toDecimal(spec.upgradeBaseCost);
-    const rate = toDecimal(spec.upgradeCostRate);
-    return toMoneyString(base.times(rate.pow(business.level - 1)));
+    return toMoneyString(
+      toDecimal(blueprint.stageUpgradeBaseCost).times(toDecimal('1.85').pow(stage - 1)),
+    );
   }
 
-  if (business.sectorId === 'charter_airline') {
-    if (business.level >= CHARTER_AIRLINE_CONFIG.MAX_LEVEL) {
-      return null;
-    }
-    const base = toDecimal(CHARTER_AIRLINE_CONFIG.UPGRADE_BASE_COST);
-    const rate = toDecimal(CHARTER_AIRLINE_CONFIG.UPGRADE_COST_RATE);
-    return toMoneyString(base.times(rate.pow(business.level - 1)));
+  if (business.sectorId === 'coffee_chain' && business.coffeeState) {
+    return getCoffeeChainMetrics(business.coffeeState).nextBranchCost;
+  }
+
+  if (business.sectorId === 'game_studio' && business.gameStudioState) {
+    return getGameStudioMetrics(business.gameStudioState).nextEngineCost;
+  }
+
+  if (business.sectorId === 'saas_startup' && business.saasState) {
+    return getSaasMetrics(business.saasState).nextRackCost;
+  }
+
+  if (business.sectorId === 'ev_automaker' && business.evState) {
+    return getEvAutomakerMetrics(business.evState).nextLineCost;
+  }
+
+  if (business.sectorId === 'esports_club' && business.esportsState) {
+    return getEsportsMetrics(business.esportsState).nextArenaCost;
   }
 
   return null;
@@ -133,70 +457,59 @@ export function getBusinessUpgradeCost(business: BusinessEntity): MoneyString | 
 
 function resolveRawBusinessBaseline(
   business: BusinessEntity,
-  ownedItems: readonly OwnedItemRecord[],
 ): {
   readonly rawRevenue: InstanceType<typeof MoneyDecimal>;
   readonly rawExpense: InstanceType<typeof MoneyDecimal>;
 } {
-  if (business.sectorId === 'shop') {
-    const mode = business.shopPricingMode ?? 'balanced';
-    const mult = SHOP_PRICING_MULTIPLIERS[mode];
+  if (business.mergerId) {
+    const blueprint = MERGER_BLUEPRINTS.find((m) => m.id === business.mergerId);
+    const stageIdx = Math.max(0, (business.mergerStage ?? 1) - 1);
+    const multStr = blueprint?.stageMultipliers[stageIdx] ?? '1.00';
     return {
-      rawRevenue: toDecimal(business.baseHourlyRevenue).times(toDecimal(mult.revenue)),
-      rawExpense: toDecimal(business.baseHourlyExpense).times(toDecimal(mult.expense)),
+      rawRevenue: toDecimal(business.baseHourlyRevenue).times(toDecimal(multStr)),
+      rawExpense: toDecimal(business.baseHourlyExpense).times(toDecimal(multStr)),
     };
   }
 
-  if (business.sectorId === 'taxi') {
-    const taxi = business.taxiState;
-    if (!taxi || taxi.cars.length === 0) {
-      return { rawRevenue: toDecimal(0), rawExpense: toDecimal(0) };
-    }
-    const fareMult = TAXI_CONFIG.FARE_MULTIPLIERS[taxi.fareMode];
-    let rev = toDecimal(0);
-    let exp = toDecimal(0);
-    for (const car of taxi.cars) {
-      const model = TAXI_CAR_CATALOG.find((m) => m.id === car.modelId);
-      if (model) {
-        rev = rev.plus(toDecimal(model.hourlyRevenue));
-        exp = exp.plus(toDecimal(model.hourlyExpense));
-      }
-    }
+  if (business.sectorId === 'coffee_chain' && business.coffeeState) {
+    const metrics = getCoffeeChainMetrics(business.coffeeState);
     return {
-      rawRevenue: rev.times(toDecimal(fareMult.revenue)),
-      rawExpense: exp.times(toDecimal(fareMult.expense)),
+      rawRevenue: toDecimal(metrics.hourlyRevenue),
+      rawExpense: toDecimal(metrics.hourlyExpense),
     };
   }
 
-  if (business.sectorId === 'it_company') {
-    const it = business.itState;
-    if (!it) {
-      return { rawRevenue: toDecimal(0), rawExpense: toDecimal(0) };
-    }
-    const devSalaries = toDecimal(IT_CONFIG.STAFF.developer.hourlySalary).times(it.developers);
-    const desSalaries = toDecimal(IT_CONFIG.STAFF.designer.hourlySalary).times(it.designers);
+  if (business.sectorId === 'game_studio' && business.gameStudioState) {
+    const metrics = getGameStudioMetrics(business.gameStudioState);
     return {
-      rawRevenue: toDecimal(0),
-      rawExpense: devSalaries.plus(desSalaries),
+      rawRevenue: toDecimal(metrics.hourlyRoyalties),
+      rawExpense: toDecimal(metrics.hourlySalaries),
     };
   }
 
-  if (business.sectorId === 'charter_airline') {
-    let aircraftRev = toDecimal(0);
-    for (const owned of ownedItems) {
-      if (owned.category === 'aircraft') {
-        const spec = findVehicleSpec(owned.itemId);
-        if (spec) {
-          aircraftRev = aircraftRev.plus(toDecimal(spec.charterHourlyRevenue));
-        }
-      }
-    }
-    const levelBoost = toDecimal(1).plus(
-      toDecimal(CHARTER_AIRLINE_CONFIG.REVENUE_BOOST_PER_LEVEL).times(business.level - 1),
-    );
+  if (business.sectorId === 'saas_startup' && business.saasState) {
+    const metrics = getSaasMetrics(business.saasState);
     return {
-      rawRevenue: aircraftRev.times(levelBoost),
-      rawExpense: toDecimal(CHARTER_AIRLINE_CONFIG.BASE_HOURLY_OVERHEAD),
+      rawRevenue: toDecimal(metrics.hourlyRevenue),
+      rawExpense: toDecimal(metrics.hourlyExpense),
+    };
+  }
+
+  if (business.sectorId === 'ev_automaker' && business.evState) {
+    const metrics = getEvAutomakerMetrics(business.evState);
+    return {
+      rawRevenue: toDecimal(metrics.hourlyRevenue),
+      rawExpense: toDecimal(metrics.hourlyExpense),
+    };
+  }
+
+  if (business.sectorId === 'esports_club' && business.esportsState) {
+    const metrics = getEsportsMetrics(business.esportsState);
+    return {
+      rawRevenue: toDecimal(metrics.hourlySponsorRevenue).plus(
+        toDecimal(metrics.hourlyArenaRevenue),
+      ),
+      rawExpense: toDecimal(metrics.hourlySalaries),
     };
   }
 
@@ -214,13 +527,13 @@ export function computeBusinessHourlyExact(
   business: BusinessEntity,
   economy: EconomySnapshot,
   atMs: TimestampMs = economy.lastUpdatedAtMs,
-  ownedItems: readonly OwnedItemRecord[] = [],
+  allBusinesses: readonly BusinessEntity[] = [],
 ): {
   readonly revenue: InstanceType<typeof MoneyDecimal>;
   readonly expense: InstanceType<typeof MoneyDecimal>;
   readonly net: InstanceType<typeof MoneyDecimal>;
 } {
-  const { rawRevenue, rawExpense } = resolveRawBusinessBaseline(business, ownedItems);
+  const { rawRevenue, rawExpense } = resolveRawBusinessBaseline(business);
 
   const cycleMult = toDecimal(CYCLE_REVENUE_MULTIPLIERS[economy.cyclePhase]);
   const sectorMult = toDecimal(economy.sectorMultipliers[business.sectorId] ?? 1);
@@ -228,6 +541,9 @@ export function computeBusinessHourlyExact(
   const strategyExpMult = toDecimal(STRATEGY_EXPENSE_MULTIPLIERS[business.strategy]);
   const laborMult = toDecimal(economy.laborCostIndex);
   const inflationMult = toDecimal(1).plus(toDecimal(economy.inflationRateAnnual).times('0.5'));
+  const synergyMult = business.mergerId
+    ? toDecimal(1)
+    : getSynergyRevenueMultiplier(business.sectorId, allBusinesses);
 
   let eventRevMult = toDecimal(1);
   let eventExpMult = toDecimal(1);
@@ -243,6 +559,7 @@ export function computeBusinessHourlyExact(
     .times(cycleMult)
     .times(sectorMult)
     .times(strategyRevMult)
+    .times(synergyMult)
     .times(eventRevMult);
 
   const expense = rawExpense
@@ -262,9 +579,9 @@ export function getBusinessHourlyNumbers(
   business: BusinessEntity,
   economy: EconomySnapshot,
   atMs: TimestampMs = economy.lastUpdatedAtMs,
-  ownedItems: readonly OwnedItemRecord[] = [],
+  allBusinesses: readonly BusinessEntity[] = [],
 ): BusinessHourlyNumbers {
-  const exact = computeBusinessHourlyExact(business, economy, atMs, ownedItems);
+  const exact = computeBusinessHourlyExact(business, economy, atMs, allBusinesses);
   const hourlyRevenue = toMoneyString(exact.revenue);
   const hourlyExpense = toMoneyString(exact.expense);
   const hourlyNetProfit = subMoney(hourlyRevenue, hourlyExpense);
@@ -274,6 +591,83 @@ export function getBusinessHourlyNumbers(
     hourlyExpense,
     hourlyNetProfit,
   };
+}
+
+export function getNextUpgradeProfitGrowth(
+  business: BusinessEntity,
+  economy: EconomySnapshot,
+  allBusinesses: readonly BusinessEntity[] = [],
+): MoneyString | null {
+  if (getBusinessUpgradeCost(business) === null) {
+    return null;
+  }
+
+  let simulatedNext: BusinessEntity = business;
+  if (business.mergerId) {
+    simulatedNext = {
+      ...business,
+      mergerStage: (business.mergerStage ?? 1) + 1,
+    };
+  } else if (business.sectorId === 'coffee_chain' && business.coffeeState) {
+    simulatedNext = {
+      ...business,
+      coffeeState: {
+        ...business.coffeeState,
+        branches: business.coffeeState.branches + 1,
+        reputation: Math.min(
+          100,
+          business.coffeeState.reputation + COFFEE_CHAIN_CONFIG.BRANCH_REP_GAIN,
+        ),
+      },
+    };
+  } else if (business.sectorId === 'game_studio' && business.gameStudioState) {
+    simulatedNext = {
+      ...business,
+      gameStudioState: {
+        ...business.gameStudioState,
+        engineLevel: business.gameStudioState.engineLevel + 1,
+      },
+    };
+  } else if (business.sectorId === 'saas_startup' && business.saasState) {
+    simulatedNext = {
+      ...business,
+      saasState: {
+        ...business.saasState,
+        serverRacks: business.saasState.serverRacks + 1,
+      },
+    };
+  } else if (business.sectorId === 'ev_automaker' && business.evState) {
+    simulatedNext = {
+      ...business,
+      evState: {
+        ...business.evState,
+        factoryLines: business.evState.factoryLines + 1,
+      },
+    };
+  } else if (business.sectorId === 'esports_club' && business.esportsState) {
+    simulatedNext = {
+      ...business,
+      esportsState: {
+        ...business.esportsState,
+        arenaLevel: business.esportsState.arenaLevel + 1,
+      },
+    };
+  }
+
+  const currentNet = computeBusinessHourlyExact(
+    business,
+    economy,
+    economy.lastUpdatedAtMs,
+    allBusinesses,
+  ).net;
+  const nextNet = computeBusinessHourlyExact(
+    simulatedNext,
+    economy,
+    economy.lastUpdatedAtMs,
+    allBusinesses,
+  ).net;
+
+  return toMoneyString(nextNet.minus(currentNet));
 }
 
 export interface PropertyMetrics {
@@ -346,7 +740,7 @@ export function getBusinessesHourlyNetProfit(
 ): MoneyString {
   let total = toDecimal(0);
   for (const business of state.businesses) {
-    const exact = computeBusinessHourlyExact(business, state.economy, atMs, state.ownedItems);
+    const exact = computeBusinessHourlyExact(business, state.economy, atMs, state.businesses);
     total = total.plus(exact.net);
   }
   return toMoneyString(total);
@@ -358,7 +752,7 @@ export function getTotalHourlyNetProfit(
 ): MoneyString {
   let total = toDecimal(0);
   for (const business of state.businesses) {
-    const exact = computeBusinessHourlyExact(business, state.economy, atMs, state.ownedItems);
+    const exact = computeBusinessHourlyExact(business, state.economy, atMs, state.businesses);
     total = total.plus(exact.net);
   }
   total = total.plus(computeStockHourlyDividendsExact(state));

@@ -1,26 +1,33 @@
 import { useRouter } from 'expo-router';
 import {
   Building2,
-  Car,
+  CarFront,
   ChevronRight,
-  Cpu,
-  Plane,
-  ShoppingBasket,
+  Cloud,
+  Coffee,
+  Crown,
+  Gamepad2,
+  Layers,
+  Sparkles,
+  Trophy,
+  Wallet,
 } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ScreenContainer } from '@/components/ScreenContainer';
 import {
   BUSINESS_CATEGORIES,
-  SHOP_SUBTYPES,
-  type ShopSubtypeId,
+  MERGER_BLUEPRINTS,
 } from '@/config/businesses';
 import { ECONOMY_CONFIG } from '@/config/economy';
 import {
+  getActiveHoldingSynergies,
   getBusinessHourlyNumbers,
   getBusinessesHourlyNetProfit,
+  getSaasMetrics,
   isNegative,
   type SectorId,
 } from '@/engine';
@@ -36,18 +43,26 @@ export function SectorBadgeIcon({
   readonly size?: number;
 }) {
   const meta = BUSINESS_CATEGORIES.find((c) => c.sectorId === sectorId);
-  const bg = meta?.accentColor ?? colors.primary;
+  const mergerMeta = MERGER_BLUEPRINTS.find((m) => m.resultSectorId === sectorId);
+  const bg = meta?.accentColor ?? mergerMeta?.accentColor ?? colors.primary;
 
   const renderIcon = () => {
     switch (sectorId) {
-      case 'shop':
-        return <ShoppingBasket size={size} color="#FFFFFF" />;
-      case 'taxi':
-        return <Car size={size} color="#FFFFFF" />;
-      case 'it_company':
-        return <Cpu size={size} color="#FFFFFF" />;
-      case 'charter_airline':
-        return <Plane size={size} color="#FFFFFF" />;
+      case 'coffee_chain':
+        return <Coffee size={size} color="#FFFFFF" />;
+      case 'game_studio':
+        return <Gamepad2 size={size} color="#FFFFFF" />;
+      case 'saas_startup':
+        return <Cloud size={size} color="#FFFFFF" />;
+      case 'ev_automaker':
+        return <CarFront size={size} color="#FFFFFF" />;
+      case 'esports_club':
+        return <Trophy size={size} color="#FFFFFF" />;
+      case 'entertainment_holding':
+      case 'tech_holding':
+        return <Crown size={size} color="#FFFFFF" />;
+      case 'mobility_holding':
+        return <Layers size={size} color="#FFFFFF" />;
       default:
         return <Building2 size={size} color="#FFFFFF" />;
     }
@@ -58,13 +73,31 @@ export function SectorBadgeIcon({
   );
 }
 
+export function StickyBalanceFooter({ balance }: { readonly balance: string }) {
+  const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View style={[styles.stickyBalanceBar, { paddingBottom: Math.max(spacing.md, insets.bottom) }]}>
+      <View style={styles.stickyBalanceLeft}>
+        <Wallet size={16} color={colors.emeraldDark} />
+        <Text style={styles.stickyBalanceLabel}>{t('businesses.balanceLabel')}:</Text>
+      </View>
+      <Text style={styles.stickyBalanceValue}>
+        {formatMoney(balance, i18n.language, { compact: false })}
+      </Text>
+    </View>
+  );
+}
+
 export function BusinessesScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
 
+  const balance = useGameStore((s) => s.gameState.profile.balance);
   const businesses = useGameStore((s) => s.gameState.businesses);
   const economy = useGameStore((s) => s.gameState.economy);
-  const ownedItems = useGameStore((s) => s.gameState.ownedItems);
+  const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
 
   const totalHourlyNet = useMemo(
     () =>
@@ -72,18 +105,24 @@ export function BusinessesScreen() {
         ...useGameStore.getState().gameState,
         businesses,
         economy,
-        ownedItems,
+        lastTickAtMs,
       }),
-    [businesses, economy, ownedItems],
+    [businesses, economy, lastTickAtMs],
   );
+  const activeSynergies = useMemo(() => getActiveHoldingSynergies(businesses), [businesses]);
   const totalNegative = isNegative(totalHourlyNet);
   const isFull = businesses.length >= ECONOMY_CONFIG.MAX_BUSINESS_SLOTS;
 
-  const resolveBusinessName = (sectorId: SectorId, storedName: string, subtypeId?: string) => {
+  const resolveBusinessName = (
+    sectorId: SectorId,
+    storedName: string,
+    mergerId?: string,
+  ) => {
+    if (mergerId && storedName === sectorId) {
+      const bp = MERGER_BLUEPRINTS.find((m) => m.id === mergerId);
+      if (bp) return t(bp.defaultMergedNameKey);
+    }
     if (storedName === sectorId) {
-      if (sectorId === 'shop' && subtypeId && SHOP_SUBTYPES[subtypeId as ShopSubtypeId]) {
-        return t(SHOP_SUBTYPES[subtypeId as ShopSubtypeId].defaultBusinessNameKey);
-      }
       const cat = BUSINESS_CATEGORIES.find((c) => c.sectorId === sectorId);
       if (cat) {
         return t(cat.defaultBusinessNameKey);
@@ -94,12 +133,21 @@ export function BusinessesScreen() {
 
   const resolveSectorLabel = (sectorId: SectorId) => {
     const cat = BUSINESS_CATEGORIES.find((c) => c.sectorId === sectorId);
-    return cat ? t(cat.nameKey) : sectorId;
+    if (cat) return t(cat.nameKey);
+    return t(`businesses.sectors.${sectorId}.name`, { defaultValue: sectorId });
   };
 
   return (
     <ScreenContainer>
-      <Text style={styles.screenTitle}>{t('businesses.title')}</Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.screenTitle}>{t('businesses.title')}</Text>
+        <View style={styles.balancePill}>
+          <Wallet size={14} color={colors.emeraldDark} />
+          <Text style={styles.balancePillText} numberOfLines={1}>
+            {formatMoney(balance, i18n.language, { compact: true })}
+          </Text>
+        </View>
+      </View>
 
       {/* Total Income Per Hour Box (Screenshot 4) */}
       <View style={styles.incomeHeroCard}>
@@ -147,6 +195,23 @@ export function BusinessesScreen() {
         </Pressable>
       </View>
 
+      {/* Active Vertical Holding Synergies */}
+      {activeSynergies.length > 0 ? (
+        <View style={styles.synergyBanner}>
+          <View style={styles.synergyBannerHeader}>
+            <Sparkles size={16} color={colors.emeraldDark} />
+            <Text style={styles.synergyBannerTitle}>{t('businesses.synergies.activeTitle')}</Text>
+          </View>
+          <View style={styles.synergyChips}>
+            {activeSynergies.map((syn) => (
+              <View key={syn.id} style={styles.synergyChip}>
+                <Text style={styles.synergyChipText}>{t(syn.nameKey)}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
       {/* My Companies Header */}
       <View style={styles.companiesHeader}>
         <Text style={styles.sectionTitle}>{t('businesses.myCompanies')}</Text>
@@ -161,13 +226,12 @@ export function BusinessesScreen() {
       ) : (
         <View style={styles.list}>
           {businesses.map((biz) => {
-            const hourly = getBusinessHourlyNumbers(
-              biz,
-              economy,
-              useGameStore.getState().gameState.lastTickAtMs,
-              ownedItems,
-            );
+            const hourly = getBusinessHourlyNumbers(biz, economy, lastTickAtMs, businesses);
             const neg = isNegative(hourly.hourlyNetProfit);
+            const saasOverloaded =
+              biz.sectorId === 'saas_startup' && biz.saasState
+                ? getSaasMetrics(biz.saasState).isOverloaded
+                : false;
 
             return (
               <Pressable
@@ -179,10 +243,13 @@ export function BusinessesScreen() {
                   <SectorBadgeIcon sectorId={biz.sectorId} />
                   <View style={styles.companyMeta}>
                     <Text style={styles.companyName} numberOfLines={1}>
-                      {resolveBusinessName(biz.sectorId, biz.name, biz.subtypeId)}
+                      {resolveBusinessName(biz.sectorId, biz.name, biz.mergerId)}
                     </Text>
                     <Text style={styles.companySector}>
-                      {resolveSectorLabel(biz.sectorId)} • {t('common.levelShort', { level: biz.level })}
+                      {resolveSectorLabel(biz.sectorId)} •{' '}
+                      {biz.mergerId
+                        ? t('businesses.mergers.stageTag', { stage: biz.mergerStage ?? 1 })
+                        : t('common.levelShort', { level: biz.level })}
                     </Text>
                   </View>
                   <ChevronRight size={20} color={colors.textMuted} />
@@ -198,14 +265,29 @@ export function BusinessesScreen() {
                     {formatMoney(hourly.hourlyNetProfit, i18n.language, { compact: true })}
                     {t('common.perHour')}
                   </Text>
-                  {biz.sectorId === 'taxi' && biz.taxiState ? (
+                  {biz.sectorId === 'coffee_chain' && biz.coffeeState ? (
                     <Text style={styles.subMetric}>
-                      {biz.taxiState.cars.length}/{biz.taxiState.fleetSlots}
+                      {t('businesses.detail.branchTag', { count: biz.coffeeState.branches })}
                     </Text>
                   ) : null}
-                  {biz.sectorId === 'it_company' && biz.itState?.activeProject ? (
+                  {biz.sectorId === 'game_studio' && biz.gameStudioState?.activeProject ? (
                     <Text style={styles.activeProjectTag}>
-                      {t('businesses.detail.activeProjectTitle')}
+                      {t('businesses.detail.inDevTag')}
+                    </Text>
+                  ) : null}
+                  {saasOverloaded ? (
+                    <Text style={styles.warningTag}>
+                      {t('businesses.detail.overloadTag')}
+                    </Text>
+                  ) : null}
+                  {biz.sectorId === 'ev_automaker' && biz.evState ? (
+                    <Text style={styles.subMetric}>
+                      {t(`businesses.detail.evModels.${biz.evState.activeModelId}.name`)}
+                    </Text>
+                  ) : null}
+                  {biz.sectorId === 'esports_club' && biz.esportsState?.activeTournament ? (
+                    <Text style={styles.activeProjectTag}>
+                      {t('businesses.detail.competingTag')}
                     </Text>
                   ) : null}
                 </View>
@@ -222,6 +304,54 @@ const styles = StyleSheet.create({
   screenTitle: {
     ...typography.h1,
     color: colors.textPrimary,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  balancePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.emeraldSoft,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+  },
+  balancePillText: {
+    ...typography.body,
+    color: colors.emeraldDark,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  stickyBalanceBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.background,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+  },
+  stickyBalanceLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  stickyBalanceLabel: {
+    ...typography.body,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  stickyBalanceValue: {
+    ...typography.body,
+    color: colors.emeraldDark,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   incomeHeroCard: {
     backgroundColor: colors.surface,
@@ -351,6 +481,43 @@ const styles = StyleSheet.create({
   activeProjectTag: {
     ...typography.caption,
     color: colors.primary,
+    fontWeight: '700',
+  },
+  warningTag: {
+    ...typography.caption,
+    color: colors.danger,
+    fontWeight: '700',
+  },
+  synergyBanner: {
+    backgroundColor: colors.emeraldSoft,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  synergyBannerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  synergyBannerTitle: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontWeight: '700',
+  },
+  synergyChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  synergyChip: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+  },
+  synergyChipText: {
+    ...typography.caption,
+    color: colors.emeraldDark,
     fontWeight: '700',
   },
   pressed: {
