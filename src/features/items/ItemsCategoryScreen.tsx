@@ -1,3 +1,5 @@
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { CheckCircle2, Lock } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +27,12 @@ import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
+import {
+  getCollectionItemPhoto,
+  getFacilityPhoto,
+  getVehiclePhoto,
+} from './itemPhotos';
+
 function isFacilityRoute(cat: string): cat is FacilityId {
   return cat === 'garage' || cat === 'hangar' || cat === 'harbor';
 }
@@ -46,6 +54,15 @@ export function ItemsCategoryScreen() {
   const sellVehicleItem = useGameStore((s) => s.sellVehicleItem);
   const buyCollectionItem = useGameStore((s) => s.buyCollectionItem);
 
+  const renderBalanceSubheader = () => (
+    <Text style={styles.balanceSub}>
+      {t('earnings.balanceLabel')}{' '}
+      <Text style={styles.balanceVal}>
+        {formatMoney(gameState.profile.balance, i18n.language, { compact: false })}
+      </Text>
+    </Text>
+  );
+
   const renderFacilityInventory = (facilityId: FacilityId) => {
     const spec = FACILITIES_CATALOG[facilityId];
     const isUnlocked = gameState.ownedFacilities.includes(facilityId);
@@ -57,7 +74,21 @@ export function ItemsCategoryScreen() {
     return (
       <>
         <PageHeader title={t(spec.nameKey)} />
-        <Text style={styles.subtitle}>{t(spec.descriptionKey)}</Text>
+        {renderBalanceSubheader()}
+
+        <View style={styles.facilityHero}>
+          <Image
+            source={getFacilityPhoto(facilityId)}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={150}
+          />
+          <LinearGradient
+            colors={['rgba(15, 23, 42, 0.28)', 'rgba(15, 23, 42, 0.72)']}
+            style={StyleSheet.absoluteFill}
+          />
+          <Text style={styles.facilityHeroText}>{t(spec.descriptionKey)}</Text>
+        </View>
 
         {!isUnlocked ? (
           <View style={styles.lockCard}>
@@ -96,33 +127,42 @@ export function ItemsCategoryScreen() {
               );
 
               return (
-                <View key={owned.id} style={styles.itemCard}>
-                  <View style={styles.itemMeta}>
-                    <Text style={styles.itemTitle}>{vehicleSpec?.name ?? owned.itemId}</Text>
-                    <Text style={styles.itemSubtitle}>
-                      {vehicleSpec ? t(vehicleSpec.subtitleKey) : ''}
-                    </Text>
-                    {vehicleSpec && Number(vehicleSpec.charterHourlyRevenue) > 0 ? (
-                      <Text style={styles.emeraldCaption}>
-                        {t('items.detail.charterYield', {
-                          amount: formatMoney(vehicleSpec.charterHourlyRevenue, i18n.language, {
-                            compact: true,
-                          }),
+                <View key={owned.id} style={styles.photoCard}>
+                  <Image
+                    source={getVehiclePhoto(owned.itemId)}
+                    style={styles.cardPhoto}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                    transition={150}
+                  />
+                  <View style={styles.photoCardFooter}>
+                    <View style={styles.itemMeta}>
+                      <Text style={styles.itemTitle}>{vehicleSpec?.name ?? owned.itemId}</Text>
+                      <Text style={styles.itemSubtitle}>
+                        {vehicleSpec ? t(vehicleSpec.subtitleKey) : ''}
+                      </Text>
+                      {vehicleSpec && Number(vehicleSpec.charterHourlyRevenue) > 0 ? (
+                        <Text style={styles.emeraldCaption}>
+                          {t('items.detail.charterYield', {
+                            amount: formatMoney(vehicleSpec.charterHourlyRevenue, i18n.language, {
+                              compact: true,
+                            }),
+                          })}
+                        </Text>
+                      ) : null}
+                    </View>
+
+                    <Pressable
+                      onPress={() => sellVehicleItem(owned.id)}
+                      style={styles.sellBtn}
+                    >
+                      <Text style={styles.sellBtnText}>
+                        {t('items.detail.sellFor', {
+                          price: formatMoney(resale, i18n.language, { compact: true }),
                         })}
                       </Text>
-                    ) : null}
+                    </Pressable>
                   </View>
-
-                  <Pressable
-                    onPress={() => sellVehicleItem(owned.id)}
-                    style={styles.sellBtn}
-                  >
-                    <Text style={styles.sellBtnText}>
-                      {t('items.detail.sellFor', {
-                        price: formatMoney(resale, i18n.language, { compact: true }),
-                      })}
-                    </Text>
-                  </Pressable>
                 </View>
               );
             })}
@@ -150,6 +190,7 @@ export function ItemsCategoryScreen() {
     return (
       <>
         <PageHeader title={t(shopTitleKey)} />
+        {renderBalanceSubheader()}
 
         {!facilityOwned ? (
           <View style={styles.lockCard}>
@@ -181,33 +222,42 @@ export function ItemsCategoryScreen() {
             const ownedCount = gameState.ownedItems.filter((o) => o.itemId === item.id).length;
 
             return (
-              <View key={item.id} style={styles.itemCard}>
-                <View style={styles.itemMeta}>
-                  <Text style={styles.itemTitle}>{item.name}</Text>
-                  <Text style={styles.itemSubtitle}>
-                    {t(item.subtitleKey)}
-                    {ownedCount > 0 ? ` • ${t('common.owned')}: ${ownedCount}` : ''}
-                  </Text>
-                  {Number(item.charterHourlyRevenue) > 0 ? (
-                    <Text style={styles.emeraldCaption}>
-                      {t('items.detail.charterYield', {
-                        amount: formatMoney(item.charterHourlyRevenue, i18n.language, {
-                          compact: true,
-                        }),
-                      })}
+              <View key={item.id} style={styles.photoCard}>
+                <Image
+                  source={getVehiclePhoto(item.id)}
+                  style={styles.cardPhoto}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                  transition={150}
+                />
+                <View style={styles.photoCardFooter}>
+                  <View style={styles.itemMeta}>
+                    <Text style={styles.itemTitle}>{item.name}</Text>
+                    <Text style={styles.itemSubtitle}>
+                      {t(item.subtitleKey)}
+                      {ownedCount > 0 ? ` • ${t('common.owned')}: ${ownedCount}` : ''}
                     </Text>
-                  ) : null}
-                </View>
+                    {Number(item.charterHourlyRevenue) > 0 ? (
+                      <Text style={styles.emeraldCaption}>
+                        {t('items.detail.charterYield', {
+                          amount: formatMoney(item.charterHourlyRevenue, i18n.language, {
+                            compact: true,
+                          }),
+                        })}
+                      </Text>
+                    ) : null}
+                  </View>
 
-                <Pressable
-                  onPress={() => buyVehicleItem(item.id)}
-                  disabled={!canBuy}
-                  style={[styles.buyBtn, !canBuy && styles.disabledBtn]}
-                >
-                  <Text style={styles.buyBtnText}>
-                    {formatMoney(item.price, i18n.language, { compact: true })}
-                  </Text>
-                </Pressable>
+                  <Pressable
+                    onPress={() => buyVehicleItem(item.id)}
+                    disabled={!canBuy}
+                    style={[styles.buyBtn, !canBuy && styles.disabledBtn]}
+                  >
+                    <Text style={styles.buyBtnText}>
+                      {formatMoney(item.price, i18n.language, { compact: true })}
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
             );
           })}
@@ -223,6 +273,7 @@ export function ItemsCategoryScreen() {
     return (
       <>
         <PageHeader title={meta ? t(meta.nameKey) : collectionCat} />
+        {renderBalanceSubheader()}
 
         <View style={styles.list}>
           {items.map((item) => {
@@ -230,28 +281,37 @@ export function ItemsCategoryScreen() {
             const canBuy = !isOwned && gteMoney(gameState.profile.balance, item.price);
 
             return (
-              <View key={item.id} style={styles.itemCard}>
-                <View style={styles.itemMeta}>
-                  <Text style={styles.itemTitle}>{t(item.nameKey)}</Text>
-                  <Text style={styles.itemSubtitle}>
-                    {formatMoney(item.price, i18n.language, { compact: true })}
-                  </Text>
-                </View>
-
-                {isOwned ? (
-                  <View style={styles.ownedPill}>
-                    <CheckCircle2 size={14} color={colors.emeraldDark} />
-                    <Text style={styles.ownedPillText}>{t('common.owned')}</Text>
+              <View key={item.id} style={styles.photoCard}>
+                <Image
+                  source={getCollectionItemPhoto(item.id)}
+                  style={styles.cardPhoto}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                  transition={150}
+                />
+                <View style={styles.photoCardFooter}>
+                  <View style={styles.itemMeta}>
+                    <Text style={styles.itemTitle}>{t(item.nameKey)}</Text>
+                    <Text style={styles.priceSubtitle}>
+                      {formatMoney(item.price, i18n.language, { compact: true })}
+                    </Text>
                   </View>
-                ) : (
-                  <Pressable
-                    onPress={() => buyCollectionItem(item.id)}
-                    disabled={!canBuy}
-                    style={[styles.buyBtn, !canBuy && styles.disabledBtn]}
-                  >
-                    <Text style={styles.buyBtnText}>{t('common.buy')}</Text>
-                  </Pressable>
-                )}
+
+                  {isOwned ? (
+                    <View style={styles.ownedPill}>
+                      <CheckCircle2 size={14} color={colors.emeraldDark} />
+                      <Text style={styles.ownedPillText}>{t('common.owned')}</Text>
+                    </View>
+                  ) : (
+                    <Pressable
+                      onPress={() => buyCollectionItem(item.id)}
+                      disabled={!canBuy}
+                      style={[styles.buyBtn, !canBuy && styles.disabledBtn]}
+                    >
+                      <Text style={styles.buyBtnText}>{t('common.buy')}</Text>
+                    </Pressable>
+                  )}
+                </View>
               </View>
             );
           })}
@@ -274,6 +334,30 @@ export function ItemsCategoryScreen() {
 }
 
 const styles = StyleSheet.create({
+  balanceSub: {
+    ...typography.body,
+    color: colors.textSecondary,
+    paddingLeft: 48,
+    marginTop: -spacing.sm,
+  },
+  balanceVal: {
+    color: colors.textPrimary,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  facilityHero: {
+    height: 136,
+    borderRadius: radii.xl,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    padding: spacing.lg,
+    position: 'relative',
+  },
+  facilityHeroText: {
+    ...typography.body,
+    color: '#FFFFFF',
+    fontWeight: '600',
+  },
   subtitle: {
     ...typography.body,
     color: colors.textSecondary,
@@ -310,28 +394,44 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   list: {
-    gap: spacing.md,
+    gap: spacing.lg,
   },
-  itemCard: {
+  photoCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    overflow: 'hidden',
+  },
+  cardPhoto: {
+    width: '100%',
+    height: 185,
+    backgroundColor: '#E2E8F0',
+  },
+  photoCardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
     padding: spacing.lg,
   },
   itemMeta: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
   itemTitle: {
-    ...typography.body,
+    ...typography.h2,
+    fontSize: 17,
     color: colors.textPrimary,
     fontWeight: '700',
   },
   itemSubtitle: {
     ...typography.caption,
     color: colors.textSecondary,
+    fontSize: 13,
+  },
+  priceSubtitle: {
+    ...typography.body,
+    color: colors.textSecondary,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
   emeraldCaption: {
     ...typography.caption,
@@ -339,15 +439,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   buyBtn: {
-    backgroundColor: colors.primary,
+    backgroundColor: '#2B7FFF',
     borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 10,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 11,
+    minWidth: 96,
+    alignItems: 'center',
   },
   buyBtnText: {
-    ...typography.caption,
+    ...typography.body,
     color: '#FFFFFF',
     fontWeight: '700',
+    fontSize: 14,
     fontVariant: ['tabular-nums'],
   },
   sellBtn: {
@@ -356,7 +459,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 9,
+    paddingVertical: 10,
   },
   sellBtnText: {
     ...typography.caption,
@@ -371,7 +474,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.emeraldSoft,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 8,
   },
   ownedPillText: {
     ...typography.caption,
@@ -379,7 +482,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   disabledBtn: {
-    backgroundColor: colors.borderAccent,
-    opacity: 0.65,
+    backgroundColor: '#CBD5E1',
+    opacity: 0.72,
   },
 });

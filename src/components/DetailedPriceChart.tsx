@@ -9,9 +9,8 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 
-import { ECONOMY_CONFIG } from '@/config/economy';
 import { toDecimal, type MoneyString } from '@/engine';
-import { colors, typography } from '@/theme/tokens';
+import { typography } from '@/theme/tokens';
 
 interface DetailedPriceChartProps {
   readonly history: readonly MoneyString[];
@@ -25,6 +24,7 @@ const DEFAULT_CHART_WIDTH = Math.max(280, Dimensions.get('window').width - 32);
 const Y_AXIS_WIDTH = 56;
 const TOP_PADDING = 10;
 const BOTTOM_AXIS_HEIGHT = 24;
+const CHART_TIME_STEP_MS = 50_000;
 
 function formatAxisPrice(value: number): string {
   if (Math.abs(value) >= 1000) {
@@ -49,9 +49,9 @@ function formatTimeLabel(timestampMs: number): string {
 function DetailedPriceChartBase({
   history,
   lastUpdatedAtMs,
-  tickIntervalMs = ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS,
-  height = 230,
-  accentColor = '#3B82F6',
+  tickIntervalMs = CHART_TIME_STEP_MS,
+  height = 250,
+  accentColor = '#3D7BE0',
 }: DetailedPriceChartProps) {
   const rawUid = useId();
   const gradientId = useMemo(() => `chartFill${rawUid.replace(/[^a-zA-Z0-9]/g, '')}`, [rawUid]);
@@ -74,10 +74,12 @@ function DetailedPriceChartBase({
     const rawMin = Math.min(...safeValues);
     const rawMax = Math.max(...safeValues);
     const rawSpan = rawMax - rawMin;
-    const padding = rawSpan > 0 ? rawSpan * 0.1 : Math.max(Math.abs(rawMax) * 0.05, 0.5);
+    const flatPad = Math.max(Math.abs(rawMax) * 0.04, 0.5);
+    const topPad = rawSpan > 0 ? rawSpan * 0.22 : flatPad;
+    const bottomPad = rawSpan > 0 ? rawSpan * 0.18 : flatPad;
 
-    const minY = Math.max(0, rawMin - padding);
-    const maxY = rawMax + padding;
+    const minY = Math.max(0, rawMin - bottomPad);
+    const maxY = rawMax + topPad;
     const spanY = Math.max(maxY - minY, 0.01);
 
     const stepX = plotWidth / Math.max(1, safeValues.length - 1);
@@ -137,9 +139,8 @@ function DetailedPriceChartBase({
         <Svg width={plotWidth} height={TOP_PADDING + plotHeight + 4}>
           <Defs>
             <SvgLinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={accentColor} stopOpacity="0.20" />
-              <Stop offset="0.7" stopColor={accentColor} stopOpacity="0.08" />
-              <Stop offset="1" stopColor={accentColor} stopOpacity="0.01" />
+              <Stop offset="0" stopColor="#5B8DEF" stopOpacity="0.12" />
+              <Stop offset="1" stopColor="#5B8DEF" stopOpacity="0.06" />
             </SvgLinearGradient>
           </Defs>
 
@@ -150,8 +151,8 @@ function DetailedPriceChartBase({
               y1={tick.y}
               x2={plotWidth}
               y2={tick.y}
-              stroke="#E2E8F0"
-              strokeWidth={1}
+              stroke={index === 3 ? '#D5DCE6' : '#E6EAF0'}
+              strokeWidth={index === 3 ? 1.1 : 0.9}
             />
           ))}
 
@@ -160,7 +161,7 @@ function DetailedPriceChartBase({
             points={chartGeometry.linePoints}
             fill="none"
             stroke={accentColor}
-            strokeWidth={1.85}
+            strokeWidth={1.2}
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -195,8 +196,9 @@ const styles = StyleSheet.create({
   yTickLabel: {
     position: 'absolute',
     right: 8,
-    color: colors.textSecondary,
+    color: '#8A94A6',
     fontSize: 12,
+    fontWeight: '400',
     fontVariant: ['tabular-nums'],
   },
   xAxisRow: {
@@ -206,8 +208,9 @@ const styles = StyleSheet.create({
   },
   xTickLabel: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: '#8A94A6',
     fontSize: 12,
+    fontWeight: '400',
     fontVariant: ['tabular-nums'],
   },
 });

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { MapPin } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,9 +12,18 @@ import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
-import { PropertyArtwork } from './PropertyArtwork';
+import { getPropertyPhoto } from './propertyPhotos';
 
 type PropertySortMode = 'cheap_first' | 'expensive_first';
+
+function formatPropertyPrice(price: string, language: string): string {
+  const num = toDecimal(price).toNumber();
+  if (Number.isFinite(num) && num < 1_000_000) {
+    const locale = language.startsWith('es') ? 'es-ES' : 'en-US';
+    return `$ ${Math.round(num).toLocaleString(locale)}`;
+  }
+  return formatMoney(price, language);
+}
 
 export function RealEstateMarketScreen() {
   const { t, i18n } = useTranslation();
@@ -45,20 +55,24 @@ export function RealEstateMarketScreen() {
 
       return (
         <View style={styles.card}>
-          <PropertyArtwork propertyId={item.id} height={176} />
+          <Image
+            source={getPropertyPhoto(item.id)}
+            style={styles.photo}
+            contentFit="cover"
+            transition={150}
+          />
 
           <View style={styles.cardBody}>
             <View style={styles.cardLeft}>
-              <Text style={styles.price}>
-                {formatMoney(item.price, i18n.language)}
-              </Text>
+              <Text style={styles.price}>{formatPropertyPrice(item.price, i18n.language)}</Text>
               <View style={styles.locationRow}>
-                <MapPin size={14} color="#2B7FFF" />
+                <MapPin size={15} color="#2B7FFF" />
                 <Text style={styles.locationText} numberOfLines={2}>
-                  {t(item.nameKey)}, {t(item.cityKey)}
+                  {t(item.cityKey)}
                 </Text>
               </View>
               <Text style={styles.rentBadge}>
+                {t(item.nameKey)} •{' '}
                 {t('investing.propertyDetail.rentPerHour', {
                   amount: formatMoney(item.baseHourlyRent, i18n.language, { compact: true }),
                 })}
@@ -96,7 +110,10 @@ export function RealEstateMarketScreen() {
       <View style={styles.headerWrap}>
         <PageHeader title={t('investing.realEstateTitle')} />
         <Text style={styles.balanceSub}>
-          {t('earnings.balanceLabel')}  <Text style={styles.balanceVal}>{formatMoney(balance, i18n.language, { compact: false })}</Text>
+          {t('earnings.balanceLabel')}{' '}
+          <Text style={styles.balanceVal}>
+            {formatMoney(balance, i18n.language, { compact: false })}
+          </Text>
         </Text>
 
         <View style={styles.pillsRow}>
@@ -195,6 +212,11 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     overflow: 'hidden',
   },
+  photo: {
+    width: '100%',
+    height: 205,
+    backgroundColor: '#E2E8F0',
+  },
   cardBody: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -204,29 +226,29 @@ const styles = StyleSheet.create({
   },
   cardLeft: {
     flex: 1,
-    gap: 4,
+    gap: 5,
   },
   price: {
     ...typography.h1,
-    fontSize: 23,
+    fontSize: 24,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
   },
   locationText: {
     ...typography.body,
-    color: colors.textSecondary,
-    fontSize: 14,
+    color: colors.textPrimary,
+    fontSize: 14.5,
     flex: 1,
   },
   rentBadge: {
     ...typography.caption,
     color: colors.emeraldDark,
-    fontWeight: '700',
+    fontWeight: '600',
     marginTop: 2,
   },
   buyBtn: {

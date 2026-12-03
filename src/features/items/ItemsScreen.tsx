@@ -1,18 +1,7 @@
-import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import {
-  Anchor,
-  Car,
-  Coins,
-  Crown,
-  Gem,
-  Lock,
-  Palette,
-  Palmtree,
-  Plane,
-  Ship,
-  Warehouse,
-} from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { Car, Gem, Lock, Plane, Ship } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -21,37 +10,11 @@ import {
   COLLECTION_CATEGORIES,
   COLLECTION_ITEMS,
   FACILITIES_LIST,
-  type CollectionCategoryId,
 } from '@/config/items';
-import type { FacilityId } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 
-function FacilityIcon({ id }: { readonly id: FacilityId }) {
-  switch (id) {
-    case 'garage':
-      return <Car size={26} color="#FFFFFF" />;
-    case 'hangar':
-      return <Warehouse size={26} color="#FFFFFF" />;
-    case 'harbor':
-      return <Anchor size={26} color="#FFFFFF" />;
-  }
-}
-
-function CollectionIcon({ id, color }: { readonly id: CollectionCategoryId; readonly color: string }) {
-  switch (id) {
-    case 'coins':
-      return <Coins size={28} color={color} />;
-    case 'paintings':
-      return <Palette size={28} color={color} />;
-    case 'retro_cars':
-      return <Car size={28} color={color} />;
-    case 'jewelry':
-      return <Crown size={28} color={color} />;
-    case 'islands':
-      return <Palmtree size={28} color={color} />;
-  }
-}
+import { getCollectionCategoryPhoto, getFacilityPhoto } from './itemPhotos';
 
 export function ItemsScreen() {
   const { t } = useTranslation();
@@ -62,17 +25,17 @@ export function ItemsScreen() {
     {
       route: '/items/car_showroom' as const,
       label: t('items.shops.car_showroom'),
-      icon: <Car size={28} color={colors.textPrimary} />,
+      icon: <Car size={32} color={colors.textPrimary} />,
     },
     {
       route: '/items/aircraft_shop' as const,
       label: t('items.shops.aircraft_shop'),
-      icon: <Plane size={28} color={colors.textPrimary} />,
+      icon: <Plane size={32} color={colors.textPrimary} />,
     },
     {
       route: '/items/yacht_shop' as const,
       label: t('items.shops.yacht_shop'),
-      icon: <Ship size={28} color={colors.textPrimary} />,
+      icon: <Ship size={32} color={colors.textPrimary} />,
     },
   ];
 
@@ -80,7 +43,7 @@ export function ItemsScreen() {
     <ScreenContainer>
       <Text style={styles.screenTitle}>{t('items.title')}</Text>
 
-      {/* Top 3 Facilities (Garage, Hangar, Harbor) */}
+      {/* Top 3 Facilities (Garage, Hangar, Harbor) with real photos */}
       <View style={styles.facilitiesRow}>
         {FACILITIES_LIST.map((fac) => {
           const isOwned = gameState.ownedFacilities.includes(fac.id);
@@ -90,16 +53,28 @@ export function ItemsScreen() {
               onPress={() => router.push(`/items/${fac.id}`)}
               style={({ pressed }) => [styles.facilityTileWrap, pressed && styles.pressed]}
             >
-              <LinearGradient
-                colors={isOwned ? [fac.accentColor, '#0F172A'] : ['#475569', '#1E293B']}
-                style={styles.facilityTile}
-              >
-                <View style={styles.facilityTop}>
-                  <FacilityIcon id={fac.id} />
-                  {!isOwned ? <Lock size={14} color="#CBD5E1" /> : null}
-                </View>
+              <View style={styles.facilityTile}>
+                <Image
+                  source={getFacilityPhoto(fac.id)}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  transition={150}
+                />
+                <LinearGradient
+                  colors={
+                    isOwned
+                      ? ['rgba(15, 23, 42, 0.25)', 'rgba(15, 23, 42, 0.52)']
+                      : ['rgba(15, 23, 42, 0.45)', 'rgba(15, 23, 42, 0.72)']
+                  }
+                  style={StyleSheet.absoluteFill}
+                />
+                {!isOwned ? (
+                  <View style={styles.lockCorner}>
+                    <Lock size={14} color="#F8FAFC" />
+                  </View>
+                ) : null}
                 <Text style={styles.facilityLabel}>{t(fac.nameKey)}</Text>
-              </LinearGradient>
+              </View>
             </Pressable>
           );
         })}
@@ -115,17 +90,30 @@ export function ItemsScreen() {
               style={({ pressed }) => [styles.shopCol, pressed && styles.pressed]}
             >
               <View style={styles.shopIconBox}>{shop.icon}</View>
-              <View style={styles.shopBlueBar}>
-                <Text style={styles.shopBarText} numberOfLines={1}>
-                  {shop.label}
-                </Text>
-              </View>
             </Pressable>
           ))}
         </View>
+        <LinearGradient
+          colors={['#1E293B', '#2563EB', '#3B82F6']}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={styles.shopBottomGradientBar}
+        >
+          {shops.map((shop) => (
+            <Pressable
+              key={shop.route}
+              onPress={() => router.push(shop.route)}
+              style={styles.shopBarItem}
+            >
+              <Text style={styles.shopBarText} numberOfLines={1}>
+                {shop.label}
+              </Text>
+            </Pressable>
+          ))}
+        </LinearGradient>
       </View>
 
-      {/* Collections Grid */}
+      {/* Collections Grid with real thumbnails */}
       <Text style={styles.sectionTitle}>{t('items.collectionsTitle')}</Text>
       <View style={styles.collectionsGrid}>
         {COLLECTION_CATEGORIES.map((cat) => {
@@ -140,13 +128,18 @@ export function ItemsScreen() {
               onPress={() => router.push(`/items/${cat.id}`)}
               style={({ pressed }) => [styles.collectionCard, pressed && styles.pressed]}
             >
-              <View style={[styles.collectionIconCircle, { backgroundColor: `${cat.accentColor}1A` }]}>
-                <CollectionIcon id={cat.id} color={cat.accentColor} />
+              <Image
+                source={getCollectionCategoryPhoto(cat.id)}
+                style={styles.collectionThumb}
+                contentFit="cover"
+                transition={150}
+              />
+              <View style={styles.collectionMeta}>
+                <Text style={styles.collectionName}>{t(cat.nameKey)}</Text>
+                <Text style={styles.collectionCount}>
+                  {t('items.collectionsCount', { owned: ownedInCat, total: totalInCat.length })}
+                </Text>
               </View>
-              <Text style={styles.collectionName}>{t(cat.nameKey)}</Text>
-              <Text style={styles.collectionCount}>
-                {t('items.collectionsCount', { owned: ownedInCat, total: totalInCat.length })}
-              </Text>
             </Pressable>
           );
         })}
@@ -163,6 +156,7 @@ export function ItemsScreen() {
 const styles = StyleSheet.create({
   screenTitle: {
     ...typography.h1,
+    fontSize: 30,
     color: colors.textPrimary,
   },
   facilitiesRow: {
@@ -173,20 +167,29 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   facilityTile: {
-    height: 106,
+    height: 112,
     borderRadius: radii.xl,
-    padding: spacing.md,
-    justifyContent: 'space-between',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
   },
-  facilityTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+  lockCorner: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    borderRadius: radii.full,
+    padding: 4,
   },
   facilityLabel: {
-    ...typography.body,
+    ...typography.h2,
+    fontSize: 19,
     color: '#FFFFFF',
     fontWeight: '700',
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   shopsContainer: {
     borderRadius: radii.xl,
@@ -204,9 +207,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: spacing.lg,
   },
-  shopBlueBar: {
-    backgroundColor: colors.primary,
-    paddingVertical: spacing.sm,
+  shopBottomGradientBar: {
+    flexDirection: 'row',
+    paddingVertical: 10,
+  },
+  shopBarItem: {
+    flex: 1,
     paddingHorizontal: spacing.xs,
     alignItems: 'center',
   },
@@ -214,9 +220,11 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: '#FFFFFF',
     fontWeight: '700',
+    fontSize: 12.5,
   },
   sectionTitle: {
     ...typography.h2,
+    fontSize: 22,
     color: colors.textPrimary,
     marginTop: spacing.xs,
   },
@@ -229,22 +237,24 @@ const styles = StyleSheet.create({
     width: '48%',
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
-    padding: spacing.lg,
-    alignItems: 'center',
-    gap: spacing.xs,
+    overflow: 'hidden',
   },
-  collectionIconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: radii.full,
+  collectionThumb: {
+    width: '100%',
+    height: 102,
+    backgroundColor: '#E2E8F0',
+  },
+  collectionMeta: {
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
+    gap: 2,
   },
   collectionName: {
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '700',
+    fontSize: 16,
   },
   collectionCount: {
     ...typography.caption,
@@ -263,9 +273,10 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.primary,
     flex: 1,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   pressed: {
-    opacity: 0.82,
+    opacity: 0.88,
+    transform: [{ scale: 0.985 }],
   },
 });

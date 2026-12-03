@@ -340,19 +340,19 @@
       "buy": "Buy"
     },
     "cities": {
-      "lisbon": "Lisbon",
-      "madrid": "Madrid",
-      "berlin": "Berlin",
-      "miami": "Miami",
-      "london": "London",
-      "tokyo": "Tokyo",
-      "nyc": "New York",
+      "lisbon": "Detroit, Michigan",
+      "madrid": "Madrid, Spain",
+      "berlin": "Berlin, Germany",
+      "miami": "Miami, Florida",
+      "london": "London, United Kingdom",
+      "tokyo": "Tokyo, Japan",
+      "nyc": "New York, USA",
       "singapore": "Singapore",
-      "monaco": "Monaco",
-      "dubai": "Dubai"
+      "monaco": "Monte Carlo, Monaco",
+      "dubai": "Dubai, UAE"
     },
     "properties": {
-      "re_lisbon_studio": "Studio Flat",
+      "re_lisbon_studio": "Porch Family House",
       "re_madrid_loft": "Downtown Loft",
       "re_berlin_office": "Tech Office Suite",
       "re_miami_villa": "Waterfront Villa",

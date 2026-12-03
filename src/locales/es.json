@@ -340,19 +340,19 @@
       "buy": "Comprar"
     },
     "cities": {
-      "lisbon": "Lisboa",
-      "madrid": "Madrid",
-      "berlin": "Berlín",
-      "miami": "Miami",
-      "london": "Londres",
-      "tokyo": "Tokio",
-      "nyc": "Nueva York",
+      "lisbon": "Detroit, Míchigan",
+      "madrid": "Madrid, España",
+      "berlin": "Berlín, Alemania",
+      "miami": "Miami, Florida",
+      "london": "Londres, Reino Unido",
+      "tokyo": "Tokio, Japón",
+      "nyc": "Nueva York, EE. UU.",
       "singapore": "Singapur",
-      "monaco": "Mónaco",
-      "dubai": "Dubái"
+      "monaco": "Montecarlo, Mónaco",
+      "dubai": "Dubái, EAU"
     },
     "properties": {
-      "re_lisbon_studio": "Estudio Céntrico",
+      "re_lisbon_studio": "Casa Familiar con Porche",
       "re_madrid_loft": "Loft Urbano",
       "re_berlin_office": "Oficina Tecnológica",
       "re_miami_villa": "Villa Frente al Mar",

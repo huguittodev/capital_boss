@@ -1,5 +1,6 @@
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CheckCircle2, Minus, Plane, Plus, Trash2 } from 'lucide-react-native';
+import { CheckCircle2, Minus, Plus, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -27,6 +28,8 @@ import {
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
+
+import { getTaxiCarPhoto, getVehiclePhoto } from '@/features/items/itemPhotos';
 
 import { SectorBadgeIcon } from './BusinessesScreen';
 
@@ -202,6 +205,12 @@ export function BusinessDetailScreen() {
               const model = TAXI_CAR_CATALOG.find((m) => m.id === car.modelId);
               return (
                 <View key={car.id} style={styles.listItemRow}>
+                  <Image
+                    source={getTaxiCarPhoto(car.modelId)}
+                    style={styles.fleetThumb}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                  />
                   <View style={styles.listItemMeta}>
                     <Text style={styles.listItemTitle}>
                       {model ? t(model.nameKey) : car.modelId}
@@ -240,6 +249,12 @@ export function BusinessDetailScreen() {
               .toFixed(2);
             return (
               <View key={model.id} style={styles.listItemRow}>
+                <Image
+                  source={getTaxiCarPhoto(model.id)}
+                  style={styles.fleetThumb}
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
+                />
                 <View style={styles.listItemMeta}>
                   <Text style={styles.listItemTitle}>{t(model.nameKey)}</Text>
                   <Text style={styles.emeraldCaption}>
@@ -466,7 +481,12 @@ export function BusinessDetailScreen() {
               const spec = findVehicleSpec(owned.itemId);
               return (
                 <View key={owned.id} style={styles.listItemRow}>
-                  <Plane size={18} color={colors.info} />
+                  <Image
+                    source={getVehiclePhoto(owned.itemId)}
+                    style={styles.fleetThumb}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                  />
                   <View style={styles.listItemMeta}>
                     <Text style={styles.listItemTitle}>{spec?.name ?? owned.itemId}</Text>
                     <Text style={styles.emeraldCaption}>
@@ -705,6 +725,12 @@ const styles = StyleSheet.create({
   listItemMeta: {
     flex: 1,
     gap: 2,
+  },
+  fleetThumb: {
+    width: 68,
+    height: 46,
+    borderRadius: radii.sm,
+    backgroundColor: '#E2E8F0',
   },
   listItemTitle: {
     ...typography.body,

@@ -1,13 +1,7 @@
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import {
-  Briefcase,
-  Building2,
-  ChevronRight,
-  Flame,
-  Home,
-  Scale,
-} from 'lucide-react-native';
+import { Briefcase, ChevronRight, Flame, Scale } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -28,6 +22,7 @@ import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { getHoldingDeltaInfo } from './marketFormatters';
+import { REAL_ESTATE_BANNERS } from './propertyPhotos';
 
 type InvestingTab = 'shares' | 'realEstate' | 'crypto';
 
@@ -341,29 +336,39 @@ export function InvestingScreen() {
                 onPress={() => router.push('/investing/real-estate')}
                 style={({ pressed }) => [styles.realEstateCardOuter, pressed && styles.pressed]}
               >
-                <LinearGradient
-                  colors={['#2C3A4F', '#1B2536']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.realEstateCard}
-                >
-                  <Building2 size={96} color="rgba(255,255,255,0.08)" style={styles.cardBgIcon} />
+                <View style={styles.realEstateCard}>
+                  <Image
+                    source={REAL_ESTATE_BANNERS.market}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                  />
+                  <LinearGradient
+                    colors={['rgba(15, 23, 42, 0.35)', 'rgba(15, 23, 42, 0.72)']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                  />
                   <Text style={styles.realEstateCardTitle}>{t('investing.realEstateTitle')}</Text>
                   <Text style={styles.realEstateCardSub}>{t('investing.realEstateSub')}</Text>
-                </LinearGradient>
+                </View>
               </Pressable>
 
               <Pressable
                 onPress={() => router.push('/investing/my-properties')}
                 style={({ pressed }) => [styles.realEstateCardOuter, pressed && styles.pressed]}
               >
-                <LinearGradient
-                  colors={['#314258', '#1C2638']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.realEstateCard}
-                >
-                  <Home size={96} color="rgba(255,255,255,0.08)" style={styles.cardBgIcon} />
+                <View style={styles.realEstateCard}>
+                  <Image
+                    source={REAL_ESTATE_BANNERS.myProperty}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                  />
+                  <LinearGradient
+                    colors={['rgba(15, 23, 42, 0.35)', 'rgba(15, 23, 42, 0.72)']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 0, y: 1 }}
+                    style={StyleSheet.absoluteFill}
+                  />
                   <View style={styles.myPropHeaderRow}>
                     <Text style={styles.realEstateCardTitle}>{t('investing.myProperties')}</Text>
                     {realEstateSummary.ownedCount > 0 ? (
@@ -373,7 +378,7 @@ export function InvestingScreen() {
                     ) : null}
                   </View>
                   <Text style={styles.realEstateCardSub}>{t('investing.myPropertiesSub')}</Text>
-                </LinearGradient>
+                </View>
               </Pressable>
             </View>
           </View>
@@ -739,15 +744,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   realEstateCard: {
-    minHeight: 156,
+    minHeight: 160,
     padding: spacing.lg,
     justifyContent: 'center',
     position: 'relative',
-  },
-  cardBgIcon: {
-    position: 'absolute',
-    right: 16,
-    bottom: 12,
+    overflow: 'hidden',
   },
   myPropHeaderRow: {
     flexDirection: 'row',

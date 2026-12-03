@@ -32,6 +32,18 @@ import type {
   TransactionRecord,
 } from './types';
 
+function clampAssetPrice(
+  rawNext: InstanceType<typeof MoneyDecimal>,
+  fairDec: InstanceType<typeof MoneyDecimal>,
+  minFactor: number,
+  maxFactor: number,
+): MoneyString {
+  const minBound = MoneyDecimal.max(fairDec.times(toDecimal(minFactor)), toDecimal('0.01'));
+  const maxBound = fairDec.times(toDecimal(maxFactor));
+  const clamped = MoneyDecimal.min(maxBound, MoneyDecimal.max(minBound, rawNext));
+  return toMoneyString(clamped);
+}
+
 function stepAssetPrice(
   current: MoneyString,
   fairPrice: MoneyString,
@@ -44,18 +56,17 @@ function stepAssetPrice(
   const currentDec = toDecimal(current);
   const fairDec = toDecimal(fairPrice);
 
-  // Mean-reverting stochastic step: pull toward fair value + symmetric volatility shock.
-  const reversionPull = fairDec.minus(currentDec).dividedBy(fairDec).times('0.14');
-  const shock = toDecimal(u - 0.5).times(2).times(toDecimal(volatility));
+  // Softened mean-reverting step so live ticks extend the smooth curve naturally.
+  const reversionPull = fairDec.minus(currentDec).dividedBy(fairDec).times('0.07');
+  const shock = toDecimal(u - 0.5)
+    .times(2)
+    .times(toDecimal(volatility * 0.42));
   const multiplier = toDecimal(1).plus(reversionPull).plus(shock);
 
-  const minBound = MoneyDecimal.max(fairDec.times(toDecimal(minFactor)), toDecimal('0.01'));
-  const maxBound = fairDec.times(toDecimal(maxFactor));
-
-  const rawNext = currentDec.times(multiplier);
-  const clamped = MoneyDecimal.min(maxBound, MoneyDecimal.max(minBound, rawNext));
-
-  return [toMoneyString(clamped), nextRng] as const;
+  return [
+    clampAssetPrice(currentDec.times(multiplier), fairDec, minFactor, maxFactor),
+    nextRng,
+  ] as const;
 }
 
 function generateAssetHistory(
@@ -65,31 +76,50 @@ function generateAssetHistory(
   maxFactor: number,
   steps: number,
   rng: SeededRngState,
+  anchorEndPrice?: MoneyString,
 ): readonly [MoneyString, MoneyString, MoneyString[], SeededRngState] {
   let currentRng = rng;
-  let price = fairPrice;
-  let prev = fairPrice;
-  const history: MoneyString[] = [price];
+  const fairDec = toDecimal(fairPrice);
+  const startBase = anchorEndPrice ?? fairPrice;
+  let price = startBase;
+  let prev = startBase;
+  let drift = 0;
+  const rawHistory: MoneyString[] = [price];
 
   for (let i = 0; i < steps; i += 1) {
+    const [u1, r1] = nextFloat(currentRng);
+    const [u2, r2] = nextFloat(r1);
+    currentRng = r2;
+
+    const currentDec = toDecimal(price);
+    const reversionPull = fairDec.minus(currentDec).dividedBy(fairDec).toNumber() * 0.032;
+    drift = drift * 0.88 + (u1 - 0.5) * 0.012;
+    const microNoise = (u2 - 0.5) * volatility * 0.28;
+    const multiplier = toDecimal(1 + reversionPull + drift + microNoise);
+
     prev = price;
-    const [nextPrice, nextRng] = stepAssetPrice(
-      price,
-      fairPrice,
-      volatility,
-      minFactor,
-      maxFactor,
-      currentRng,
-    );
-    price = nextPrice;
-    currentRng = nextRng;
-    history.push(price);
+    price = clampAssetPrice(currentDec.times(multiplier), fairDec, minFactor, maxFactor);
+    rawHistory.push(price);
   }
 
-  return [price, prev, history, currentRng] as const;
+  if (!anchorEndPrice || rawHistory.length <= 1) {
+    return [price, prev, rawHistory, currentRng] as const;
+  }
+
+  // Smoothly blend the tail of a backfill prefix into the saved first history price.
+  const anchorDec = toDecimal(anchorEndPrice);
+  const lastRawDec = toDecimal(rawHistory[rawHistory.length - 1] ?? anchorEndPrice);
+  const diffDec = anchorDec.minus(lastRawDec);
+  const blended = rawHistory.map((item, idx) => {
+    const t = idx / Math.max(1, rawHistory.length - 1);
+    const adjusted = toDecimal(item).plus(diffDec.times(toDecimal(t * t)));
+    return clampAssetPrice(adjusted, fairDec, minFactor, maxFactor);
+  });
+
+  return [price, prev, blended, currentRng] as const;
 }
 
-const INITIAL_HISTORY_POINTS = 40;
+const INITIAL_HISTORY_POINTS = 120;
 
 export function ensureCatalogMarketEntries(
   market: MarketState,
@@ -124,6 +154,7 @@ export function ensureCatalogMarketEntries(
         1.6,
         Math.max(0, missingSteps),
         currentRng,
+        existing.history[0] ?? existing.currentPrice,
       );
       currentRng = nextRng;
       nextStocks[spec.id] = {
@@ -157,6 +188,7 @@ export function ensureCatalogMarketEntries(
         2.4,
         Math.max(0, missingSteps),
         currentRng,
+        existing.history[0] ?? existing.currentPrice,
       );
       currentRng = nextRng;
       nextCrypto[spec.id] = {

@@ -28,8 +28,8 @@ describe('engine/markets', () => {
     const s2 = createInitialGameState(777, START_MS);
 
     expect(s1.market).toEqual(s2.market);
-    expect(s1.market.stocks.xoml?.history).toHaveLength(40);
-    expect(s1.market.crypto.btcx?.history).toHaveLength(40);
+    expect(s1.market.stocks.xoml?.history).toHaveLength(120);
+    expect(s1.market.crypto.btcx?.history).toHaveLength(120);
 
     const a1 = advanceMarketPrices(s1, START_MS + 60_000);
     const a2 = advanceMarketPrices(s2, START_MS + 60_000);
@@ -180,8 +180,8 @@ describe('engine/markets', () => {
       START_MS + 1000,
     );
 
-    expect(patchedMarket.stocks.renolt?.history).toHaveLength(40);
-    expect(patchedMarket.stocks.xoml?.history).toHaveLength(40);
+    expect(patchedMarket.stocks.renolt?.history).toHaveLength(120);
+    expect(patchedMarket.stocks.xoml?.history).toHaveLength(120);
     expect(patchedMarket.stocks.xoml?.currentPrice).toBe(xomlShort.currentPrice);
   });
 

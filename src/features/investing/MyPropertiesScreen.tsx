@@ -1,5 +1,6 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Building2, MapPin } from 'lucide-react-native';
+import { MapPin } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -10,6 +11,8 @@ import { getPropertyCurrentMetrics, gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
+
+import { getPropertyPhoto } from './propertyPhotos';
 
 export function MyPropertiesScreen() {
   const { t, i18n } = useTranslation();
@@ -45,14 +48,17 @@ export function MyPropertiesScreen() {
 
             return (
               <View key={owned.propertyId} style={styles.card}>
-                <View style={styles.topRow}>
-                  <View style={styles.iconWrap}>
-                    <Building2 size={20} color={colors.emeraldDark} />
-                  </View>
+                <Image
+                  source={getPropertyPhoto(owned.propertyId)}
+                  style={styles.cardPhoto}
+                  contentFit="cover"
+                  transition={150}
+                />
+                <View style={styles.cardBody}>
                   <View style={styles.meta}>
                     <Text style={styles.propName}>{t(spec.nameKey)}</Text>
                     <View style={styles.cityRow}>
-                      <MapPin size={12} color={colors.textSecondary} />
+                      <MapPin size={14} color="#2B7FFF" />
                       <Text style={styles.cityText}>
                         {t(spec.cityKey)} •{' '}
                         {t('investing.propertyDetail.upgradeLevel', {
@@ -61,44 +67,44 @@ export function MyPropertiesScreen() {
                       </Text>
                     </View>
                   </View>
-                </View>
 
-                <Text style={styles.rentHero}>
-                  {t('investing.propertyDetail.rentPerHour', {
-                    amount: formatMoney(metrics.hourlyRent, i18n.language, { compact: true }),
-                  })}
-                </Text>
+                  <Text style={styles.rentHero}>
+                    {t('investing.propertyDetail.rentPerHour', {
+                      amount: formatMoney(metrics.hourlyRent, i18n.language, { compact: true }),
+                    })}
+                  </Text>
 
-                <View style={styles.actionsRow}>
-                  <Pressable
-                    onPress={() => upgradeRealEstateProperty(owned.propertyId)}
-                    disabled={metrics.nextUpgradeCost === null || !canUpgrade}
-                    style={[
-                      styles.upgradeBtn,
-                      (metrics.nextUpgradeCost === null || !canUpgrade) && styles.disabledBtn,
-                    ]}
-                  >
-                    <Text style={styles.upgradeBtnText} numberOfLines={1}>
-                      {metrics.nextUpgradeCost === null
-                        ? t('common.maxLevel')
-                        : t('investing.propertyDetail.upgradeBtn', {
-                            cost: formatMoney(metrics.nextUpgradeCost, i18n.language, {
-                              compact: true,
-                            }),
-                          })}
-                    </Text>
-                  </Pressable>
+                  <View style={styles.actionsRow}>
+                    <Pressable
+                      onPress={() => upgradeRealEstateProperty(owned.propertyId)}
+                      disabled={metrics.nextUpgradeCost === null || !canUpgrade}
+                      style={[
+                        styles.upgradeBtn,
+                        (metrics.nextUpgradeCost === null || !canUpgrade) && styles.disabledBtn,
+                      ]}
+                    >
+                      <Text style={styles.upgradeBtnText} numberOfLines={1}>
+                        {metrics.nextUpgradeCost === null
+                          ? t('common.maxLevel')
+                          : t('investing.propertyDetail.upgradeBtn', {
+                              cost: formatMoney(metrics.nextUpgradeCost, i18n.language, {
+                                compact: true,
+                              }),
+                            })}
+                      </Text>
+                    </Pressable>
 
-                  <Pressable
-                    onPress={() => sellRealEstateProperty(owned.propertyId)}
-                    style={styles.sellBtn}
-                  >
-                    <Text style={styles.sellBtnText} numberOfLines={1}>
-                      {t('investing.propertyDetail.sellBtn', {
-                        price: formatMoney(metrics.resaleValue, i18n.language, { compact: true }),
-                      })}
-                    </Text>
-                  </Pressable>
+                    <Pressable
+                      onPress={() => sellRealEstateProperty(owned.propertyId)}
+                      style={styles.sellBtn}
+                    >
+                      <Text style={styles.sellBtnText} numberOfLines={1}>
+                        {t('investing.propertyDetail.sellBtn', {
+                          price: formatMoney(metrics.resaleValue, i18n.language, { compact: true }),
+                        })}
+                      </Text>
+                    </Pressable>
+                  </View>
                 </View>
               </View>
             );
@@ -139,21 +145,16 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
+    overflow: 'hidden',
+  },
+  cardPhoto: {
+    width: '100%',
+    height: 150,
+    backgroundColor: '#E2E8F0',
+  },
+  cardBody: {
     padding: spacing.lg,
     gap: spacing.md,
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  iconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: radii.md,
-    backgroundColor: colors.emeraldSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   meta: {
     flex: 1,

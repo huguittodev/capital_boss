@@ -23,7 +23,7 @@ export const ECONOMY_CONFIG = {
   /** Market price simulation cadence (15 seconds). */
   MARKET_TICK_INTERVAL_MS: 15_000,
   /** Number of historical price points retained per market asset for charts. */
-  MARKET_HISTORY_LENGTH: 48,
+  MARKET_HISTORY_LENGTH: 128,
   /** Resale recovery rate when selling owned real estate properties. */
   REAL_ESTATE_RESALE_FACTOR: '0.90',
   /** Maximum renovation upgrades per property. */
