@@ -1,0 +1,45 @@
+{
+  "app": {
+    "name": "Capital Boss",
+    "phaseBadge": "Fase 0 • Base Lista"
+  },
+  "tabs": {
+    "overview": "Resumen",
+    "businesses": "Negocios",
+    "investments": "Inversiones",
+    "assets": "Activos",
+    "profile": "Perfil"
+  },
+  "screens": {
+    "overview": {
+      "title": "Panel Ejecutivo",
+      "subtitle": "Aquí verás tu liquidez, patrimonio neto, flujo pasivo por hora y titulares financieros.",
+      "cardTitle": "Núcleo Económico",
+      "cardDescription": "El motor decimal de precisión arbitraria y el PRNG determinista están listos para la Fase 1."
+    },
+    "businesses": {
+      "title": "Imperio Empresarial",
+      "subtitle": "Crea, mejora, gestiona personal y escala empresas dentro de una economía viva.",
+      "cardTitle": "Sectores Iniciales (Fase 1)",
+      "cardDescription": "En el próximo hito se activarán los 3 negocios iniciales y el cálculo de ingresos offline."
+    },
+    "investments": {
+      "title": "Mercados de Capital",
+      "subtitle": "Bolsa ficticia, criptomonedas, bonos, materias primas e inmobiliaria.",
+      "cardTitle": "Economía Viva",
+      "cardDescription": "Ciclos económicos, tipos de interés y multiplicadores sectoriales llegarán en la Fase 2."
+    },
+    "assets": {
+      "title": "Lujo y Colecciones",
+      "subtitle": "Vehículos, mansiones, aviones privados, yates, islas y colecciones exclusivas.",
+      "cardTitle": "Bóveda de Prestigio",
+      "cardDescription": "Los activos de lujo desbloqueables y logros de patrimonio se añadirán en la Fase 2."
+    },
+    "profile": {
+      "title": "Perfil del Magnate",
+      "subtitle": "Logros, diagnóstico de partida, idioma y registro histórico financiero.",
+      "cardTitle": "Estado de la Base",
+      "cardDescription": "Internacionalización, esquema SQLite y capa abstracta de anuncios ya están preparados."
+    }
+  }
+}

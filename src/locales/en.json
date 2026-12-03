@@ -1,0 +1,45 @@
+{
+  "app": {
+    "name": "Capital Boss",
+    "phaseBadge": "Phase 0 • Foundation Ready"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "businesses": "Businesses",
+    "investments": "Investments",
+    "assets": "Assets",
+    "profile": "Profile"
+  },
+  "screens": {
+    "overview": {
+      "title": "Executive Overview",
+      "subtitle": "Personal liquidity, net worth, passive cashflow, and market headlines will live here.",
+      "cardTitle": "Economic Core",
+      "cardDescription": "Arbitrary-precision Decimal engine and deterministic PRNG are initialized for Phase 1."
+    },
+    "businesses": {
+      "title": "Business Empire",
+      "subtitle": "Create, upgrade, staff, and scale companies across living economic sectors.",
+      "cardTitle": "Phase 1 Starter Sectors",
+      "cardDescription": "Three starter companies and passive offline integration will unlock in the next milestone."
+    },
+    "investments": {
+      "title": "Capital Markets",
+      "subtitle": "Fictional equities, crypto, bonds, commodities, and real estate portfolios.",
+      "cardTitle": "Living Economy",
+      "cardDescription": "Market cycles, interest rates, and sector multipliers will drive asset pricing in Phase 2."
+    },
+    "assets": {
+      "title": "Luxury & Collections",
+      "subtitle": "Vehicles, mansions, private jets, yachts, islands, and prestige collections.",
+      "cardTitle": "Prestige Vault",
+      "cardDescription": "Unlockable luxury milestones and exclusive status assets arrive in Phase 2."
+    },
+    "profile": {
+      "title": "Boss Profile",
+      "subtitle": "Achievements, save diagnostics, language preferences, and financial history.",
+      "cardTitle": "Foundation Status",
+      "cardDescription": "Localization, SQLite migration schema, and AdMob service boundaries are configured."
+    }
+  }
+}
