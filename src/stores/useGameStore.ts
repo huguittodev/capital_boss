@@ -18,9 +18,14 @@ import {
 } from '@/database/saveRepository';
 import {
   ZERO_MONEY,
+  advanceMarketPrices,
   buyBusiness as engineBuyBusiness,
   buyCollectionItem as engineBuyCollectionItem,
+  buyCryptoQuantity as engineBuyCryptoQuantity,
+  buyCryptoUsd as engineBuyCryptoUsd,
   buyFacility as engineBuyFacility,
+  buyRealEstateProperty as engineBuyRealEstateProperty,
+  buyStockShares as engineBuyStockShares,
   buyTaxiCar as engineBuyTaxiCar,
   buyVehicleItem as engineBuyVehicleItem,
   claimItProject as engineClaimItProject,
@@ -30,6 +35,10 @@ import {
   hireItStaff as engineHireItStaff,
   performTap as enginePerformTap,
   selectBankCard as engineSelectBankCard,
+  sellCryptoFraction as engineSellCryptoFraction,
+  sellCryptoQuantity as engineSellCryptoQuantity,
+  sellRealEstateProperty as engineSellRealEstateProperty,
+  sellStockShares as engineSellStockShares,
   sellTaxiCar as engineSellTaxiCar,
   sellVehicleItem as engineSellVehicleItem,
   setShopPricingMode as engineSetShopPricingMode,
@@ -37,6 +46,7 @@ import {
   settleTimeElapsed,
   startItProject as engineStartItProject,
   upgradeBusiness as engineUpgradeBusiness,
+  upgradeRealEstateProperty as engineUpgradeRealEstateProperty,
   upgradeTapLevel as engineUpgradeTapLevel,
   gtMoney,
   type BankCardId,
@@ -87,6 +97,16 @@ interface GameStoreState {
   sellVehicleItem: (ownedItemId: string) => boolean;
   buyCollectionItem: (collectionItemId: string) => boolean;
   selectBankCard: (cardId: BankCardId) => boolean;
+
+  buyStockShares: (stockId: string, shares: number) => boolean;
+  sellStockShares: (stockId: string, shares: number) => boolean;
+  buyRealEstateProperty: (propertyId: string) => boolean;
+  upgradeRealEstateProperty: (propertyId: string) => boolean;
+  sellRealEstateProperty: (propertyId: string) => boolean;
+  buyCryptoUsd: (cryptoId: string, usdAmount: MoneyString) => boolean;
+  buyCryptoQuantity: (cryptoId: string, quantity: string) => boolean;
+  sellCryptoFraction: (cryptoId: string, fraction: number) => boolean;
+  sellCryptoQuantity: (cryptoId: string, quantity: string) => boolean;
 
   tickForeground: () => void;
   flushSave: (force?: boolean) => Promise<void>;
@@ -177,7 +197,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       if (loadedState) {
         const settled = settleTimeElapsed(loadedState, nowMs);
-        finalState = settled.state;
+        finalState = advanceMarketPrices(settled.state, nowMs);
         const newTxs = settled.transaction ? [settled.transaction] : [];
         if (newTxs.length > 0) {
           transactions = prependTransactions(transactions, newTxs);
@@ -281,17 +301,64 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     selectBankCard: (cardId) =>
       commitEngineAction(engineSelectBankCard(get().gameState, cardId), 'upgrade'),
 
+    buyStockShares: (stockId, shares) =>
+      commitEngineAction(engineBuyStockShares(get().gameState, stockId, shares, Date.now()), 'buy_business'),
+
+    sellStockShares: (stockId, shares) =>
+      commitEngineAction(engineSellStockShares(get().gameState, stockId, shares, Date.now()), 'offline_claim'),
+
+    buyRealEstateProperty: (propertyId) =>
+      commitEngineAction(engineBuyRealEstateProperty(get().gameState, propertyId, Date.now()), 'buy_business'),
+
+    upgradeRealEstateProperty: (propertyId) =>
+      commitEngineAction(engineUpgradeRealEstateProperty(get().gameState, propertyId, Date.now()), 'upgrade'),
+
+    sellRealEstateProperty: (propertyId) =>
+      commitEngineAction(engineSellRealEstateProperty(get().gameState, propertyId, Date.now()), 'offline_claim'),
+
+    buyCryptoUsd: (cryptoId, usdAmount) =>
+      commitEngineAction(engineBuyCryptoUsd(get().gameState, cryptoId, usdAmount, Date.now()), 'buy_business'),
+
+    buyCryptoQuantity: (cryptoId, quantity) =>
+      commitEngineAction(engineBuyCryptoQuantity(get().gameState, cryptoId, quantity, Date.now()), 'buy_business'),
+
+    sellCryptoFraction: (cryptoId, fraction) =>
+      commitEngineAction(engineSellCryptoFraction(get().gameState, cryptoId, fraction, Date.now()), 'offline_claim'),
+
+    sellCryptoQuantity: (cryptoId, quantity) =>
+      commitEngineAction(engineSellCryptoQuantity(get().gameState, cryptoId, quantity, Date.now()), 'offline_claim'),
+
     tickForeground: () => {
-      const { isHydrated, gameState } = get();
-      if (!isHydrated || gameState.businesses.length === 0) {
+      const { isHydrated, gameState, isDirty } = get();
+      if (!isHydrated) {
         return;
       }
+
       const nowMs = Date.now();
-      const settled = settleTimeElapsed(gameState, nowMs);
-      set({
-        gameState: settled.state,
-        isDirty: true,
-      });
+      let nextState = gameState;
+      let changed = false;
+
+      const hasPassiveStreams =
+        gameState.businesses.length > 0 ||
+        gameState.stockHoldings.length > 0 ||
+        gameState.ownedProperties.length > 0;
+
+      if (hasPassiveStreams) {
+        nextState = settleTimeElapsed(nextState, nowMs).state;
+        changed = true;
+      }
+
+      if (nowMs - nextState.market.lastUpdatedAtMs >= ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS) {
+        nextState = advanceMarketPrices(nextState, nowMs);
+        changed = true;
+      }
+
+      if (changed) {
+        set({
+          gameState: nextState,
+          isDirty: isDirty || hasPassiveStreams || changed,
+        });
+      }
     },
 
     flushSave: async (force = false) => {
@@ -310,6 +377,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       const nowMs = Date.now();
       const settled = settleTimeElapsed(gameState, nowMs);
+      const nextState = advanceMarketPrices(settled.state, nowMs);
       const newTxs = settled.transaction ? [settled.transaction] : [];
       const nextTxs = prependTransactions(recentTransactions, newTxs);
 
@@ -318,13 +386,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         gtMoney(settled.summary.earned, ZERO_MONEY);
 
       set((prev) => ({
-        gameState: settled.state,
+        gameState: nextState,
         recentTransactions: nextTxs,
         pendingOfflineModal: shouldShowModal ? settled.summary : prev.pendingOfflineModal,
         isDirty: false,
       }));
 
-      await saveGameSnapshot(settled.state, newTxs);
+      await saveGameSnapshot(nextState, newTxs);
     },
 
     dismissOfflineModal: () => {

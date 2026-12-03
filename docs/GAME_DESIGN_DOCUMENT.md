@@ -25,13 +25,9 @@
 - **Forbs Billionaires Ranking:** dynamic leaderboard comparing player Fortune against 15 fictional tycoons.
 - Real-time 1s foreground settlement + analytical offline income modal (8h cap) + SQLite persistence + temporary SFX & haptics (`SoundService`).
 
-### Phase 2 — Launchable MVP (Feedback-Ready)
-- **6 to 10 businesses** across early and mid-tier sectors (`restaurant`, `supermarket`, `ecommerce`, `transport`, `construction`, `real_estate`, `marketing_agency`, `logistics`).
-- Basic fictional **Investments** (equities, crypto, dividend-paying real estate).
-- **Living Economy v1 + Financial Newspaper** (deterministic macro cycles & sector events).
-- **Signature Differentiator #1: Executive Crisis Decisions** (binary/ternary strategic choices triggered by newspaper headlines).
-- **Luxury Assets v1** (starter cars, residences, collectibles).
-- Full `en` / `es` i18n, interactive onboarding tutorial, Firebase Analytics + Sentry, and opt-in Rewarded AdMob placements.
+### Phase 2 — Launchable MVP (In Progress)
+- **Bloque 2A (Implemented ✅):** Real fictional **Investments** — 18 parody stocks with custom SVG brand logos, detailed intraday price charts, sorting pills, numeric quantity + Max trading, hourly dividends & company buyout tracking; 10 global rental properties with architectural SVG cards, sorting, renovations & 90% resale; and 8 volatile cryptocurrencies with SVG logos, detailed charts, and numeric quantity + Max trading.
+- **Remaining Phase 2 Blocks:** Bank & Construction businesses + active Mergers (`2B`), Living Economy + Financial Newspaper + Executive Crisis Decisions (`2C`), and Tutorial + Google Sign-In/Supabase + Rewarded AdMob + EAS Build APK (`2D`).
 
 ### Phase 3 — Post-MVP Expansion (Driven by Player Feedback)
 - Advanced sectors (`banking`, `investment_fund`, `insurance`, `hospitality`, `airline`, `game_studio`, `saas`, `ai_lab`, `social_network`, `automotive`, `energy`, `sports_club`, `tech_hardware`).

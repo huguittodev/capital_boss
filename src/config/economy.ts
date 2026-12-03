@@ -20,6 +20,14 @@ export const ECONOMY_CONFIG = {
   MAX_BUSINESS_SLOTS: 10,
   /** Resale recovery rate when selling purchased vehicles/yachts/aircraft. */
   ITEM_RESALE_FACTOR: '0.85',
+  /** Market price simulation cadence (15 seconds). */
+  MARKET_TICK_INTERVAL_MS: 15_000,
+  /** Number of historical price points retained per market asset for charts. */
+  MARKET_HISTORY_LENGTH: 48,
+  /** Resale recovery rate when selling owned real estate properties. */
+  REAL_ESTATE_RESALE_FACTOR: '0.90',
+  /** Maximum renovation upgrades per property. */
+  REAL_ESTATE_MAX_UPGRADES: 3,
   /** Maximum offline accumulation window (in hours) before cap. */
   MAX_OFFLINE_HOURS: 8,
   /** Minimum elapsed offline seconds required to show Welcome Back modal. */

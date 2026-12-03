@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 2 as const;
+export const SAVE_SCHEMA_VERSION = 3 as const;
 
 export type TimestampMs = number;
 
@@ -90,6 +90,38 @@ export interface OwnedItemRecord {
   readonly purchasedAtMs: TimestampMs;
 }
 
+export interface MarketAssetPriceState {
+  readonly currentPrice: MoneyString;
+  readonly previousPrice: MoneyString;
+  readonly history: readonly MoneyString[];
+}
+
+export interface MarketState {
+  readonly stocks: Readonly<Record<string, MarketAssetPriceState>>;
+  readonly crypto: Readonly<Record<string, MarketAssetPriceState>>;
+  readonly lastUpdatedAtMs: TimestampMs;
+}
+
+export interface StockHolding {
+  readonly stockId: string;
+  readonly shares: number;
+  readonly averageBuyPrice: MoneyString;
+}
+
+export interface OwnedProperty {
+  readonly propertyId: string;
+  readonly upgradeLevel: number;
+  readonly investedTotal: MoneyString;
+  readonly purchasedAtMs: TimestampMs;
+}
+
+export interface CryptoHolding {
+  readonly cryptoId: string;
+  /** Decimal quantity up to 8 decimal places. */
+  readonly quantity: string;
+  readonly totalCostBasis: MoneyString;
+}
+
 export type EconomicCyclePhase = 'expansion' | 'peak' | 'contraction' | 'recovery';
 
 export interface MarketEvent {
@@ -123,6 +155,13 @@ export type TransactionType =
   | 'item_sale'
   | 'facility_purchase'
   | 'collection_purchase'
+  | 'stock_buy'
+  | 'stock_sell'
+  | 'property_buy'
+  | 'property_upgrade'
+  | 'property_sell'
+  | 'crypto_buy'
+  | 'crypto_sell'
   | 'offline_income'
   | 'passive_settlement'
   | 'ad_reward'
@@ -159,6 +198,10 @@ export interface GameState {
   readonly ownedItems: readonly OwnedItemRecord[];
   readonly ownedCollectionIds: readonly string[];
   readonly selectedCardId: BankCardId;
+  readonly market: MarketState;
+  readonly stockHoldings: readonly StockHolding[];
+  readonly ownedProperties: readonly OwnedProperty[];
+  readonly cryptoHoldings: readonly CryptoHolding[];
   readonly economy: EconomySnapshot;
   readonly rng: SeededRngState;
   readonly lastTickAtMs: TimestampMs;
@@ -185,6 +228,7 @@ export type EngineFailureReason =
   | 'project_not_ready'
   | 'requirements_not_met'
   | 'item_not_found'
+  | 'insufficient_shares'
   | 'invalid_input';
 
 export type EngineResult<T> =

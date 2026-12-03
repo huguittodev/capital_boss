@@ -14,6 +14,10 @@ import {
   findCollectionItemSpec,
   findVehicleSpec,
 } from '@/config/items';
+import {
+  findRealEstateSpec,
+  findStockSpec,
+} from '@/config/markets';
 
 import {
   MoneyDecimal,
@@ -31,6 +35,7 @@ import type {
   GameState,
   GrowthStrategy,
   OwnedItemRecord,
+  OwnedProperty,
   TimestampMs,
 } from './types';
 
@@ -271,7 +276,71 @@ export function getBusinessHourlyNumbers(
   };
 }
 
-export function getTotalHourlyNetProfit(
+export interface PropertyMetrics {
+  readonly currentValue: MoneyString;
+  readonly hourlyRent: MoneyString;
+  readonly nextUpgradeCost: MoneyString | null;
+  readonly resaleValue: MoneyString;
+}
+
+export function getPropertyCurrentMetrics(owned: OwnedProperty): PropertyMetrics | null {
+  const spec = findRealEstateSpec(owned.propertyId);
+  if (!spec) {
+    return null;
+  }
+  const boost = toDecimal(1).plus(
+    toDecimal(spec.rentBoostPerUpgrade).times(owned.upgradeLevel),
+  );
+  const hourlyRent = toMoneyString(toDecimal(spec.baseHourlyRent).times(boost));
+  const nextUpgradeCost =
+    owned.upgradeLevel >= ECONOMY_CONFIG.REAL_ESTATE_MAX_UPGRADES
+      ? null
+      : toMoneyString(
+          toDecimal(spec.price)
+            .times(toDecimal(spec.upgradeCostRatio))
+            .times(owned.upgradeLevel + 1),
+        );
+  const resaleValue = toMoneyString(
+    toDecimal(owned.investedTotal).times(toDecimal(ECONOMY_CONFIG.REAL_ESTATE_RESALE_FACTOR)),
+  );
+  return {
+    currentValue: owned.investedTotal,
+    hourlyRent,
+    nextUpgradeCost,
+    resaleValue,
+  };
+}
+
+export function computeStockHourlyDividendsExact(
+  state: GameState,
+): InstanceType<typeof MoneyDecimal> {
+  let total = toDecimal(0);
+  for (const holding of state.stockHoldings) {
+    const spec = findStockSpec(holding.stockId);
+    const priceState = state.market.stocks[holding.stockId];
+    if (!spec || !priceState) continue;
+    const positionValue = toDecimal(priceState.currentPrice).times(holding.shares);
+    total = total.plus(positionValue.times(toDecimal(spec.dividendHourlyRate)));
+  }
+  return total;
+}
+
+export function computeRealEstateHourlyRentExact(
+  state: GameState,
+): InstanceType<typeof MoneyDecimal> {
+  let total = toDecimal(0);
+  for (const owned of state.ownedProperties) {
+    const spec = findRealEstateSpec(owned.propertyId);
+    if (!spec) continue;
+    const boost = toDecimal(1).plus(
+      toDecimal(spec.rentBoostPerUpgrade).times(owned.upgradeLevel),
+    );
+    total = total.plus(toDecimal(spec.baseHourlyRent).times(boost));
+  }
+  return total;
+}
+
+export function getBusinessesHourlyNetProfit(
   state: GameState,
   atMs: TimestampMs = state.lastTickAtMs,
 ): MoneyString {
@@ -281,6 +350,109 @@ export function getTotalHourlyNetProfit(
     total = total.plus(exact.net);
   }
   return toMoneyString(total);
+}
+
+export function getTotalHourlyNetProfit(
+  state: GameState,
+  atMs: TimestampMs = state.lastTickAtMs,
+): MoneyString {
+  let total = toDecimal(0);
+  for (const business of state.businesses) {
+    const exact = computeBusinessHourlyExact(business, state.economy, atMs, state.ownedItems);
+    total = total.plus(exact.net);
+  }
+  total = total.plus(computeStockHourlyDividendsExact(state));
+  total = total.plus(computeRealEstateHourlyRentExact(state));
+  return toMoneyString(total);
+}
+
+export interface StockPortfolioSummary {
+  readonly totalValue: MoneyString;
+  readonly totalCostBasis: MoneyString;
+  readonly unrealizedPnL: MoneyString;
+  readonly unrealizedPnLPct: number;
+  readonly hourlyDividends: MoneyString;
+  readonly controlledCompaniesCount: number;
+}
+
+export function getStockPortfolioSummary(state: GameState): StockPortfolioSummary {
+  let valueDec = toDecimal(0);
+  let basisDec = toDecimal(0);
+  let controlled = 0;
+
+  for (const holding of state.stockHoldings) {
+    const spec = findStockSpec(holding.stockId);
+    const priceState = state.market.stocks[holding.stockId];
+    if (!spec || !priceState) continue;
+    valueDec = valueDec.plus(toDecimal(priceState.currentPrice).times(holding.shares));
+    basisDec = basisDec.plus(toDecimal(holding.averageBuyPrice).times(holding.shares));
+    if (holding.shares >= spec.totalShares) {
+      controlled += 1;
+    }
+  }
+
+  const pnlDec = valueDec.minus(basisDec);
+  const pnlPct = basisDec.greaterThan(0)
+    ? pnlDec.dividedBy(basisDec).times(100).toNumber()
+    : 0;
+
+  return {
+    totalValue: toMoneyString(valueDec),
+    totalCostBasis: toMoneyString(basisDec),
+    unrealizedPnL: toMoneyString(pnlDec),
+    unrealizedPnLPct: Number.isFinite(pnlPct) ? pnlPct : 0,
+    hourlyDividends: toMoneyString(computeStockHourlyDividendsExact(state)),
+    controlledCompaniesCount: controlled,
+  };
+}
+
+export interface RealEstateSummary {
+  readonly totalValue: MoneyString;
+  readonly totalHourlyRent: MoneyString;
+  readonly ownedCount: number;
+}
+
+export function getRealEstateSummary(state: GameState): RealEstateSummary {
+  let value = ZERO_MONEY;
+  for (const prop of state.ownedProperties) {
+    value = addMoney(value, prop.investedTotal);
+  }
+  return {
+    totalValue: value,
+    totalHourlyRent: toMoneyString(computeRealEstateHourlyRentExact(state)),
+    ownedCount: state.ownedProperties.length,
+  };
+}
+
+export interface CryptoPortfolioSummary {
+  readonly totalValue: MoneyString;
+  readonly totalCostBasis: MoneyString;
+  readonly unrealizedPnL: MoneyString;
+  readonly unrealizedPnLPct: number;
+}
+
+export function getCryptoPortfolioSummary(state: GameState): CryptoPortfolioSummary {
+  let valueDec = toDecimal(0);
+  let basisDec = toDecimal(0);
+
+  for (const holding of state.cryptoHoldings) {
+    const priceState = state.market.crypto[holding.cryptoId];
+    if (!priceState) continue;
+    valueDec = valueDec.plus(toDecimal(priceState.currentPrice).times(toDecimal(holding.quantity)));
+    basisDec = basisDec.plus(toDecimal(holding.totalCostBasis));
+  }
+
+  const pnlDec = valueDec.minus(basisDec);
+  const pnlPct = basisDec.greaterThan(0)
+    ? pnlDec.dividedBy(basisDec).times(100).toNumber()
+    : 0;
+
+  return {
+    totalValue: toMoneyString(valueDec),
+    totalCostBasis: toMoneyString(basisDec),
+    unrealizedPnL: toMoneyString(pnlDec),
+    unrealizedPnLPct: Number.isFinite(pnlPct) ? pnlPct : 0,
+  };
 }
 
 export function getTotalBusinessesValuation(state: GameState): MoneyString {
@@ -338,14 +510,14 @@ export function getFortuneBreakdown(state: GameState): FortuneBreakdown {
   const businesses = subMoney(getTotalBusinessesValuation(state), getTotalDebt(state));
   const transport = getTransportValue(state);
   const collections = getCollectionsValue(state);
-  const stocks = ZERO_MONEY;
-  const realEstate = ZERO_MONEY;
-  const crypto = ZERO_MONEY;
+  const stocks = getStockPortfolioSummary(state).totalValue;
+  const realEstate = getRealEstateSummary(state).totalValue;
+  const crypto = getCryptoPortfolioSummary(state).totalValue;
   const residence = ZERO_MONEY;
 
   const totalFortune = addMoney(
-    addMoney(balance, businesses),
-    addMoney(transport, collections),
+    addMoney(addMoney(balance, businesses), addMoney(transport, collections)),
+    addMoney(addMoney(stocks, realEstate), crypto),
   );
 
   return {

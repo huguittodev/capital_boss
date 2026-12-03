@@ -29,16 +29,19 @@ import {
   toMoneyString,
   type MoneyString,
 } from './money';
-import { createRngState, nextInt } from './prng';
-import type { SeededRngState } from './prng';
+import { createInitialMarketState } from './markets';
+import { createRngState } from './prng';
 import {
   computeBusinessHourlyExact,
+  computeRealEstateHourlyRentExact,
+  computeStockHourlyDividendsExact,
   getBusinessUpgradeCost,
   getNetWorth,
   getTapReward,
   getTapUpgradeCost,
   getTaxiSlotExpansionCost,
 } from './selectors';
+import { createTransaction, generateDeterministicId } from './txHelpers';
 import {
   SAVE_SCHEMA_VERSION,
   type BankCardId,
@@ -51,41 +54,9 @@ import {
   type SectorId,
   type TimestampMs,
   type TransactionRecord,
-  type TransactionType,
 } from './types';
 
 const MS_PER_HOUR = 3_600_000;
-
-function generateDeterministicId(
-  rng: SeededRngState,
-  prefix: string,
-  nowMs: TimestampMs,
-): readonly [string, SeededRngState] {
-  const [suffix, nextRng] = nextInt(rng, 100000, 999999);
-  return [`${prefix}-${nowMs}-${suffix}-${nextRng.calls}`, nextRng] as const;
-}
-
-function createTransaction(
-  rng: SeededRngState,
-  type: TransactionType,
-  amount: MoneyString,
-  balanceAfter: MoneyString,
-  nowMs: TimestampMs,
-  referenceId?: string,
-): readonly [TransactionRecord, SeededRngState] {
-  const [id, nextRng] = generateDeterministicId(rng, 'tx', nowMs);
-  return [
-    {
-      id,
-      type,
-      amount,
-      balanceAfter,
-      referenceId,
-      createdAtMs: nowMs,
-    },
-    nextRng,
-  ] as const;
-}
 
 export function createInitialGameState(
   seed: number,
@@ -94,6 +65,9 @@ export function createInitialGameState(
 ): GameState {
   const cleanName = bossName.trim() || 'Boss';
   const tapLevel = 1;
+  const initialRng = createRngState(seed);
+  const [initialMarket, nextRng] = createInitialMarketState(initialRng, nowMs);
+
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     profile: {
@@ -112,6 +86,10 @@ export function createInitialGameState(
     ownedItems: [],
     ownedCollectionIds: [],
     selectedCardId: 'base',
+    market: initialMarket,
+    stockHoldings: [],
+    ownedProperties: [],
+    cryptoHoldings: [],
     economy: {
       cyclePhase: 'recovery',
       inflationRateAnnual: 0.02,
@@ -121,7 +99,7 @@ export function createInitialGameState(
       activeEvents: [],
       lastUpdatedAtMs: nowMs,
     },
-    rng: createRngState(seed),
+    rng: nextRng,
     lastTickAtMs: nowMs,
     lastSavedAtMs: nowMs,
   };
@@ -1090,7 +1068,12 @@ export function settleTimeElapsed(
   const cappedElapsedMs = Math.min(rawElapsedMs, maxOfflineMs);
   const wasCapped = rawElapsedMs > maxOfflineMs;
 
-  if (cappedElapsedMs <= 0 || state.businesses.length === 0) {
+  const hasPassiveStreams =
+    state.businesses.length > 0 ||
+    state.stockHoldings.length > 0 ||
+    state.ownedProperties.length > 0;
+
+  if (cappedElapsedMs <= 0 || !hasPassiveStreams) {
     const nextTickAtMs = Math.max(startMs, nowMs);
     return {
       state: {
@@ -1120,6 +1103,10 @@ export function settleTimeElapsed(
   }
   const boundaries = Array.from(boundarySet).sort((a, b) => a - b);
 
+  const passiveInvestmentHourly = computeStockHourlyDividendsExact(state).plus(
+    computeRealEstateHourlyRentExact(state),
+  );
+
   let exactDelta = toDecimal(0);
 
   for (let i = 0; i < boundaries.length - 1; i += 1) {
@@ -1130,7 +1117,7 @@ export function settleTimeElapsed(
     }
 
     const elapsedMs = segEnd - segStart;
-    let segmentHourlyNet = toDecimal(0);
+    let segmentHourlyNet = passiveInvestmentHourly;
     for (const business of state.businesses) {
       const hourly = computeBusinessHourlyExact(
         business,

@@ -13,9 +13,11 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { REAL_ESTATE_CATALOG, STOCK_CATALOG } from '@/config/markets';
 import {
   getForbsLeaderboard,
   getFortuneBreakdown,
+  getStockPortfolioSummary,
   toDecimal,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
@@ -33,6 +35,7 @@ export function ProfileScreen() {
 
   const breakdown = getFortuneBreakdown(gameState);
   const { playerRank } = getForbsLeaderboard(gameState);
+  const stockSummary = getStockPortfolioSummary(gameState);
 
   const totalDec = toDecimal(breakdown.totalFortune);
 
@@ -135,6 +138,18 @@ export function ProfileScreen() {
         <View style={styles.statRow}>
           <Text style={styles.statLabel}>{t('profile.statBusinesses')}</Text>
           <Text style={styles.statVal}>{gameState.businesses.length}</Text>
+        </View>
+        <View style={styles.statRow}>
+          <Text style={styles.statLabel}>{t('profile.statProperties')}</Text>
+          <Text style={styles.statVal}>
+            {gameState.ownedProperties.length} / {REAL_ESTATE_CATALOG.length}
+          </Text>
+        </View>
+        <View style={styles.statRow}>
+          <Text style={styles.statLabel}>{t('profile.statControlled')}</Text>
+          <Text style={styles.statVal}>
+            {stockSummary.controlledCompaniesCount} / {STOCK_CATALOG.length}
+          </Text>
         </View>
         <View style={styles.statRow}>
           <Text style={styles.statLabel}>{t('profile.statItems')}</Text>

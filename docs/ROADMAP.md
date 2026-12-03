@@ -31,14 +31,11 @@
 
 ---
 
-## Phase 2 — Launchable MVP (Next Milestone • Android-First Release)
-- Expand to 6–10 business sectors with staffing and growth strategies.
-- Add basic fictional Investments (stocks, crypto, rental real estate).
-- Activate Living Economy v1 + Financial Newspaper + Executive Crisis Decisions.
-- Add Luxury Assets v1 + Achievements + Interactive Onboarding Tutorial.
-- Add optional **Google Sign-In + Supabase** cloud backup (keeping local SQLite guest mode default) + final licensed audio/BGM (`bgm_main.mp3`, `news_alert.mp3`).
-- Integrate `react-native-google-mobile-ads` (rewarded opt-in only + UMP consent), Firebase Analytics, Sentry, and in-app feedback button.
-- Migrate runtime testing to **Expo Development Build** (`expo-dev-client` via EAS Build) for Google Play closed beta + `itch.io` Android APK distribution, plus Maestro E2E smoke tests.
+## Phase 2 — Launchable MVP (In Progress • Android-First Release)
+- [x] **Bloque 2A — Real Investments:** Fictional Stock Market (18 parody stocks with custom SVG brand logos, detailed 40–48 point intraday price charts, sorting pills, numeric quantity + Max trading, hourly dividends & full-company control), Global Real Estate (10 properties with architectural SVG cards, sorting, rent/hr, Lv 3 renovations & 90% resale), Cryptocurrency Exchange (8 parody coins with SVG logos, detailed charts & numeric quantity + Max trading), v3 save migration + catalog backfill, and offline yield integration.
+- [ ] **Bloque 2B — Additional Businesses & Active Mergers:** Bank (deposit/loan rate sliders), Construction Company, and active Business Mergers.
+- [ ] **Bloque 2C — Living Economy, Financial Newspaper & Executive Crisis Decisions:** Macro cycles, timed market events, crisis dilemmas, and Residence Vault.
+- [ ] **Bloque 2D — Release Readiness:** Short interactive tutorial, achievements, feedback button, optional **Google Sign-In + Supabase** cloud backup, licensed BGM/SFX, `react-native-google-mobile-ads` (rewarded opt-in + bottom `AdBannerSlot` + UMP consent), Firebase Analytics + Sentry, custom art assets, and **Expo Development Build / APK** via EAS Build for Google Play closed beta + `itch.io`.
 
 ---
 

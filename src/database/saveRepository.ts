@@ -1,6 +1,8 @@
 import { ECONOMY_CONFIG } from '@/config/economy';
 import {
   SAVE_SCHEMA_VERSION,
+  createInitialMarketState,
+  ensureCatalogMarketEntries,
   getTapReward,
   type GameState,
   type TransactionRecord,
@@ -71,8 +73,21 @@ function normalizeLoadedGameState(raw: unknown): GameState | null {
       ? candidate.profile.tapLevel
       : 1;
 
+  const nowMs = Date.now();
+  let nextRng = candidate.rng;
+  let market = candidate.market;
+  if (!market || !market.stocks || !market.crypto) {
+    const [initMarket, updatedRng] = createInitialMarketState(nextRng, nowMs);
+    market = initMarket;
+    nextRng = updatedRng;
+  } else {
+    const [patchedMarket, updatedRng] = ensureCatalogMarketEntries(market, nextRng, nowMs);
+    market = patchedMarket;
+    nextRng = updatedRng;
+  }
+
   return {
-    schemaVersion: candidate.schemaVersion ?? SAVE_SCHEMA_VERSION,
+    schemaVersion: SAVE_SCHEMA_VERSION,
     profile: {
       id: candidate.profile.id ?? 'player-1',
       bossName: candidate.profile.bossName ?? 'Boss',
@@ -93,12 +108,16 @@ function normalizeLoadedGameState(raw: unknown): GameState | null {
       ? candidate.ownedCollectionIds
       : [],
     selectedCardId: candidate.selectedCardId ?? 'base',
+    market,
+    stockHoldings: Array.isArray(candidate.stockHoldings) ? candidate.stockHoldings : [],
+    ownedProperties: Array.isArray(candidate.ownedProperties) ? candidate.ownedProperties : [],
+    cryptoHoldings: Array.isArray(candidate.cryptoHoldings) ? candidate.cryptoHoldings : [],
     economy: candidate.economy,
-    rng: candidate.rng,
+    rng: nextRng,
     lastTickAtMs:
-      typeof candidate.lastTickAtMs === 'number' ? candidate.lastTickAtMs : Date.now(),
+      typeof candidate.lastTickAtMs === 'number' ? candidate.lastTickAtMs : nowMs,
     lastSavedAtMs:
-      typeof candidate.lastSavedAtMs === 'number' ? candidate.lastSavedAtMs : Date.now(),
+      typeof candidate.lastSavedAtMs === 'number' ? candidate.lastSavedAtMs : nowMs,
   };
 }
 

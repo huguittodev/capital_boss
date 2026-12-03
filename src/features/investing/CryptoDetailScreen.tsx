@@ -1,0 +1,399 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ArrowLeft } from 'lucide-react-native';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { BrandLogo } from '@/components/BrandLogo';
+import { DetailedPriceChart } from '@/components/DetailedPriceChart';
+import { PageHeader } from '@/components/PageHeader';
+import { ScreenContainer } from '@/components/ScreenContainer';
+import { findCryptoSpec } from '@/config/markets';
+import {
+  MoneyDecimal,
+  ZERO_MONEY,
+  getMaxAffordableCryptoQuantity,
+  gteMoney,
+  toDecimal,
+  toMoneyString,
+  trimCryptoQuantityString,
+} from '@/engine';
+import { useGameStore } from '@/stores/useGameStore';
+import { colors, radii, spacing, typography } from '@/theme';
+import { formatMoney } from '@/utils/format';
+
+import { AssetTradeView } from './AssetTradeView';
+import { getHoldingDeltaInfo } from './marketFormatters';
+
+type CryptoTradeMode = 'overview' | 'buy' | 'sell';
+
+function sanitizeDecimalInput(raw: string): string {
+  const normalized = raw.replace(',', '.').replace(/[^0-9.]/g, '');
+  const parts = normalized.split('.');
+  if (parts.length <= 1) {
+    return normalized;
+  }
+  const [head, ...rest] = parts;
+  return `${head}.${rest.join('').slice(0, 8)}`;
+}
+
+export function CryptoDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t, i18n } = useTranslation();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  const gameState = useGameStore((s) => s.gameState);
+  const buyCryptoQuantity = useGameStore((s) => s.buyCryptoQuantity);
+  const sellCryptoQuantity = useGameStore((s) => s.sellCryptoQuantity);
+
+  const [tradeMode, setTradeMode] = useState<CryptoTradeMode>('overview');
+  const [quantityText, setQuantityText] = useState<string>('1');
+
+  const spec = id ? findCryptoSpec(id) : undefined;
+  const priceState = id ? gameState.market.crypto[id] : undefined;
+  const holding = id ? gameState.cryptoHoldings.find((h) => h.cryptoId === id) : undefined;
+
+  if (!spec || !priceState) {
+    return (
+      <ScreenContainer>
+        <PageHeader title={t('investing.cryptoExchange')} />
+        <Text style={styles.notFound}>{t('common.empty')}</Text>
+      </ScreenContainer>
+    );
+  }
+
+  const heldDec = holding ? toDecimal(holding.quantity) : toDecimal(0);
+  const hasHolding = heldDec.greaterThan(0);
+  const heldTrimmed = hasHolding ? trimCryptoQuantityString(heldDec) : '0';
+
+  if (tradeMode === 'buy' || tradeMode === 'sell') {
+    const isBuy = tradeMode === 'buy';
+    const maxQtyStr = isBuy
+      ? getMaxAffordableCryptoQuantity(gameState.profile.balance, priceState.currentPrice)
+      : heldTrimmed;
+
+    const cleanInput = sanitizeDecimalInput(quantityText);
+    let parsedQty = toDecimal(0);
+    if (/^\d+(\.\d+)?$/.test(cleanInput)) {
+      parsedQty = new MoneyDecimal(cleanInput).toDecimalPlaces(8, MoneyDecimal.ROUND_DOWN);
+    }
+
+    const summaryMoney = parsedQty.greaterThan(0)
+      ? toMoneyString(parsedQty.times(toDecimal(priceState.currentPrice)))
+      : ZERO_MONEY;
+
+    const isPositiveQty = parsedQty.greaterThan(0) && toDecimal(summaryMoney).greaterThan(0);
+    const hasBalanceOrHeld = isBuy
+      ? gteMoney(gameState.profile.balance, summaryMoney)
+      : parsedQty.lessThanOrEqualTo(heldDec);
+    const canSubmit = isPositiveQty && hasBalanceOrHeld;
+
+    const handleSubmit = () => {
+      if (!canSubmit) return;
+      const qtyStr = trimCryptoQuantityString(parsedQty);
+      const ok = isBuy ? buyCryptoQuantity(spec.id, qtyStr) : sellCryptoQuantity(spec.id, qtyStr);
+      if (ok) {
+        setQuantityText('1');
+        setTradeMode('overview');
+      }
+    };
+
+    return (
+      <AssetTradeView
+        kind="crypto"
+        assetId={spec.id}
+        title={isBuy ? t('investing.trade.buyingCrypto') : t('investing.trade.sellingCrypto')}
+        assetName={spec.name}
+        assetSubtitle={hasHolding ? `${heldTrimmed} ${spec.symbol}` : spec.symbol}
+        fallbackColor={spec.accentColor}
+        fallbackLabel={spec.symbol}
+        balance={gameState.profile.balance}
+        balanceLabel={t('earnings.balanceLabel')}
+        currentPrice={priceState.currentPrice}
+        previousPrice={priceState.previousPrice}
+        quantityLabel={t('investing.trade.quantity')}
+        quantityText={quantityText}
+        onChangeQuantityText={(next) => setQuantityText(sanitizeDecimalInput(next))}
+        maxLabel={t('investing.trade.max')}
+        onPressMax={() => setQuantityText(maxQtyStr)}
+        availableLabel={t('investing.trade.coinsAvailable', {
+          count: `${maxQtyStr} ${spec.symbol}`,
+        })}
+        summaryLabel={t('investing.trade.summary')}
+        summaryMoney={summaryMoney}
+        ctaLabel={isBuy ? t('common.buy') : t('common.sell')}
+        canSubmit={canSubmit}
+        insufficientFundsHint={
+          isBuy && parsedQty.greaterThan(0) && !hasBalanceOrHeld
+            ? t('investing.trade.insufficientFunds')
+            : null
+        }
+        onSubmit={handleSubmit}
+        onBack={() => setTradeMode('overview')}
+        allowDecimal
+        language={i18n.language}
+      />
+    );
+  }
+
+  const positionValue =
+    holding && hasHolding
+      ? toMoneyString(heldDec.times(toDecimal(priceState.currentPrice)))
+      : ZERO_MONEY;
+  const deltaInfo = holding && hasHolding
+    ? getHoldingDeltaInfo(positionValue, holding.totalCostBasis)
+    : null;
+
+  return (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[
+        styles.content,
+        { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.xl },
+      ]}
+      showsVerticalScrollIndicator={false}
+    >
+      <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backBtn}>
+        <ArrowLeft size={24} color={colors.textPrimary} />
+      </Pressable>
+
+      <View style={styles.heroCenter}>
+        <BrandLogo
+          id={spec.id}
+          kind="crypto"
+          size={68}
+          fallbackColor={spec.accentColor}
+          fallbackLabel={spec.symbol}
+        />
+
+        {hasHolding && deltaInfo ? (
+          <>
+            <Text style={styles.heroQtyTitle}>
+              {heldTrimmed} {spec.symbol}
+            </Text>
+            <View style={styles.holdingPill}>
+              <Text style={styles.holdingPillValue}>
+                {formatMoney(positionValue, i18n.language, { compact: false })}
+              </Text>
+              <Text
+                style={[
+                  styles.holdingPillDelta,
+                  { color: deltaInfo.isUp ? colors.emeraldDark : colors.danger },
+                ]}
+              >
+                {deltaInfo.arrowChar}{' '}
+                {formatMoney(deltaInfo.absDeltaMoney, i18n.language, { compact: false })} (
+                {deltaInfo.pctText})
+              </Text>
+            </View>
+          </>
+        ) : (
+          <Text style={styles.heroQtyTitle}>{spec.name}</Text>
+        )}
+      </View>
+
+      <View style={styles.chartWrap}>
+        <DetailedPriceChart
+          history={priceState.history}
+          lastUpdatedAtMs={gameState.market.lastUpdatedAtMs}
+        />
+      </View>
+
+      {hasHolding ? (
+        <View style={styles.splitBtnRow}>
+          <Pressable
+            onPress={() => {
+              setQuantityText(heldTrimmed);
+              setTradeMode('sell');
+            }}
+            style={({ pressed }) => [styles.primarySplitBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.primaryBtnText}>{t('common.sell')}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setQuantityText('1');
+              setTradeMode('buy');
+            }}
+            style={({ pressed }) => [styles.softSplitBtn, pressed && styles.pressed]}
+          >
+            <Text style={styles.softSplitBtnText}>{t('investing.trade.buyMore')}</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable
+          onPress={() => {
+            const affordable = getMaxAffordableCryptoQuantity(
+              gameState.profile.balance,
+              priceState.currentPrice,
+            );
+            setQuantityText(toDecimal(affordable).greaterThan(1) ? '1' : affordable);
+            setTradeMode('buy');
+          }}
+          style={({ pressed }) => [styles.primaryFullBtn, pressed && styles.pressed]}
+        >
+          <Text style={styles.primaryBtnText}>{t('investing.cryptoDetail.buy')}</Text>
+        </Pressable>
+      )}
+
+      <Text style={styles.detailsHeading}>{t('investing.trade.details')}</Text>
+
+      <View style={styles.detailsList}>
+        <View style={styles.detailBlock}>
+          <Text style={styles.detailLabel}>{t('investing.cryptoDetail.currentPrice')}</Text>
+          <Text style={styles.detailBigValue}>
+            {formatMoney(priceState.currentPrice, i18n.language, { compact: false })}
+          </Text>
+        </View>
+
+        {hasHolding ? (
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>{t('investing.cryptoDetail.heldQty')}</Text>
+            <Text style={styles.detailVal}>
+              {heldTrimmed} {spec.symbol}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    paddingHorizontal: spacing.lg,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notFound: {
+    ...typography.body,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginTop: spacing.xl,
+  },
+  heroCenter: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  heroQtyTitle: {
+    ...typography.h1,
+    fontSize: 28,
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  holdingPill: {
+    backgroundColor: '#F1F5F9',
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
+    alignItems: 'center',
+    gap: 4,
+    marginTop: spacing.xs,
+  },
+  holdingPillValue: {
+    ...typography.h2,
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  holdingPillDelta: {
+    ...typography.body,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  chartWrap: {
+    marginVertical: spacing.md,
+  },
+  primaryFullBtn: {
+    backgroundColor: '#2B7FFF',
+    borderRadius: radii.md,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: spacing.sm,
+  },
+  splitBtnRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    marginTop: spacing.sm,
+  },
+  primarySplitBtn: {
+    flex: 1,
+    backgroundColor: '#2B7FFF',
+    borderRadius: radii.md,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  softSplitBtn: {
+    flex: 1,
+    backgroundColor: '#F1F5F9',
+    borderRadius: radii.md,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 16,
+  },
+  softSplitBtnText: {
+    color: '#2B7FFF',
+    fontWeight: '700',
+    fontSize: 16,
+  },
+  detailsHeading: {
+    ...typography.h2,
+    fontSize: 22,
+    color: colors.textPrimary,
+    marginTop: spacing.xl,
+    marginBottom: spacing.md,
+  },
+  detailsList: {
+    gap: spacing.md,
+  },
+  detailBlock: {
+    gap: 4,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+  },
+  detailLabel: {
+    ...typography.body,
+    color: colors.textSecondary,
+    fontSize: 15,
+  },
+  detailBigValue: {
+    ...typography.h1,
+    fontSize: 22,
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  detailVal: {
+    ...typography.body,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+});

@@ -19,7 +19,7 @@ import {
 import { ECONOMY_CONFIG } from '@/config/economy';
 import {
   getBusinessHourlyNumbers,
-  getTotalHourlyNetProfit,
+  getBusinessesHourlyNetProfit,
   isNegative,
   type SectorId,
 } from '@/engine';
@@ -62,7 +62,7 @@ export function BusinessesScreen() {
   const router = useRouter();
   const gameState = useGameStore((s) => s.gameState);
 
-  const totalHourlyNet = getTotalHourlyNetProfit(gameState);
+  const totalHourlyNet = getBusinessesHourlyNetProfit(gameState);
   const totalNegative = isNegative(totalHourlyNet);
   const isFull = gameState.businesses.length >= ECONOMY_CONFIG.MAX_BUSINESS_SLOTS;
 

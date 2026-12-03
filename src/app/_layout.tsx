@@ -63,6 +63,12 @@ export default function RootLayout() {
           <Stack.Screen name="business/mergers" />
           <Stack.Screen name="business/[id]" />
           <Stack.Screen name="items/[category]" />
+          <Stack.Screen name="investing/stocks" />
+          <Stack.Screen name="investing/stock/[id]" />
+          <Stack.Screen name="investing/real-estate" />
+          <Stack.Screen name="investing/my-properties" />
+          <Stack.Screen name="investing/crypto" />
+          <Stack.Screen name="investing/crypto/[id]" />
         </Stack>
         <AdBannerSlot />
         <OfflineEarningsModal />
