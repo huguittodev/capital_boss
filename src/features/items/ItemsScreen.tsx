@@ -19,7 +19,8 @@ import { getCollectionCategoryPhoto, getFacilityPhoto } from './itemPhotos';
 export function ItemsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const gameState = useGameStore((s) => s.gameState);
+  const ownedFacilities = useGameStore((s) => s.gameState.ownedFacilities);
+  const ownedCollectionIds = useGameStore((s) => s.gameState.ownedCollectionIds);
 
   const shops = [
     {
@@ -46,7 +47,7 @@ export function ItemsScreen() {
       {/* Top 3 Facilities (Garage, Hangar, Harbor) with real photos */}
       <View style={styles.facilitiesRow}>
         {FACILITIES_LIST.map((fac) => {
-          const isOwned = gameState.ownedFacilities.includes(fac.id);
+          const isOwned = ownedFacilities.includes(fac.id);
           return (
             <Pressable
               key={fac.id}
@@ -119,7 +120,7 @@ export function ItemsScreen() {
         {COLLECTION_CATEGORIES.map((cat) => {
           const totalInCat = COLLECTION_ITEMS.filter((i) => i.category === cat.id);
           const ownedInCat = totalInCat.filter((i) =>
-            gameState.ownedCollectionIds.includes(i.id),
+            ownedCollectionIds.includes(i.id),
           ).length;
 
           return (

@@ -18,14 +18,57 @@ export interface FormatMoneyOptions {
   readonly showSign?: boolean;
 }
 
+const decimalFormatterCache = new Map<string, Intl.NumberFormat>();
+const integerFormatterCache = new Map<string, Intl.NumberFormat>();
+
+function getDecimalFormatter(locale: string): Intl.NumberFormat {
+  let formatter = decimalFormatterCache.get(locale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    decimalFormatterCache.set(locale, formatter);
+  }
+  return formatter;
+}
+
+function getIntegerFormatter(locale: string): Intl.NumberFormat {
+  let formatter = integerFormatterCache.get(locale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      maximumFractionDigits: 0,
+    });
+    integerFormatterCache.set(locale, formatter);
+  }
+  return formatter;
+}
+
+export function warmFormatters(): void {
+  for (const locale of ['en', 'es', 'en-US', 'es-ES']) {
+    try {
+      getDecimalFormatter(locale);
+      getIntegerFormatter(locale);
+    } catch {
+      // Ignore unsupported locales.
+    }
+  }
+}
+
+export function formatInteger(value: number, locale: string = 'en'): string {
+  const safe = Math.round(Number.isFinite(value) ? value : 0);
+  try {
+    return getIntegerFormatter(locale).format(safe);
+  } catch {
+    return String(safe).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+}
+
 function formatStandardDecimal(absDecimal: InstanceType<typeof MoneyDecimal>, locale: string): string {
   const numeric = absDecimal.toNumber();
   if (Number.isFinite(numeric)) {
     try {
-      return new Intl.NumberFormat(locale, {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).format(numeric);
+      return getDecimalFormatter(locale).format(numeric);
     } catch {
       // Fall through to deterministic manual grouping if Intl locale fails.
     }

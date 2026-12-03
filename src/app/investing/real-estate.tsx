@@ -1,3 +1,4 @@
+import { withSlideFromRight } from '@/components/SlideFromRightOverlay';
 import { RealEstateMarketScreen } from '@/features/investing/RealEstateMarketScreen';
 
-export default RealEstateMarketScreen;
+export default withSlideFromRight(RealEstateMarketScreen);

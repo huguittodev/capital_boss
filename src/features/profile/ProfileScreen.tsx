@@ -9,6 +9,7 @@ import {
   UserCircle2,
   Volume2,
 } from 'lucide-react-native';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -33,9 +34,9 @@ export function ProfileScreen() {
   const updatePreferences = useGameStore((s) => s.updatePreferences);
   const resetProgress = useGameStore((s) => s.resetProgress);
 
-  const breakdown = getFortuneBreakdown(gameState);
-  const { playerRank } = getForbsLeaderboard(gameState);
-  const stockSummary = getStockPortfolioSummary(gameState);
+  const breakdown = useMemo(() => getFortuneBreakdown(gameState), [gameState]);
+  const { playerRank } = useMemo(() => getForbsLeaderboard(gameState), [gameState]);
+  const stockSummary = useMemo(() => getStockPortfolioSummary(gameState), [gameState]);
 
   const totalDec = toDecimal(breakdown.totalFortune);
 

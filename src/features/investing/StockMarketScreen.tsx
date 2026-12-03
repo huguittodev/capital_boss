@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -7,12 +7,73 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { STOCK_CATALOG, type StockSpec } from '@/config/markets';
-import { toDecimal } from '@/engine';
+import { toDecimal, type MoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { formatIntegerCount, getPriceDeltaInfo } from './marketFormatters';
+
+interface StockRowProps {
+  readonly spec: StockSpec;
+  readonly currentPrice: MoneyString;
+  readonly previousPrice: MoneyString;
+  readonly ownedShares: number;
+  readonly language: string;
+  readonly availableLabel: string;
+  readonly sharesLabel: string;
+  readonly onPress: (stockId: string) => void;
+}
+
+const StockRow = memo(function StockRow({
+  spec,
+  currentPrice,
+  previousPrice,
+  ownedShares,
+  language,
+  availableLabel,
+  sharesLabel,
+  onPress,
+}: StockRowProps) {
+  const delta = getPriceDeltaInfo(currentPrice, previousPrice);
+
+  return (
+    <Pressable
+      onPress={() => onPress(spec.id)}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <BrandLogo
+        id={spec.id}
+        kind="stock"
+        size={44}
+        fallbackColor={spec.accentColor}
+        fallbackLabel={spec.ticker}
+      />
+      <View style={styles.meta}>
+        <Text style={styles.name} numberOfLines={1}>
+          {spec.name}
+        </Text>
+        <Text style={styles.subtitle} numberOfLines={1}>
+          {ownedShares > 0 ? sharesLabel : availableLabel}
+        </Text>
+      </View>
+      <View style={styles.priceCol}>
+        <Text style={styles.price}>
+          {formatMoney(currentPrice, language, { compact: false })}
+        </Text>
+        <Text
+          style={[
+            styles.delta,
+            { color: delta.isUp ? colors.emeraldDark : colors.danger },
+          ]}
+        >
+          {delta.signChar} {formatMoney(delta.absDeltaMoney, language, { compact: false })} (
+          {delta.pctText})
+        </Text>
+      </View>
+    </Pressable>
+  );
+});
 
 type StockSortMode =
   | 'default'
@@ -91,56 +152,40 @@ export function StockMarketScreen() {
       { key: 'owned', label: t('investing.sorting.owned') },
     ];
 
+  const handlePressStock = useCallback(
+    (stockId: string) => {
+      router.push(`/investing/stock/${stockId}`);
+    },
+    [router],
+  );
+
   const renderItem = useCallback(
     ({ item }: { readonly item: StockSpec }) => {
       const priceState = stocks[item.id];
       const currentPrice = priceState?.currentPrice ?? item.fairPrice;
       const previousPrice = priceState?.previousPrice ?? item.fairPrice;
       const ownedShares = holdingsMap.get(item.id) ?? 0;
-      const delta = getPriceDeltaInfo(currentPrice, previousPrice);
 
       return (
-        <Pressable
-          onPress={() => router.push(`/investing/stock/${item.id}`)}
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-        >
-          <BrandLogo
-            id={item.id}
-            kind="stock"
-            size={44}
-            fallbackColor={item.accentColor}
-            fallbackLabel={item.ticker}
-          />
-          <View style={styles.meta}>
-            <Text style={styles.name} numberOfLines={1}>
-              {item.name}
-            </Text>
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {ownedShares > 0
-                ? t('investing.stockDetail.sharesCount', {
-                    count: formatIntegerCount(ownedShares, i18n.language),
-                  })
-                : t('investing.available')}
-            </Text>
-          </View>
-          <View style={styles.priceCol}>
-            <Text style={styles.price}>
-              {formatMoney(currentPrice, i18n.language, { compact: false })}
-            </Text>
-            <Text
-              style={[
-                styles.delta,
-                { color: delta.isUp ? colors.emeraldDark : colors.danger },
-              ]}
-            >
-              {delta.signChar} {formatMoney(delta.absDeltaMoney, i18n.language, { compact: false })} (
-              {delta.pctText})
-            </Text>
-          </View>
-        </Pressable>
+        <StockRow
+          spec={item}
+          currentPrice={currentPrice}
+          previousPrice={previousPrice}
+          ownedShares={ownedShares}
+          language={i18n.language}
+          availableLabel={t('investing.available')}
+          sharesLabel={
+            ownedShares > 0
+              ? t('investing.stockDetail.sharesCount', {
+                  count: formatIntegerCount(ownedShares, i18n.language),
+                })
+              : ''
+          }
+          onPress={handlePressStock}
+        />
       );
     },
-    [holdingsMap, i18n.language, router, stocks, t],
+    [handlePressStock, holdingsMap, i18n.language, stocks, t],
   );
 
   return (
@@ -178,7 +223,6 @@ export function StockMarketScreen() {
         contentContainerStyle={styles.listContent}
         initialNumToRender={12}
         windowSize={7}
-        removeClippedSubviews
         ListEmptyComponent={<Text style={styles.empty}>{t('common.empty')}</Text>}
       />
     </ScreenContainer>

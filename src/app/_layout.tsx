@@ -10,12 +10,17 @@ import { AdBannerSlot } from '@/components/AdBannerSlot';
 import { OfflineEarningsModal } from '@/components/OfflineEarningsModal';
 import { useGameLoop } from '@/hooks/useGameLoop';
 import { initI18n } from '@/locales/i18n';
+import { preloadAppAssets } from '@/services/assetPreloader';
 import { colors } from '@/theme';
 
 initI18n();
 
 export default function RootLayout() {
   useGameLoop();
+
+  useEffect(() => {
+    void preloadAppAssets();
+  }, []);
 
   useEffect(() => {
     if (Platform.OS !== 'android') {
@@ -53,10 +58,20 @@ export default function RootLayout() {
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
+            presentation: 'transparentModal',
+            animation: 'none',
+            contentStyle: { backgroundColor: 'transparent' },
+            freezeOnBlur: true,
           }}
         >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="(tabs)"
+            options={{
+              headerShown: false,
+              presentation: 'card',
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          />
           <Stack.Screen name="cards" />
           <Stack.Screen name="forbs" />
           <Stack.Screen name="business/new" />

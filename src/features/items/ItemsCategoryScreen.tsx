@@ -2,8 +2,9 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams } from 'expo-router';
 import { CheckCircle2, Lock } from 'lucide-react-native';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -15,12 +16,15 @@ import {
   VEHICLE_ITEMS_CATALOG,
   findVehicleSpec,
   type CollectionCategoryId,
+  type CollectionItemSpec,
+  type VehicleItemSpec,
 } from '@/config/items';
 import {
   gteMoney,
   toDecimal,
   toMoneyString,
   type FacilityId,
+  type OwnedItemRecord,
   type VehicleCategory,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
@@ -44,296 +48,356 @@ function resolveShopCategory(cat: string): VehicleCategory | null {
   return null;
 }
 
+type CategoryRowItem =
+  | { readonly kind: 'facility_owned'; readonly key: string; readonly owned: OwnedItemRecord }
+  | { readonly kind: 'vehicle_shop'; readonly key: string; readonly spec: VehicleItemSpec }
+  | { readonly kind: 'collection'; readonly key: string; readonly spec: CollectionItemSpec };
+
 export function ItemsCategoryScreen() {
   const { category = '' } = useLocalSearchParams<{ category: string }>();
   const { t, i18n } = useTranslation();
 
-  const gameState = useGameStore((s) => s.gameState);
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const ownedFacilities = useGameStore((s) => s.gameState.ownedFacilities);
+  const ownedItems = useGameStore((s) => s.gameState.ownedItems);
+  const ownedCollectionIds = useGameStore((s) => s.gameState.ownedCollectionIds);
+
   const buyFacility = useGameStore((s) => s.buyFacility);
   const buyVehicleItem = useGameStore((s) => s.buyVehicleItem);
   const sellVehicleItem = useGameStore((s) => s.sellVehicleItem);
   const buyCollectionItem = useGameStore((s) => s.buyCollectionItem);
 
-  const renderBalanceSubheader = () => (
-    <Text style={styles.balanceSub}>
-      {t('earnings.balanceLabel')}{' '}
-      <Text style={styles.balanceVal}>
-        {formatMoney(gameState.profile.balance, i18n.language, { compact: false })}
-      </Text>
-    </Text>
+  const facilityRoute = isFacilityRoute(category) ? category : null;
+  const shopCat = resolveShopCategory(category);
+  const collectionCat = facilityRoute === null && shopCat === null ? (category as CollectionCategoryId) : null;
+
+  const ownedCountByItemId = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of ownedItems) {
+      map.set(item.itemId, (map.get(item.itemId) ?? 0) + 1);
+    }
+    return map;
+  }, [ownedItems]);
+
+  const ownedCollectionsSet = useMemo(
+    () => new Set(ownedCollectionIds),
+    [ownedCollectionIds],
   );
 
-  const renderFacilityInventory = (facilityId: FacilityId) => {
-    const spec = FACILITIES_CATALOG[facilityId];
-    const isUnlocked = gameState.ownedFacilities.includes(facilityId);
-    const canUnlock = gteMoney(gameState.profile.balance, spec.cost);
-    const ownedInFacility = gameState.ownedItems.filter(
-      (i) => i.category === spec.unlocksCategory,
-    );
+  const data: readonly CategoryRowItem[] = useMemo(() => {
+    if (facilityRoute) {
+      const spec = FACILITIES_CATALOG[facilityRoute];
+      if (!ownedFacilities.includes(facilityRoute)) {
+        return [];
+      }
+      return ownedItems
+        .filter((i) => i.category === spec.unlocksCategory)
+        .map((owned) => ({
+          kind: 'facility_owned' as const,
+          key: owned.id,
+          owned,
+        }));
+    }
+
+    if (shopCat) {
+      return VEHICLE_ITEMS_CATALOG.filter((i) => i.category === shopCat).map((spec) => ({
+        kind: 'vehicle_shop' as const,
+        key: spec.id,
+        spec,
+      }));
+    }
+
+    if (collectionCat) {
+      return COLLECTION_ITEMS.filter((i) => i.category === collectionCat).map((spec) => ({
+        kind: 'collection' as const,
+        key: spec.id,
+        spec,
+      }));
+    }
+
+    return [];
+  }, [collectionCat, facilityRoute, ownedFacilities, ownedItems, shopCat]);
+
+  const screenTitle = useMemo(() => {
+    if (facilityRoute) {
+      return t(FACILITIES_CATALOG[facilityRoute].nameKey);
+    }
+    if (shopCat) {
+      const key =
+        shopCat === 'car'
+          ? 'items.shops.car_showroom'
+          : shopCat === 'aircraft'
+            ? 'items.shops.aircraft_shop'
+            : 'items.shops.yacht_shop';
+      return t(key);
+    }
+    const meta = COLLECTION_CATEGORIES.find((c) => c.id === collectionCat);
+    return meta ? t(meta.nameKey) : category;
+  }, [category, collectionCat, facilityRoute, shopCat, t]);
+
+  const requiredFacility: FacilityId | null = facilityRoute
+    ? facilityRoute
+    : shopCat === 'car'
+      ? 'garage'
+      : shopCat === 'aircraft'
+        ? 'hangar'
+        : shopCat === 'yacht'
+          ? 'harbor'
+          : null;
+
+  const isFacilityUnlocked =
+    requiredFacility === null || ownedFacilities.includes(requiredFacility);
+
+  const renderHeader = useCallback(() => {
+    const reqSpec = requiredFacility ? FACILITIES_CATALOG[requiredFacility] : null;
+    const canUnlock = reqSpec ? gteMoney(balance, reqSpec.cost) : false;
 
     return (
-      <>
-        <PageHeader title={t(spec.nameKey)} />
-        {renderBalanceSubheader()}
+      <View style={styles.listHeader}>
+        <PageHeader title={screenTitle} />
+        <Text style={styles.balanceSub}>
+          {t('earnings.balanceLabel')}{' '}
+          <Text style={styles.balanceVal}>
+            {formatMoney(balance, i18n.language, { compact: false })}
+          </Text>
+        </Text>
 
-        <View style={styles.facilityHero}>
-          <Image
-            source={getFacilityPhoto(facilityId)}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            transition={150}
-          />
-          <LinearGradient
-            colors={['rgba(15, 23, 42, 0.28)', 'rgba(15, 23, 42, 0.72)']}
-            style={StyleSheet.absoluteFill}
-          />
-          <Text style={styles.facilityHeroText}>{t(spec.descriptionKey)}</Text>
-        </View>
+        {facilityRoute && reqSpec ? (
+          <View style={styles.facilityHero}>
+            <Image
+              source={getFacilityPhoto(facilityRoute)}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              transition={120}
+            />
+            <LinearGradient
+              colors={['rgba(15, 23, 42, 0.28)', 'rgba(15, 23, 42, 0.72)']}
+              style={StyleSheet.absoluteFill}
+            />
+            <Text style={styles.facilityHeroText}>{t(reqSpec.descriptionKey)}</Text>
+          </View>
+        ) : null}
 
-        {!isUnlocked ? (
+        {reqSpec && !isFacilityUnlocked ? (
           <View style={styles.lockCard}>
-            <Lock size={28} color={colors.textSecondary} />
+            <Lock size={26} color={facilityRoute ? colors.textSecondary : colors.gold} />
             <Text style={styles.lockTitle}>
               {t('items.detail.unlockFirst', {
-                facility: t(spec.nameKey),
-                cost: formatMoney(spec.cost, i18n.language, { compact: true }),
+                facility: t(reqSpec.nameKey),
+                cost: formatMoney(reqSpec.cost, i18n.language, { compact: true }),
               })}
             </Text>
             <Pressable
-              onPress={() => buyFacility(facilityId)}
+              onPress={() => buyFacility(reqSpec.id)}
               disabled={!canUnlock}
               style={[styles.primaryBtn, !canUnlock && styles.disabledBtn]}
             >
               <Text style={styles.primaryBtnText}>
                 {t('items.detail.unlockBtn', {
-                  facility: t(spec.nameKey),
-                  cost: formatMoney(spec.cost, i18n.language, { compact: true }),
-                })}
-              </Text>
-            </Pressable>
-          </View>
-        ) : ownedInFacility.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.subtitle}>
-              {t('items.detail.emptyOwned', { facility: t(spec.nameKey) })}
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.list}>
-            {ownedInFacility.map((owned) => {
-              const vehicleSpec = findVehicleSpec(owned.itemId);
-              const resale = toMoneyString(
-                toDecimal(owned.purchasePrice).times(toDecimal(ECONOMY_CONFIG.ITEM_RESALE_FACTOR)),
-              );
-
-              return (
-                <View key={owned.id} style={styles.photoCard}>
-                  <Image
-                    source={getVehiclePhoto(owned.itemId)}
-                    style={styles.cardPhoto}
-                    contentFit="cover"
-                    cachePolicy="memory-disk"
-                    transition={150}
-                  />
-                  <View style={styles.photoCardFooter}>
-                    <View style={styles.itemMeta}>
-                      <Text style={styles.itemTitle}>{vehicleSpec?.name ?? owned.itemId}</Text>
-                      <Text style={styles.itemSubtitle}>
-                        {vehicleSpec ? t(vehicleSpec.subtitleKey) : ''}
-                      </Text>
-                      {vehicleSpec && Number(vehicleSpec.charterHourlyRevenue) > 0 ? (
-                        <Text style={styles.emeraldCaption}>
-                          {t('items.detail.charterYield', {
-                            amount: formatMoney(vehicleSpec.charterHourlyRevenue, i18n.language, {
-                              compact: true,
-                            }),
-                          })}
-                        </Text>
-                      ) : null}
-                    </View>
-
-                    <Pressable
-                      onPress={() => sellVehicleItem(owned.id)}
-                      style={styles.sellBtn}
-                    >
-                      <Text style={styles.sellBtnText}>
-                        {t('items.detail.sellFor', {
-                          price: formatMoney(resale, i18n.language, { compact: true }),
-                        })}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        )}
-      </>
-    );
-  };
-
-  const renderVehicleShop = (vehicleCat: VehicleCategory) => {
-    const reqFacility: FacilityId =
-      vehicleCat === 'car' ? 'garage' : vehicleCat === 'aircraft' ? 'hangar' : 'harbor';
-    const facilitySpec = FACILITIES_CATALOG[reqFacility];
-    const facilityOwned = gameState.ownedFacilities.includes(reqFacility);
-    const canUnlockFacility = gteMoney(gameState.profile.balance, facilitySpec.cost);
-    const items = VEHICLE_ITEMS_CATALOG.filter((i) => i.category === vehicleCat);
-
-    const shopTitleKey =
-      vehicleCat === 'car'
-        ? 'items.shops.car_showroom'
-        : vehicleCat === 'aircraft'
-          ? 'items.shops.aircraft_shop'
-          : 'items.shops.yacht_shop';
-
-    return (
-      <>
-        <PageHeader title={t(shopTitleKey)} />
-        {renderBalanceSubheader()}
-
-        {!facilityOwned ? (
-          <View style={styles.lockCard}>
-            <Lock size={24} color={colors.gold} />
-            <Text style={styles.lockTitle}>
-              {t('items.detail.unlockFirst', {
-                facility: t(facilitySpec.nameKey),
-                cost: formatMoney(facilitySpec.cost, i18n.language, { compact: true }),
-              })}
-            </Text>
-            <Pressable
-              onPress={() => buyFacility(reqFacility)}
-              disabled={!canUnlockFacility}
-              style={[styles.primaryBtn, !canUnlockFacility && styles.disabledBtn]}
-            >
-              <Text style={styles.primaryBtnText}>
-                {t('items.detail.unlockBtn', {
-                  facility: t(facilitySpec.nameKey),
-                  cost: formatMoney(facilitySpec.cost, i18n.language, { compact: true }),
+                  facility: t(reqSpec.nameKey),
+                  cost: formatMoney(reqSpec.cost, i18n.language, { compact: true }),
                 })}
               </Text>
             </Pressable>
           </View>
         ) : null}
-
-        <View style={styles.list}>
-          {items.map((item) => {
-            const canBuy = facilityOwned && gteMoney(gameState.profile.balance, item.price);
-            const ownedCount = gameState.ownedItems.filter((o) => o.itemId === item.id).length;
-
-            return (
-              <View key={item.id} style={styles.photoCard}>
-                <Image
-                  source={getVehiclePhoto(item.id)}
-                  style={styles.cardPhoto}
-                  contentFit="cover"
-                  cachePolicy="memory-disk"
-                  transition={150}
-                />
-                <View style={styles.photoCardFooter}>
-                  <View style={styles.itemMeta}>
-                    <Text style={styles.itemTitle}>{item.name}</Text>
-                    <Text style={styles.itemSubtitle}>
-                      {t(item.subtitleKey)}
-                      {ownedCount > 0 ? ` • ${t('common.owned')}: ${ownedCount}` : ''}
-                    </Text>
-                    {Number(item.charterHourlyRevenue) > 0 ? (
-                      <Text style={styles.emeraldCaption}>
-                        {t('items.detail.charterYield', {
-                          amount: formatMoney(item.charterHourlyRevenue, i18n.language, {
-                            compact: true,
-                          }),
-                        })}
-                      </Text>
-                    ) : null}
-                  </View>
-
-                  <Pressable
-                    onPress={() => buyVehicleItem(item.id)}
-                    disabled={!canBuy}
-                    style={[styles.buyBtn, !canBuy && styles.disabledBtn]}
-                  >
-                    <Text style={styles.buyBtnText}>
-                      {formatMoney(item.price, i18n.language, { compact: true })}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-      </>
+      </View>
     );
-  };
+  }, [
+    balance,
+    buyFacility,
+    facilityRoute,
+    i18n.language,
+    isFacilityUnlocked,
+    requiredFacility,
+    screenTitle,
+    t,
+  ]);
 
-  const renderCollectionCategory = (collectionCat: CollectionCategoryId) => {
-    const meta = COLLECTION_CATEGORIES.find((c) => c.id === collectionCat);
-    const items = COLLECTION_ITEMS.filter((i) => i.category === collectionCat);
-
+  const renderEmpty = useCallback(() => {
+    if (!facilityRoute || !isFacilityUnlocked) {
+      return null;
+    }
+    const spec = FACILITIES_CATALOG[facilityRoute];
     return (
-      <>
-        <PageHeader title={meta ? t(meta.nameKey) : collectionCat} />
-        {renderBalanceSubheader()}
-
-        <View style={styles.list}>
-          {items.map((item) => {
-            const isOwned = gameState.ownedCollectionIds.includes(item.id);
-            const canBuy = !isOwned && gteMoney(gameState.profile.balance, item.price);
-
-            return (
-              <View key={item.id} style={styles.photoCard}>
-                <Image
-                  source={getCollectionItemPhoto(item.id)}
-                  style={styles.cardPhoto}
-                  contentFit="cover"
-                  cachePolicy="memory-disk"
-                  transition={150}
-                />
-                <View style={styles.photoCardFooter}>
-                  <View style={styles.itemMeta}>
-                    <Text style={styles.itemTitle}>{t(item.nameKey)}</Text>
-                    <Text style={styles.priceSubtitle}>
-                      {formatMoney(item.price, i18n.language, { compact: true })}
-                    </Text>
-                  </View>
-
-                  {isOwned ? (
-                    <View style={styles.ownedPill}>
-                      <CheckCircle2 size={14} color={colors.emeraldDark} />
-                      <Text style={styles.ownedPillText}>{t('common.owned')}</Text>
-                    </View>
-                  ) : (
-                    <Pressable
-                      onPress={() => buyCollectionItem(item.id)}
-                      disabled={!canBuy}
-                      style={[styles.buyBtn, !canBuy && styles.disabledBtn]}
-                    >
-                      <Text style={styles.buyBtnText}>{t('common.buy')}</Text>
-                    </Pressable>
-                  )}
-                </View>
-              </View>
-            );
-          })}
-        </View>
-      </>
+      <View style={styles.emptyCard}>
+        <Text style={styles.subtitle}>
+          {t('items.detail.emptyOwned', { facility: t(spec.nameKey) })}
+        </Text>
+      </View>
     );
-  };
+  }, [facilityRoute, isFacilityUnlocked, t]);
 
-  const shopCat = resolveShopCategory(category);
+  const renderItem = useCallback(
+    ({ item }: { readonly item: CategoryRowItem }) => {
+      if (item.kind === 'facility_owned') {
+        const vehicleSpec = findVehicleSpec(item.owned.itemId);
+        const resale = toMoneyString(
+          toDecimal(item.owned.purchasePrice).times(toDecimal(ECONOMY_CONFIG.ITEM_RESALE_FACTOR)),
+        );
+
+        return (
+          <View style={styles.photoCard}>
+            <Image
+              source={getVehiclePhoto(item.owned.itemId)}
+              style={styles.cardPhoto}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={120}
+            />
+            <View style={styles.photoCardFooter}>
+              <View style={styles.itemMeta}>
+                <Text style={styles.itemTitle}>{vehicleSpec?.name ?? item.owned.itemId}</Text>
+                <Text style={styles.itemSubtitle}>
+                  {vehicleSpec ? t(vehicleSpec.subtitleKey) : ''}
+                </Text>
+                {vehicleSpec && Number(vehicleSpec.charterHourlyRevenue) > 0 ? (
+                  <Text style={styles.emeraldCaption}>
+                    {t('items.detail.charterYield', {
+                      amount: formatMoney(vehicleSpec.charterHourlyRevenue, i18n.language, {
+                        compact: true,
+                      }),
+                    })}
+                  </Text>
+                ) : null}
+              </View>
+
+              <Pressable onPress={() => sellVehicleItem(item.owned.id)} style={styles.sellBtn}>
+                <Text style={styles.sellBtnText}>
+                  {t('items.detail.sellFor', {
+                    price: formatMoney(resale, i18n.language, { compact: true }),
+                  })}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        );
+      }
+
+      if (item.kind === 'vehicle_shop') {
+        const canBuy = isFacilityUnlocked && gteMoney(balance, item.spec.price);
+        const ownedCount = ownedCountByItemId.get(item.spec.id) ?? 0;
+
+        return (
+          <View style={styles.photoCard}>
+            <Image
+              source={getVehiclePhoto(item.spec.id)}
+              style={styles.cardPhoto}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              transition={120}
+            />
+            <View style={styles.photoCardFooter}>
+              <View style={styles.itemMeta}>
+                <Text style={styles.itemTitle}>{item.spec.name}</Text>
+                <Text style={styles.itemSubtitle}>
+                  {t(item.spec.subtitleKey)}
+                  {ownedCount > 0 ? ` • ${t('common.owned')}: ${ownedCount}` : ''}
+                </Text>
+                {Number(item.spec.charterHourlyRevenue) > 0 ? (
+                  <Text style={styles.emeraldCaption}>
+                    {t('items.detail.charterYield', {
+                      amount: formatMoney(item.spec.charterHourlyRevenue, i18n.language, {
+                        compact: true,
+                      }),
+                    })}
+                  </Text>
+                ) : null}
+              </View>
+
+              <Pressable
+                onPress={() => buyVehicleItem(item.spec.id)}
+                disabled={!canBuy}
+                style={[styles.buyBtn, !canBuy && styles.disabledBtn]}
+              >
+                <Text style={styles.buyBtnText}>
+                  {formatMoney(item.spec.price, i18n.language, { compact: true })}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        );
+      }
+
+      const isOwned = ownedCollectionsSet.has(item.spec.id);
+      const canBuy = !isOwned && gteMoney(balance, item.spec.price);
+
+      return (
+        <View style={styles.photoCard}>
+          <Image
+            source={getCollectionItemPhoto(item.spec.id)}
+            style={styles.cardPhoto}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            transition={120}
+          />
+          <View style={styles.photoCardFooter}>
+            <View style={styles.itemMeta}>
+              <Text style={styles.itemTitle}>{t(item.spec.nameKey)}</Text>
+              <Text style={styles.priceSubtitle}>
+                {formatMoney(item.spec.price, i18n.language, { compact: true })}
+              </Text>
+            </View>
+
+            {isOwned ? (
+              <View style={styles.ownedPill}>
+                <CheckCircle2 size={14} color={colors.emeraldDark} />
+                <Text style={styles.ownedPillText}>{t('common.owned')}</Text>
+              </View>
+            ) : (
+              <Pressable
+                onPress={() => buyCollectionItem(item.spec.id)}
+                disabled={!canBuy}
+                style={[styles.buyBtn, !canBuy && styles.disabledBtn]}
+              >
+                <Text style={styles.buyBtnText}>{t('common.buy')}</Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
+      );
+    },
+    [
+      balance,
+      buyCollectionItem,
+      buyVehicleItem,
+      i18n.language,
+      isFacilityUnlocked,
+      ownedCollectionsSet,
+      ownedCountByItemId,
+      sellVehicleItem,
+      t,
+    ],
+  );
 
   return (
-    <ScreenContainer>
-      {isFacilityRoute(category)
-        ? renderFacilityInventory(category)
-        : shopCat !== null
-          ? renderVehicleShop(shopCat)
-          : renderCollectionCategory(category as CollectionCategoryId)}
+    <ScreenContainer scrollable={false} noPadding>
+      <FlatList
+        data={data}
+        keyExtractor={(item) => item.key}
+        renderItem={renderItem}
+        ListHeaderComponent={renderHeader}
+        ListEmptyComponent={renderEmpty}
+        contentContainerStyle={styles.listContent}
+        initialNumToRender={4}
+        maxToRenderPerBatch={4}
+        windowSize={5}
+        removeClippedSubviews
+      />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
+  listContent: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xl,
+    gap: spacing.lg,
+  },
+  listHeader: {
+    gap: spacing.md,
+  },
   balanceSub: {
     ...typography.body,
     color: colors.textSecondary,
@@ -392,9 +456,6 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: '#FFFFFF',
     fontWeight: '700',
-  },
-  list: {
-    gap: spacing.lg,
   },
   photoCard: {
     backgroundColor: colors.surface,

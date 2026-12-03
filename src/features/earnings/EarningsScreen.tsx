@@ -92,7 +92,9 @@ export function EarningsScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
 
-  const gameState = useGameStore((s) => s.gameState);
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const tapLevel = useGameStore((s) => s.gameState.profile.tapLevel);
+  const selectedCardId = useGameStore((s) => s.gameState.selectedCardId);
   const tap = useGameStore((s) => s.tap);
   const upgradeTap = useGameStore((s) => s.upgradeTap);
 
@@ -103,7 +105,6 @@ export function EarningsScreen() {
   const [glowOpacity] = useState(() => new Animated.Value(0));
   const [handScale] = useState(() => new Animated.Value(1));
 
-  const tapLevel = gameState.profile.tapLevel;
   const currentReward = getTapReward(tapLevel);
   const isMaxLevel = tapLevel >= ECONOMY_CONFIG.MAX_TAP_LEVEL;
   const upgradeCost = getTapUpgradeCost(tapLevel);
@@ -113,7 +114,7 @@ export function EarningsScreen() {
     i18n.language,
     { compact: true },
   );
-  const canUpgrade = !isMaxLevel && gteMoney(gameState.profile.balance, upgradeCost);
+  const canUpgrade = !isMaxLevel && gteMoney(balance, upgradeCost);
 
   const progressRatio = isMaxLevel
     ? 1
@@ -121,11 +122,11 @@ export function EarningsScreen() {
         1,
         Math.max(
           0,
-          toDecimal(gameState.profile.balance).dividedBy(toDecimal(upgradeCost)).toNumber(),
+          toDecimal(balance).dividedBy(toDecimal(upgradeCost)).toNumber(),
         ),
       );
 
-  const cardSpec = findBankCardSpec(gameState.selectedCardId);
+  const cardSpec = findBankCardSpec(selectedCardId);
 
   const removeParticle = useCallback((id: number) => {
     setParticles((prev) => prev.filter((p) => p.id !== id));
@@ -238,7 +239,7 @@ export function EarningsScreen() {
                   numberOfLines={1}
                   adjustsFontSizeToFit
                 >
-                  {formatMoney(gameState.profile.balance, i18n.language, { compact: false })}
+                  {formatMoney(balance, i18n.language, { compact: false })}
                 </Text>
               </View>
             </LinearGradient>

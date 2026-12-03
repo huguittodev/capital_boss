@@ -24,7 +24,7 @@ import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { AssetTradeView } from './AssetTradeView';
-import { getHoldingDeltaInfo } from './marketFormatters';
+import { formatCryptoDisplayQuantity, getHoldingDeltaInfo } from './marketFormatters';
 
 type CryptoTradeMode = 'overview' | 'buy' | 'sell';
 
@@ -44,16 +44,21 @@ export function CryptoDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const gameState = useGameStore((s) => s.gameState);
-  const buyCryptoQuantity = useGameStore((s) => s.buyCryptoQuantity);
-  const sellCryptoQuantity = useGameStore((s) => s.sellCryptoQuantity);
-
   const [tradeMode, setTradeMode] = useState<CryptoTradeMode>('overview');
   const [quantityText, setQuantityText] = useState<string>('1');
 
+  const priceState = useGameStore((s) => (id ? s.gameState.market.crypto[id] : undefined));
+  const lastUpdatedAtMs = useGameStore((s) => s.gameState.market.lastUpdatedAtMs);
+  const holding = useGameStore((s) =>
+    id ? s.gameState.cryptoHoldings.find((h) => h.cryptoId === id) : undefined,
+  );
+  const balance = useGameStore((s) =>
+    tradeMode === 'overview' ? ZERO_MONEY : s.gameState.profile.balance,
+  );
+  const buyCryptoQuantity = useGameStore((s) => s.buyCryptoQuantity);
+  const sellCryptoQuantity = useGameStore((s) => s.sellCryptoQuantity);
+
   const spec = id ? findCryptoSpec(id) : undefined;
-  const priceState = id ? gameState.market.crypto[id] : undefined;
-  const holding = id ? gameState.cryptoHoldings.find((h) => h.cryptoId === id) : undefined;
 
   if (!spec || !priceState) {
     return (
@@ -67,11 +72,12 @@ export function CryptoDetailScreen() {
   const heldDec = holding ? toDecimal(holding.quantity) : toDecimal(0);
   const hasHolding = heldDec.greaterThan(0);
   const heldTrimmed = hasHolding ? trimCryptoQuantityString(heldDec) : '0';
+  const heldDisplay = holding && hasHolding ? formatCryptoDisplayQuantity(holding.quantity) : '0';
 
   if (tradeMode === 'buy' || tradeMode === 'sell') {
     const isBuy = tradeMode === 'buy';
     const maxQtyStr = isBuy
-      ? getMaxAffordableCryptoQuantity(gameState.profile.balance, priceState.currentPrice)
+      ? getMaxAffordableCryptoQuantity(balance, priceState.currentPrice)
       : heldTrimmed;
 
     const cleanInput = sanitizeDecimalInput(quantityText);
@@ -86,7 +92,7 @@ export function CryptoDetailScreen() {
 
     const isPositiveQty = parsedQty.greaterThan(0) && toDecimal(summaryMoney).greaterThan(0);
     const hasBalanceOrHeld = isBuy
-      ? gteMoney(gameState.profile.balance, summaryMoney)
+      ? gteMoney(balance, summaryMoney)
       : parsedQty.lessThanOrEqualTo(heldDec);
     const canSubmit = isPositiveQty && hasBalanceOrHeld;
 
@@ -106,10 +112,10 @@ export function CryptoDetailScreen() {
         assetId={spec.id}
         title={isBuy ? t('investing.trade.buyingCrypto') : t('investing.trade.sellingCrypto')}
         assetName={spec.name}
-        assetSubtitle={hasHolding ? `${heldTrimmed} ${spec.symbol}` : spec.symbol}
+        assetSubtitle={hasHolding ? `${heldDisplay} ${spec.symbol}` : spec.symbol}
         fallbackColor={spec.accentColor}
         fallbackLabel={spec.symbol}
-        balance={gameState.profile.balance}
+        balance={balance}
         balanceLabel={t('earnings.balanceLabel')}
         currentPrice={priceState.currentPrice}
         previousPrice={priceState.previousPrice}
@@ -171,7 +177,7 @@ export function CryptoDetailScreen() {
         {hasHolding && deltaInfo ? (
           <>
             <Text style={styles.heroQtyTitle}>
-              {heldTrimmed} {spec.symbol}
+              {heldDisplay} {spec.symbol}
             </Text>
             <View style={styles.holdingPill}>
               <Text style={styles.holdingPillValue}>
@@ -197,7 +203,7 @@ export function CryptoDetailScreen() {
       <View style={styles.chartWrap}>
         <DetailedPriceChart
           history={priceState.history}
-          lastUpdatedAtMs={gameState.market.lastUpdatedAtMs}
+          lastUpdatedAtMs={lastUpdatedAtMs}
         />
       </View>
 
@@ -225,8 +231,9 @@ export function CryptoDetailScreen() {
       ) : (
         <Pressable
           onPress={() => {
+            const currentBalance = useGameStore.getState().gameState.profile.balance;
             const affordable = getMaxAffordableCryptoQuantity(
-              gameState.profile.balance,
+              currentBalance,
               priceState.currentPrice,
             );
             setQuantityText(toDecimal(affordable).greaterThan(1) ? '1' : affordable);
@@ -252,7 +259,7 @@ export function CryptoDetailScreen() {
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>{t('investing.cryptoDetail.heldQty')}</Text>
             <Text style={styles.detailVal}>
-              {heldTrimmed} {spec.symbol}
+              {heldDisplay} {spec.symbol}
             </Text>
           </View>
         ) : null}

@@ -7,6 +7,7 @@ import {
   Plane,
   ShoppingBasket,
 } from 'lucide-react-native';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -60,11 +61,23 @@ export function SectorBadgeIcon({
 export function BusinessesScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const gameState = useGameStore((s) => s.gameState);
 
-  const totalHourlyNet = getBusinessesHourlyNetProfit(gameState);
+  const businesses = useGameStore((s) => s.gameState.businesses);
+  const economy = useGameStore((s) => s.gameState.economy);
+  const ownedItems = useGameStore((s) => s.gameState.ownedItems);
+
+  const totalHourlyNet = useMemo(
+    () =>
+      getBusinessesHourlyNetProfit({
+        ...useGameStore.getState().gameState,
+        businesses,
+        economy,
+        ownedItems,
+      }),
+    [businesses, economy, ownedItems],
+  );
   const totalNegative = isNegative(totalHourlyNet);
-  const isFull = gameState.businesses.length >= ECONOMY_CONFIG.MAX_BUSINESS_SLOTS;
+  const isFull = businesses.length >= ECONOMY_CONFIG.MAX_BUSINESS_SLOTS;
 
   const resolveBusinessName = (sectorId: SectorId, storedName: string, subtypeId?: string) => {
     if (storedName === sectorId) {
@@ -138,21 +151,21 @@ export function BusinessesScreen() {
       <View style={styles.companiesHeader}>
         <Text style={styles.sectionTitle}>{t('businesses.myCompanies')}</Text>
         <Text style={styles.slotCounter}>
-          {gameState.businesses.length}/{ECONOMY_CONFIG.MAX_BUSINESS_SLOTS}
+          {businesses.length}/{ECONOMY_CONFIG.MAX_BUSINESS_SLOTS}
         </Text>
       </View>
 
       {/* Companies List */}
-      {gameState.businesses.length === 0 ? (
+      {businesses.length === 0 ? (
         <Text style={styles.emptyText}>{t('businesses.emptyCompanies')}</Text>
       ) : (
         <View style={styles.list}>
-          {gameState.businesses.map((biz) => {
+          {businesses.map((biz) => {
             const hourly = getBusinessHourlyNumbers(
               biz,
-              gameState.economy,
-              gameState.lastTickAtMs,
-              gameState.ownedItems,
+              economy,
+              useGameStore.getState().gameState.lastTickAtMs,
+              ownedItems,
             );
             const neg = isNegative(hourly.hourlyNetProfit);
 

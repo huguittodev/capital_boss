@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -7,12 +7,68 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { CRYPTO_CATALOG, type CryptoSpec } from '@/config/markets';
-import { toDecimal, trimCryptoQuantityString } from '@/engine';
+import { toDecimal, type MoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
-import { getPriceDeltaInfo } from './marketFormatters';
+import { formatCryptoDisplayQuantity, getPriceDeltaInfo } from './marketFormatters';
+
+interface CryptoRowProps {
+  readonly spec: CryptoSpec;
+  readonly currentPrice: MoneyString;
+  readonly previousPrice: MoneyString;
+  readonly subtitle: string;
+  readonly language: string;
+  readonly onPress: (cryptoId: string) => void;
+}
+
+const CryptoRow = memo(function CryptoRow({
+  spec,
+  currentPrice,
+  previousPrice,
+  subtitle,
+  language,
+  onPress,
+}: CryptoRowProps) {
+  const delta = getPriceDeltaInfo(currentPrice, previousPrice);
+
+  return (
+    <Pressable
+      onPress={() => onPress(spec.id)}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+    >
+      <BrandLogo
+        id={spec.id}
+        kind="crypto"
+        size={44}
+        fallbackColor={spec.accentColor}
+        fallbackLabel={spec.symbol}
+      />
+      <View style={styles.meta}>
+        <Text style={styles.name} numberOfLines={1}>
+          {spec.name}
+        </Text>
+        <Text style={styles.subtitle} numberOfLines={1}>
+          {subtitle}
+        </Text>
+      </View>
+      <View style={styles.priceCol}>
+        <Text style={styles.price}>
+          {formatMoney(currentPrice, language, { compact: false })}
+        </Text>
+        <Text
+          style={[
+            styles.delta,
+            { color: delta.isUp ? colors.emeraldDark : colors.danger },
+          ]}
+        >
+          {delta.arrowChar} {delta.pctText}
+        </Text>
+      </View>
+    </Pressable>
+  );
+});
 
 type CryptoSortMode = 'default' | 'expensive_first' | 'cheap_first' | 'owned';
 
@@ -62,6 +118,13 @@ export function CryptoExchangeScreen() {
       { key: 'owned', label: t('investing.sorting.owned') },
     ];
 
+  const handlePressCrypto = useCallback(
+    (cryptoId: string) => {
+      router.push(`/investing/crypto/${cryptoId}`);
+    },
+    [router],
+  );
+
   const renderItem = useCallback(
     ({ item }: { readonly item: CryptoSpec }) => {
       const priceState = cryptoMarket[item.id];
@@ -69,47 +132,22 @@ export function CryptoExchangeScreen() {
       const previousPrice = priceState?.previousPrice ?? item.fairPrice;
       const heldRaw = holdingsMap.get(item.id);
       const heldDec = heldRaw ? toDecimal(heldRaw) : toDecimal(0);
-      const delta = getPriceDeltaInfo(currentPrice, previousPrice);
+      const subtitle = heldDec.greaterThan(0)
+        ? `${formatCryptoDisplayQuantity(heldRaw ?? '0')} ${item.symbol}`
+        : t('investing.available');
 
       return (
-        <Pressable
-          onPress={() => router.push(`/investing/crypto/${item.id}`)}
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-        >
-          <BrandLogo
-            id={item.id}
-            kind="crypto"
-            size={44}
-            fallbackColor={item.accentColor}
-            fallbackLabel={item.symbol}
-          />
-          <View style={styles.meta}>
-            <Text style={styles.name} numberOfLines={1}>
-              {item.name}
-            </Text>
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {heldDec.greaterThan(0)
-                ? `${trimCryptoQuantityString(heldDec)} ${item.symbol}`
-                : t('investing.available')}
-            </Text>
-          </View>
-          <View style={styles.priceCol}>
-            <Text style={styles.price}>
-              {formatMoney(currentPrice, i18n.language, { compact: false })}
-            </Text>
-            <Text
-              style={[
-                styles.delta,
-                { color: delta.isUp ? colors.emeraldDark : colors.danger },
-              ]}
-            >
-              {delta.arrowChar} {delta.pctText}
-            </Text>
-          </View>
-        </Pressable>
+        <CryptoRow
+          spec={item}
+          currentPrice={currentPrice}
+          previousPrice={previousPrice}
+          subtitle={subtitle}
+          language={i18n.language}
+          onPress={handlePressCrypto}
+        />
       );
     },
-    [cryptoMarket, holdingsMap, i18n.language, router, t],
+    [cryptoMarket, handlePressCrypto, holdingsMap, i18n.language, t],
   );
 
   return (
@@ -147,7 +185,6 @@ export function CryptoExchangeScreen() {
         contentContainerStyle={styles.listContent}
         initialNumToRender={10}
         windowSize={5}
-        removeClippedSubviews
         ListEmptyComponent={<Text style={styles.empty}>{t('common.empty')}</Text>}
       />
     </ScreenContainer>

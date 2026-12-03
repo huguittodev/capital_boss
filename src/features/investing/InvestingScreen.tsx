@@ -15,13 +15,12 @@ import {
   getStockPortfolioSummary,
   toDecimal,
   toMoneyString,
-  trimCryptoQuantityString,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
-import { getHoldingDeltaInfo } from './marketFormatters';
+import { formatCryptoDisplayQuantity, getHoldingDeltaInfo } from './marketFormatters';
 import { REAL_ESTATE_BANNERS } from './propertyPhotos';
 
 type InvestingTab = 'shares' | 'realEstate' | 'crypto';
@@ -32,11 +31,37 @@ export function InvestingScreen() {
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState<InvestingTab>('shares');
 
-  const gameState = useGameStore((s) => s.gameState);
+  const market = useGameStore((s) => s.gameState.market);
+  const stockHoldings = useGameStore((s) => s.gameState.stockHoldings);
+  const ownedProperties = useGameStore((s) => s.gameState.ownedProperties);
+  const cryptoHoldings = useGameStore((s) => s.gameState.cryptoHoldings);
 
-  const stockSummary = getStockPortfolioSummary(gameState);
-  const realEstateSummary = getRealEstateSummary(gameState);
-  const cryptoSummary = getCryptoPortfolioSummary(gameState);
+  const stockSummary = useMemo(
+    () =>
+      getStockPortfolioSummary({
+        ...useGameStore.getState().gameState,
+        market,
+        stockHoldings,
+      }),
+    [market, stockHoldings],
+  );
+  const realEstateSummary = useMemo(
+    () =>
+      getRealEstateSummary({
+        ...useGameStore.getState().gameState,
+        ownedProperties,
+      }),
+    [ownedProperties],
+  );
+  const cryptoSummary = useMemo(
+    () =>
+      getCryptoPortfolioSummary({
+        ...useGameStore.getState().gameState,
+        market,
+        cryptoHoldings,
+      }),
+    [cryptoHoldings, market],
+  );
 
   const topDividendStock = useMemo(() => {
     return [...STOCK_CATALOG].sort((a, b) => b.dividendHourlyRate - a.dividendHourlyRate)[0];
@@ -54,11 +79,11 @@ export function InvestingScreen() {
   const cryptoPnlPositive = !cryptoSummary.unrealizedPnL.startsWith('-');
 
   const ownedCryptoRows = useMemo(() => {
-    return gameState.cryptoHoldings
+    return cryptoHoldings
       .filter((holding) => toDecimal(holding.quantity).greaterThan(0))
       .map((holding) => {
         const spec = findCryptoSpec(holding.cryptoId);
-        const priceState = gameState.market.crypto[holding.cryptoId];
+        const priceState = market.crypto[holding.cryptoId];
         if (!spec || !priceState) return null;
         const heldDec = toDecimal(holding.quantity);
         const value = toMoneyString(heldDec.times(toDecimal(priceState.currentPrice)));
@@ -66,17 +91,17 @@ export function InvestingScreen() {
         return {
           holding,
           spec,
-          qtyText: trimCryptoQuantityString(heldDec),
+          qtyText: formatCryptoDisplayQuantity(holding.quantity),
           value,
           delta,
         };
       })
       .filter((row): row is NonNullable<typeof row> => row !== null);
-  }, [gameState.cryptoHoldings, gameState.market.crypto]);
+  }, [cryptoHoldings, market.crypto]);
 
   const growthUpsidePct = useMemo(() => {
     if (!topGrowthStock) return '0.00';
-    const current = gameState.market.stocks[topGrowthStock.id]?.currentPrice ?? topGrowthStock.fairPrice;
+    const current = market.stocks[topGrowthStock.id]?.currentPrice ?? topGrowthStock.fairPrice;
     const upside = toDecimal(topGrowthStock.fairPrice)
       .times('1.22')
       .minus(toDecimal(current))
@@ -84,7 +109,7 @@ export function InvestingScreen() {
       .times(100)
       .toNumber();
     return Math.max(8.5, upside).toFixed(2);
-  }, [gameState.market.stocks, topGrowthStock]);
+  }, [market.stocks, topGrowthStock]);
 
   const tabs: readonly { readonly id: InvestingTab; readonly label: string }[] = [
     { id: 'shares', label: t('investing.tabs.shares') },
@@ -120,8 +145,7 @@ export function InvestingScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {activeTab === 'shares' ? (
-          <View style={styles.tabBody}>
+        <View style={[styles.tabBody, activeTab !== 'shares' && styles.hiddenTab]}>
             <Pressable
               onPress={() =>
                 router.push({ pathname: '/investing/stocks', params: { filter: 'owned' } })
@@ -315,10 +339,8 @@ export function InvestingScreen() {
               </View>
             ) : null}
           </View>
-        ) : null}
 
-        {activeTab === 'realEstate' ? (
-          <View style={styles.realEstateBody}>
+          <View style={[styles.realEstateBody, activeTab !== 'realEstate' && styles.hiddenTab]}>
             <LinearGradient
               colors={['#FFFFFF', '#E6F0FE', '#8BC0FA']}
               start={{ x: 0.5, y: 0 }}
@@ -382,10 +404,8 @@ export function InvestingScreen() {
               </Pressable>
             </View>
           </View>
-        ) : null}
 
-        {activeTab === 'crypto' ? (
-          <View style={styles.tabBody}>
+          <View style={[styles.tabBody, activeTab !== 'crypto' && styles.hiddenTab]}>
             <LinearGradient
               colors={['#2E4D7B', '#18253E']}
               start={{ x: 0, y: 0 }}
@@ -467,7 +487,6 @@ export function InvestingScreen() {
               </View>
             )}
           </View>
-        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -525,6 +544,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     gap: spacing.lg,
+  },
+  hiddenTab: {
+    display: 'none',
   },
   portfolioCard: {
     borderRadius: radii.xl,

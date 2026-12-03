@@ -26,18 +26,23 @@ export function StockDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const gameState = useGameStore((s) => s.gameState);
-  const buyStockShares = useGameStore((s) => s.buyStockShares);
-  const sellStockShares = useGameStore((s) => s.sellStockShares);
-
   const [tradeMode, setTradeMode] = useState<TradeMode>(
     initialModeParam === 'buy' ? 'buy' : 'overview',
   );
   const [quantityText, setQuantityText] = useState<string>('1');
 
+  const priceState = useGameStore((s) => (id ? s.gameState.market.stocks[id] : undefined));
+  const lastUpdatedAtMs = useGameStore((s) => s.gameState.market.lastUpdatedAtMs);
+  const holding = useGameStore((s) =>
+    id ? s.gameState.stockHoldings.find((h) => h.stockId === id) : undefined,
+  );
+  const balance = useGameStore((s) =>
+    tradeMode === 'overview' ? ZERO_MONEY : s.gameState.profile.balance,
+  );
+  const buyStockShares = useGameStore((s) => s.buyStockShares);
+  const sellStockShares = useGameStore((s) => s.sellStockShares);
+
   const spec = id ? findStockSpec(id) : undefined;
-  const priceState = id ? gameState.market.stocks[id] : undefined;
-  const holding = id ? gameState.stockHoldings.find((h) => h.stockId === id) : undefined;
 
   if (!spec || !priceState) {
     return (
@@ -57,7 +62,7 @@ export function StockDetailScreen() {
     const isBuy = tradeMode === 'buy';
     const maxBuyShares = Math.min(
       remainingCatalogShares,
-      toDecimal(gameState.profile.balance)
+      toDecimal(balance)
         .dividedBy(toDecimal(priceState.currentPrice))
         .floor()
         .toNumber(),
@@ -71,7 +76,7 @@ export function StockDetailScreen() {
     const hasValidRange = isBuy
       ? safeShares > 0 && safeShares <= remainingCatalogShares
       : safeShares > 0 && safeShares <= ownedShares;
-    const hasFunds = !isBuy || gteMoney(gameState.profile.balance, summaryMoney);
+    const hasFunds = !isBuy || gteMoney(balance, summaryMoney);
     const canSubmit = hasValidRange && hasFunds;
 
     const handleSubmit = () => {
@@ -98,7 +103,7 @@ export function StockDetailScreen() {
         }
         fallbackColor={spec.accentColor}
         fallbackLabel={spec.ticker}
-        balance={gameState.profile.balance}
+        balance={balance}
         balanceLabel={t('earnings.balanceLabel')}
         currentPrice={priceState.currentPrice}
         previousPrice={priceState.previousPrice}
@@ -182,7 +187,7 @@ export function StockDetailScreen() {
       <View style={styles.chartWrap}>
         <DetailedPriceChart
           history={priceState.history}
-          lastUpdatedAtMs={gameState.market.lastUpdatedAtMs}
+          lastUpdatedAtMs={lastUpdatedAtMs}
         />
       </View>
 

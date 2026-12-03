@@ -4,12 +4,11 @@ import Svg, {
   Defs,
   Line,
   LinearGradient as SvgLinearGradient,
-  Polygon,
-  Polyline,
+  Path,
   Stop,
 } from 'react-native-svg';
 
-import { toDecimal, type MoneyString } from '@/engine';
+import type { MoneyString } from '@/engine';
 import { typography } from '@/theme/tokens';
 
 interface DetailedPriceChartProps {
@@ -25,18 +24,18 @@ const Y_AXIS_WIDTH = 56;
 const TOP_PADDING = 10;
 const BOTTOM_AXIS_HEIGHT = 24;
 const CHART_TIME_STEP_MS = 50_000;
+const MAX_RENDER_POINTS = 72;
 
 function formatAxisPrice(value: number): string {
-  if (Math.abs(value) >= 1000) {
-    return value.toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  }
   if (Math.abs(value) < 1) {
     return value.toFixed(3);
   }
-  return value.toFixed(2);
+  const fixed = value.toFixed(2);
+  if (Math.abs(value) < 1000) {
+    return fixed;
+  }
+  const [intPart = '0', decPart = '00'] = fixed.split('.');
+  return `${intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${decPart}`;
 }
 
 function formatTimeLabel(timestampMs: number): string {
@@ -44,6 +43,19 @@ function formatTimeLabel(timestampMs: number): string {
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
+}
+
+function downsampleNumericSeries(values: readonly number[], maxPoints: number): number[] {
+  if (values.length <= maxPoints) {
+    return [...values];
+  }
+  const sampled: number[] = [];
+  const lastIdx = values.length - 1;
+  for (let i = 0; i < maxPoints; i += 1) {
+    const srcIdx = Math.round((i / (maxPoints - 1)) * lastIdx);
+    sampled.push(values[srcIdx] ?? 0);
+  }
+  return sampled;
 }
 
 function DetailedPriceChartBase({
@@ -59,7 +71,7 @@ function DetailedPriceChartBase({
 
   const handleLayout = (event: LayoutChangeEvent) => {
     const nextWidth = Math.round(event.nativeEvent.layout.width);
-    if (nextWidth > 80 && Math.abs(nextWidth - measuredWidth) > 2) {
+    if (nextWidth > 80 && Math.abs(nextWidth - measuredWidth) > 4) {
       setMeasuredWidth(nextWidth);
     }
   };
@@ -68,8 +80,10 @@ function DetailedPriceChartBase({
   const plotHeight = Math.max(110, height - TOP_PADDING - BOTTOM_AXIS_HEIGHT);
 
   const chartGeometry = useMemo(() => {
-    const values = history.map((item) => toDecimal(item).toNumber());
-    const safeValues = values.length >= 2 ? values : [values[0] ?? 0, values[0] ?? 0];
+    const rawValues = history.map((item) => Number(item) || 0);
+    const totalRawPoints = Math.max(2, rawValues.length);
+    const padded = rawValues.length >= 2 ? rawValues : [rawValues[0] ?? 0, rawValues[0] ?? 0];
+    const safeValues = downsampleNumericSeries(padded, MAX_RENDER_POINTS);
 
     const rawMin = Math.min(...safeValues);
     const rawMax = Math.max(...safeValues);
@@ -83,18 +97,28 @@ function DetailedPriceChartBase({
     const spanY = Math.max(maxY - minY, 0.01);
 
     const stepX = plotWidth / Math.max(1, safeValues.length - 1);
-    const coords = safeValues.map((val, idx) => {
+    const baseLineY = TOP_PADDING + plotHeight;
+    let firstX = 0;
+    let lastX = plotWidth;
+    let linePath = '';
+
+    for (let idx = 0; idx < safeValues.length; idx += 1) {
+      const val = safeValues[idx] ?? 0;
       const x = Number((idx * stepX).toFixed(1));
       const normalized = (val - minY) / spanY;
       const y = Number((TOP_PADDING + plotHeight - normalized * plotHeight).toFixed(1));
-      return { x, y };
-    });
+      if (idx === 0) {
+        firstX = x;
+        linePath = `M${x} ${y}`;
+      } else {
+        linePath += ` L${x} ${y}`;
+      }
+      if (idx === safeValues.length - 1) {
+        lastX = x;
+      }
+    }
 
-    const linePoints = coords.map((pt) => `${pt.x},${pt.y}`).join(' ');
-    const baseLineY = TOP_PADDING + plotHeight;
-    const firstX = coords[0]?.x ?? 0;
-    const lastX = coords[coords.length - 1]?.x ?? plotWidth;
-    const areaPoints = `${firstX},${baseLineY} ${linePoints} ${lastX},${baseLineY}`;
+    const areaPath = `${linePath} L${lastX} ${baseLineY} L${firstX} ${baseLineY} Z`;
 
     const yTicks = [0, 1, 2, 3].map((idx) => {
       const ratio = idx / 3;
@@ -106,16 +130,15 @@ function DetailedPriceChartBase({
       };
     });
 
-    const totalPoints = Math.max(2, safeValues.length);
-    const baseTimeMs = lastUpdatedAtMs - (totalPoints - 1) * tickIntervalMs;
+    const baseTimeMs = lastUpdatedAtMs - (totalRawPoints - 1) * tickIntervalMs;
     const xLabels = [0, 1, 2, 3, 4].map((slot) => {
-      const pointIndex = Math.round((slot / 4) * (totalPoints - 1));
+      const pointIndex = Math.round((slot / 4) * (totalRawPoints - 1));
       return formatTimeLabel(baseTimeMs + pointIndex * tickIntervalMs);
     });
 
     return {
-      linePoints,
-      areaPoints,
+      linePath,
+      areaPath,
       yTicks,
       xLabels,
     };
@@ -156,9 +179,9 @@ function DetailedPriceChartBase({
             />
           ))}
 
-          <Polygon points={chartGeometry.areaPoints} fill={`url(#${gradientId})`} />
-          <Polyline
-            points={chartGeometry.linePoints}
+          <Path d={chartGeometry.areaPath} fill={`url(#${gradientId})`} />
+          <Path
+            d={chartGeometry.linePath}
             fill="none"
             stroke={accentColor}
             strokeWidth={1.2}

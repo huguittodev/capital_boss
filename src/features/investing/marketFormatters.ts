@@ -1,4 +1,5 @@
 import { toDecimal, toMoneyString, type MoneyString } from '@/engine';
+import { formatInteger } from '@/utils/format';
 
 export interface PriceDeltaInfo {
   readonly isUp: boolean;
@@ -42,5 +43,16 @@ export function getHoldingDeltaInfo(
 
 export function formatIntegerCount(value: number, language: string): string {
   const locale = language.startsWith('es') ? 'es-ES' : 'en-US';
-  return value.toLocaleString(locale);
+  return formatInteger(value, locale);
+}
+
+/** Formats crypto balance cleanly for UI labels (<=4 decimals, or up to 6 for tiny balances) without touching engine precision. */
+export function formatCryptoDisplayQuantity(quantity: string): string {
+  const dec = toDecimal(quantity);
+  if (dec.lessThanOrEqualTo(0)) {
+    return '0';
+  }
+  const decimals = dec.lessThan('0.0001') ? 6 : 4;
+  const trimmed = dec.toFixed(decimals).replace(/\.?0+$/, '');
+  return trimmed.length > 0 ? trimmed : '0';
 }

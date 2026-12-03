@@ -10,7 +10,7 @@ import { REAL_ESTATE_CATALOG, type RealEstateSpec } from '@/config/markets';
 import { gteMoney, toDecimal } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatInteger, formatMoney } from '@/utils/format';
 
 import { getPropertyPhoto } from './propertyPhotos';
 
@@ -20,7 +20,7 @@ function formatPropertyPrice(price: string, language: string): string {
   const num = toDecimal(price).toNumber();
   if (Number.isFinite(num) && num < 1_000_000) {
     const locale = language.startsWith('es') ? 'es-ES' : 'en-US';
-    return `$ ${Math.round(num).toLocaleString(locale)}`;
+    return `$ ${formatInteger(num, locale)}`;
   }
   return formatMoney(price, language);
 }
@@ -154,7 +154,6 @@ export function RealEstateMarketScreen() {
         contentContainerStyle={styles.listContent}
         initialNumToRender={5}
         windowSize={5}
-        removeClippedSubviews
       />
     </ScreenContainer>
   );

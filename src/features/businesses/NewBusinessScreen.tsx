@@ -23,7 +23,8 @@ import { SectorBadgeIcon } from './BusinessesScreen';
 export function NewBusinessScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const gameState = useGameStore((s) => s.gameState);
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const ownedFacilities = useGameStore((s) => s.gameState.ownedFacilities);
   const buyBusiness = useGameStore((s) => s.buyBusiness);
 
   const [step, setStep] = useState<'category' | 'shop_subtype'>('category');
@@ -32,7 +33,7 @@ export function NewBusinessScreen() {
   const [companyName, setCompanyName] = useState('');
 
   const handleCategorySelect = (cat: BusinessCategoryMeta) => {
-    if (cat.requiresFacility && !gameState.ownedFacilities.includes(cat.requiresFacility)) {
+    if (cat.requiresFacility && !ownedFacilities.includes(cat.requiresFacility)) {
       router.push('/items');
       return;
     }
@@ -70,7 +71,7 @@ export function NewBusinessScreen() {
   };
 
   const launchCost = resolveLaunchCost();
-  const canAffordLaunch = gteMoney(gameState.profile.balance, launchCost);
+  const canAffordLaunch = gteMoney(balance, launchCost);
 
   return (
     <ScreenContainer>
@@ -82,7 +83,7 @@ export function NewBusinessScreen() {
             {BUSINESS_CATEGORIES.map((cat) => {
               const facilityLocked =
                 cat.requiresFacility !== undefined &&
-                !gameState.ownedFacilities.includes(cat.requiresFacility);
+                !ownedFacilities.includes(cat.requiresFacility);
 
               return (
                 <Pressable
@@ -168,20 +169,43 @@ export function NewBusinessScreen() {
               />
             </View>
 
+            <View style={styles.balanceHintRow}>
+              <Text style={styles.balanceHintLabel}>{t('earnings.balanceLabel')}</Text>
+              <Text
+                style={[
+                  styles.balanceHintValue,
+                  !canAffordLaunch && styles.balanceHintInsufficient,
+                ]}
+              >
+                {formatMoney(balance, i18n.language, { compact: true })}
+              </Text>
+            </View>
+
             <View style={styles.modalActions}>
-              <Pressable onPress={() => setConfirmSector(null)} style={styles.cancelBtn}>
-                <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
-              </Pressable>
               <Pressable
                 onPress={handleConfirmLaunch}
                 disabled={!canAffordLaunch}
-                style={[styles.confirmBtn, !canAffordLaunch && styles.confirmBtnDisabled]}
+                style={({ pressed }) => [
+                  styles.confirmBtn,
+                  !canAffordLaunch && styles.confirmBtnDisabled,
+                  pressed && canAffordLaunch && styles.pressed,
+                ]}
               >
-                <Text style={styles.confirmBtnText}>
+                <Text
+                  style={styles.confirmBtnText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
                   {t('businesses.launchBtn', {
                     cost: formatMoney(launchCost, i18n.language, { compact: true }),
                   })}
                 </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setConfirmSector(null)}
+                style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
+              >
+                <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
               </Pressable>
             </View>
           </View>
@@ -314,13 +338,35 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     ...typography.body,
   },
-  modalActions: {
+  balanceHintRow: {
     flexDirection: 'row',
-    gap: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  balanceHintLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  balanceHintValue: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  balanceHintInsufficient: {
+    color: colors.danger,
+  },
+  modalActions: {
+    gap: spacing.sm,
     marginTop: spacing.xs,
   },
   cancelBtn: {
-    flex: 1,
+    width: '100%',
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.border,
@@ -333,10 +379,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   confirmBtn: {
-    flex: 1,
+    width: '100%',
     borderRadius: radii.md,
     backgroundColor: colors.primary,
-    paddingVertical: 12,
+    paddingVertical: 14,
+    paddingHorizontal: spacing.lg,
     alignItems: 'center',
   },
   confirmBtnDisabled: {

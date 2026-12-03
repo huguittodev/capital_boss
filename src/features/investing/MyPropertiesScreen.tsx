@@ -17,7 +17,8 @@ import { getPropertyPhoto } from './propertyPhotos';
 export function MyPropertiesScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const gameState = useGameStore((s) => s.gameState);
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const ownedProperties = useGameStore((s) => s.gameState.ownedProperties);
   const upgradeRealEstateProperty = useGameStore((s) => s.upgradeRealEstateProperty);
   const sellRealEstateProperty = useGameStore((s) => s.sellRealEstateProperty);
 
@@ -25,7 +26,7 @@ export function MyPropertiesScreen() {
     <ScreenContainer>
       <PageHeader title={t('investing.myProperties')} />
 
-      {gameState.ownedProperties.length === 0 ? (
+      {ownedProperties.length === 0 ? (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyText}>{t('investing.emptyProperties')}</Text>
           <Pressable
@@ -37,14 +38,14 @@ export function MyPropertiesScreen() {
         </View>
       ) : (
         <View style={styles.list}>
-          {gameState.ownedProperties.map((owned) => {
+          {ownedProperties.map((owned) => {
             const spec = findRealEstateSpec(owned.propertyId);
             const metrics = getPropertyCurrentMetrics(owned);
             if (!spec || !metrics) return null;
 
             const canUpgrade =
               metrics.nextUpgradeCost !== null &&
-              gteMoney(gameState.profile.balance, metrics.nextUpgradeCost);
+              gteMoney(balance, metrics.nextUpgradeCost);
 
             return (
               <View key={owned.propertyId} style={styles.card}>
