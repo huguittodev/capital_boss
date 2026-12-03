@@ -36,5 +36,5 @@ This yields $O(|E_{\text{events}}| + |B|)$ time complexity regardless of whether
 - **Executive Decisions:** High-impact events optionally attach a player decision prompt (e.g., *Hedge energy costs* vs. *Absorb spike & protect market share*).
 
 ## 6. Save Versioning & Migrations
-- `GameState.schemaVersion` starts at `1` (`SAVE_SCHEMA_VERSION`).
-- Loading a save with `schemaVersion < current` runs deterministic pure-TS state upgraders before hydration, paired with SQLite schema migrations in `src/database/migrations.ts`.
+- `GameState.schemaVersion` is currently `2` (`SAVE_SCHEMA_VERSION = 2`).
+- Loading a v1 or partial save runs defensive normalization in `src/database/saveRepository.ts` (`ownedFacilities: []`, `ownedItems: []`, `ownedCollectionIds: []`, `selectedCardId: 'base'`) paired with SQLite schema migrations in `src/database/migrations.ts`.

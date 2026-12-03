@@ -1,45 +1,354 @@
 {
   "app": {
-    "name": "Capital Boss",
-    "phaseBadge": "Fase 0 • Base Lista"
+    "name": "Capital Boss"
   },
   "tabs": {
-    "overview": "Resumen",
-    "businesses": "Negocios",
-    "investments": "Inversiones",
-    "assets": "Activos",
+    "investing": "Inversión",
+    "business": "Negocio",
+    "earnings": "Ingresos",
+    "items": "Artículos",
     "profile": "Perfil"
   },
-  "screens": {
-    "overview": {
-      "title": "Panel Ejecutivo",
-      "subtitle": "Aquí verás tu liquidez, patrimonio neto, flujo pasivo por hora y titulares financieros.",
-      "cardTitle": "Núcleo Económico",
-      "cardDescription": "El motor decimal de precisión arbitraria y el PRNG determinista están listos para la Fase 1."
+  "common": {
+    "perHour": "/h",
+    "perClick": "por clic",
+    "level": "nivel",
+    "levelShort": "Niv. {{level}}",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "buy": "Comprar",
+    "sell": "Vender",
+    "locked": "Bloqueado",
+    "owned": "En propiedad",
+    "maxLevel": "MÁX",
+    "empty": "Sin movimientos todavía",
+    "back": "Volver",
+    "comingPhase2": "Disponible en Fase 2"
+  },
+  "earnings": {
+    "balanceLabel": "Saldo:",
+    "cardNumber": "**** 7439",
+    "cardExpiry": "12/28",
+    "levelUpBtn": "Subir de nivel • {{cost}}",
+    "maxTapLevel": "Nivel máximo de clic alcanzado",
+    "tapAreaHint": "Haz clic en esta área para ganar dinero",
+    "tapZoneAria": "Pulsa aquí para ganar dinero"
+  },
+  "cards": {
+    "title": "Mis tarjetas",
+    "requiredFortune": "Fortuna requerida",
+    "equipped": "Equipada",
+    "tapToEquip": "Tocar para equipar",
+    "base": "Base",
+    "silver": "Plata",
+    "gold": "Oro",
+    "platinum": "Platino",
+    "diamond": "Diamante"
+  },
+  "businesses": {
+    "title": "Negocio",
+    "totalIncomePerHour": "Ingresos totales por hora",
+    "startBusiness": "Abrir un negocio",
+    "mergersBtn": "Fusiones",
+    "myCompanies": "Mis empresas",
+    "emptyCompanies": "Aún no tienes ningún negocio.",
+    "chooseCategory": "Elige una categoría de negocio",
+    "chooseShopType": "Elige el tipo de tienda",
+    "fromPrice": "Desde {{price}}",
+    "openingCosts": "Coste de apertura {{price}}",
+    "requiresHangar": "Requiere Hangar en Artículos",
+    "goToItems": "Desbloquear Hangar en Artículos",
+    "launchTitle": "Fundar Negocio",
+    "nameLabel": "Nombre de la empresa",
+    "namePlaceholder": "Escribe el nombre",
+    "launchBtn": "Abrir • {{cost}}",
+    "slotsFull": "Máximo de 10 negocios alcanzado",
+    "sectors": {
+      "shop": {
+        "name": "Tienda",
+        "defaultName": "Tienda Local",
+        "description": "Comercios y cadenas con mejoras de nivel y ajuste de precios."
+      },
+      "taxi": {
+        "name": "Empresa de taxis",
+        "defaultName": "Taxis Ciudad",
+        "description": "Compra taxis para tu flota, amplía plazas y controla tarifas."
+      },
+      "it_company": {
+        "name": "Empresa informática",
+        "defaultName": "Estudio NovaSoft",
+        "description": "Contrata programadores y diseñadores para completar proyectos."
+      },
+      "charter_airline": {
+        "name": "Aviación Chárter",
+        "defaultName": "SkyBoss Chárter",
+        "description": "Rentabiliza los aviones de tu Hangar generando ingresos por hora."
+      }
     },
-    "businesses": {
-      "title": "Imperio Empresarial",
-      "subtitle": "Crea, mejora, gestiona personal y escala empresas dentro de una economía viva.",
-      "cardTitle": "Sectores Iniciales (Fase 1)",
-      "cardDescription": "En el próximo hito se activarán los 3 negocios iniciales y el cálculo de ingresos offline."
+    "shopSubtypes": {
+      "local_shop": {
+        "name": "Tienda local",
+        "defaultName": "Comercio de Barrio"
+      },
+      "small_chain": {
+        "name": "Pequeña cadena de tiendas",
+        "defaultName": "Cadena Urbana"
+      },
+      "large_chain": {
+        "name": "Gran cadena de tiendas",
+        "defaultName": "Grupo MegaRetail"
+      }
     },
-    "investments": {
-      "title": "Mercados de Capital",
-      "subtitle": "Bolsa ficticia, criptomonedas, bonos, materias primas e inmobiliaria.",
-      "cardTitle": "Economía Viva",
-      "cardDescription": "Ciclos económicos, tipos de interés y multiplicadores sectoriales llegarán en la Fase 2."
+    "taxiCars": {
+      "taxi_compact": "Compacto Urbano",
+      "taxi_sedan": "Sedán Confort",
+      "taxi_electric": "Eléctrico Eco",
+      "taxi_vip": "Ejecutivo VIP"
     },
-    "assets": {
-      "title": "Lujo y Colecciones",
-      "subtitle": "Vehículos, mansiones, aviones privados, yates, islas y colecciones exclusivas.",
-      "cardTitle": "Bóveda de Prestigio",
-      "cardDescription": "Los activos de lujo desbloqueables y logros de patrimonio se añadirán en la Fase 2."
+    "itProjects": {
+      "corp_site": {
+        "name": "Web Corporativa",
+        "description": "Proyecto rápido para comercios locales."
+      },
+      "fintech_app": {
+        "name": "App Móvil Fintech",
+        "description": "Aplicación financiera de alta demanda."
+      },
+      "cloud_suite": {
+        "name": "Suite Cloud SaaS",
+        "description": "Plataforma empresarial en la nube."
+      },
+      "ai_engine": {
+        "name": "Motor de IA Autónomo",
+        "description": "Infraestructura avanzada de inteligencia artificial."
+      }
     },
-    "profile": {
-      "title": "Perfil del Magnate",
-      "subtitle": "Logros, diagnóstico de partida, idioma y registro histórico financiero.",
-      "cardTitle": "Estado de la Base",
-      "cardDescription": "Internacionalización, esquema SQLite y capa abstracta de anuncios ya están preparados."
+    "detail": {
+      "incomePerHour": "Ingresos por hora",
+      "valuation": "Valoración",
+      "employees": "Empleados",
+      "stageUpgrade": "Mejora Fase {{level}}",
+      "upgradeCost": "Mejorar • {{cost}}",
+      "pricingTitle": "Estrategia de Precios",
+      "pricingLow": "Volumen (-8%)",
+      "pricingBalanced": "Equilibrado",
+      "pricingHigh": "Margen (+16%)",
+      "fleetTitle": "Flota de Taxis ({{used}}/{{max}} plazas)",
+      "expandSlots": "Ampliar +3 plazas • {{cost}}",
+      "fareTitle": "Tarifa de Viaje",
+      "fareEconomy": "Económica",
+      "fareStandard": "Estándar",
+      "farePremium": "Premium",
+      "activeFleet": "Vehículos Activos",
+      "noCars": "Sin taxis todavía. ¡Compra tu primer coche abajo para empezar a facturar!",
+      "buyTaxiTitle": "Comprar Taxis para la Flota",
+      "itStaffTitle": "Equipo del Estudio",
+      "developers": "Programadores",
+      "designers": "Diseñadores",
+      "salaryNote": "Los salarios se descuentan cada hora aunque no haya proyecto activo.",
+      "hireBtn": "Contratar • {{cost}}",
+      "fireBtn": "Despedir",
+      "activeProjectTitle": "Proyecto en Curso",
+      "readyToClaim": "¡Proyecto listo! Cobrar {{payout}}",
+      "timeRemaining": "{{duration}} restantes",
+      "availableProjects": "Contratos de Software",
+      "projectReq": "Req: {{devs}} Prog, {{des}} Dis • {{duration}}",
+      "startProject": "Iniciar • {{cost}}",
+      "charterFleetTitle": "Aviones del Hangar Facturando",
+      "noAircraft": "No tienes aviones en el Hangar. Ve a Artículos -> Tienda de aviones.",
+      "charterBonus": "Eficiencia Chárter: +{{pct}}%"
+    },
+    "mergers": {
+      "title": "Fusiones Empresariales",
+      "subtitle": "Combina empresas mejoradas en megacorporaciones (disponible en Fase 2+).",
+      "investment": "Inversión de apertura",
+      "potentialIncome": "Ingresos potenciales",
+      "fashion_brand": {
+        "name": "Marca de Ropa",
+        "description": "Fusiona cadenas de tiendas con transporte urbano."
+      },
+      "tech_ecosystem": {
+        "name": "Ecosistema Tech",
+        "description": "Fusiona estudios IT con grandes cadenas comerciales."
+      },
+      "aviation_conglomerate": {
+        "name": "Grupo Aeronáutico",
+        "description": "Fusiona aviación chárter con movilidad terrestre."
+      }
     }
+  },
+  "items": {
+    "title": "Artículos",
+    "facilities": {
+      "garage": {
+        "name": "Garaje",
+        "description": "Guarda coches de lujo"
+      },
+      "hangar": {
+        "name": "Hangar",
+        "description": "Guarda aviones y desbloquea Aviación Chárter"
+      },
+      "harbor": {
+        "name": "Puerto",
+        "description": "Atraca yates y megayates"
+      }
+    },
+    "shops": {
+      "car_showroom": "Concesionario",
+      "aircraft_shop": "Tienda de aviones",
+      "yacht_shop": "Tienda de yates"
+    },
+    "collectionsTitle": "Colecciones",
+    "collectionsCount": "{{owned}} de {{total}}",
+    "collections": {
+      "coins": "Monedas",
+      "paintings": "Cuadros",
+      "retro_cars": "Coches retro",
+      "jewelry": "Joyas",
+      "islands": "Islas"
+    },
+    "subtitles": {
+      "compact": "Compacto Urbano",
+      "sedan": "Sedán Fiable",
+      "sport": "Coupé Deportivo",
+      "supercar": "Superdeportivo Biturbo",
+      "hypercar": "Hiperdeportivo de Colección",
+      "ultraLuxury": "Berlina de Lujo",
+      "lightPlane": "Avioneta Chárter",
+      "turboprop": "Turbohélice Ejecutivo",
+      "privateJet": "Jet Privado Mediano",
+      "longRangeJet": "Jet Transcontinental",
+      "airliner": "Avión VIP de Gran Alcance",
+      "dayCruiser": "Crucero Costero",
+      "motorYacht": "Yate a Motor",
+      "superYacht": "Superyate Oceánico",
+      "megaYacht": "Megayate Exclusivo"
+    },
+    "collectibles": {
+      "coin_silver_mint": "Acuñación Plata 1921",
+      "coin_imperial_ducat": "Ducado Imperial de Oro",
+      "coin_sovereign_1887": "Soberano Corona 1887",
+      "coin_double_eagle": "Doble Águila 1933",
+      "art_harbor_sketch": "Boceto del Puerto",
+      "art_venetian_sunset": "Óleo Canal Veneciano",
+      "art_monarch_portrait": "Retrato del Gremio Real",
+      "art_starry_metropolis": "Obra Maestra Metrópoli",
+      "retro_citron_2cv": "Citron Deux 1964",
+      "retro_mustango_67": "Mustango Fastback 1967",
+      "retro_merceda_300sl": "Merceda Alas de Gaviota 1955",
+      "retro_ferari_250gto": "Ferari 250 Clásico 1962",
+      "jewel_chronograph": "Reloj Tourbillon Oro",
+      "jewel_emerald_tiara": "Tiara Dinastía Esmeralda",
+      "jewel_royal_sapphire": "Zafiro Real Azul",
+      "jewel_crown_diamond": "Diamante Puro 80qt",
+      "island_coral_cay": "Cayo Coral Privado",
+      "island_azure_atoll": "Atolón Azul Privado",
+      "island_emerald_isle": "Isla Soberana Esmeralda"
+    },
+    "detail": {
+      "unlockFirst": "Desbloquea primero {{facility}} ({{cost}})",
+      "unlockBtn": "Desbloquear {{facility}} • {{cost}}",
+      "sellFor": "Vender • {{price}}",
+      "charterYield": "Ingreso chárter: {{amount}}/h",
+      "emptyOwned": "Todavía no has comprado nada para tu {{facility}}.",
+      "resaleNote": "Puedes revender cualquier vehículo en cualquier momento al 85% de su valor."
+    }
+  },
+  "investing": {
+    "title": "Inversión",
+    "tabs": {
+      "shares": "Acciones",
+      "realEstate": "Inmobiliaria",
+      "crypto": "Criptomoneda"
+    },
+    "portfolioTitle": "Mi cartera de acciones",
+    "portfolioValue": "Valor de la cartera",
+    "estimatedYield": "Rendimiento estimado por hora",
+    "stockMarket": "Bolsa de valores",
+    "stockMarketSub": "Ver todas las ofertas disponibles",
+    "stableIncome": "Ingresos estables",
+    "stableIncomeSub": "Acciones con mayores dividendos",
+    "realEstateTitle": "Mercado inmobiliario",
+    "realEstateSub": "Compra propiedades en todo el mundo y cobra alquileres en la Fase 2.",
+    "cryptoTitle": "Bolsa de criptomonedas",
+    "cryptoSub": "Opera tokens ficticios con ciclos reales de mercado en la Fase 2."
+  },
+  "profile": {
+    "title": "Perfil",
+    "connect": "Conectar",
+    "fortune": "Fortuna",
+    "categories": {
+      "balance": "Saldo",
+      "businesses": "Negocios",
+      "stocks": "Acciones",
+      "realEstate": "Inmobiliaria",
+      "transport": "Transporte",
+      "collections": "Colecciones",
+      "crypto": "Criptoactivos",
+      "residence": "Residencia"
+    },
+    "forbsTitle": "Lista de Forbs",
+    "forbsRank": "#{{rank}} • Tu calificación",
+    "statsTitle": "Estadísticas",
+    "statBusinesses": "Número de negocios",
+    "statItems": "Vehículos y aviones",
+    "statCollections": "Coleccionables",
+    "statTaps": "Clics totales",
+    "statLifetime": "Ganado histórico",
+    "settingsTitle": "Ajustes y Audio",
+    "language": "Idioma",
+    "languageEn": "English",
+    "languageEs": "Español",
+    "sfx": "Efectos de Sonido",
+    "haptics": "Vibración Háptica",
+    "resetBtn": "Reiniciar Imperio",
+    "resetConfirmTitle": "¿Reiniciar Progreso?",
+    "resetConfirmMessage": "Se borrará tu saldo local, negocios, artículos e historial para volver a empezar desde $0.00.",
+    "resetConfirmAction": "Reiniciar"
+  },
+  "forbs": {
+    "title": "Lista de Forbs",
+    "youBadge": "TÚ",
+    "industries": {
+      "playerEmpire": "Imperio Capital Boss",
+      "techAuto": "Tecnología y Automoción",
+      "ecommerce": "Comercio Electrónico",
+      "socialTech": "Redes Sociales",
+      "luxuryRetail": "Moda y Lujo",
+      "finance": "Finanzas e Inversión",
+      "tech": "Tecnología",
+      "enterprise": "Software Empresarial",
+      "fashion": "Moda y Venta Minorista",
+      "diversified": "Grupo Diversificado",
+      "aviation": "Aviación",
+      "realEstate": "Inmobiliaria",
+      "logistics": "Logística",
+      "retail": "Comercio",
+      "mobility": "Movilidad",
+      "startups": "Startups"
+    }
+  },
+  "offlineModal": {
+    "badge": "INGRESOS OFFLINE",
+    "title": "Bienvenido de Vuelta, Jefe",
+    "subtitle": "Tus empresas siguieron generando capital mientras estuviste fuera durante {{duration}}.",
+    "cappedNote": "Limitado al máximo de 8 horas offline.",
+    "claimCta": "Reclamar Capital"
+  },
+  "transactions": {
+    "tap_income": "Ingresos por Clic",
+    "tap_upgrade": "Subida de Nivel Clic",
+    "business_purchase": "Negocio Fundado",
+    "business_upgrade": "Expansión de Negocio",
+    "it_project_payout": "Pago de Proyecto IT",
+    "item_purchase": "Artículo Comprado",
+    "item_sale": "Artículo Vendido",
+    "facility_purchase": "Instalación Desbloqueada",
+    "collection_purchase": "Coleccionable Adquirido",
+    "offline_income": "Ingresos Offline",
+    "passive_settlement": "Liquidación Pasiva",
+    "ad_reward": "Bono Recompensado",
+    "investment_trade": "Operación de Mercado",
+    "luxury_purchase": "Compra de Lujo"
   }
 }

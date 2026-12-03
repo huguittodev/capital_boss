@@ -14,11 +14,16 @@
 
 ## 2. MVP vs. Full Catalog Scoping
 
-### Phase 1 — Functional Prototype (Core Loop)
-- Balance, net worth, lifetime earnings, and tap clicker.
-- **3 starter businesses** (`restaurant`, `supermarket`, `ecommerce`) with buy + upgrade + passive hourly net profit.
-- Real-time foreground settlement + analytical offline income modal on return.
-- Local SQLite persistence + basic Overview financial dashboard.
+### Phase 1 — Functional Prototype (Core Loop — Redesigned & Implemented ✅)
+- Starts strictly from `$0.00` balance, `$1.00/click` at Level 1, progressing through tap levels (`Base`, `Silver`, `Gold`, `Platinum`, `Diamond` bank cards unlockable by Fortune).
+- **4 genuinely distinct business mechanics** (up to 10 active company slots):
+  - **Shop** (`local_shop`, `small_chain`, `large_chain`): stage upgrades + pricing strategy (`low`, `balanced`, `high`).
+  - **Taxi Company:** starts at `$0/hr`, buy/sell fleet vehicles, expand garage slots, and set fare tariffs (`economy`, `standard`, `premium`).
+  - **IT Company:** hire Developers & Designers (hourly salaries run even when idle) to complete timed software contracts for lump-sum payouts.
+  - **Charter Aviation:** gated by owning a **Hangar** in Items; generates hourly charter income directly from aircraft owned in the player's Hangar.
+- **Functional Items & Collections:** `Garage`, `Hangar`, and `Harbor` facilities; parody luxury cars/aircraft/yachts (*Lamborini*, *DMW*, *Bugati*, *Cesna*, *Gulfstreamo*) with **85% resale**; and tiered collectibles (`Coins`, `Paintings`, `Retro Cars`, `Jewelry`, `Islands`) from `$500` to `$2.5B`.
+- **Forbs Billionaires Ranking:** dynamic leaderboard comparing player Fortune against 15 fictional tycoons.
+- Real-time 1s foreground settlement + analytical offline income modal (8h cap) + SQLite persistence + temporary SFX & haptics (`SoundService`).
 
 ### Phase 2 — Launchable MVP (Feedback-Ready)
 - **6 to 10 businesses** across early and mid-tier sectors (`restaurant`, `supermarket`, `ecommerce`, `transport`, `construction`, `real_estate`, `marketing_agency`, `logistics`).
@@ -37,14 +42,16 @@
 ---
 
 ## 3. Navigation & UX Direction
-**Theme:** Dark Premium Fintech (deep obsidian `#0B0F17`, elevated cards `#131A26`, emerald profit `#10B981`, gold prestige `#F59E0B`, crisp tabular typography).
+**Theme:** Clean Airy Light Fintech (`#FFFFFF` canvas, `#F3F6FA` soft surfaces, `#0D9488 → #1E293B` Capital Boss hero gradient, `#2563EB` primary blue, `#10B981` emerald tap/profit juice, tabular typography).
 
-**5 Primary Tabs (Portrait Mobile-First):**
-1. **Overview:** Liquid balance, net worth, net cashflow/hr, primary active tap card, latest Financial Newspaper ticker, and pending Executive Decision alerts.
-2. **Businesses:** Owned companies list, quick upgrade/hire controls, sector catalog, and holding synergy badges.
-3. **Investments:** Fictional stock exchange, crypto tracker, bonds/commodities, and rental property portfolio.
-4. **Assets:** Luxury cars, mansions, jets, yachts, private islands, and unlockable prestige collections.
-5. **Profile:** Boss stats, achievements, transaction ledger, language switcher (`EN`/`ES`), feedback link, and diagnostics.
+**5 Primary Tabs (Business Empire Ergonomics — Center-Home):**
+1. **Investing:** Sub-tabs for Shares (dividends & portfolio), Real Estate, and Cryptocurrency (Phase 2 active trading).
+2. **Business:** Hourly income summary, `Start a business` step-by-step category flow, `Business mergers` progress blueprints, and `My companies (X/10)` tapping into per-sector management screens.
+3. **Earnings (Center Default):** Hero gradient with tappable Bank Card (`My cards`), clicker level progress bar & level-up button, and dedicated white tap zone with green edge glow vignette and floating coin particles.
+4. **Items:** Top facility cards (`Garage`, `Hangar`, `Harbor`), 3-column showroom strip (`Car Showroom`, `Aircraft Shop`, `Yacht Shop`), and 2-column `Collections` grid (`Coins`, `Paintings`, `Retro Cars`, `Jewelry`, `Islands`).
+5. **Profile:** Fortune total, multicolor segmented bar, 2-column pastel breakdown grid, `Forbs List` live rank, `Statistics` gradient card, language/audio settings, and optional `Connect` (Phase 2 Google Sign-In).
+
+Bottom `AdBannerSlot` architectural placeholder sits cleanly below the tab bar (returns `null` until Phase 2 AdMob integration).
 
 ---
 

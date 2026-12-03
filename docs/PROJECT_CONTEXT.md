@@ -8,10 +8,10 @@ Its direct market reference is **Business Empire: RichMan**. Capital Boss keeps 
 Capital Boss is an original IP with its own codebase, visual identity, copy, and fictional companies/assets. It is not affiliated with any third-party publisher or real-world brand.
 
 ## 2. Commercial Objectives
-- Build an active international player base on Google Play and Apple App Store.
+- Launch **Android-first** via **Google Play Store** (closed beta + production) and **itch.io** (Android APK distribution for early testers); defer Apple App Store (iOS) until post-validation revenue.
 - Maximize long-term retention (D7 / D30+) by solving the genre's biggest weakness: late-game boredom when numbers grow large without meaningful decisions.
-- Monetize respectfully via **voluntary rewarded ads** (opt-in multipliers, offline bonus doublers, construction speedups) via an abstracted `AdsService` (Google AdMob in Phase 2+).
-- Keep recurring server infrastructure costs near zero at launch (offline-first local SQLite persistence; optional Supabase cloud sync/leaderboards deferred to Phase 3).
+- Monetize respectfully via **voluntary rewarded ads** (opt-in multipliers, offline bonus doublers, construction speedups) via an abstracted `AdsService` (Google AdMob + UMP consent in Phase 2+).
+- Keep recurring server infrastructure costs near zero at launch (offline-first local SQLite guest mode always default; optional **Google Sign-In + Supabase** cloud sync deferred to Phase 2+/3).
 - Maintain a clean, modular architecture capable of supporting years of sector and event expansions.
 
 ## 3. Target Experience Pillars

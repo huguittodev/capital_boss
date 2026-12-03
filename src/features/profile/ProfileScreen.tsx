@@ -1,6 +1,426 @@
-import { PlaceholderModuleScreen } from '@/components/PlaceholderModuleScreen';
-import { colors } from '@/theme';
+import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import {
+  ChevronRight,
+  Globe,
+  RotateCcw,
+  Smartphone,
+  Trophy,
+  UserCircle2,
+  Volume2,
+} from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+
+import { ScreenContainer } from '@/components/ScreenContainer';
+import {
+  getForbsLeaderboard,
+  getFortuneBreakdown,
+  toDecimal,
+} from '@/engine';
+import { useGameStore } from '@/stores/useGameStore';
+import { colors, radii, spacing, typography } from '@/theme';
+import { formatMoney } from '@/utils/format';
 
 export function ProfileScreen() {
-  return <PlaceholderModuleScreen screenKey="profile" accentColor={colors.emerald} />;
+  const { t, i18n } = useTranslation();
+  const router = useRouter();
+
+  const gameState = useGameStore((s) => s.gameState);
+  const preferences = useGameStore((s) => s.preferences);
+  const updatePreferences = useGameStore((s) => s.updatePreferences);
+  const resetProgress = useGameStore((s) => s.resetProgress);
+
+  const breakdown = getFortuneBreakdown(gameState);
+  const { playerRank } = getForbsLeaderboard(gameState);
+
+  const totalDec = toDecimal(breakdown.totalFortune);
+
+  const categories = [
+    { key: 'balance', label: t('profile.categories.balance'), value: breakdown.balance, color: colors.fortune.balance, bg: '#EFF6FF' },
+    { key: 'businesses', label: t('profile.categories.businesses'), value: breakdown.businesses, color: colors.fortune.businesses, bg: '#FFF1F2' },
+    { key: 'stocks', label: t('profile.categories.stocks'), value: breakdown.stocks, color: colors.fortune.stocks, bg: '#FFFBEB' },
+    { key: 'realEstate', label: t('profile.categories.realEstate'), value: breakdown.realEstate, color: colors.fortune.realEstate, bg: '#FAF5FF' },
+    { key: 'transport', label: t('profile.categories.transport'), value: breakdown.transport, color: colors.fortune.transport, bg: '#F0FDF4' },
+    { key: 'collections', label: t('profile.categories.collections'), value: breakdown.collections, color: colors.fortune.collections, bg: '#F5F3FF' },
+    { key: 'crypto', label: t('profile.categories.crypto'), value: breakdown.crypto, color: colors.fortune.crypto, bg: '#F0FDFA' },
+    { key: 'residence', label: t('profile.categories.residence'), value: breakdown.residence, color: colors.fortune.residence, bg: '#EFF6FF' },
+  ] as const;
+
+  const confirmReset = () => {
+    Alert.alert(t('profile.resetConfirmTitle'), t('profile.resetConfirmMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('profile.resetConfirmAction'),
+        style: 'destructive',
+        onPress: () => {
+          void resetProgress();
+        },
+      },
+    ]);
+  };
+
+  return (
+    <ScreenContainer>
+      {/* Header: Profile + Connect (Phase 2 Google Sign-In) */}
+      <View style={styles.headerRow}>
+        <Text style={styles.screenTitle}>{t('profile.title')}</Text>
+        <View style={styles.connectPill}>
+          <UserCircle2 size={18} color={colors.textMuted} />
+          <Text style={styles.connectText}>{t('profile.connect')}</Text>
+        </View>
+      </View>
+
+      {/* Total Fortune & Segmented Bar */}
+      <View style={styles.fortuneBlock}>
+        <Text style={styles.fortuneHero}>
+          {formatMoney(breakdown.totalFortune, i18n.language, { compact: true })}
+        </Text>
+        <Text style={styles.fortuneSub}>{t('profile.fortune')}</Text>
+
+        <View style={styles.segmentedBar}>
+          {totalDec.greaterThan(0) ? (
+            categories.map((cat) => {
+              const dec = toDecimal(cat.value);
+              if (dec.lessThanOrEqualTo(0)) return null;
+              const pct = Math.max(2, Math.round(dec.dividedBy(totalDec).times(100).toNumber()));
+              return (
+                <View
+                  key={cat.key}
+                  style={{ flex: pct, backgroundColor: cat.color, height: '100%' }}
+                />
+              );
+            })
+          ) : (
+            <View style={{ flex: 1, backgroundColor: colors.fortune.balance, height: '100%' }} />
+          )}
+        </View>
+      </View>
+
+      {/* 2-Column Pastel Breakdown Grid (Screenshot 9) */}
+      <View style={styles.breakdownGrid}>
+        {categories.map((cat) => (
+          <View key={cat.key} style={[styles.breakdownCard, { backgroundColor: cat.bg }]}>
+            <View style={[styles.colorStripe, { backgroundColor: cat.color }]} />
+            <View style={styles.breakdownMeta}>
+              <Text style={styles.breakdownLabel} numberOfLines={1}>
+                {cat.label}
+              </Text>
+              <Text style={styles.breakdownValue} numberOfLines={1}>
+                {formatMoney(cat.value, i18n.language, { compact: true })}
+              </Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      {/* Forbs List Entry Card (Video) */}
+      <Pressable
+        onPress={() => router.push('/forbs')}
+        style={({ pressed }) => [styles.forbsCard, pressed && styles.pressed]}
+      >
+        <View style={styles.forbsLeft}>
+          <Trophy size={22} color={colors.emeraldDark} />
+          <View>
+            <Text style={styles.forbsTitle}>{t('profile.forbsTitle')}</Text>
+            <Text style={styles.forbsRank}>{t('profile.forbsRank', { rank: playerRank })}</Text>
+          </View>
+        </View>
+        <ChevronRight size={20} color={colors.textSecondary} />
+      </Pressable>
+
+      {/* Statistics Card */}
+      <LinearGradient colors={[...colors.heroGradient]} style={styles.statsCard}>
+        <Text style={styles.statsTitle}>{t('profile.statsTitle')}</Text>
+        <View style={styles.statRow}>
+          <Text style={styles.statLabel}>{t('profile.statBusinesses')}</Text>
+          <Text style={styles.statVal}>{gameState.businesses.length}</Text>
+        </View>
+        <View style={styles.statRow}>
+          <Text style={styles.statLabel}>{t('profile.statItems')}</Text>
+          <Text style={styles.statVal}>{gameState.ownedItems.length}</Text>
+        </View>
+        <View style={styles.statRow}>
+          <Text style={styles.statLabel}>{t('profile.statCollections')}</Text>
+          <Text style={styles.statVal}>{gameState.ownedCollectionIds.length}</Text>
+        </View>
+        <View style={styles.statRow}>
+          <Text style={styles.statLabel}>{t('profile.statTaps')}</Text>
+          <Text style={styles.statVal}>{gameState.profile.totalTaps}</Text>
+        </View>
+        <View style={styles.statRow}>
+          <Text style={styles.statLabel}>{t('profile.statLifetime')}</Text>
+          <Text style={styles.statVal}>
+            {formatMoney(gameState.profile.totalEarnedLifetime, i18n.language, { compact: true })}
+          </Text>
+        </View>
+      </LinearGradient>
+
+      {/* Settings & Audio */}
+      <View style={styles.settingsCard}>
+        <Text style={styles.settingsTitle}>{t('profile.settingsTitle')}</Text>
+
+        <View style={styles.settingRow}>
+          <View style={styles.settingLabelGroup}>
+            <Globe size={18} color={colors.primary} />
+            <Text style={styles.settingLabel}>{t('profile.language')}</Text>
+          </View>
+          <View style={styles.langToggle}>
+            <Pressable
+              onPress={() => void updatePreferences({ language: 'en' })}
+              style={[styles.langBtn, preferences.language === 'en' && styles.langBtnActive]}
+            >
+              <Text
+                style={[
+                  styles.langBtnText,
+                  preferences.language === 'en' && styles.langBtnTextActive,
+                ]}
+              >
+                {t('profile.languageEn')}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => void updatePreferences({ language: 'es' })}
+              style={[styles.langBtn, preferences.language === 'es' && styles.langBtnActive]}
+            >
+              <Text
+                style={[
+                  styles.langBtnText,
+                  preferences.language === 'es' && styles.langBtnTextActive,
+                ]}
+              >
+                {t('profile.languageEs')}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={styles.settingRow}>
+          <View style={styles.settingLabelGroup}>
+            <Volume2 size={18} color={colors.emeraldDark} />
+            <Text style={styles.settingLabel}>{t('profile.sfx')}</Text>
+          </View>
+          <Switch
+            value={preferences.sfxEnabled}
+            onValueChange={(value) => void updatePreferences({ sfxEnabled: value })}
+            trackColor={{ false: colors.borderAccent, true: colors.emerald }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
+        <View style={styles.settingRow}>
+          <View style={styles.settingLabelGroup}>
+            <Smartphone size={18} color={colors.gold} />
+            <Text style={styles.settingLabel}>{t('profile.haptics')}</Text>
+          </View>
+          <Switch
+            value={preferences.hapticsEnabled}
+            onValueChange={(value) => void updatePreferences({ hapticsEnabled: value })}
+            trackColor={{ false: colors.borderAccent, true: colors.emerald }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
+        <Pressable
+          onPress={confirmReset}
+          style={({ pressed }) => [styles.resetBtn, pressed && styles.pressed]}
+        >
+          <RotateCcw size={16} color={colors.danger} />
+          <Text style={styles.resetBtnText}>{t('profile.resetBtn')}</Text>
+        </Pressable>
+      </View>
+    </ScreenContainer>
+  );
 }
+
+const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  screenTitle: {
+    ...typography.h1,
+    color: colors.textPrimary,
+  },
+  connectPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.surface,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+  },
+  connectText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  fortuneBlock: {
+    gap: 4,
+  },
+  fortuneHero: {
+    ...typography.display,
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  fortuneSub: {
+    ...typography.body,
+    color: colors.textSecondary,
+    marginBottom: spacing.xs,
+  },
+  segmentedBar: {
+    height: 10,
+    borderRadius: radii.full,
+    overflow: 'hidden',
+    flexDirection: 'row',
+    backgroundColor: colors.surfaceElevated,
+  },
+  breakdownGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  breakdownCard: {
+    width: '48.5%',
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  colorStripe: {
+    width: 10,
+    height: 32,
+    borderRadius: radii.full,
+  },
+  breakdownMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  breakdownLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  breakdownValue: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  forbsCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  forbsLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  forbsTitle: {
+    ...typography.h2,
+    color: colors.textPrimary,
+  },
+  forbsRank: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontWeight: '700',
+  },
+  statsCard: {
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  statsTitle: {
+    ...typography.h2,
+    color: '#FFFFFF',
+    marginBottom: spacing.xs,
+  },
+  statRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  statLabel: {
+    ...typography.body,
+    color: colors.textOnDarkMuted,
+  },
+  statVal: {
+    ...typography.body,
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  settingsCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  settingsTitle: {
+    ...typography.h2,
+    color: colors.textPrimary,
+  },
+  settingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  settingLabelGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  settingLabel: {
+    ...typography.body,
+    color: colors.textPrimary,
+  },
+  langToggle: {
+    flexDirection: 'row',
+    backgroundColor: colors.background,
+    borderRadius: radii.md,
+    padding: 3,
+    gap: 4,
+  },
+  langBtn: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.sm,
+  },
+  langBtnActive: {
+    backgroundColor: colors.primary,
+  },
+  langBtnText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '700',
+  },
+  langBtnTextActive: {
+    color: '#FFFFFF',
+  },
+  resetBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.dangerSoft,
+    borderColor: colors.danger,
+    borderWidth: 1,
+    borderRadius: radii.md,
+    paddingVertical: 12,
+    marginTop: spacing.xs,
+  },
+  resetBtnText: {
+    ...typography.body,
+    color: colors.danger,
+    fontWeight: '700',
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+});

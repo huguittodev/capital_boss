@@ -1,20 +1,40 @@
 export const colors = {
-  background: '#0B0F17',
-  surface: '#131A26',
-  surfaceElevated: '#1A2333',
-  border: '#1F2937',
-  borderAccent: '#2D3B4E',
-  textPrimary: '#F8FAFC',
-  textSecondary: '#94A3B8',
-  textMuted: '#64748B',
+  background: '#FFFFFF',
+  surface: '#F3F6FA',
+  surfaceElevated: '#EEF2F7',
+  border: '#E2E8F0',
+  borderAccent: '#CBD5E1',
+  textPrimary: '#111827',
+  textSecondary: '#64748B',
+  textMuted: '#94A3B8',
+  textOnDark: '#F8FAFC',
+  textOnDarkMuted: '#CBD5E1',
+
+  primary: '#2563EB',
+  primarySoft: '#EFF6FF',
   emerald: '#10B981',
-  emeraldSoft: 'rgba(16, 185, 129, 0.14)',
-  gold: '#F59E0B',
-  goldSoft: 'rgba(245, 158, 11, 0.14)',
+  emeraldDark: '#059669',
+  emeraldSoft: '#ECFDF5',
+  tapGlow: 'rgba(16, 185, 129, 0.28)',
+  gold: '#D97706',
+  goldSoft: '#FEF3C7',
   danger: '#EF4444',
-  dangerSoft: 'rgba(239, 68, 68, 0.14)',
-  info: '#38BDF8',
-  infoSoft: 'rgba(56, 189, 248, 0.14)',
+  dangerSoft: '#FEF2F2',
+  info: '#0EA5E9',
+  infoSoft: '#F0F9FF',
+
+  heroGradient: ['#0D9488', '#155E75', '#1E293B'] as const,
+
+  fortune: {
+    balance: '#3B82F6',
+    businesses: '#FB7185',
+    stocks: '#FBBF24',
+    realEstate: '#A855F7',
+    transport: '#22C55E',
+    collections: '#8B5CF6',
+    crypto: '#14B8A6',
+    residence: '#1E40AF',
+  },
 } as const;
 
 export const spacing = {
@@ -31,6 +51,7 @@ export const radii = {
   md: 12,
   lg: 16,
   xl: 20,
+  xxl: 28,
   full: 9999,
 } as const;
 
@@ -41,14 +62,14 @@ export const typography = {
     fontWeight: '700' as const,
   },
   h1: {
-    fontSize: 24,
-    lineHeight: 30,
+    fontSize: 26,
+    lineHeight: 32,
     fontWeight: '700' as const,
   },
   h2: {
     fontSize: 18,
     lineHeight: 24,
-    fontWeight: '600' as const,
+    fontWeight: '700' as const,
   },
   body: {
     fontSize: 15,

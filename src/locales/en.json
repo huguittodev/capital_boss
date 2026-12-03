@@ -1,45 +1,354 @@
 {
   "app": {
-    "name": "Capital Boss",
-    "phaseBadge": "Phase 0 • Foundation Ready"
+    "name": "Capital Boss"
   },
   "tabs": {
-    "overview": "Overview",
-    "businesses": "Businesses",
-    "investments": "Investments",
-    "assets": "Assets",
+    "investing": "Investing",
+    "business": "Business",
+    "earnings": "Earnings",
+    "items": "Items",
     "profile": "Profile"
   },
-  "screens": {
-    "overview": {
-      "title": "Executive Overview",
-      "subtitle": "Personal liquidity, net worth, passive cashflow, and market headlines will live here.",
-      "cardTitle": "Economic Core",
-      "cardDescription": "Arbitrary-precision Decimal engine and deterministic PRNG are initialized for Phase 1."
+  "common": {
+    "perHour": "/hr",
+    "perClick": "per click",
+    "level": "level",
+    "levelShort": "Lv. {{level}}",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "buy": "Buy",
+    "sell": "Sell",
+    "locked": "Locked",
+    "owned": "Owned",
+    "maxLevel": "MAX",
+    "empty": "No activity yet",
+    "back": "Back",
+    "comingPhase2": "Coming in Phase 2"
+  },
+  "earnings": {
+    "balanceLabel": "Balance:",
+    "cardNumber": "**** 7439",
+    "cardExpiry": "12/28",
+    "levelUpBtn": "Level up • {{cost}}",
+    "maxTapLevel": "Max click level reached",
+    "tapAreaHint": "Click in this area to earn money",
+    "tapZoneAria": "Tap here to earn money"
+  },
+  "cards": {
+    "title": "My cards",
+    "requiredFortune": "Required fortune",
+    "equipped": "Equipped",
+    "tapToEquip": "Tap to equip",
+    "base": "Base",
+    "silver": "Silver",
+    "gold": "Gold",
+    "platinum": "Platinum",
+    "diamond": "Diamond"
+  },
+  "businesses": {
+    "title": "Business",
+    "totalIncomePerHour": "Total income per hour",
+    "startBusiness": "Start a business",
+    "mergersBtn": "Business mergers",
+    "myCompanies": "My companies",
+    "emptyCompanies": "You don't own any businesses.",
+    "chooseCategory": "Choose a new business category",
+    "chooseShopType": "Choose the type of shop",
+    "fromPrice": "From {{price}}",
+    "openingCosts": "Opening costs {{price}}",
+    "requiresHangar": "Requires Hangar in Items",
+    "goToItems": "Unlock Hangar in Items",
+    "launchTitle": "Launch Business",
+    "nameLabel": "Company name",
+    "namePlaceholder": "Enter company name",
+    "launchBtn": "Open • {{cost}}",
+    "slotsFull": "Maximum 10 businesses reached",
+    "sectors": {
+      "shop": {
+        "name": "Shop",
+        "defaultName": "Corner Shop",
+        "description": "Retail stores & chains with stage upgrades and margin control."
+      },
+      "taxi": {
+        "name": "Taxi company",
+        "defaultName": "City Cab Co.",
+        "description": "Buy fleet cars, expand garage slots, and set passenger fares."
+      },
+      "it_company": {
+        "name": "IT company",
+        "defaultName": "NovaSoft Studio",
+        "description": "Hire developers & designers to ship lucrative timed software projects."
+      },
+      "charter_airline": {
+        "name": "Charter Aviation",
+        "defaultName": "SkyBoss Charter",
+        "description": "Monetize aircraft owned in your Hangar with hourly charter flights."
+      }
     },
-    "businesses": {
-      "title": "Business Empire",
-      "subtitle": "Create, upgrade, staff, and scale companies across living economic sectors.",
-      "cardTitle": "Phase 1 Starter Sectors",
-      "cardDescription": "Three starter companies and passive offline integration will unlock in the next milestone."
+    "shopSubtypes": {
+      "local_shop": {
+        "name": "Local shop",
+        "defaultName": "Corner Market"
+      },
+      "small_chain": {
+        "name": "A small chain of shops",
+        "defaultName": "Urban Mart"
+      },
+      "large_chain": {
+        "name": "Large chain of shops",
+        "defaultName": "MegaRetail Group"
+      }
     },
-    "investments": {
-      "title": "Capital Markets",
-      "subtitle": "Fictional equities, crypto, bonds, commodities, and real estate portfolios.",
-      "cardTitle": "Living Economy",
-      "cardDescription": "Market cycles, interest rates, and sector multipliers will drive asset pricing in Phase 2."
+    "taxiCars": {
+      "taxi_compact": "City Compact",
+      "taxi_sedan": "Comfort Sedan",
+      "taxi_electric": "Eco Electric",
+      "taxi_vip": "Executive VIP"
     },
-    "assets": {
-      "title": "Luxury & Collections",
-      "subtitle": "Vehicles, mansions, private jets, yachts, islands, and prestige collections.",
-      "cardTitle": "Prestige Vault",
-      "cardDescription": "Unlockable luxury milestones and exclusive status assets arrive in Phase 2."
+    "itProjects": {
+      "corp_site": {
+        "name": "Corporate Website",
+        "description": "Fast starter web build for local companies."
+      },
+      "fintech_app": {
+        "name": "Fintech Mobile App",
+        "description": "High-demand consumer banking app."
+      },
+      "cloud_suite": {
+        "name": "Cloud SaaS Suite",
+        "description": "Enterprise workflow platform."
+      },
+      "ai_engine": {
+        "name": "Autonomous AI Engine",
+        "description": "Flagship machine-learning infrastructure."
+      }
     },
-    "profile": {
-      "title": "Boss Profile",
-      "subtitle": "Achievements, save diagnostics, language preferences, and financial history.",
-      "cardTitle": "Foundation Status",
-      "cardDescription": "Localization, SQLite migration schema, and AdMob service boundaries are configured."
+    "detail": {
+      "incomePerHour": "Income per hour",
+      "valuation": "Valuation",
+      "employees": "Employees",
+      "stageUpgrade": "Stage {{level}} Upgrade",
+      "upgradeCost": "Upgrade • {{cost}}",
+      "pricingTitle": "Pricing Strategy",
+      "pricingLow": "High Volume (-8%)",
+      "pricingBalanced": "Balanced",
+      "pricingHigh": "Premium (+16%)",
+      "fleetTitle": "Taxi Fleet ({{used}}/{{max}} slots)",
+      "expandSlots": "Expand +3 slots • {{cost}}",
+      "fareTitle": "Fare Tariff",
+      "fareEconomy": "Economy",
+      "fareStandard": "Standard",
+      "farePremium": "Premium",
+      "activeFleet": "Active Fleet",
+      "noCars": "No taxis yet. Buy your first car below to start earning!",
+      "buyTaxiTitle": "Buy Fleet Vehicles",
+      "itStaffTitle": "Studio Team",
+      "developers": "Developers",
+      "designers": "Designers",
+      "salaryNote": "Salaries run hourly even when no project is active.",
+      "hireBtn": "Hire • {{cost}}",
+      "fireBtn": "Release",
+      "activeProjectTitle": "Active Project",
+      "readyToClaim": "Project Complete! Claim {{payout}}",
+      "timeRemaining": "{{duration}} remaining",
+      "availableProjects": "Software Contracts",
+      "projectReq": "Req: {{devs}} Dev, {{des}} Des • {{duration}}",
+      "startProject": "Start • {{cost}}",
+      "charterFleetTitle": "Hangar Aircraft Generating Revenue",
+      "noAircraft": "No aircraft in your Hangar yet. Visit Items -> Aircraft Shop to add planes!",
+      "charterBonus": "Charter Efficiency: +{{pct}}%"
+    },
+    "mergers": {
+      "title": "Business Mergers",
+      "subtitle": "Combine upgraded businesses into mega-corporations (unlocks in Phase 2+).",
+      "investment": "Opening investment",
+      "potentialIncome": "Potential income",
+      "fashion_brand": {
+        "name": "Clothing Brand",
+        "description": "Merge retail chains with city transport."
+      },
+      "tech_ecosystem": {
+        "name": "Tech Ecosystem",
+        "description": "Merge IT studios with large retail networks."
+      },
+      "aviation_conglomerate": {
+        "name": "Aviation Conglomerate",
+        "description": "Merge charter aviation with ground mobility."
+      }
     }
+  },
+  "items": {
+    "title": "Items",
+    "facilities": {
+      "garage": {
+        "name": "Garage",
+        "description": "Store luxury cars"
+      },
+      "hangar": {
+        "name": "Hangar",
+        "description": "House private jets & unlock Charter Aviation"
+      },
+      "harbor": {
+        "name": "Harbor",
+        "description": "Dock yachts & megayachts"
+      }
+    },
+    "shops": {
+      "car_showroom": "Car Showroom",
+      "aircraft_shop": "Aircraft Shop",
+      "yacht_shop": "Yacht Shop"
+    },
+    "collectionsTitle": "Collections",
+    "collectionsCount": "{{owned}} of {{total}}",
+    "collections": {
+      "coins": "Coins",
+      "paintings": "Paintings",
+      "retro_cars": "Retro Cars",
+      "jewelry": "Jewelry",
+      "islands": "Islands"
+    },
+    "subtitles": {
+      "compact": "Everyday Hatchback",
+      "sedan": "Reliable Sedan",
+      "sport": "Performance Coupe",
+      "supercar": "Twin-Turbo Supercar",
+      "hypercar": "Collector Hypercar",
+      "ultraLuxury": "Chauffeur Saloon",
+      "lightPlane": "Single-Engine Charter",
+      "turboprop": "Executive Turboprop",
+      "privateJet": "Midsize Business Jet",
+      "longRangeJet": "Ultra-Long-Range Jet",
+      "airliner": "VIP Jumbo Liner",
+      "dayCruiser": "Coastal Cruiser",
+      "motorYacht": "Luxury Motor Yacht",
+      "superYacht": "Ocean Superyacht",
+      "megaYacht": "Custom Megayacht"
+    },
+    "collectibles": {
+      "coin_silver_mint": "1921 Silver Mint",
+      "coin_imperial_ducat": "Imperial Gold Ducat",
+      "coin_sovereign_1887": "1887 Crown Sovereign",
+      "coin_double_eagle": "1933 Double Eagle",
+      "art_harbor_sketch": "Harbor Morning Sketch",
+      "art_venetian_sunset": "Venetian Canal Oil",
+      "art_monarch_portrait": "Royal Guild Portrait",
+      "art_starry_metropolis": "Starry Metropolis Masterpiece",
+      "retro_citron_2cv": "1964 Citron Deux",
+      "retro_mustango_67": "1967 Mustango Fastback",
+      "retro_merceda_300sl": "1955 Merceda Gullwing",
+      "retro_ferari_250gto": "1962 Ferari 250 Classic",
+      "jewel_chronograph": "Gold Tourbillon Watch",
+      "jewel_emerald_tiara": "Emerald Dynasty Tiara",
+      "jewel_royal_sapphire": "Royal Blue Sapphire",
+      "jewel_crown_diamond": "Flawless 80ct Diamond",
+      "island_coral_cay": "Coral Cay Retreat",
+      "island_azure_atoll": "Azure Private Atoll",
+      "island_emerald_isle": "Emerald Sovereign Island"
+    },
+    "detail": {
+      "unlockFirst": "Unlock {{facility}} first ({{cost}})",
+      "unlockBtn": "Unlock {{facility}} • {{cost}}",
+      "sellFor": "Sell • {{price}}",
+      "charterYield": "Charter yield: {{amount}}/hr",
+      "emptyOwned": "You haven't bought anything for your {{facility}} yet.",
+      "resaleNote": "Items can be resold anytime for 85% of their purchase price."
+    }
+  },
+  "investing": {
+    "title": "Investing",
+    "tabs": {
+      "shares": "Shares",
+      "realEstate": "Real Estate",
+      "crypto": "Cryptocurrency"
+    },
+    "portfolioTitle": "My stock portfolio",
+    "portfolioValue": "Value of stock portfolio",
+    "estimatedYield": "Estimated yield per hour",
+    "stockMarket": "Stock market",
+    "stockMarketSub": "View all available offers",
+    "stableIncome": "Stable income",
+    "stableIncomeSub": "Shares with the highest dividends",
+    "realEstateTitle": "Real estate market",
+    "realEstateSub": "Buy properties around the world and earn rental income in Phase 2.",
+    "cryptoTitle": "Crypto exchange",
+    "cryptoSub": "Trade volatile fictional tokens with real market cycles in Phase 2."
+  },
+  "profile": {
+    "title": "Profile",
+    "connect": "Connect",
+    "fortune": "Fortune",
+    "categories": {
+      "balance": "Balance",
+      "businesses": "Businesses",
+      "stocks": "Stocks",
+      "realEstate": "Real estate",
+      "transport": "Transport",
+      "collections": "Collections",
+      "crypto": "Cryptoassets",
+      "residence": "Residence"
+    },
+    "forbsTitle": "Forbs List",
+    "forbsRank": "#{{rank}} • Your rating",
+    "statsTitle": "Statistics",
+    "statBusinesses": "Number of businesses",
+    "statItems": "Owned vehicles & jets",
+    "statCollections": "Collectibles",
+    "statTaps": "Total clicks",
+    "statLifetime": "Lifetime earnings",
+    "settingsTitle": "Settings & Audio",
+    "language": "Language",
+    "languageEn": "English",
+    "languageEs": "Español",
+    "sfx": "Sound Effects",
+    "haptics": "Haptic Feedback",
+    "resetBtn": "Reset Empire",
+    "resetConfirmTitle": "Reset Progress?",
+    "resetConfirmMessage": "This will erase your local balance, companies, items, and ledger so you can start from $0.00.",
+    "resetConfirmAction": "Reset"
+  },
+  "forbs": {
+    "title": "Forbs Billionaires",
+    "youBadge": "YOU",
+    "industries": {
+      "playerEmpire": "Capital Boss Empire",
+      "techAuto": "Tech & Automotive",
+      "ecommerce": "E-Commerce",
+      "socialTech": "Social Networks",
+      "luxuryRetail": "Luxury & Fashion",
+      "finance": "Finance & Investing",
+      "tech": "Technology",
+      "enterprise": "Enterprise Software",
+      "fashion": "Retail & Fashion",
+      "diversified": "Diversified Holding",
+      "aviation": "Aviation",
+      "realEstate": "Real Estate",
+      "logistics": "Logistics",
+      "retail": "Retail",
+      "mobility": "Mobility",
+      "startups": "Startups"
+    }
+  },
+  "offlineModal": {
+    "badge": "OFFLINE EARNINGS",
+    "title": "Welcome Back, Boss",
+    "subtitle": "Your companies kept generating capital while you were away for {{duration}}.",
+    "cappedNote": "Capped at the 8-hour offline maximum.",
+    "claimCta": "Claim Capital"
+  },
+  "transactions": {
+    "tap_income": "Click Earnings",
+    "tap_upgrade": "Clicker Level Up",
+    "business_purchase": "Business Opened",
+    "business_upgrade": "Business Expansion",
+    "it_project_payout": "IT Project Payout",
+    "item_purchase": "Item Purchased",
+    "item_sale": "Item Sold",
+    "facility_purchase": "Facility Unlocked",
+    "collection_purchase": "Collectible Acquired",
+    "offline_income": "Offline Earnings",
+    "passive_settlement": "Passive Settlement",
+    "ad_reward": "Rewarded Bonus",
+    "investment_trade": "Market Trade",
+    "luxury_purchase": "Luxury Purchase"
   }
 }

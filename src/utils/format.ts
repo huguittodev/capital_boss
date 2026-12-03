@@ -1,0 +1,86 @@
+import { MoneyDecimal, toDecimal, type MoneyString } from '@/engine/money';
+
+const COMPACT_SUFFIXES = [
+  { exp: 33, suffix: 'Dc' },
+  { exp: 30, suffix: 'No' },
+  { exp: 27, suffix: 'Oc' },
+  { exp: 24, suffix: 'Sp' },
+  { exp: 21, suffix: 'Sx' },
+  { exp: 18, suffix: 'Qi' },
+  { exp: 15, suffix: 'Qa' },
+  { exp: 12, suffix: 'T' },
+  { exp: 9, suffix: 'B' },
+  { exp: 6, suffix: 'M' },
+] as const;
+
+export interface FormatMoneyOptions {
+  readonly compact?: boolean;
+  readonly showSign?: boolean;
+}
+
+function formatStandardDecimal(absDecimal: InstanceType<typeof MoneyDecimal>, locale: string): string {
+  const numeric = absDecimal.toNumber();
+  if (Number.isFinite(numeric)) {
+    try {
+      return new Intl.NumberFormat(locale, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(numeric);
+    } catch {
+      // Fall through to deterministic manual grouping if Intl locale fails.
+    }
+  }
+  const fixed = absDecimal.toFixed(2);
+  const [intPart = '0', decPart = '00'] = fixed.split('.');
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${grouped}.${decPart}`;
+}
+
+export function formatMoney(
+  value: MoneyString,
+  locale: string = 'en',
+  options: FormatMoneyOptions = {},
+): string {
+  const { compact = true, showSign = false } = options;
+  const decimal = toDecimal(value);
+  const isNeg = decimal.isNegative() && !decimal.isZero();
+  const abs = decimal.abs();
+
+  const prefixSign = isNeg ? '-' : showSign && !decimal.isZero() ? '+' : '';
+
+  if (!compact || abs.lessThan(1_000_000)) {
+    return `${prefixSign}$${formatStandardDecimal(abs, locale)}`;
+  }
+
+  if (abs.lessThan(new MoneyDecimal(10).pow(36))) {
+    for (const tier of COMPACT_SUFFIXES) {
+      const threshold = new MoneyDecimal(10).pow(tier.exp);
+      if (abs.greaterThanOrEqualTo(threshold)) {
+        const scaled = abs.dividedBy(threshold).toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_EVEN);
+        const formattedNum = formatStandardDecimal(scaled, locale);
+        return `${prefixSign}$${formattedNum}${tier.suffix}`;
+      }
+    }
+  }
+
+  // Fallback for >= 1e36
+  const exponent = abs.e;
+  const divisor = new MoneyDecimal(10).pow(exponent);
+  const mantissa = abs.dividedBy(divisor).toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_EVEN);
+  return `${prefixSign}$${mantissa.toFixed(2)}e+${exponent}`;
+}
+
+export function formatDuration(elapsedMs: number): string {
+  const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  if (minutes > 0) {
+    return `${minutes}m ${seconds}s`;
+  }
+  return `${seconds}s`;
+}

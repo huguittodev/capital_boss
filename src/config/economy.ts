@@ -1,10 +1,29 @@
+export interface TapLevelRule {
+  readonly reward: string;
+  readonly nextLevelCost: string;
+}
+
 export const ECONOMY_CONFIG = {
-  /** Initial starting cash for a brand new player. */
-  STARTING_BALANCE: '500.00',
-  /** Base cash earned per tap before multipliers. */
-  BASE_TAP_REWARD: '5.00',
+  /** Player starts strictly from $0.00 just like Business Empire. */
+  STARTING_BALANCE: '0.00',
+  /** Early hand-tuned clicker progression matching intuitive 0 -> business loop. */
+  EARLY_TAP_LEVELS: [
+    { reward: '1.00', nextLevelCost: '50.00' }, // Lv 1
+    { reward: '2.50', nextLevelCost: '250.00' }, // Lv 2
+    { reward: '6.00', nextLevelCost: '1000.00' }, // Lv 3
+  ] as readonly TapLevelRule[],
+  /** Scaling multipliers from Level 4 onward. */
+  TAP_REWARD_LATE_MULTIPLIER: '1.55',
+  TAP_COST_LATE_MULTIPLIER: '2.15',
+  MAX_TAP_LEVEL: 30,
+  /** Maximum active businesses in My Companies (expandable in future phases). */
+  MAX_BUSINESS_SLOTS: 10,
+  /** Resale recovery rate when selling purchased vehicles/yachts/aircraft. */
+  ITEM_RESALE_FACTOR: '0.85',
   /** Maximum offline accumulation window (in hours) before cap. */
   MAX_OFFLINE_HOURS: 8,
+  /** Minimum elapsed offline seconds required to show Welcome Back modal. */
+  MIN_OFFLINE_MODAL_SECONDS: 60,
   /** UI settlement cadence when app is in foreground (milliseconds). */
   FOREGROUND_SETTLE_INTERVAL_MS: 1000,
   /** SQLite autosave cadence (milliseconds). */

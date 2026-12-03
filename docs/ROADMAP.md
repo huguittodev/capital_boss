@@ -11,37 +11,34 @@
 
 ---
 
-## Phase 1 — Functional Prototype (Next Milestone)
-**Goal:** Playable core loop in Expo Go with persistent economy and verified balance math.
+## Phase 1 — Functional Prototype (Completed & Redesigned ✅)
+**Goal:** Playable core loop in Expo Go with clean light Business Empire ergonomics, multi-mechanic businesses, functional items, and verified balance math.
 
-### Detailed Implementation Plan
-1. **Engine Core (`src/engine/`):**
-   - `config/businesses.ts`: Define 3 starter businesses (`restaurant`, `supermarket`, `ecommerce`) with purchase cost, upgrade cost growth curve (`base * rate^level`), base hourly revenue, and base hourly expenses.
-   - `engine/economy.ts`: Implement `createInitialGameState(seed, nowMs)`, `performTap(state, nowMs)`, `buyBusiness(state, sectorId, nowMs)`, `upgradeBusiness(state, businessId, nowMs)`, and `settleTimeElapsed(state, nowMs)` (capped at `MAX_OFFLINE_HOURS`).
-   - `engine/selectors.ts`: Pure derived getters (`getNetWorth`, `getTotalHourlyNetProfit`, `getUpgradeCost`).
-2. **SQLite Persistence (`src/database/`):**
-   - `database/client.ts`: Open `capital_boss.db`, run `DATABASE_MIGRATIONS` idempotently on boot.
-   - `database/saveRepository.ts`: Atomic `saveGameSnapshot(state, newTransactions)` and `loadLatestGameState()` with safe recovery fallback if JSON is corrupted.
-3. **State Orchestration (`src/stores/useGameStore.ts`):**
-   - Hydrate state on launch, compute offline earnings summary (`offlineEarned`, `elapsedSeconds`), wire actions (`tap`, `buyBusiness`, `upgradeBusiness`, `dismissOfflineModal`), run single 1s foreground tick + 10s autosave + `AppState` background save listener.
-4. **UI & Formatting (`src/features/overview`, `src/features/businesses`, `src/components`):**
-   - Localized compact currency formatter (`Intl.NumberFormat` + suffix formatting for `K`, `M`, `B`, `T`, `Qa`...).
-   - Overview tab: Balance hero card, hourly net cashflow badge, tactile Tap-to-Earn button with Reanimated feedback, and recent activity feed.
-   - Businesses tab: Starter catalog to buy + owned business cards with Level, Hourly Net Profit, and Upgrade CTA.
-   - Offline Welcome Back modal showing exact time away and earned cash.
-5. **Phase 1 Verification:**
-   - Jest unit tests for tap, buy, upgrade, insufficient-funds rejection, clock-rollback clamp, and 8-hour analytical offline income matching second-by-second integration.
-   - Manual playthrough verification in Expo Go across app kill/reopen and background/foreground transitions.
+### Implemented Scope
+1. **Engine Core (`src/engine/` & `src/config/`):**
+   - `config/economy.ts`, `config/businesses.ts`, `config/items.ts`, `config/cards.ts`, `config/forbs.ts`: `$0.00` start, `$1.00` Level 1 tap curve, 4 distinct business sectors (`shop` with 3 subtypes + pricing modes, `taxi` with fleet cars/slots/tariffs, `it_company` with staff salaries & timed contracts, `charter_airline` synced to Hangar aircraft), parody luxury items with 85% resale, 5 unlockable Bank Cards, and 15 Forbs NPCs.
+   - `engine/economy.ts` & `engine/selectors.ts`: pure deterministic transitions + piecewise analytical `settleTimeElapsed` with sub-cent carry (`accruedFraction`) and 8h offline cap.
+2. **SQLite Persistence, Audio & Store:**
+   - `database/saveRepository.ts`: atomic snapshot/transaction persistence + backward-compatible v1→v2 normalization.
+   - `services/sound.ts` + 5 placeholder `.wav` SFX + `stores/useGameStore.ts` + `hooks/useGameLoop.ts`.
+3. **Redesigned Light UI (`src/app/`, `src/features/`, `src/components/`):**
+   - 5 tabs in Business Empire order (`Investing`, `Business`, center `Earnings`, `Items`, `Profile`) + `AdBannerSlot` placeholder.
+   - `EarningsScreen`: hero gradient, tappable bank card (`/cards`), level progress bar, white tap zone with Reanimated green edge glow & floating coin particles.
+   - `BusinessesScreen`, `NewBusinessScreen`, `BusinessDetailScreen`, `MergersScreen`: tailored UI per sector mechanic.
+   - `ItemsScreen`, `ItemsCategoryScreen`, `InvestingScreen`, `ProfileScreen`, `ForbsScreen`.
+4. **Automated Tests:**
+   - `tests/engine/economy.test.ts`, `tests/engine/items.test.ts`, `tests/engine/money.test.ts`, `tests/engine/prng.test.ts`, `tests/utils/format.test.ts`.
 
 ---
 
-## Phase 2 — Launchable MVP (Feedback-First Release)
+## Phase 2 — Launchable MVP (Next Milestone • Android-First Release)
 - Expand to 6–10 business sectors with staffing and growth strategies.
 - Add basic fictional Investments (stocks, crypto, rental real estate).
 - Activate Living Economy v1 + Financial Newspaper + Executive Crisis Decisions.
 - Add Luxury Assets v1 + Achievements + Interactive Onboarding Tutorial.
+- Add optional **Google Sign-In + Supabase** cloud backup (keeping local SQLite guest mode default) + final licensed audio/BGM (`bgm_main.mp3`, `news_alert.mp3`).
 - Integrate `react-native-google-mobile-ads` (rewarded opt-in only + UMP consent), Firebase Analytics, Sentry, and in-app feedback button.
-- Migrate runtime testing to **Expo Development Build** (`expo-dev-client` via EAS Build) and add Maestro E2E smoke tests.
+- Migrate runtime testing to **Expo Development Build** (`expo-dev-client` via EAS Build) for Google Play closed beta + `itch.io` Android APK distribution, plus Maestro E2E smoke tests.
 
 ---
 

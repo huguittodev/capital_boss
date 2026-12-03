@@ -32,4 +32,14 @@ export const DATABASE_MIGRATIONS: readonly Migration[] = [
         ON transactions (created_at_ms DESC);`,
     ],
   },
+  {
+    version: 2,
+    name: 'user_preferences',
+    statements: [
+      `CREATE TABLE IF NOT EXISTS user_preferences (
+        key TEXT PRIMARY KEY NOT NULL,
+        value TEXT NOT NULL
+      );`,
+    ],
+  },
 ] as const;

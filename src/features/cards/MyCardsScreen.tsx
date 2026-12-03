@@ -1,0 +1,188 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { CheckCircle2, Lock } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { PageHeader } from '@/components/PageHeader';
+import { ScreenContainer } from '@/components/ScreenContainer';
+import { BANK_CARDS } from '@/config/cards';
+import { getNetWorth, gteMoney } from '@/engine';
+import { useGameStore } from '@/stores/useGameStore';
+import { colors, radii, spacing, typography } from '@/theme';
+import { formatMoney } from '@/utils/format';
+
+export function MyCardsScreen() {
+  const { t, i18n } = useTranslation();
+  const gameState = useGameStore((s) => s.gameState);
+  const selectBankCard = useGameStore((s) => s.selectBankCard);
+
+  const fortune = getNetWorth(gameState);
+
+  return (
+    <ScreenContainer>
+      <PageHeader title={t('cards.title')} />
+
+      <View style={styles.list}>
+        {BANK_CARDS.map((card) => {
+          const unlocked = gteMoney(fortune, card.requiredFortune);
+          const isEquipped = gameState.selectedCardId === card.id;
+
+          return (
+            <View key={card.id} style={styles.cardGroup}>
+              <View style={styles.groupHeader}>
+                <View style={styles.groupTitleRow}>
+                  {!unlocked ? <Lock size={16} color={colors.textSecondary} /> : null}
+                  <Text style={styles.groupTitle}>{t(card.nameKey)}</Text>
+                </View>
+                {isEquipped ? (
+                  <View style={styles.equippedPill}>
+                    <CheckCircle2 size={14} color={colors.emeraldDark} />
+                    <Text style={styles.equippedText}>{t('cards.equipped')}</Text>
+                  </View>
+                ) : unlocked ? (
+                  <Text style={styles.equipHint}>{t('cards.tapToEquip')}</Text>
+                ) : null}
+              </View>
+
+              <Pressable
+                onPress={() => {
+                  if (unlocked) {
+                    selectBankCard(card.id);
+                  }
+                }}
+                disabled={!unlocked}
+                style={({ pressed }) => [pressed && unlocked && styles.pressed]}
+              >
+                {unlocked ? (
+                  <LinearGradient
+                    colors={[...card.gradient]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.visualCard}
+                  >
+                    <View style={styles.cardTopRow}>
+                      <Text style={[styles.cardMeta, { color: card.labelColor }]}>
+                        {t('earnings.cardNumber')}
+                      </Text>
+                      <Text style={[styles.cardMeta, { color: card.labelColor }]}>
+                        {t('earnings.cardExpiry')}
+                      </Text>
+                    </View>
+                    <View>
+                      <Text style={[styles.cardBalanceLabel, { color: card.labelColor }]}>
+                        {t('earnings.balanceLabel')}
+                      </Text>
+                      <Text style={[styles.cardBalanceValue, { color: card.accentText }]}>
+                        {formatMoney(gameState.profile.balance, i18n.language, { compact: false })}
+                      </Text>
+                    </View>
+                  </LinearGradient>
+                ) : (
+                  <View style={styles.lockedCard}>
+                    <Lock size={40} color={colors.textSecondary} />
+                    <View style={styles.lockedMeta}>
+                      <Text style={styles.lockedLabel}>{t('cards.requiredFortune')}</Text>
+                      <Text style={styles.lockedValue}>
+                        {formatMoney(card.requiredFortune, i18n.language, { compact: true })}
+                      </Text>
+                    </View>
+                  </View>
+                )}
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: {
+    gap: spacing.lg,
+  },
+  cardGroup: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  groupHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.xs,
+  },
+  groupTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  groupTitle: {
+    ...typography.h2,
+    color: colors.textPrimary,
+  },
+  equippedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.emeraldSoft,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+  },
+  equippedText: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontWeight: '700',
+  },
+  equipHint: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '600',
+  },
+  visualCard: {
+    borderRadius: radii.lg,
+    padding: spacing.xl,
+    gap: spacing.lg,
+  },
+  cardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  cardMeta: {
+    ...typography.caption,
+    fontWeight: '600',
+    letterSpacing: 1.1,
+  },
+  cardBalanceLabel: {
+    ...typography.caption,
+  },
+  cardBalanceValue: {
+    ...typography.display,
+    fontVariant: ['tabular-nums'],
+  },
+  lockedCard: {
+    backgroundColor: '#CBD5E1',
+    borderRadius: radii.lg,
+    padding: spacing.xl,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+  },
+  lockedMeta: {
+    gap: 2,
+  },
+  lockedLabel: {
+    ...typography.caption,
+    color: '#475569',
+  },
+  lockedValue: {
+    ...typography.h1,
+    color: '#1E293B',
+    fontVariant: ['tabular-nums'],
+  },
+  pressed: {
+    opacity: 0.9,
+  },
+});

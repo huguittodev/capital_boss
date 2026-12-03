@@ -1,3 +1,3 @@
-import { OverviewScreen } from '@/features/overview/OverviewScreen';
+import { EarningsScreen } from '@/features/earnings/EarningsScreen';
 
-export default OverviewScreen;
+export default EarningsScreen;
