@@ -19,6 +19,7 @@
     "buy": "Buy",
     "sell": "Sell",
     "locked": "Locked",
+    "unlocked": "Unlocked",
     "owned": "Owned",
     "maxLevel": "MAX",
     "empty": "No activity yet",
@@ -107,8 +108,8 @@
       }
     },
     "synergies": {
-      "activeTitle": "Vertical Holding Synergies (+15% Revenue)",
-      "bonusTag": "+{{pct}}% Synergy",
+      "activeTitle": "Active Group Bonuses (+15% Revenue)",
+      "bonusTag": "+{{pct}}% Group Bonus",
       "cloud_gaming": {
         "name": "Cloud Gaming Network",
         "description": "Cloud SaaS + Game Studio boost each other by +15%."
@@ -135,7 +136,7 @@
       "timeRemaining": "{{duration}} remaining",
       "hireBtn": "Hire • {{cost}}",
       "fireBtn": "Release",
-      "synergyActive": "Vertical Synergy Active: +{{pct}}% revenue",
+      "synergyActive": "Group Bonus Active: +{{pct}}% revenue",
       "coffeeBranchesTitle": "Cafes & Expansion ({{count}}/{{max}})",
       "openBranch": "Open New Cafe • {{cost}}",
       "baristasTitle": "Baristas & Service Quality",
@@ -175,7 +176,8 @@
       "gameScopes": {
         "indie": "Indie",
         "aa": "AA Studio",
-        "aaa": "Blockbuster AAA"
+        "aaa": "Blockbuster AAA",
+        "mega": "Megaproduction"
       },
       "gameFocuses": {
         "gameplay": "Gameplay",
@@ -185,27 +187,207 @@
       "startGameBtn": "Start Production • {{cost}}",
       "scopeReq": "Req: {{devs}} Dev, {{artists}} Art, Engine Lv.{{engine}} • {{duration}}",
       "publishedTitle": "Published Catalog",
+      "activeCatalogLimit": "Active Catalog ({{active}}/{{max}})",
+      "totalGamesShipped": "All-Time: {{count}}",
       "noPublishedGames": "Ship your first game above to earn launch payouts & hourly royalties!",
       "copiesSold": "{{copies}} copies • ★ {{score}}",
       "royaltiesPerHr": "+{{amount}}/hr royalties",
+      "totalRevLabel": "Catalog {{amount}}",
       "inDevTag": "In Dev",
+      "offlineDigestTitle": "While You Were Away",
+      "offlineDigestReviews": "{{count}} new critic reviews",
+      "offlineDigestCopies": "+{{count}} copies sold",
+      "offlineDigestFans": "+{{count}} new studio fans",
+      "offlineDigestRevenue": "+{{amount}} catalog royalties",
+      "offlineDigestRetired": "Archived titles: {{titles}}",
+      "dismissDigestBtn": "Got it",
+      "studioTabs": {
+        "live": "Live",
+        "create": "Create",
+        "studio": "Studio"
+      },
+      "newspaperTrendBanner": "Hot Trend in Capital Chronicle: {{genre}} (+30% revenue) — Tap to select",
+      "activeProjectWaiting": "Finish releasing \"{{title}}\" in the Live tab before starting a new game.",
+      "trendingLaunchTag": "Hot Trend +30%",
+      "gamePhases": {
+        "peak": "Peak Launch",
+        "maturity": "Maturity",
+        "catalog": "Catalog",
+        "legacy_archived": "Archived"
+      },
+      "salesCurveTitle": "Royalty Curve",
+      "reviewsTitle": "CritiScore & Press",
+      "reviewsPending": "Embargo lifts in {{duration}}",
+      "noRevealedReviews": "No reviews yet.",
+      "reviewOutlets": {
+        "critiscore_daily": "CritiScore Daily",
+        "pixel_pulse": "Pixel Pulse",
+        "arcade_insider": "Arcade Insider"
+      },
+      "reviewQuotes": {
+        "low_1": "Ambitious concept held back by uneven pacing.",
+        "low_2": "Solid core loop, though players hoped for deeper polish.",
+        "low_3": "Niche appeal with rough edges at launch.",
+        "mid_1": "Tight mechanics and strong replay value across sessions.",
+        "mid_2": "A crowd-pleasing release that keeps fans coming back.",
+        "mid_3": "Confident execution with memorable moments.",
+        "high_1": "A benchmark title that raises the bar for its genre.",
+        "high_2": "Instant classic — fans and critics agree on its brilliance.",
+        "high_3": "Masterful direction and standout design from start to finish."
+      },
+      "patchBtn": "Patch v1.1 (+18%) • {{cost}}",
+      "patchedTag": "Patched v1.1",
+      "boostBtn": "Streamers (+65%) • {{cost}}",
+      "boostActiveTag": "Boost ({{duration}})",
+      "dlcBtn": "Launch DLC • {{cost}}",
+      "dlcNeedScore": "DLC requires ★≥7.0",
+      "dlcLaunchedTag": "DLC Live",
+      "retireGameBtn": "Archive Title",
+      "sequelOptionTitle": "IP / Sequel",
+      "originalIpOption": "New Original IP",
+      "franchiseTag": "{{name}} #{{num}}",
+      "franchisesTitle": "Studio Franchises",
+      "franchiseLine": "Lv.{{level}} • {{count}} entries • {{copies}} copies",
+      "archivedGamesTitle": "Legacy Archive ({{count}})",
       "saasMetricsTitle": "Cloud Operations",
+      "saasTabs": {
+        "overview": "Overview",
+        "product": "Product",
+        "contracts": "Contracts",
+        "team": "Team"
+      },
+      "saasAdvice": {
+        "overload": "Servers >85%! Add a Server Rack below to remove the -50% outage penalty.",
+        "uptimeLow": "Resolve incident alerts below to stabilize service Uptime.",
+        "planQualityGap": "Your current tier needs higher Quality for full conversion — improve it in Product or lower tier.",
+        "upgradeToEnterprise": "Quality ≥80%! Switch to Enterprise plan above to multiply MRR.",
+        "upgradeToPro": "Quality ≥55%! Upgrade to Pro plan above to earn more per client.",
+        "raiseQuality": "Improve Product Quality above 55% in the Product tab to unlock Pro & B2B deals.",
+        "healthy": "Everything running smoothly. Expand users, unlock modules, or sign B2B contracts."
+      },
+      "usersShortLabel": "Users",
+      "qualityShortLabel": "Quality",
+      "uptimeShortLabel": "Uptime",
+      "mrrShortLabel": "Monthly Revenue (MRR)",
+      "saasCashflowLine": "Subs {{subs}}/hr + B2B {{b2b}}/hr • Costs -{{exp}}/hr",
+      "systemsGreenTag": "Healthy",
+      "saasProductTitle": "Grow Product & Subscribers",
+      "saasProductIntro": "Raise Product Quality to unlock higher pricing tiers and B2B contracts.",
+      "saasContractsIntro": "B2B contracts pay steady hourly income when you meet their requirements.",
+      "qualityReqChip": "Quality ≥{{quality}}%",
+      "uptimeReqChip": "Uptime ≥{{uptime}}%",
+      "saasTeamIntro": "Executives automate routine tasks on a salary and never spend past your caps.",
+      "mrrCardTitle": "Monthly Recurring Revenue (MRR)",
+      "hourlySplitTitle": "Hourly Cashflow Breakdown",
+      "grossPerHrSub": "Subscriptions (MRR/720)",
+      "grossPerHrB2b": "B2B SLA Contracts",
+      "totalGrossPerHr": "Gross Revenue/hr",
+      "totalExpPerHr": "Racks, Team & Execs/hr",
+      "netPerHrLabel": "Net Profit/hr",
       "subscribersLabel": "Subscribers",
       "qualityLabel": "Product Quality",
+      "uptimeLabel": "Service Uptime",
+      "churnLabel": "Monthly Churn",
+      "safeOfflineNote": "Offline shield active: Uptime never drops below 75%.",
       "serverLoadLabel": "Server Load ({{used}}/{{cap}})",
       "overloadWarning": "Server load >85% — add a rack to stop -50% outage penalty!",
       "addServerRack": "Add Server Rack • {{cost}}",
       "planTierTitle": "Pricing Plan Tier",
       "saasPlans": {
-        "starter": "Starter ($9/user)",
-        "pro": "Pro ($22/user)",
-        "enterprise": "Enterprise ($48/user)"
+        "starter": "Starter ($6.48K/mo)",
+        "pro": "Pro ($15.84K/mo)",
+        "enterprise": "Enterprise ($34.56K/mo)"
       },
       "planQualityHint": "Enterprise requires ≥80% quality for full conversion; Pro ≥55%.",
       "shipFeatureBtn": "Ship Feature (+Quality) • {{cost}}",
       "growthCampaignBtn": "User Acquisition Sprint • {{cost}}",
       "hireEngineerBtn": "Hire Engineer ({{count}}) • {{cost}}",
       "overloadTag": "Server Overload!",
+      "sprintsTitle": "Live-Ops Alerts ({{count}})",
+      "noSprints": "All systems green. Next Live-Ops sprint arriving soon.",
+      "resolveSprintBtn": "Resolve",
+      "saasSprints": {
+        "ram_cache_tuning": {
+          "title": "Optimize RAM Query Cache",
+          "reward": "+2.5% Uptime • -0.3% Churn"
+        },
+        "latency_spike": {
+          "title": "Resolve Cluster Latency Spike",
+          "reward": "+2.5% Uptime • -0.3% Churn"
+        },
+        "onboarding_ab_test": {
+          "title": "Ship Onboarding A/B Test",
+          "reward": "+4% Subscribers • -0.2% Churn"
+        },
+        "b2b_enterprise_demo": {
+          "title": "Host Enterprise B2B Demo",
+          "reward": "+1% Quality • +35 Clients"
+        }
+      },
+      "modulesTitle": "Cloud Product Modules ({{count}}/{{max}})",
+      "unlockModuleBtn": "Unlock • {{cost}}",
+      "saasModules": {
+        "enterprise_sso": {
+          "name": "Enterprise SSO",
+          "desc": "+8% ARPU & +3% Quality with single sign-on."
+        },
+        "public_api": {
+          "name": "Public Developer API",
+          "desc": "+10% ARPU & unlocks Fintech API SLA contracts."
+        },
+        "ai_copilot": {
+          "name": "AI Workflow Copilot",
+          "desc": "+15% ARPU & +4% Quality across workspaces."
+        },
+        "mobile_sdk": {
+          "name": "Native Mobile SDK",
+          "desc": "+9% ARPU & +2% Quality for app teams."
+        },
+        "iso_cloud_shield": {
+          "name": "ISO-Cloud Compliance Shield",
+          "desc": "+12% ARPU & unlocks Global Enterprise SLA."
+        },
+        "multi_region": {
+          "name": "Multi-Region Mesh",
+          "desc": "+14% ARPU & +25% capacity per server rack."
+        }
+      },
+      "contractsTitle": "B2B SLA Contracts",
+      "contractReq": "Req: Q{{quality}}% • Uptime {{uptime}}%",
+      "signContractBtn": "Sign (+{{payout}}/hr) • {{cost}}",
+      "contractActiveBadge": "{{duration}} left • +{{payout}}/hr",
+      "saasContracts": {
+        "mid_market_sla": "Mid-Market Reliability SLA",
+        "fintech_api_sla": "Fintech High-Throughput API SLA",
+        "global_enterprise_sla": "Global Regulated Cloud SLA"
+      },
+      "executivesTitle": "Executive Automation",
+      "hireExecBtn": "Hire ({{salary}}/hr) • {{cost}}",
+      "execHiredTag": "Active • {{salary}}/hr",
+      "execReqLevel": "Requires Racks Lv.{{level}}",
+      "saasExecutives": {
+        "cto": {
+          "title": "Chief Technology Officer (CTO)",
+          "desc": "Automatically resolves technical incidents & protects Uptime."
+        },
+        "salesDirector": {
+          "title": "VP of Sales",
+          "desc": "Handles commercial sprints & renews safe B2B SLA contracts."
+        },
+        "ceo": {
+          "title": "Division CEO",
+          "desc": "Executes your chosen mandate within strict hourly spend caps."
+        }
+      },
+      "ceoStrategyLabel": "Division CEO Mandate",
+      "ceoBudgetCapLabel": "CEO Hourly Spend Cap",
+      "saasCeoStrategies": {
+        "aggressive_growth": "Aggressive Growth",
+        "profit_maximization": "Profit Max",
+        "cost_reduction": "Cost Discipline",
+        "stability": "Uptime Stability",
+        "innovation": "R&D Innovation"
+      },
       "factoryLinesTitle": "Gigafactory Lines ({{count}}/{{max}})",
       "addAssemblyLine": "Build Assembly Line • {{cost}}",
       "batteryRdTitle": "Battery & Safety R&D (Lv. {{level}}/{{max}})",
@@ -642,12 +824,37 @@
         "title": "Mega Esports Broadcast Deal",
         "summary": "Streaming rights boost Esports Club and Game Studio revenue +35%."
       }
+    },
+    "gameTrends": {
+      "rpg": {
+        "title": "Players Crave Deep Story RPGs",
+        "summary": "Critics & players favor RPG releases this cycle (+30% revenue & +25% fans)."
+      },
+      "survival": {
+        "title": "Survival Hits Top Streaming Charts",
+        "summary": "Survival games surge in popularity this cycle (+30% revenue & +25% fans)."
+      },
+      "shooter": {
+        "title": "Competitive Shooters Dominate Arenas",
+        "summary": "Shooters lead global downloads this cycle (+30% revenue & +25% fans)."
+      },
+      "city_builder": {
+        "title": "Strategy & City Builders Surge",
+        "summary": "City Builder releases enjoy booming demand (+30% revenue & +25% fans)."
+      },
+      "racing": {
+        "title": "High-Speed Racers Pack Lobbies",
+        "summary": "Racing games top wishlists this cycle (+30% revenue & +25% fans)."
+      }
     }
   },
   "newspaper": {
     "title": "Capital Chronicle",
     "tickerHint": "Tap for live market news",
     "macroTitle": "Macroeconomic Climate",
+    "gamingTrendTitle": "Gaming Market Trend",
+    "gamingTrendBonus": "+30% Rev • +25% Fans",
+    "gamingTrendHint": "Launch a Game Studio title in this trending genre for bonus payouts and faster fanbase growth.",
     "inflationLabel": "Inflation",
     "laborLabel": "Labor Cost",
     "activeEventsTitle": "Active Market Shocks",

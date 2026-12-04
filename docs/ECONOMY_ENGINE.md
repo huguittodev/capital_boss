@@ -26,8 +26,9 @@ Boundaries processed chronologically inside $[t_{\text{start}}, t_{\text{end}}]$
 2. Active `MarketEvent` `startsAtMs` and `endsAtMs` expirations.
 3. Macro cycle grid boundaries `economy.lastUpdatedAtMs + ECONOMY_CYCLE_INTERVAL_MS` (`300_000 ms`, supporting multiple rotations per call).
 4. Timed event spawns (`MARKET_EVENT_COOLDOWN_MS`) and executive crisis spawns (`CRISIS_COOLDOWN_MS`).
-5. Segment cash + sub-cent carry settlement occurs *before* the boundary transition at $t_{k+1}$, ensuring stock dividends respond to each 15s price step and `3600 × 1s` matches `1 × 3600s` (and `8 × 1h` matches `1 × 8h`) identically.
-6. When elapsed offline time exceeds `MAX_OFFLINE_HOURS` (`8h`), simulation advances `[start, start + 8h]` and shifts timeline anchors forward cleanly to `nowMs` so dead time is never re-simulated.
+5. Sector lifecycle & automation boundaries (`gameStudio.ts` peak/maturity/catalog phase steps, review reveals, boost expiries, and `saas.ts` 5m Live-Ops/executive automation & B2B SLA contract expiries).
+6. Segment cash + sub-cent carry settlement occurs *before* the boundary transition at $t_{k+1}$, ensuring stock dividends and Game Studio / SaaS rates respond identically between `3600 × 1s` and `1 × 3600s` (and `8 × 1h` vs `1 × 8h`).
+7. When elapsed offline time exceeds `MAX_OFFLINE_HOURS` (`8h`), simulation advances `[start, start + 8h]` and shifts timeline anchors forward cleanly to `nowMs` so dead time is never re-simulated.
 
 ## 4. Domain-Separated Seeded PRNG & Transaction Sequencing
 - `src/engine/prng.ts` provides `DomainRngStreams` (`market`, `economy`, `gameplay`) derived cleanly from the base Mulberry32 seed (`createDomainRngStreams`).
@@ -50,5 +51,6 @@ Boundaries processed chronologically inside $[t_{\text{start}}, t_{\text{end}}]$
   - `v3`: Phase 2B / 2C original 5 sectors, living economy, newspaper, crises, and base residence vault.
   - `v4`: Block 3.0 domain-separated `rngStreams`, monotonic `profile.nextTxSeq`, and `clockMeta`.
   - `v5`: Block 3A Visual Vault v2 independent chambers (`gold`/`silver`/`diamond`) and `market.commodities`.
-  - `v6–v8`: Reserved for Blocks 3B–3D.
-- Pure incremental migrations (`migrateRawGameState` in `src/engine/migrations.ts`) upgrade `v1 -> v2 -> v3 -> v4 -> v5` (lossless `platinum_ingot -> silver` `1:20` conversion + fair-anchored `market.commodities` initialization) and reject future unknown versions (`incompatible_version`) or malformed payloads (`corrupted`).
+  - `v6`: Block 3B progressive Game Studio lifecycles (`30` archived + permanent compact summary + franchises/DLC/boost/patch) and Cloud SaaS Live-Ops (`MRR` vs `MRR/720`, safe offline floor, modules, B2B SLA contracts, and bounded CTO/VP Sales/CEO automation).
+  - `v7–v8`: Reserved for Blocks 3C–3D.
+- Pure incremental migrations (`migrateRawGameState` in `src/engine/migrations.ts`) upgrade `v1 -> v2 -> v3 -> v4 -> v5 -> v6` (lossless `platinum_ingot -> silver` `1:20` conversion + fair-anchored `market.commodities` initialization + lossless Block 3B Game Studio & SaaS field normalization) and reject future unknown versions (`incompatible_version`) or malformed payloads (`corrupted`).

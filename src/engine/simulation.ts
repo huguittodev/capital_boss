@@ -24,6 +24,15 @@ import {
   toMoneyString,
 } from './money';
 import {
+  advanceGameStudioSegment,
+  getNextGameStudioBoundaryMs,
+  stepGameStudioAtBoundary,
+} from './sectors/gameStudio';
+import {
+  getNextSaasBoundaryMs,
+  stepSaasAtBoundary,
+} from './sectors/saas';
+import {
   computeBusinessHourlyExact,
   computeRealEstateHourlyRentExact,
 } from './selectors';
@@ -32,6 +41,7 @@ import {
   getRngStreams,
 } from './txHelpers';
 import type {
+  BusinessEntity,
   GameState,
   OfflineSettlementSummary,
   TimestampMs,
@@ -59,10 +69,33 @@ function pickEarlierBoundary(a: TimestampMs | null, b: TimestampMs | null): Time
   return a <= b ? a : b;
 }
 
+function findNextBusinessBoundaryMs(
+  businesses: readonly BusinessEntity[],
+  curMs: TimestampMs,
+  endMs: TimestampMs,
+): TimestampMs | null {
+  let earliest: TimestampMs | null = null;
+  for (let i = 0; i < businesses.length; i += 1) {
+    const biz = businesses[i]!;
+    if (biz.sectorId === 'game_studio' && biz.gameStudioState) {
+      earliest = pickEarlierBoundary(
+        earliest,
+        getNextGameStudioBoundaryMs(biz.gameStudioState, curMs, endMs),
+      );
+    } else if (biz.sectorId === 'saas_startup' && biz.saasState) {
+      earliest = pickEarlierBoundary(
+        earliest,
+        getNextSaasBoundaryMs(biz.saasState, curMs, endMs),
+      );
+    }
+  }
+  return earliest;
+}
+
 /**
  * Unified chronological engine driver advancing passive income, market ticks,
- * macro economic cycles, market events, and executive crises boundary-by-boundary.
- * Ensures online foreground ticks and offline jumps produce identical outcomes.
+ * macro economic cycles, market events, executive crises, Game Studio lifecycles,
+ * and Cloud SaaS Live-Ops/automation boundary-by-boundary.
  */
 export function advanceSimulationTo(
   state: GameState,
@@ -131,8 +164,10 @@ export function advanceSimulationTo(
   const streams = getRngStreams(effectiveState);
   let marketRng = streams.market;
   let economyRng = streams.economy;
+  let gameplayRng = streams.gameplay;
   const marketBuffers = createMarketWorkingBuffers(effectiveState.market);
 
+  let businesses = [...effectiveState.businesses];
   let economy = effectiveState.economy;
   let newsFeed = effectiveState.newsFeed;
   let pendingCrisis = effectiveState.pendingCrisis;
@@ -141,11 +176,32 @@ export function advanceSimulationTo(
 
   let balance = effectiveState.profile.balance;
   let totalEarnedLifetime = effectiveState.profile.totalEarnedLifetime;
+  let nextTxSeq = effectiveState.profile.nextTxSeq;
   let totalEarnedPeriod = toDecimal(0);
   let carryDec = toDecimal(effectiveState.profile.accruedFraction || '0');
 
+  const studioDigests = new Map<
+    string,
+    {
+      reviews: number;
+      copies: number;
+      fans: number;
+      revDec: InstanceType<typeof MoneyDecimal>;
+      retired: string[];
+    }
+  >();
+
+  const ensureDigestEntry = (bizId: string) => {
+    let entry = studioDigests.get(bizId);
+    if (!entry) {
+      entry = { reviews: 0, copies: 0, fans: 0, revDec: toDecimal(0), retired: [] };
+      studioDigests.set(bizId, entry);
+    }
+    return entry;
+  };
+
   const hasPassiveStreams =
-    effectiveState.businesses.length > 0 ||
+    businesses.length > 0 ||
     effectiveState.stockHoldings.length > 0 ||
     effectiveState.ownedProperties.length > 0;
 
@@ -167,7 +223,7 @@ export function advanceSimulationTo(
     .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
 
   let cachedBusinessesHourlyNet = toDecimal(0);
-  let businessesCacheDirty = effectiveState.businesses.length > 0;
+  let businessesCacheDirty = businesses.length > 0;
 
   const applySegmentEarnings = (segStart: TimestampMs, segEnd: TimestampMs): void => {
     if (!hasPassiveStreams || segEnd <= segStart) {
@@ -175,6 +231,24 @@ export function advanceSimulationTo(
     }
 
     const elapsedSegMs = segEnd - segStart;
+
+    for (let i = 0; i < businesses.length; i += 1) {
+      const biz = businesses[i]!;
+      if (biz.sectorId === 'game_studio' && biz.gameStudioState && biz.gameStudioState.publishedGames.length > 0) {
+        const segDelta = advanceGameStudioSegment(biz.gameStudioState, segStart, segEnd);
+        if (segDelta.studio !== biz.gameStudioState) {
+          businesses[i] = {
+            ...biz,
+            gameStudioState: segDelta.studio,
+          };
+          const dEntry = ensureDigestEntry(biz.id);
+          dEntry.copies += segDelta.copiesSoldDelta;
+          dEntry.fans += segDelta.fansGainedDelta;
+          dEntry.revDec = dEntry.revDec.plus(segDelta.catalogRevenueDec);
+        }
+      }
+    }
+
     let stockHourlyExact = toDecimal(0);
     for (let i = 0; i < stockDividendFactors.length; i += 1) {
       const item = stockDividendFactors[i]!;
@@ -186,13 +260,8 @@ export function advanceSimulationTo(
 
     if (businessesCacheDirty) {
       let bizSum = toDecimal(0);
-      for (const business of effectiveState.businesses) {
-        const hourly = computeBusinessHourlyExact(
-          business,
-          economy,
-          segStart,
-          effectiveState.businesses,
-        );
+      for (const business of businesses) {
+        const hourly = computeBusinessHourlyExact(business, economy, segStart, businesses);
         bizSum = bizSum.plus(hourly.net);
       }
       cachedBusinessesHourlyNet = bizSum;
@@ -231,18 +300,24 @@ export function advanceSimulationTo(
       economy,
       lastEventSpawnAtMs,
       lastCrisisAtMs,
-      effectiveState.businesses.length,
+      businesses.length,
       pendingCrisis !== null,
       curMs,
       endMs,
     );
 
-    const nextBoundary = pickEarlierBoundary(marketCandidate, livingCandidate);
+    const businessCandidate = findNextBusinessBoundaryMs(businesses, curMs, endMs);
+
+    const nextBoundary = pickEarlierBoundary(
+      pickEarlierBoundary(marketCandidate, livingCandidate),
+      businessCandidate,
+    );
     if (nextBoundary === null) {
       break;
     }
 
-    if (nextBoundary > curMs) {
+    const steppedForward = nextBoundary > curMs;
+    if (steppedForward) {
       applySegmentEarnings(curMs, nextBoundary);
       curMs = nextBoundary;
     }
@@ -261,7 +336,7 @@ export function advanceSimulationTo(
       const stepRes = stepLivingEconomyAtBoundary(
         {
           balance,
-          businessesCount: effectiveState.businesses.length,
+          businessesCount: businesses.length,
           economy,
           newsFeed,
           pendingCrisis,
@@ -275,7 +350,7 @@ export function advanceSimulationTo(
         advancedAnything = true;
       }
       if (crossedScheduledStart || stepRes.economy !== economy) {
-        businessesCacheDirty = effectiveState.businesses.length > 0;
+        businessesCacheDirty = businesses.length > 0;
       }
       economy = stepRes.economy;
       newsFeed = stepRes.newsFeed;
@@ -285,7 +360,46 @@ export function advanceSimulationTo(
       economyRng = stepRes.economyRng;
     }
 
-    if (!advancedAnything && nextBoundary <= curMs) {
+    if (businessCandidate === nextBoundary) {
+      for (let i = 0; i < businesses.length; i += 1) {
+        const biz = businesses[i]!;
+        if (biz.sectorId === 'game_studio' && biz.gameStudioState) {
+          const stStep = stepGameStudioAtBoundary(biz.gameStudioState, nextBoundary);
+          if (stStep.changed) {
+            advancedAnything = true;
+            businessesCacheDirty = true;
+            businesses[i] = { ...biz, gameStudioState: stStep.studio };
+            if (stStep.reviewsRevealedCount > 0 || stStep.retiredGameTitles.length > 0) {
+              const dEntry = ensureDigestEntry(biz.id);
+              dEntry.reviews += stStep.reviewsRevealedCount;
+              for (const title of stStep.retiredGameTitles) {
+                dEntry.retired.push(title);
+              }
+            }
+          }
+        } else if (biz.sectorId === 'saas_startup' && biz.saasState) {
+          const saasStep = stepSaasAtBoundary(
+            {
+              business: biz,
+              balance,
+              nextTxSeq,
+              gameplayRng,
+            },
+            nextBoundary,
+          );
+          if (saasStep.changed) {
+            advancedAnything = true;
+            businessesCacheDirty = true;
+            businesses[i] = saasStep.business;
+            balance = saasStep.balance;
+            nextTxSeq = saasStep.nextTxSeq;
+            gameplayRng = saasStep.gameplayRng;
+          }
+        }
+      }
+    }
+
+    if (!advancedAnything && !steppedForward && nextBoundary <= curMs) {
       break;
     }
   }
@@ -294,16 +408,52 @@ export function advanceSimulationTo(
     applySegmentEarnings(curMs, endMs);
   }
 
+  const studioDigestsList: {
+    readonly businessId: string;
+    readonly settledAtMs: TimestampMs;
+    readonly reviewsRevealedCount: number;
+    readonly copiesSoldDelta: number;
+    readonly fansGainedDelta: number;
+    readonly catalogRevenueEarned: string;
+    readonly retiredGameTitles: readonly string[];
+  }[] = [];
+
+  if (studioDigests.size > 0) {
+    for (const biz of businesses) {
+      if (biz.sectorId !== 'game_studio' || !biz.gameStudioState) continue;
+      const digest = studioDigests.get(biz.id);
+      if (
+        !digest ||
+        (digest.reviews === 0 &&
+          digest.copies === 0 &&
+          digest.fans === 0 &&
+          digest.revDec.isZero() &&
+          digest.retired.length === 0)
+      ) {
+        continue;
+      }
+      studioDigestsList.push({
+        businessId: biz.id,
+        settledAtMs: nowMs,
+        reviewsRevealedCount: digest.reviews,
+        copiesSoldDelta: digest.copies,
+        fansGainedDelta: digest.fans,
+        catalogRevenueEarned: toMoneyString(digest.revDec),
+        retiredGameTitles: digest.retired,
+      });
+    }
+  }
+
+  const isOfflineSummaryWindow = cappedElapsedMs >= ECONOMY_CONFIG.MIN_OFFLINE_MODAL_SECONDS * 1000;
   const finalizedMarket = finalizeMarketWorkingBuffers(marketBuffers);
   const skippedMs = wasCapped ? nowMs - endMs : 0;
 
   const earned = toMoneyString(totalEarnedPeriod);
   const shouldLogOfflineTx =
     (options?.logOfflineTransaction ?? true) &&
-    cappedElapsedMs >= ECONOMY_CONFIG.MIN_OFFLINE_MODAL_SECONDS * 1000 &&
+    isOfflineSummaryWindow &&
     gtMoney(earned, ZERO_MONEY);
 
-  let nextTxSeq = effectiveState.profile.nextTxSeq;
   let transaction: TransactionRecord | undefined;
 
   if (shouldLogOfflineTx) {
@@ -329,16 +479,19 @@ export function advanceSimulationTo(
       accruedFraction: carryDec.toString(),
       nextTxSeq,
     },
+    businesses,
     market: finalizedMarket,
     economy,
     newsFeed,
     pendingCrisis,
     lastEventSpawnAtMs,
     lastCrisisAtMs,
+    rng: gameplayRng,
     rngStreams: {
       ...streams,
       market: marketRng,
       economy: economyRng,
+      gameplay: gameplayRng,
     },
     clockMeta: {
       ...prevClockMeta,
@@ -362,6 +515,35 @@ export function advanceSimulationTo(
       wasCapped,
       earned,
       settledAtMs: nowMs,
+      ...(isOfflineSummaryWindow && studioDigestsList.length > 0
+        ? { studioDigests: studioDigestsList }
+        : {}),
     },
   };
+}
+
+export function applyStudioOfflineDigests(
+  state: GameState,
+  summary: OfflineSettlementSummary,
+): GameState {
+  const digests = summary.studioDigests;
+  if (!digests || digests.length === 0) {
+    return state;
+  }
+  const byId = new Map(digests.map((d) => [d.businessId, d]));
+  let anyChanged = false;
+  const nextBusinesses = state.businesses.map((biz) => {
+    const digest = byId.get(biz.id);
+    if (!digest || !biz.gameStudioState) return biz;
+    anyChanged = true;
+    const { businessId: _bizId, ...entry } = digest;
+    return {
+      ...biz,
+      gameStudioState: {
+        ...biz.gameStudioState,
+        lastOfflineDigest: entry,
+      },
+    };
+  });
+  return anyChanged ? { ...state, businesses: nextBusinesses } : state;
 }

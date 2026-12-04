@@ -150,7 +150,10 @@ export function computeBusinessHourlyExact(
   readonly expense: InstanceType<typeof MoneyDecimal>;
   readonly net: InstanceType<typeof MoneyDecimal>;
 } {
-  const { rawRevenue, rawExpense } = resolveSectorAdapter(business).resolveRawBaseline(business);
+  const { rawRevenue, rawExpense } = resolveSectorAdapter(business).resolveRawBaseline(
+    business,
+    atMs,
+  );
 
   const cycleMult = toDecimal(CYCLE_REVENUE_MULTIPLIERS[economy.cyclePhase]);
   const sectorMult = toDecimal(economy.sectorMultipliers[business.sectorId] ?? 1);
@@ -214,6 +217,7 @@ export function getNextUpgradeProfitGrowth(
   business: BusinessEntity,
   economy: EconomySnapshot,
   allBusinesses: readonly BusinessEntity[] = [],
+  atMs: TimestampMs = economy.lastUpdatedAtMs,
 ): MoneyString | null {
   if (getBusinessUpgradeCost(business) === null) {
     return null;
@@ -224,13 +228,13 @@ export function getNextUpgradeProfitGrowth(
   const currentNet = computeBusinessHourlyExact(
     business,
     economy,
-    economy.lastUpdatedAtMs,
+    atMs,
     allBusinesses,
   ).net;
   const nextNet = computeBusinessHourlyExact(
     simulatedNext,
     economy,
-    economy.lastUpdatedAtMs,
+    atMs,
     allBusinesses,
   ).net;
 

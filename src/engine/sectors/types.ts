@@ -14,5 +14,8 @@ export interface SectorEngineAdapter {
   readonly getUpgradeCost: (business: BusinessEntity) => MoneyString | null;
   readonly simulateNextUpgrade: (business: BusinessEntity) => BusinessEntity;
   readonly applyUpgrade: (business: BusinessEntity, upgradeCost: MoneyString) => BusinessEntity;
-  readonly resolveRawBaseline: (business: BusinessEntity) => SectorRawBaseline;
+  readonly resolveRawBaseline: (
+    business: BusinessEntity,
+    atMs?: TimestampMs,
+  ) => SectorRawBaseline;
 }

@@ -7,7 +7,13 @@ import type {
   GameFocusId,
   GameGenreId,
   GameScopeId,
+  SaasB2bContractId,
+  SaasCeoStrategyId,
+  SaasExecutiveRole,
+  SaasModuleId,
   SaasPlanTier,
+  SaasSprintCategory,
+  SaasSprintKind,
   SectorId,
 } from '@/engine/types';
 
@@ -81,9 +87,20 @@ export interface GameScopeSpec {
   readonly minEngineLevel: number;
   readonly budgetCost: MoneyString;
   readonly durationSeconds: number;
+  readonly peakSeconds: number;
+  readonly maturitySeconds: number;
+  readonly catalogHalfLifeSeconds: number;
   readonly baseLaunchPayout: MoneyString;
   readonly baseHourlyRoyalty: MoneyString;
+  readonly unitSalePrice: MoneyString;
   readonly fanGain: number;
+}
+
+export interface GameCriticOutletSpec {
+  readonly outletKey: string;
+  readonly minScoreQuoteKey: string;
+  readonly midScoreQuoteKey: string;
+  readonly highScoreQuoteKey: string;
 }
 
 export const GAME_STUDIO_CONFIG = {
@@ -92,6 +109,45 @@ export const GAME_STUDIO_CONFIG = {
   ENGINE_UPGRADE_BASE_COST: '22000.00',
   ENGINE_UPGRADE_RATE: '2.15',
   MAX_ROYALTY_GAMES: 4,
+  BASE_ACTIVE_GAMES_LIMIT: 2,
+  MAX_ARCHIVED_GAMES_DETAILED: 30,
+  MAX_SALES_CURVE_POINTS: 32,
+  CATALOG_RETIREMENT_THRESHOLD_HOURLY: '0.50',
+  REVIEW_REVEAL_OFFSETS_MS: [10_000, 25_000, 45_000] as readonly number[],
+  REVIEW_OUTLETS: [
+    {
+      outletKey: 'critiscore_daily',
+      minScoreQuoteKey: 'businesses.detail.reviewQuotes.low_1',
+      midScoreQuoteKey: 'businesses.detail.reviewQuotes.mid_1',
+      highScoreQuoteKey: 'businesses.detail.reviewQuotes.high_1',
+    },
+    {
+      outletKey: 'pixel_pulse',
+      minScoreQuoteKey: 'businesses.detail.reviewQuotes.low_2',
+      midScoreQuoteKey: 'businesses.detail.reviewQuotes.mid_2',
+      highScoreQuoteKey: 'businesses.detail.reviewQuotes.high_2',
+    },
+    {
+      outletKey: 'arcade_insider',
+      minScoreQuoteKey: 'businesses.detail.reviewQuotes.low_3',
+      midScoreQuoteKey: 'businesses.detail.reviewQuotes.mid_3',
+      highScoreQuoteKey: 'businesses.detail.reviewQuotes.high_3',
+    },
+  ] as readonly GameCriticOutletSpec[],
+  PATCH_COST_RATIO: '0.25',
+  PATCH_ROYALTY_MULT: '1.18',
+  PATCH_SCORE_BONUS: 0.3,
+  BOOST_COST_RATIO: '0.30',
+  BOOST_DURATION_MS: 180_000,
+  BOOST_ROYALTY_MULT: '1.65',
+  DLC_MIN_SCORE: 7.0,
+  DLC_COST_RATIO: '0.45',
+  DLC_PEAK_ROYALTY_RATIO: '0.45',
+  DLC_DURATION_SCALE: 0.5,
+  FRANCHISE_MIN_SCORE: 7.2,
+  MAX_FRANCHISE_LEVEL: 5,
+  TRENDING_GENRE_BONUS_MULT: '1.30',
+  TRENDING_GENRE_FAN_MULT: 1.25,
   STAFF: {
     developer: { hireCost: '3200.00', hourlySalary: '180.00' },
     artist: { hireCost: '2600.00', hourlySalary: '150.00' },
@@ -116,8 +172,12 @@ export const GAME_STUDIO_CONFIG = {
       minEngineLevel: 1,
       budgetCost: '8000.00',
       durationSeconds: 45,
+      peakSeconds: 120,
+      maturitySeconds: 600,
+      catalogHalfLifeSeconds: 900,
       baseLaunchPayout: '28000.00',
       baseHourlyRoyalty: '1800.00',
+      unitSalePrice: '15.00',
       fanGain: 1500,
     },
     {
@@ -128,8 +188,12 @@ export const GAME_STUDIO_CONFIG = {
       minEngineLevel: 2,
       budgetCost: '45000.00',
       durationSeconds: 120,
+      peakSeconds: 300,
+      maturitySeconds: 2700,
+      catalogHalfLifeSeconds: 3600,
       baseLaunchPayout: '165000.00',
       baseHourlyRoyalty: '8500.00',
+      unitSalePrice: '35.00',
       fanGain: 8000,
     },
     {
@@ -140,9 +204,29 @@ export const GAME_STUDIO_CONFIG = {
       minEngineLevel: 4,
       budgetCost: '220000.00',
       durationSeconds: 240,
+      peakSeconds: 600,
+      maturitySeconds: 7200,
+      catalogHalfLifeSeconds: 10800,
       baseLaunchPayout: '920000.00',
       baseHourlyRoyalty: '42000.00',
+      unitSalePrice: '60.00',
       fanGain: 35000,
+    },
+    {
+      id: 'mega',
+      nameKey: 'businesses.detail.gameScopes.mega',
+      minDevs: 10,
+      minArtists: 6,
+      minEngineLevel: 5,
+      budgetCost: '1200000.00',
+      durationSeconds: 420,
+      peakSeconds: 900,
+      maturitySeconds: 21600,
+      catalogHalfLifeSeconds: 28800,
+      baseLaunchPayout: '4200000.00',
+      baseHourlyRoyalty: '195000.00',
+      unitSalePrice: '75.00',
+      fanGain: 140000,
     },
   ] as readonly GameScopeSpec[],
 } as const;
@@ -150,14 +234,55 @@ export const GAME_STUDIO_CONFIG = {
 export interface SaasPlanSpec {
   readonly id: SaasPlanTier;
   readonly nameKey: string;
+  /** Monthly recurring revenue per organization seat (Gross/hr = MRR / 720). */
   readonly arpu: MoneyString;
   readonly minQuality: number;
 }
 
+export interface SaasModuleSpec {
+  readonly id: SaasModuleId;
+  readonly nameKey: string;
+  readonly descriptionKey: string;
+  readonly unlockCost: MoneyString;
+  readonly arpuBonus: string;
+  readonly qualityBonus: number;
+  readonly rackCapacityBonusPct?: number;
+}
+
+export interface SaasSprintTemplateSpec {
+  readonly kind: SaasSprintKind;
+  readonly category: SaasSprintCategory;
+  readonly titleKey: string;
+  readonly rewardKey: string;
+}
+
+export interface SaasB2bContractSpec {
+  readonly id: SaasB2bContractId;
+  readonly nameKey: string;
+  readonly signingFee: MoneyString;
+  readonly hourlyPayout: MoneyString;
+  readonly durationMs: number;
+  readonly minQuality: number;
+  readonly minUptimePct: number;
+  readonly requiredModule?: SaasModuleId;
+}
+
+export interface SaasExecutiveSpec {
+  readonly role: SaasExecutiveRole;
+  readonly titleKey: string;
+  readonly descriptionKey: string;
+  readonly minLevel: number;
+  readonly hireCost: MoneyString;
+  readonly hourlySalary: MoneyString;
+}
+
 export const SAAS_STARTUP_CONFIG = {
   OPENING_COST: '85000.00',
+  HOURS_PER_MONTH: 720,
   INITIAL_QUALITY: 35,
   INITIAL_SUBSCRIBERS: 900,
+  INITIAL_UPTIME_PCT: 99.0,
+  INITIAL_CHURN_PCT: 1.5,
   USERS_PER_RACK: 2500,
   MAX_RACKS: 25,
   RACK_UPGRADE_BASE_COST: '14000.00',
@@ -172,26 +297,176 @@ export const SAAS_STARTUP_CONFIG = {
   GROWTH_BASE_USERS: 450,
   OVERLOAD_LOAD_THRESHOLD: 0.85,
   OVERLOAD_PENALTY_MULTIPLIER: '0.50',
+  LIVEOPS_TICK_INTERVAL_MS: 300_000,
+  SPRINT_SPAWN_INTERVAL_MS: 180_000,
+  MAX_ACTIVE_SPRINTS: 3,
+  SPRINT_EXPIRY_MS: 900_000,
+  MIN_SAFE_UPTIME_PCT: 75,
+  MAX_SAFE_CHURN_PCT: 6.0,
+  MIN_SAFE_SUBSCRIBERS: 500,
+  MAX_ACTIVE_B2B_CONTRACTS: 3,
+  CEO_BUDGET_CAP_PRESETS: ['5000.00', '25000.00', '100000.00'] as readonly MoneyString[],
+  CEO_STRATEGIES: [
+    'aggressive_growth',
+    'profit_maximization',
+    'cost_reduction',
+    'stability',
+    'innovation',
+  ] as readonly SaasCeoStrategyId[],
   PLANS: {
     starter: {
       id: 'starter',
       nameKey: 'businesses.detail.saasPlans.starter',
-      arpu: '9.00',
+      arpu: '6480.00',
       minQuality: 25,
     },
     pro: {
       id: 'pro',
       nameKey: 'businesses.detail.saasPlans.pro',
-      arpu: '22.00',
+      arpu: '15840.00',
       minQuality: 55,
     },
     enterprise: {
       id: 'enterprise',
       nameKey: 'businesses.detail.saasPlans.enterprise',
-      arpu: '48.00',
+      arpu: '34560.00',
       minQuality: 80,
     },
   } as Readonly<Record<SaasPlanTier, SaasPlanSpec>>,
+  MODULES: [
+    {
+      id: 'enterprise_sso',
+      nameKey: 'businesses.detail.saasModules.enterprise_sso.name',
+      descriptionKey: 'businesses.detail.saasModules.enterprise_sso.desc',
+      unlockCost: '24000.00',
+      arpuBonus: '0.08',
+      qualityBonus: 3,
+    },
+    {
+      id: 'public_api',
+      nameKey: 'businesses.detail.saasModules.public_api.name',
+      descriptionKey: 'businesses.detail.saasModules.public_api.desc',
+      unlockCost: '45000.00',
+      arpuBonus: '0.10',
+      qualityBonus: 3,
+    },
+    {
+      id: 'ai_copilot',
+      nameKey: 'businesses.detail.saasModules.ai_copilot.name',
+      descriptionKey: 'businesses.detail.saasModules.ai_copilot.desc',
+      unlockCost: '95000.00',
+      arpuBonus: '0.15',
+      qualityBonus: 4,
+    },
+    {
+      id: 'mobile_sdk',
+      nameKey: 'businesses.detail.saasModules.mobile_sdk.name',
+      descriptionKey: 'businesses.detail.saasModules.mobile_sdk.desc',
+      unlockCost: '65000.00',
+      arpuBonus: '0.09',
+      qualityBonus: 2,
+    },
+    {
+      id: 'iso_cloud_shield',
+      nameKey: 'businesses.detail.saasModules.iso_cloud_shield.name',
+      descriptionKey: 'businesses.detail.saasModules.iso_cloud_shield.desc',
+      unlockCost: '140000.00',
+      arpuBonus: '0.12',
+      qualityBonus: 5,
+    },
+    {
+      id: 'multi_region',
+      nameKey: 'businesses.detail.saasModules.multi_region.name',
+      descriptionKey: 'businesses.detail.saasModules.multi_region.desc',
+      unlockCost: '185000.00',
+      arpuBonus: '0.14',
+      qualityBonus: 3,
+      rackCapacityBonusPct: 0.25,
+    },
+  ] as readonly SaasModuleSpec[],
+  SPRINT_TEMPLATES: [
+    {
+      kind: 'ram_cache_tuning',
+      category: 'incident',
+      titleKey: 'businesses.detail.saasSprints.ram_cache_tuning.title',
+      rewardKey: 'businesses.detail.saasSprints.ram_cache_tuning.reward',
+    },
+    {
+      kind: 'latency_spike',
+      category: 'incident',
+      titleKey: 'businesses.detail.saasSprints.latency_spike.title',
+      rewardKey: 'businesses.detail.saasSprints.latency_spike.reward',
+    },
+    {
+      kind: 'onboarding_ab_test',
+      category: 'growth',
+      titleKey: 'businesses.detail.saasSprints.onboarding_ab_test.title',
+      rewardKey: 'businesses.detail.saasSprints.onboarding_ab_test.reward',
+    },
+    {
+      kind: 'b2b_enterprise_demo',
+      category: 'sales',
+      titleKey: 'businesses.detail.saasSprints.b2b_enterprise_demo.title',
+      rewardKey: 'businesses.detail.saasSprints.b2b_enterprise_demo.reward',
+    },
+  ] as readonly SaasSprintTemplateSpec[],
+  B2B_CONTRACTS: [
+    {
+      id: 'mid_market_sla',
+      nameKey: 'businesses.detail.saasContracts.mid_market_sla',
+      signingFee: '18000.00',
+      hourlyPayout: '4500.00',
+      durationMs: 1_800_000,
+      minQuality: 40,
+      minUptimePct: 88,
+    },
+    {
+      id: 'fintech_api_sla',
+      nameKey: 'businesses.detail.saasContracts.fintech_api_sla',
+      signingFee: '55000.00',
+      hourlyPayout: '13500.00',
+      durationMs: 2_700_000,
+      minQuality: 65,
+      minUptimePct: 94,
+      requiredModule: 'public_api',
+    },
+    {
+      id: 'global_enterprise_sla',
+      nameKey: 'businesses.detail.saasContracts.global_enterprise_sla',
+      signingFee: '160000.00',
+      hourlyPayout: '42000.00',
+      durationMs: 3_600_000,
+      minQuality: 80,
+      minUptimePct: 96,
+      requiredModule: 'iso_cloud_shield',
+    },
+  ] as readonly SaasB2bContractSpec[],
+  EXECUTIVES: {
+    cto: {
+      role: 'cto',
+      titleKey: 'businesses.detail.saasExecutives.cto.title',
+      descriptionKey: 'businesses.detail.saasExecutives.cto.desc',
+      minLevel: 3,
+      hireCost: '30000.00',
+      hourlySalary: '950.00',
+    },
+    salesDirector: {
+      role: 'salesDirector',
+      titleKey: 'businesses.detail.saasExecutives.salesDirector.title',
+      descriptionKey: 'businesses.detail.saasExecutives.salesDirector.desc',
+      minLevel: 4,
+      hireCost: '48000.00',
+      hourlySalary: '1350.00',
+    },
+    ceo: {
+      role: 'ceo',
+      titleKey: 'businesses.detail.saasExecutives.ceo.title',
+      descriptionKey: 'businesses.detail.saasExecutives.ceo.desc',
+      minLevel: 6,
+      hireCost: '120000.00',
+      hourlySalary: '2600.00',
+    },
+  } as Readonly<Record<SaasExecutiveRole, SaasExecutiveSpec>>,
 } as const;
 
 export interface EvModelSpec {

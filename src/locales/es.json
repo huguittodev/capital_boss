@@ -19,6 +19,7 @@
     "buy": "Comprar",
     "sell": "Vender",
     "locked": "Bloqueado",
+    "unlocked": "Desbloqueado",
     "owned": "En propiedad",
     "maxLevel": "MÁX",
     "empty": "Sin movimientos todavía",
@@ -107,8 +108,8 @@
       }
     },
     "synergies": {
-      "activeTitle": "Sinergias Verticales Activas (+15% Ingresos)",
-      "bonusTag": "+{{pct}}% Sinergia",
+      "activeTitle": "Bonos de Grupo Activos (+15% Ingresos)",
+      "bonusTag": "+{{pct}}% Bonus Grupo",
       "cloud_gaming": {
         "name": "Red Cloud Gaming",
         "description": "Cloud SaaS + Estudio de Videojuegos se potencian un +15%."
@@ -135,7 +136,7 @@
       "timeRemaining": "{{duration}} restantes",
       "hireBtn": "Contratar • {{cost}}",
       "fireBtn": "Despedir",
-      "synergyActive": "Sinergia Vertical Activa: +{{pct}}% ingresos",
+      "synergyActive": "Bonus de Grupo Activo: +{{pct}}% ingresos",
       "coffeeBranchesTitle": "Locales y Expansión ({{count}}/{{max}})",
       "openBranch": "Abrir Nuevo Local • {{cost}}",
       "baristasTitle": "Baristas y Calidad de Servicio",
@@ -175,7 +176,8 @@
       "gameScopes": {
         "indie": "Indie",
         "aa": "Estudio AA",
-        "aaa": "Superproducción AAA"
+        "aaa": "Superproducción AAA",
+        "mega": "Megaproducción"
       },
       "gameFocuses": {
         "gameplay": "Jugabilidad",
@@ -185,27 +187,207 @@
       "startGameBtn": "Iniciar Desarrollo • {{cost}}",
       "scopeReq": "Req: {{devs}} Prog, {{artists}} Arte, Motor Nv.{{engine}} • {{duration}}",
       "publishedTitle": "Catálogo Publicado",
+      "activeCatalogLimit": "Catálogo Activo ({{active}}/{{max}})",
+      "totalGamesShipped": "Histórico: {{count}}",
       "noPublishedGames": "¡Publica tu primer juego arriba para cobrar lanzamiento y regalías!",
       "copiesSold": "{{copies}} copias • ★ {{score}}",
       "royaltiesPerHr": "+{{amount}}/h regalías",
+      "totalRevLabel": "Catálogo {{amount}}",
       "inDevTag": "En Desarrollo",
+      "offlineDigestTitle": "Resumen mientras no estabas",
+      "offlineDigestReviews": "{{count}} reseñas de prensa nuevas",
+      "offlineDigestCopies": "+{{count}} copias vendidas",
+      "offlineDigestFans": "+{{count}} fans nuevos",
+      "offlineDigestRevenue": "+{{amount}} en regalías",
+      "offlineDigestRetired": "Pasaron a archivo: {{titles}}",
+      "dismissDigestBtn": "Entendido",
+      "studioTabs": {
+        "live": "En Vivo",
+        "create": "Crear",
+        "studio": "Estudio"
+      },
+      "newspaperTrendBanner": "Tendencia en el Periódico: {{genre}} (+30% ingresos) — Toca para elegir",
+      "activeProjectWaiting": "Publica primero \"{{title}}\" en la pestaña En Vivo antes de iniciar otro proyecto.",
+      "trendingLaunchTag": "Tendencia +30%",
+      "gamePhases": {
+        "peak": "Pico Lanzamiento",
+        "maturity": "Madurez",
+        "catalog": "Catálogo",
+        "legacy_archived": "Archivado"
+      },
+      "salesCurveTitle": "Curva de Regalías",
+      "reviewsTitle": "CritiScore y Prensa",
+      "reviewsPending": "Embargo termina en {{duration}}",
+      "noRevealedReviews": "Aún sin reseñas publicadas.",
+      "reviewOutlets": {
+        "critiscore_daily": "CritiScore Daily",
+        "pixel_pulse": "Pixel Pulse",
+        "arcade_insider": "Arcade Insider"
+      },
+      "reviewQuotes": {
+        "low_1": "Concepto ambicioso frenado por un ritmo irregular.",
+        "low_2": "Base sólida, aunque la comunidad esperaba mayor pulido.",
+        "low_3": "Propuesta de nicho con aristas técnicas de lanzamiento.",
+        "mid_1": "Mecánicas muy finas y gran rejugabilidad en cada sesión.",
+        "mid_2": "Un lanzamiento muy sólido que fideliza a los jugadores.",
+        "mid_3": "Ejecución convincente con momentos memorables.",
+        "high_1": "Un título de referencia que eleva el listón del género.",
+        "high_2": "Clásico instantáneo: crítica y jugadores coinciden en su brillo.",
+        "high_3": "Dirección magistral y diseño sobresaliente de principio a fin."
+      },
+      "patchBtn": "Parche v1.1 (+18%) • {{cost}}",
+      "patchedTag": "Parche v1.1",
+      "boostBtn": "Streamers (+65%) • {{cost}}",
+      "boostActiveTag": "Campaña ({{duration}})",
+      "dlcBtn": "Lanzar DLC • {{cost}}",
+      "dlcNeedScore": "DLC exige ★≥7,0",
+      "dlcLaunchedTag": "DLC Activo",
+      "retireGameBtn": "Archivar Título",
+      "sequelOptionTitle": "IP / Secuela",
+      "originalIpOption": "Nueva IP Original",
+      "franchiseTag": "{{name}} #{{num}}",
+      "franchisesTitle": "Franquicias del Estudio",
+      "franchiseLine": "Nv.{{level}} • {{count}} entregas • {{copies}} copias",
+      "archivedGamesTitle": "Archivo Histórico ({{count}})",
       "saasMetricsTitle": "Operaciones Cloud",
+      "saasTabs": {
+        "overview": "Resumen",
+        "product": "Producto",
+        "contracts": "Contratos",
+        "team": "Equipo"
+      },
+      "saasAdvice": {
+        "overload": "¡Servidores >85%! Añade un Rack abajo para eliminar la penalización del -50%.",
+        "uptimeLow": "Resuelve las alertas pendientes abajo para recuperar el Uptime.",
+        "planQualityGap": "Tu plan actual pide más Calidad para rendir al 100%; súbela en Producto o baja de plan.",
+        "upgradeToEnterprise": "¡Calidad ≥80%! Cambia al plan Enterprise arriba para multiplicar tu MRR.",
+        "upgradeToPro": "¡Calidad ≥55%! Sube al plan Pro arriba para ganar más por cada cliente.",
+        "raiseQuality": "Sube la Calidad por encima del 55% en la pestaña Producto para activar Pro y B2B.",
+        "healthy": "Todo bajo control. Capta usuarios, activa módulos o firma contratos B2B."
+      },
+      "usersShortLabel": "Usuarios",
+      "qualityShortLabel": "Calidad",
+      "uptimeShortLabel": "Uptime",
+      "mrrShortLabel": "Ingreso Mensual (MRR)",
+      "saasCashflowLine": "Suscr. {{subs}}/h + B2B {{b2b}}/h • Gastos -{{exp}}/h",
+      "systemsGreenTag": "Estable",
+      "saasProductTitle": "Mejorar Producto y Clientes",
+      "saasProductIntro": "Aumenta la calidad para cobrar planes más caros y acceder a contratos B2B.",
+      "saasContractsIntro": "Los contratos B2B aportan ingresos fijos por hora si cumples los requisitos.",
+      "qualityReqChip": "Calidad ≥{{quality}}%",
+      "uptimeReqChip": "Uptime ≥{{uptime}}%",
+      "saasTeamIntro": "Tus directivos automatizan tareas con sueldo fijo y respetan siempre tus topes de gasto.",
+      "mrrCardTitle": "Ingresos Recurrentes Mensuales (MRR)",
+      "hourlySplitTitle": "Desglose Económico por Hora",
+      "grossPerHrSub": "Suscripciones (MRR/720)",
+      "grossPerHrB2b": "Contratos B2B SLA",
+      "totalGrossPerHr": "Bruto Total/h",
+      "totalExpPerHr": "Racks, Equipo y Directivos/h",
+      "netPerHrLabel": "Beneficio Neto/h",
       "subscribersLabel": "Suscriptores",
       "qualityLabel": "Calidad del Producto",
+      "uptimeLabel": "Disponibilidad (Uptime)",
+      "churnLabel": "Bajas (Churn)",
+      "safeOfflineNote": "Escudo offline activo: el Uptime nunca baja del 75%.",
       "serverLoadLabel": "Carga Servidores ({{used}}/{{cap}})",
       "overloadWarning": "Carga >85% — ¡añade otro rack para quitar la penalización del -50%!",
       "addServerRack": "Añadir Rack de Servidor • {{cost}}",
       "planTierTitle": "Plan de Suscripción",
       "saasPlans": {
-        "starter": "Starter ($9/usr)",
-        "pro": "Pro ($22/usr)",
-        "enterprise": "Enterprise ($48/usr)"
+        "starter": "Starter ($6.48K/mes)",
+        "pro": "Pro ($15.84K/mes)",
+        "enterprise": "Enterprise ($34.56K/mes)"
       },
       "planQualityHint": "Enterprise exige ≥80% de calidad para convertir al 100%; Pro ≥55%.",
       "shipFeatureBtn": "Lanzar Mejora (+Calidad) • {{cost}}",
       "growthCampaignBtn": "Campaña de Captación • {{cost}}",
       "hireEngineerBtn": "Contratar Ingeniero ({{count}}) • {{cost}}",
       "overloadTag": "¡Servidor Saturado!",
+      "sprintsTitle": "Alertas Live-Ops ({{count}})",
+      "noSprints": "Todo operativo. Próximo sprint en camino.",
+      "resolveSprintBtn": "Resolver",
+      "saasSprints": {
+        "ram_cache_tuning": {
+          "title": "Optimizar Caché RAM de Consultas",
+          "reward": "+2,5% Uptime • -0,3% Churn"
+        },
+        "latency_spike": {
+          "title": "Mitigar Pico de Latencia Cloud",
+          "reward": "+2,5% Uptime • -0,3% Churn"
+        },
+        "onboarding_ab_test": {
+          "title": "Lanzar Test A/B de Onboarding",
+          "reward": "+4% Suscriptores • -0,2% Churn"
+        },
+        "b2b_enterprise_demo": {
+          "title": "Demo Corporativa B2B",
+          "reward": "+1% Calidad • +35 Clientes"
+        }
+      },
+      "modulesTitle": "Módulos de Producto Cloud ({{count}}/{{max}})",
+      "unlockModuleBtn": "Activar • {{cost}}",
+      "saasModules": {
+        "enterprise_sso": {
+          "name": "SSO Empresarial",
+          "desc": "+8% ARPU y +3% Calidad con acceso único."
+        },
+        "public_api": {
+          "name": "API Pública de Desarrolladores",
+          "desc": "+10% ARPU y desbloquea SLA Fintech."
+        },
+        "ai_copilot": {
+          "name": "Copiloto IA de Flujos",
+          "desc": "+15% ARPU y +4% Calidad en cuentas."
+        },
+        "mobile_sdk": {
+          "name": "SDK Móvil Nativo",
+          "desc": "+9% ARPU y +2% Calidad para apps."
+        },
+        "iso_cloud_shield": {
+          "name": "Escudo ISO-Cloud",
+          "desc": "+12% ARPU y desbloquea SLA Global."
+        },
+        "multi_region": {
+          "name": "Despliegue Multi-Región",
+          "desc": "+14% ARPU y +25% capacidad por rack."
+        }
+      },
+      "contractsTitle": "Contratos B2B SLA",
+      "contractReq": "Req: Cal. {{quality}}% • Uptime {{uptime}}%",
+      "signContractBtn": "Firmar (+{{payout}}/h) • {{cost}}",
+      "contractActiveBadge": "{{duration}} rest. • +{{payout}}/h",
+      "saasContracts": {
+        "mid_market_sla": "SLA Fiabilidad Mid-Market",
+        "fintech_api_sla": "SLA API Fintech Alto Rendimiento",
+        "global_enterprise_sla": "SLA Corporativo Cloud Global"
+      },
+      "executivesTitle": "Automatización Directiva",
+      "hireExecBtn": "Fichar ({{salary}}/h) • {{cost}}",
+      "execHiredTag": "Activo • {{salary}}/h",
+      "execReqLevel": "Requiere Racks Nv.{{level}}",
+      "saasExecutives": {
+        "cto": {
+          "title": "Director Técnico (CTO)",
+          "desc": "Resuelve incidentes técnicos y protege el Uptime."
+        },
+        "salesDirector": {
+          "title": "Director Comercial (VP Sales)",
+          "desc": "Gestiona sprints comerciales y renueva SLA seguros."
+        },
+        "ceo": {
+          "title": "CEO de División",
+          "desc": "Ejecuta tu estrategia con tope estricto de gasto/h."
+        }
+      },
+      "ceoStrategyLabel": "Estrategia del CEO de División",
+      "ceoBudgetCapLabel": "Tope de Gasto/h del CEO",
+      "saasCeoStrategies": {
+        "aggressive_growth": "Crecimiento Agresivo",
+        "profit_maximization": "Máximo Beneficio",
+        "cost_reduction": "Control de Costes",
+        "stability": "Estabilidad Uptime",
+        "innovation": "Innovación I+D"
+      },
       "factoryLinesTitle": "Líneas de Gigafábrica ({{count}}/{{max}})",
       "addAssemblyLine": "Nueva Línea de Montaje • {{cost}}",
       "batteryRdTitle": "I+D Baterías y Seguridad (Nv. {{level}}/{{max}})",
@@ -642,12 +824,37 @@
         "title": "Acuerdo Global de Retransmisión Esports",
         "summary": "Nuevos derechos de emisión suben +35% los ingresos de Esports y Videojuegos."
       }
+    },
+    "gameTrends": {
+      "rpg": {
+        "title": "El Público Pide Grandes RPGs",
+        "summary": "Los lanzamientos RPG lideran las ventas este ciclo (+30% ingresos y +25% fans)."
+      },
+      "survival": {
+        "title": "Fiebre por los Juegos de Supervivencia",
+        "summary": "Los títulos de Supervivencia arrasan en streaming (+30% ingresos y +25% fans)."
+      },
+      "shooter": {
+        "title": "Los Shooters Competitivos Dominan",
+        "summary": "Los Shooters lideran descargas este ciclo (+30% ingresos y +25% fans)."
+      },
+      "city_builder": {
+        "title": "Auge de Constructores y Estrategia",
+        "summary": "Los juegos de Construcción disparan demanda este ciclo (+30% ingresos y +25% fans)."
+      },
+      "racing": {
+        "title": "Los Juegos de Carreras Llenan Salas",
+        "summary": "La velocidad es tendencia mundial este ciclo (+30% ingresos y +25% fans)."
+      }
     }
   },
   "newspaper": {
     "title": "El Diario Capital",
     "tickerHint": "Pulsa para ver noticias en vivo",
     "macroTitle": "Clima Macroeconómico",
+    "gamingTrendTitle": "Tendencia en Videojuegos",
+    "gamingTrendBonus": "+30% Ing. • +25% Fans",
+    "gamingTrendHint": "Lanza un juego de este género en tu Estudio para ganar un bonus de ingresos y captar más fans.",
     "inflationLabel": "Inflación",
     "laborLabel": "Coste Laboral",
     "activeEventsTitle": "Choques de Mercado Activos",

@@ -1,3 +1,4 @@
+import { GAME_STUDIO_CONFIG } from '@/config/businesses';
 import { ECONOMY_CONFIG } from '@/config/economy';
 import {
   CYCLE_MACRO_PROFILES,
@@ -192,7 +193,7 @@ export function stepLivingEconomyAtBoundary(
     changed = true;
   }
 
-  // 2. Rotate macro economic cycle if due at boundaryMs
+  // 2. Rotate macro economic cycle & gaming trend if due at boundaryMs
   const nextCycleDueMs = economy.lastUpdatedAtMs + ECONOMY_CONFIG.ECONOMY_CYCLE_INTERVAL_MS;
   if (nextCycleDueMs <= boundaryMs) {
     const curIdx = CYCLE_ORDER.indexOf(economy.cyclePhase);
@@ -201,12 +202,24 @@ export function stepLivingEconomyAtBoundary(
     const [newsId, nextRng] = generateDeterministicId(rng, 'news-cycle', boundaryMs);
     rng = nextRng;
 
+    const currentTrend = economy.trendingGameGenre ?? 'rpg';
+    const candidateGenres = GAME_STUDIO_CONFIG.GENRES.filter((g) => g !== currentTrend);
+    const [genreIdx, rngAfterGenre] = nextInt(rng, 0, Math.max(0, candidateGenres.length - 1));
+    const nextTrendingGenre = candidateGenres[genreIdx] ?? 'survival';
+    const [trendNewsId, rngAfterTrendNews] = generateDeterministicId(
+      rngAfterGenre,
+      `news-trend-${nextTrendingGenre}`,
+      boundaryMs,
+    );
+    rng = rngAfterTrendNews;
+
     economy = {
       ...economy,
       cyclePhase: nextPhase,
       inflationRateAnnual: profile.inflationRateAnnual,
       interestRateAnnual: profile.interestRateAnnual,
       laborCostIndex: profile.laborCostIndex,
+      trendingGameGenre: nextTrendingGenre,
       lastUpdatedAtMs: nextCycleDueMs,
     };
 
@@ -218,7 +231,15 @@ export function stepLivingEconomyAtBoundary(
       createdAtMs: nextCycleDueMs,
       impactTone: profile.impactTone,
     };
-    newsFeed = [item, ...newsFeed].slice(0, ECONOMY_CONFIG.MAX_NEWS_FEED_ITEMS);
+    const trendItem: NewsFeedItem = {
+      id: trendNewsId,
+      category: 'trend',
+      titleKey: `economy.gameTrends.${nextTrendingGenre}.title`,
+      summaryKey: `economy.gameTrends.${nextTrendingGenre}.summary`,
+      createdAtMs: nextCycleDueMs,
+      impactTone: 'positive',
+    };
+    newsFeed = [item, trendItem, ...newsFeed].slice(0, ECONOMY_CONFIG.MAX_NEWS_FEED_ITEMS);
     changed = true;
   }
 

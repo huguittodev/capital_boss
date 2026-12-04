@@ -19,6 +19,8 @@ import {
 } from '@/database/saveRepository';
 import {
   ZERO_MONEY,
+  applyStudioOfflineDigests,
+  boostPublishedGame as engineBoostPublishedGame,
   buyBusiness as engineBuyBusiness,
   buyCollectionItem as engineBuyCollectionItem,
   buyCryptoQuantity as engineBuyCryptoQuantity,
@@ -31,6 +33,7 @@ import {
   buyVehicleItem as engineBuyVehicleItem,
   claimEsportsTournament as engineClaimEsportsTournament,
   createInitialGameState,
+  dismissGameStudioDigest as engineDismissGameStudioDigest,
   executeBusinessMerger as engineExecuteBusinessMerger,
   expandVaultChamber as engineExpandVaultChamber,
   fireCoffeeBarista as engineFireCoffeeBarista,
@@ -38,10 +41,15 @@ import {
   hireCoffeeBarista as engineHireCoffeeBarista,
   hireGameStudioStaff as engineHireGameStudioStaff,
   hireSaasEngineer as engineHireSaasEngineer,
+  hireSaasExecutive as engineHireSaasExecutive,
+  patchPublishedGame as enginePatchPublishedGame,
   performTap as enginePerformTap,
   releaseEsportsPlayer as engineReleaseEsportsPlayer,
+  releaseGameDlc as engineReleaseGameDlc,
   releaseGameProject as engineReleaseGameProject,
   resolveExecutiveCrisis as engineResolveExecutiveCrisis,
+  resolveSaasSprint as engineResolveSaasSprint,
+  retirePublishedGame as engineRetirePublishedGame,
   runSaasGrowthCampaign as engineRunSaasGrowthCampaign,
   selectBankCard as engineSelectBankCard,
   selectEvModel as engineSelectEvModel,
@@ -52,14 +60,18 @@ import {
   sellStockShares as engineSellStockShares,
   sellVaultAsset as engineSellVaultAsset,
   sellVehicleItem as engineSellVehicleItem,
+  setSaasCeoBudgetCap as engineSetSaasCeoBudgetCap,
+  setSaasCeoStrategy as engineSetSaasCeoStrategy,
   setSaasPlanTier as engineSetSaasPlanTier,
   settleTimeElapsed,
   shipSaasFeature as engineShipSaasFeature,
   signEsportsPlayer as engineSignEsportsPlayer,
+  signSaasB2bContract as engineSignSaasB2bContract,
   startEsportsTournament as engineStartEsportsTournament,
   startGameProject as engineStartGameProject,
   unlockCoffeeMenuItem as engineUnlockCoffeeMenuItem,
   unlockEvModel as engineUnlockEvModel,
+  unlockSaasModule as engineUnlockSaasModule,
   upgradeBusiness as engineUpgradeBusiness,
   upgradeEvBatteryRd as engineUpgradeEvBatteryRd,
   upgradeRealEstateProperty as engineUpgradeRealEstateProperty,
@@ -82,6 +94,10 @@ import {
   type GameState,
   type MoneyString,
   type OfflineSettlementSummary,
+  type SaasB2bContractId,
+  type SaasCeoStrategyId,
+  type SaasExecutiveRole,
+  type SaasModuleId,
   type SaasPlanTier,
   type TransactionRecord,
   type VaultAssetId,
@@ -126,12 +142,24 @@ interface GameStoreState {
     genre: GameGenreId,
     scope: GameScopeId,
     focus: GameFocusId,
+    franchiseId?: string | null,
   ) => boolean;
   releaseGameProject: (businessId: string) => boolean;
+  patchPublishedGame: (businessId: string, gameId: string) => boolean;
+  boostPublishedGame: (businessId: string, gameId: string) => boolean;
+  releaseGameDlc: (businessId: string, gameId: string) => boolean;
+  retirePublishedGame: (businessId: string, gameId: string) => boolean;
+  dismissGameStudioDigest: (businessId: string) => boolean;
   shipSaasFeature: (businessId: string) => boolean;
   runSaasGrowthCampaign: (businessId: string) => boolean;
   hireSaasEngineer: (businessId: string) => boolean;
   setSaasPlanTier: (businessId: string, planTier: SaasPlanTier) => boolean;
+  unlockSaasModule: (businessId: string, moduleId: SaasModuleId) => boolean;
+  resolveSaasSprint: (businessId: string, sprintId: string) => boolean;
+  signSaasB2bContract: (businessId: string, contractId: SaasB2bContractId) => boolean;
+  hireSaasExecutive: (businessId: string, role: SaasExecutiveRole) => boolean;
+  setSaasCeoStrategy: (businessId: string, strategy: SaasCeoStrategyId) => boolean;
+  setSaasCeoBudgetCap: (businessId: string, cap: MoneyString) => boolean;
   upgradeEvBatteryRd: (businessId: string) => boolean;
   unlockEvModel: (businessId: string, modelId: EvModelId) => boolean;
   selectEvModel: (businessId: string, modelId: EvModelId) => boolean;
@@ -264,7 +292,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       if (loadResult.status === 'ok' || loadResult.status === 'recovered_from_backup') {
         const settled = settleTimeElapsed(loadResult.state, nowMs);
-        finalState = settled.state;
+        finalState = applyStudioOfflineDigests(settled.state, settled.summary);
         const newTxs = settled.transaction ? [settled.transaction] : [];
         if (newTxs.length > 0) {
           transactions = prependTransactions(transactions, newTxs);
@@ -346,9 +374,18 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     fireGameStudioStaff: (businessId, role) =>
       commitEngineAction(engineFireGameStudioStaff(get().gameState, businessId, role), 'tap_money'),
 
-    startGameProject: (businessId, title, genre, scope, focus) =>
+    startGameProject: (businessId, title, genre, scope, focus, franchiseId) =>
       commitEngineAction(
-        engineStartGameProject(get().gameState, businessId, title, genre, scope, focus, sessionClock.nowMs()),
+        engineStartGameProject(
+          get().gameState,
+          businessId,
+          title,
+          genre,
+          scope,
+          focus,
+          sessionClock.nowMs(),
+          { franchiseId },
+        ),
         'buy_business',
       ),
 
@@ -357,6 +394,33 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         engineReleaseGameProject(get().gameState, businessId, sessionClock.nowMs()),
         'offline_claim',
       ),
+
+    patchPublishedGame: (businessId, gameId) =>
+      commitEngineAction(
+        enginePatchPublishedGame(get().gameState, businessId, gameId, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
+    boostPublishedGame: (businessId, gameId) =>
+      commitEngineAction(
+        engineBoostPublishedGame(get().gameState, businessId, gameId, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
+    releaseGameDlc: (businessId, gameId) =>
+      commitEngineAction(
+        engineReleaseGameDlc(get().gameState, businessId, gameId, sessionClock.nowMs()),
+        'buy_business',
+      ),
+
+    retirePublishedGame: (businessId, gameId) =>
+      commitEngineAction(
+        engineRetirePublishedGame(get().gameState, businessId, gameId, sessionClock.nowMs()),
+        'tap_money',
+      ),
+
+    dismissGameStudioDigest: (businessId) =>
+      commitEngineAction(engineDismissGameStudioDigest(get().gameState, businessId), 'tap_money'),
 
     shipSaasFeature: (businessId) =>
       commitEngineAction(engineShipSaasFeature(get().gameState, businessId, sessionClock.nowMs()), 'upgrade'),
@@ -372,6 +436,36 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     setSaasPlanTier: (businessId, planTier) =>
       commitEngineAction(engineSetSaasPlanTier(get().gameState, businessId, planTier), 'tap_money'),
+
+    unlockSaasModule: (businessId, moduleId) =>
+      commitEngineAction(
+        engineUnlockSaasModule(get().gameState, businessId, moduleId, sessionClock.nowMs()),
+        'buy_business',
+      ),
+
+    resolveSaasSprint: (businessId, sprintId) =>
+      commitEngineAction(
+        engineResolveSaasSprint(get().gameState, businessId, sprintId, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
+    signSaasB2bContract: (businessId, contractId) =>
+      commitEngineAction(
+        engineSignSaasB2bContract(get().gameState, businessId, contractId, sessionClock.nowMs()),
+        'buy_business',
+      ),
+
+    hireSaasExecutive: (businessId, role) =>
+      commitEngineAction(
+        engineHireSaasExecutive(get().gameState, businessId, role, sessionClock.nowMs()),
+        'buy_business',
+      ),
+
+    setSaasCeoStrategy: (businessId, strategy) =>
+      commitEngineAction(engineSetSaasCeoStrategy(get().gameState, businessId, strategy), 'tap_money'),
+
+    setSaasCeoBudgetCap: (businessId, cap) =>
+      commitEngineAction(engineSetSaasCeoBudgetCap(get().gameState, businessId, cap), 'tap_money'),
 
     upgradeEvBatteryRd: (businessId) =>
       commitEngineAction(engineUpgradeEvBatteryRd(get().gameState, businessId, sessionClock.nowMs()), 'upgrade'),
@@ -522,7 +616,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       const nowMs = sessionClock.syncOnResume();
       const settled = settleTimeElapsed(gameState, nowMs);
-      const nextState = settled.state;
+      const nextState = applyStudioOfflineDigests(settled.state, settled.summary);
       const newTxs = settled.transaction ? [settled.transaction] : [];
       const nextTxs = prependTransactions(recentTransactions, newTxs);
 

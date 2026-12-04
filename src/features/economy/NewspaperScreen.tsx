@@ -1,6 +1,7 @@
 import {
   Activity,
   AlertTriangle,
+  Gamepad2,
   Newspaper,
   TrendingDown,
   TrendingUp,
@@ -112,6 +113,28 @@ export function NewspaperScreen() {
           </View>
         </View>
       </View>
+
+      {/* Gaming Market Trend Spotlight */}
+      {(() => {
+        const trendGenre = economy.trendingGameGenre ?? 'rpg';
+        return (
+          <View style={styles.macroCard}>
+            <View style={styles.cardHeader}>
+              <Gamepad2 size={18} color={colors.emeraldDark} />
+              <Text style={styles.cardTitle}>{t('newspaper.gamingTrendTitle')}</Text>
+              <View style={[styles.effectPill, styles.effectPositive]}>
+                <Text style={[styles.effectPillText, styles.emeraldText]}>
+                  {t('newspaper.gamingTrendBonus')}
+                </Text>
+              </View>
+            </View>
+            <Text style={styles.cycleName}>
+              {t(`businesses.detail.gameGenres.${trendGenre}`)}
+            </Text>
+            <Text style={styles.mutedText}>{t('newspaper.gamingTrendHint')}</Text>
+          </View>
+        );
+      })()}
 
       {/* Active Market Shocks */}
       <View style={styles.sectionBlock}>

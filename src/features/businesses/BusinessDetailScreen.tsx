@@ -30,6 +30,7 @@ import {
   gtMoney,
   gteMoney,
   isNegative,
+  type SectorId,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, spacing } from '@/theme';
@@ -39,6 +40,8 @@ import { StickyBalanceFooter } from './BusinessesScreen';
 import { businessDetailStyles as styles } from './components/businessDetailStyles';
 import { renderHeroSectorGlyph } from './components/SectorGlyph';
 import { SectorDetailRenderer } from './sectors/registry';
+
+const CUSTOM_TAB_SECTORS = new Set<SectorId>(['game_studio', 'saas_startup']);
 
 export function BusinessDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -59,18 +62,28 @@ export function BusinessDetailScreen() {
   const [activeTab, setActiveTab] = useState<'overview' | 'operations'>('overview');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const hasActiveGame =
-    business?.sectorId === 'game_studio' && Boolean(business.gameStudioState?.activeProject);
+  const hasLiveStudioActivity =
+    business?.sectorId === 'game_studio' &&
+    Boolean(
+      business.gameStudioState?.activeProject ||
+        (business.gameStudioState?.publishedGames.length ?? 0) > 0,
+    );
+  const hasLiveSaasActivity =
+    business?.sectorId === 'saas_startup' &&
+    Boolean(
+      (business.saasState?.activeSprints.length ?? 0) > 0 ||
+        (business.saasState?.b2bContracts.length ?? 0) > 0,
+    );
   const hasActiveTournament =
     business?.sectorId === 'esports_club' && Boolean(business.esportsState?.activeTournament);
 
   useEffect(() => {
-    if (!hasActiveGame && !hasActiveTournament) {
+    if (!hasLiveStudioActivity && !hasLiveSaasActivity && !hasActiveTournament) {
       return;
     }
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [hasActiveGame, hasActiveTournament]);
+  }, [hasLiveStudioActivity, hasLiveSaasActivity, hasActiveTournament]);
 
   const synergyBonusPct = useMemo(() => {
     if (!business || business.mergerId) return 0;
@@ -237,8 +250,8 @@ export function BusinessDetailScreen() {
           </View>
         </View>
 
-        {/* 2-Tab Switcher for Active Sectors */}
-        {!business.mergerId ? (
+        {/* Generic 2-Tab Switcher for sectors without custom sub-tabs */}
+        {!business.mergerId && !CUSTOM_TAB_SECTORS.has(business.sectorId) ? (
           <View style={styles.tabSwitchContainer}>
             <Pressable
               onPress={() => setActiveTab('overview')}

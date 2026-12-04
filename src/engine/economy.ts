@@ -92,6 +92,7 @@ export function createInitialGameState(
       laborCostIndex: 1.0,
       sectorMultipliers: {},
       activeEvents: [],
+      trendingGameGenre: 'rpg',
       lastUpdatedAtMs: nowMs,
     },
     newsFeed: [],

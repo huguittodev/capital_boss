@@ -1,4 +1,8 @@
-import { isSupportedBusinessSectorId } from '@/config/businesses';
+import {
+  GAME_STUDIO_CONFIG,
+  SAAS_STARTUP_CONFIG,
+  isSupportedBusinessSectorId,
+} from '@/config/businesses';
 import { ESTATE_CATALOG } from '@/config/livingEconomy';
 
 import { createInitialClockMeta } from './clockGuard';
@@ -10,6 +14,8 @@ import {
   type DomainRngStreams,
   type SeededRngState,
 } from './prng';
+import { evaluateGameRoyaltyAt, toGameHistorySummary } from './sectors/gameStudio';
+import { createInitialSaasExecutivesState } from './sectors/saas';
 import { getTapReward } from './selectors';
 import {
   SAVE_SCHEMA_VERSION,
@@ -17,9 +23,12 @@ import {
   type EconomicCyclePhase,
   type EstateId,
   type GameState,
+  type GameStudioState,
   type LegacyVaultAssetId,
   type MarketState,
+  type PublishedGame,
   type ResidenceState,
+  type SaasStartupState,
   type TimestampMs,
   type VaultAssetId,
   type VaultChamberState,
@@ -220,8 +229,243 @@ function migrateResidenceState(rawResidence: unknown): ResidenceState {
   };
 }
 
+function normalizePublishedGame(
+  rawGame: Partial<PublishedGame>,
+  safeNowMs: TimestampMs,
+): PublishedGame | null {
+  if (!rawGame || typeof rawGame.id !== 'string' || typeof rawGame.title !== 'string') {
+    return null;
+  }
+  const baseRoyalty = isFiniteDecimalString(rawGame.hourlyRoyalty)
+    ? rawGame.hourlyRoyalty
+    : ZERO_MONEY;
+  const peakHourlyRoyalty = isFiniteDecimalString(rawGame.peakHourlyRoyalty)
+    ? rawGame.peakHourlyRoyalty
+    : baseRoyalty;
+  const releasedAtMs =
+    typeof rawGame.releasedAtMs === 'number' && Number.isFinite(rawGame.releasedAtMs)
+      ? rawGame.releasedAtMs
+      : safeNowMs;
+
+  const draft: PublishedGame = {
+    id: rawGame.id,
+    title: rawGame.title,
+    genre: rawGame.genre ?? 'rpg',
+    scope: rawGame.scope ?? 'indie',
+    focus: rawGame.focus ?? 'gameplay',
+    score:
+      typeof rawGame.score === 'number' && Number.isFinite(rawGame.score) ? rawGame.score : 7.0,
+    copiesSold:
+      typeof rawGame.copiesSold === 'number' && Number.isFinite(rawGame.copiesSold)
+        ? Math.max(0, Math.floor(rawGame.copiesSold))
+        : 0,
+    hourlyRoyalty: baseRoyalty,
+    peakHourlyRoyalty,
+    lifecyclePhase: rawGame.lifecyclePhase ?? 'peak',
+    reviews: Array.isArray(rawGame.reviews) ? rawGame.reviews : [],
+    patchedAtMs:
+      typeof rawGame.patchedAtMs === 'number' && Number.isFinite(rawGame.patchedAtMs)
+        ? rawGame.patchedAtMs
+        : null,
+    boostStartedAtMs:
+      typeof rawGame.boostStartedAtMs === 'number' && Number.isFinite(rawGame.boostStartedAtMs)
+        ? rawGame.boostStartedAtMs
+        : null,
+    boostEndsAtMs:
+      typeof rawGame.boostEndsAtMs === 'number' && Number.isFinite(rawGame.boostEndsAtMs)
+        ? rawGame.boostEndsAtMs
+        : null,
+    dlcReleasedAtMs:
+      typeof rawGame.dlcReleasedAtMs === 'number' && Number.isFinite(rawGame.dlcReleasedAtMs)
+        ? rawGame.dlcReleasedAtMs
+        : null,
+    franchiseId: typeof rawGame.franchiseId === 'string' ? rawGame.franchiseId : null,
+    franchiseName: typeof rawGame.franchiseName === 'string' ? rawGame.franchiseName : null,
+    installmentNumber:
+      typeof rawGame.installmentNumber === 'number' &&
+      Number.isFinite(rawGame.installmentNumber) &&
+      rawGame.installmentNumber >= 1
+        ? Math.floor(rawGame.installmentNumber)
+        : 1,
+    totalRevenueEarned: isFiniteDecimalString(rawGame.totalRevenueEarned)
+      ? rawGame.totalRevenueEarned
+      : ZERO_MONEY,
+    revenueCarry: isFiniteDecimalString(rawGame.revenueCarry) ? rawGame.revenueCarry : '0',
+    salesCurveHistory:
+      Array.isArray(rawGame.salesCurveHistory) && rawGame.salesCurveHistory.length > 0
+        ? rawGame.salesCurveHistory
+        : [baseRoyalty],
+    releasedAtMs,
+    archivedAtMs:
+      typeof rawGame.archivedAtMs === 'number' && Number.isFinite(rawGame.archivedAtMs)
+        ? rawGame.archivedAtMs
+        : null,
+  };
+
+  if (rawGame.lifecyclePhase !== undefined) {
+    return draft;
+  }
+
+  const evaluated = evaluateGameRoyaltyAt(draft, safeNowMs);
+  const currentRate = toMoneyString(evaluated.hourlyRoyalty);
+  return {
+    ...draft,
+    hourlyRoyalty: currentRate,
+    lifecyclePhase: evaluated.phase,
+    archivedAtMs: evaluated.isRetired ? safeNowMs : null,
+  };
+}
+
+function migrateGameStudioState(
+  rawStudio: Partial<GameStudioState>,
+  safeNowMs: TimestampMs,
+): GameStudioState {
+  const normalizedIncomingPublished = Array.isArray(rawStudio.publishedGames)
+    ? rawStudio.publishedGames
+        .map((g) => normalizePublishedGame(g as Partial<PublishedGame>, safeNowMs))
+        .filter((g): g is PublishedGame => g !== null)
+    : [];
+
+  const activeGames = normalizedIncomingPublished.filter(
+    (g) => g.lifecyclePhase !== 'legacy_archived',
+  );
+  const retiredFromPublished = normalizedIncomingPublished.filter(
+    (g) => g.lifecyclePhase === 'legacy_archived',
+  );
+
+  const normalizedExistingArchived = Array.isArray(rawStudio.archivedGames)
+    ? rawStudio.archivedGames
+        .map((g) => normalizePublishedGame(g as Partial<PublishedGame>, safeNowMs))
+        .filter((g): g is PublishedGame => g !== null)
+    : [];
+
+  const archivedGames = [...retiredFromPublished, ...normalizedExistingArchived].slice(
+    0,
+    GAME_STUDIO_CONFIG.MAX_ARCHIVED_GAMES_DETAILED,
+  );
+
+  const compactHistory = Array.isArray(rawStudio.compactHistory)
+    ? rawStudio.compactHistory
+    : [...activeGames, ...archivedGames].map(toGameHistorySummary);
+
+  return {
+    developers:
+      typeof rawStudio.developers === 'number' && Number.isFinite(rawStudio.developers)
+        ? Math.max(0, Math.floor(rawStudio.developers))
+        : 1,
+    artists:
+      typeof rawStudio.artists === 'number' && Number.isFinite(rawStudio.artists)
+        ? Math.max(0, Math.floor(rawStudio.artists))
+        : 1,
+    engineLevel:
+      typeof rawStudio.engineLevel === 'number' && Number.isFinite(rawStudio.engineLevel)
+        ? Math.max(1, Math.floor(rawStudio.engineLevel))
+        : 1,
+    activeProject: rawStudio.activeProject ?? null,
+    publishedGames: activeGames,
+    archivedGames,
+    compactHistory,
+    franchises: Array.isArray(rawStudio.franchises) ? rawStudio.franchises : [],
+    lastOfflineDigest: rawStudio.lastOfflineDigest ?? null,
+    fanbase:
+      typeof rawStudio.fanbase === 'number' && Number.isFinite(rawStudio.fanbase)
+        ? Math.max(0, Math.floor(rawStudio.fanbase))
+        : 500,
+  };
+}
+
+function migrateSaasState(
+  rawSaas: Partial<SaasStartupState>,
+  safeNowMs: TimestampMs,
+): SaasStartupState {
+  const defaultExecs = createInitialSaasExecutivesState(safeNowMs);
+  const rawExecs = rawSaas.executives;
+  return {
+    productQuality:
+      typeof rawSaas.productQuality === 'number' && Number.isFinite(rawSaas.productQuality)
+        ? Math.max(0, Math.min(100, rawSaas.productQuality))
+        : SAAS_STARTUP_CONFIG.INITIAL_QUALITY,
+    serverRacks:
+      typeof rawSaas.serverRacks === 'number' && Number.isFinite(rawSaas.serverRacks)
+        ? Math.max(1, Math.floor(rawSaas.serverRacks))
+        : 1,
+    engineers:
+      typeof rawSaas.engineers === 'number' && Number.isFinite(rawSaas.engineers)
+        ? Math.max(0, Math.floor(rawSaas.engineers))
+        : 1,
+    subscribers:
+      typeof rawSaas.subscribers === 'number' && Number.isFinite(rawSaas.subscribers)
+        ? Math.max(0, Math.floor(rawSaas.subscribers))
+        : SAAS_STARTUP_CONFIG.INITIAL_SUBSCRIBERS,
+    planTier: rawSaas.planTier ?? 'starter',
+    uptimePct:
+      typeof rawSaas.uptimePct === 'number' && Number.isFinite(rawSaas.uptimePct)
+        ? Math.max(
+            SAAS_STARTUP_CONFIG.MIN_SAFE_UPTIME_PCT,
+            Math.min(100, rawSaas.uptimePct),
+          )
+        : SAAS_STARTUP_CONFIG.INITIAL_UPTIME_PCT,
+    churnPct:
+      typeof rawSaas.churnPct === 'number' && Number.isFinite(rawSaas.churnPct)
+        ? Math.max(0.5, Math.min(SAAS_STARTUP_CONFIG.MAX_SAFE_CHURN_PCT, rawSaas.churnPct))
+        : SAAS_STARTUP_CONFIG.INITIAL_CHURN_PCT,
+    unlockedModules: Array.isArray(rawSaas.unlockedModules) ? rawSaas.unlockedModules : [],
+    activeSprints: Array.isArray(rawSaas.activeSprints) ? rawSaas.activeSprints : [],
+    b2bContracts: Array.isArray(rawSaas.b2bContracts) ? rawSaas.b2bContracts : [],
+    executives:
+      rawExecs && typeof rawExecs === 'object'
+        ? {
+            ctoHired: Boolean(rawExecs.ctoHired),
+            salesDirectorHired: Boolean(rawExecs.salesDirectorHired),
+            ceoHired: Boolean(rawExecs.ceoHired),
+            ceoStrategy: rawExecs.ceoStrategy ?? defaultExecs.ceoStrategy,
+            ceoHourlyBudgetCap: isFiniteDecimalString(rawExecs.ceoHourlyBudgetCap)
+              ? rawExecs.ceoHourlyBudgetCap
+              : defaultExecs.ceoHourlyBudgetCap,
+            ceoSpentThisHour: isFiniteDecimalString(rawExecs.ceoSpentThisHour)
+              ? rawExecs.ceoSpentThisHour
+              : ZERO_MONEY,
+            ceoBudgetWindowStartMs:
+              typeof rawExecs.ceoBudgetWindowStartMs === 'number' &&
+              Number.isFinite(rawExecs.ceoBudgetWindowStartMs)
+                ? rawExecs.ceoBudgetWindowStartMs
+                : safeNowMs,
+          }
+        : defaultExecs,
+    lastLiveOpsTickAtMs:
+      typeof rawSaas.lastLiveOpsTickAtMs === 'number' &&
+      Number.isFinite(rawSaas.lastLiveOpsTickAtMs)
+        ? rawSaas.lastLiveOpsTickAtMs
+        : safeNowMs,
+    lastSprintSpawnAtMs:
+      typeof rawSaas.lastSprintSpawnAtMs === 'number' &&
+      Number.isFinite(rawSaas.lastSprintSpawnAtMs)
+        ? rawSaas.lastSprintSpawnAtMs
+        : safeNowMs,
+  };
+}
+
+function normalizeBusinessForCurrentSchema(
+  biz: BusinessEntity,
+  safeNowMs: TimestampMs,
+): BusinessEntity {
+  if (biz.sectorId === 'game_studio' && biz.gameStudioState) {
+    return {
+      ...biz,
+      gameStudioState: migrateGameStudioState(biz.gameStudioState, safeNowMs),
+    };
+  }
+  if (biz.sectorId === 'saas_startup' && biz.saasState) {
+    return {
+      ...biz,
+      saasState: migrateSaasState(biz.saasState, safeNowMs),
+    };
+  }
+  return biz;
+}
+
 /**
- * Pure incremental save migrator handling v1 -> v2 -> v3 -> v4 normalization.
+ * Pure incremental save migrator handling v1 -> v2 -> v3 -> v4 -> v5 -> v6 normalization.
  * Rejects future schema versions and malformed payloads explicitly instead of dropping data.
  */
 export function migrateRawGameState(
@@ -323,12 +567,12 @@ export function migrateRawGameState(
       ? candidate.profile.accruedFraction
       : '0';
 
-    // Refund unsupported legacy sector valuations into cash balance cleanly
+    // Refund unsupported legacy sector valuations into cash balance cleanly & normalize v6 sector state
     let migratedBalance = candidate.profile.balance;
     const supportedBusinesses: BusinessEntity[] = [];
     for (const biz of candidate.businesses) {
       if (biz && typeof biz.sectorId === 'string' && isSupportedBusinessSectorId(biz.sectorId)) {
-        supportedBusinesses.push(biz);
+        supportedBusinesses.push(normalizeBusinessForCurrentSchema(biz, safeNowMs));
       } else if (biz && isFiniteDecimalString(biz.valuation)) {
         migratedBalance = addMoney(migratedBalance, biz.valuation);
       }
@@ -439,6 +683,11 @@ export function migrateRawGameState(
         activeEvents: Array.isArray(candidate.economy.activeEvents)
           ? candidate.economy.activeEvents
           : [],
+        trendingGameGenre:
+          typeof candidate.economy.trendingGameGenre === 'string' &&
+          GAME_STUDIO_CONFIG.GENRES.includes(candidate.economy.trendingGameGenre)
+            ? candidate.economy.trendingGameGenre
+            : 'rpg',
         lastUpdatedAtMs:
           typeof candidate.economy.lastUpdatedAtMs === 'number' &&
           Number.isFinite(candidate.economy.lastUpdatedAtMs)

@@ -40,23 +40,71 @@ export function shiftLiveTimelineAnchors(
     endsAtMs: ev.endsAtMs + deltaMs,
   }));
 
-  let nextBusinesses = state.businesses;
-  if (options?.shiftActiveTimers) {
-    let anyBizChanged = false;
-    const mapped = state.businesses.map((biz) => {
-      let updated = biz;
-      if (biz.gameStudioState?.activeProject) {
+  let anyBizChanged = false;
+  const mappedBusinesses = state.businesses.map((biz) => {
+    let updated = biz;
+
+    // Always shift SaaS LiveOps cadence anchors so capped forward skips never replay backlog ticks.
+    if (biz.saasState) {
+      anyBizChanged = true;
+      const saas = biz.saasState;
+      const shiftTimers = Boolean(options?.shiftActiveTimers);
+      updated = {
+        ...updated,
+        saasState: {
+          ...saas,
+          lastLiveOpsTickAtMs: saas.lastLiveOpsTickAtMs + deltaMs,
+          lastSprintSpawnAtMs: saas.lastSprintSpawnAtMs + deltaMs,
+          executives: {
+            ...saas.executives,
+            ceoBudgetWindowStartMs: saas.executives.ceoBudgetWindowStartMs + deltaMs,
+          },
+          activeSprints: shiftTimers
+            ? saas.activeSprints.map((sp) => ({
+                ...sp,
+                createdAtMs: sp.createdAtMs + deltaMs,
+                expiresAtMs: sp.expiresAtMs + deltaMs,
+              }))
+            : saas.activeSprints,
+          b2bContracts: shiftTimers
+            ? saas.b2bContracts.map((c) => ({
+                ...c,
+                startedAtMs: c.startedAtMs + deltaMs,
+                endsAtMs: c.endsAtMs + deltaMs,
+              }))
+            : saas.b2bContracts,
+        },
+      };
+    }
+
+    if (options?.shiftActiveTimers) {
+      if (biz.gameStudioState) {
         anyBizChanged = true;
-        const proj = biz.gameStudioState.activeProject;
+        const studio = biz.gameStudioState;
+        const proj = studio.activeProject;
         updated = {
           ...updated,
           gameStudioState: {
-            ...biz.gameStudioState,
-            activeProject: {
-              ...proj,
-              startedAtMs: proj.startedAtMs + deltaMs,
-              endsAtMs: proj.endsAtMs + deltaMs,
-            },
+            ...studio,
+            activeProject: proj
+              ? {
+                  ...proj,
+                  startedAtMs: proj.startedAtMs + deltaMs,
+                  endsAtMs: proj.endsAtMs + deltaMs,
+                }
+              : null,
+            publishedGames: studio.publishedGames.map((g) => ({
+              ...g,
+              releasedAtMs: g.releasedAtMs + deltaMs,
+              patchedAtMs: g.patchedAtMs !== null ? g.patchedAtMs + deltaMs : null,
+              boostStartedAtMs: g.boostStartedAtMs !== null ? g.boostStartedAtMs + deltaMs : null,
+              boostEndsAtMs: g.boostEndsAtMs !== null ? g.boostEndsAtMs + deltaMs : null,
+              dlcReleasedAtMs: g.dlcReleasedAtMs !== null ? g.dlcReleasedAtMs + deltaMs : null,
+              reviews: g.reviews.map((r) => ({
+                ...r,
+                revealsAtMs: r.revealsAtMs + deltaMs,
+              })),
+            })),
           },
         };
       }
@@ -75,12 +123,11 @@ export function shiftLiveTimelineAnchors(
           },
         };
       }
-      return updated;
-    });
-    if (anyBizChanged) {
-      nextBusinesses = mapped;
     }
-  }
+    return updated;
+  });
+
+  const nextBusinesses = anyBizChanged ? mappedBusinesses : state.businesses;
 
   return {
     ...state,

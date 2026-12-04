@@ -299,3 +299,52 @@ export const RAW_V3_LEGACY_SAVE: Record<string, unknown> = (() => {
     },
   };
 })();
+
+/**
+ * Legacy Block 3A v5 raw save payload (pre-3B GameStudio & SaaS fields)
+ * used to verify lossless v5 -> v6 migration.
+ */
+export const RAW_V5_SAVE: Record<string, unknown> = (() => {
+  const built = buildFullBaselineV3GameState();
+  return {
+    ...built,
+    schemaVersion: 5,
+    businesses: built.businesses.map((biz) => {
+      if (biz.sectorId === 'game_studio' && biz.gameStudioState) {
+        return {
+          ...biz,
+          gameStudioState: {
+            developers: biz.gameStudioState.developers,
+            artists: biz.gameStudioState.artists,
+            engineLevel: biz.gameStudioState.engineLevel,
+            activeProject: null,
+            publishedGames: biz.gameStudioState.publishedGames.map((g) => ({
+              id: g.id,
+              title: g.title,
+              genre: g.genre,
+              scope: g.scope,
+              score: g.score,
+              copiesSold: g.copiesSold,
+              hourlyRoyalty: g.hourlyRoyalty,
+              releasedAtMs: g.releasedAtMs,
+            })),
+            fanbase: biz.gameStudioState.fanbase,
+          },
+        };
+      }
+      if (biz.sectorId === 'saas_startup' && biz.saasState) {
+        return {
+          ...biz,
+          saasState: {
+            productQuality: biz.saasState.productQuality,
+            serverRacks: biz.saasState.serverRacks,
+            engineers: biz.saasState.engineers,
+            subscribers: biz.saasState.subscribers,
+            planTier: biz.saasState.planTier,
+          },
+        };
+      }
+      return biz;
+    }),
+  };
+})();

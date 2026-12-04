@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 5 as const;
+export const SAVE_SCHEMA_VERSION = 6 as const;
 
 export type TimestampMs = number;
 
@@ -30,14 +30,25 @@ export interface CoffeeChainState {
 }
 
 export type GameGenreId = 'rpg' | 'survival' | 'shooter' | 'city_builder' | 'racing';
-export type GameScopeId = 'indie' | 'aa' | 'aaa';
+export type GameScopeId = 'indie' | 'aa' | 'aaa' | 'mega';
 export type GameFocusId = 'gameplay' | 'graphics' | 'story';
+export type GameLifecyclePhase = 'peak' | 'maturity' | 'catalog' | 'legacy_archived';
+
+export interface GameCriticReview {
+  readonly id: string;
+  readonly outletKey: string;
+  readonly score: number;
+  readonly quoteKey: string;
+  readonly revealsAtMs: TimestampMs;
+}
 
 export interface ActiveGameDev {
   readonly title: string;
   readonly genre: GameGenreId;
   readonly scope: GameScopeId;
   readonly focus: GameFocusId;
+  readonly franchiseId?: string | null;
+  readonly installmentNumber?: number;
   readonly startedAtMs: TimestampMs;
   readonly endsAtMs: TimestampMs;
 }
@@ -47,10 +58,58 @@ export interface PublishedGame {
   readonly title: string;
   readonly genre: GameGenreId;
   readonly scope: GameScopeId;
+  readonly focus: GameFocusId;
   readonly score: number;
   readonly copiesSold: number;
   readonly hourlyRoyalty: MoneyString;
+  readonly peakHourlyRoyalty: MoneyString;
+  readonly lifecyclePhase: GameLifecyclePhase;
+  readonly reviews: readonly GameCriticReview[];
+  readonly patchedAtMs: TimestampMs | null;
+  readonly boostStartedAtMs: TimestampMs | null;
+  readonly boostEndsAtMs: TimestampMs | null;
+  readonly dlcReleasedAtMs: TimestampMs | null;
+  readonly franchiseId: string | null;
+  readonly franchiseName: string | null;
+  readonly installmentNumber: number;
+  readonly totalRevenueEarned: MoneyString;
+  readonly revenueCarry: string;
+  readonly salesCurveHistory: readonly MoneyString[];
   readonly releasedAtMs: TimestampMs;
+  readonly archivedAtMs: TimestampMs | null;
+  readonly wasTrendingLaunch?: boolean;
+}
+
+export interface GameHistorySummaryRecord {
+  readonly id: string;
+  readonly title: string;
+  readonly genre: GameGenreId;
+  readonly scope: GameScopeId;
+  readonly releasedAtMs: TimestampMs;
+  readonly score: number;
+  readonly copiesSold: number;
+  readonly totalRevenueEarned: MoneyString;
+  readonly franchiseName: string | null;
+}
+
+export interface FranchiseRecord {
+  readonly id: string;
+  readonly name: string;
+  readonly genre: GameGenreId;
+  readonly installments: number;
+  readonly reputationLevel: number; // 1..5
+  readonly totalCopiesSold: number;
+  readonly totalRevenueEarned: MoneyString;
+  readonly lastReleasedAtMs: TimestampMs;
+}
+
+export interface GameStudioOfflineDigest {
+  readonly settledAtMs: TimestampMs;
+  readonly reviewsRevealedCount: number;
+  readonly copiesSoldDelta: number;
+  readonly fansGainedDelta?: number;
+  readonly catalogRevenueEarned: MoneyString;
+  readonly retiredGameTitles: readonly string[];
 }
 
 export interface GameStudioState {
@@ -59,10 +118,67 @@ export interface GameStudioState {
   readonly engineLevel: number;
   readonly activeProject: ActiveGameDev | null;
   readonly publishedGames: readonly PublishedGame[];
+  readonly archivedGames: readonly PublishedGame[];
+  readonly compactHistory: readonly GameHistorySummaryRecord[];
+  readonly franchises: readonly FranchiseRecord[];
+  readonly lastOfflineDigest: GameStudioOfflineDigest | null;
   readonly fanbase: number;
 }
 
 export type SaasPlanTier = 'starter' | 'pro' | 'enterprise';
+
+export type SaasModuleId =
+  | 'enterprise_sso'
+  | 'public_api'
+  | 'ai_copilot'
+  | 'mobile_sdk'
+  | 'iso_cloud_shield'
+  | 'multi_region';
+
+export type SaasSprintKind =
+  | 'ram_cache_tuning'
+  | 'latency_spike'
+  | 'onboarding_ab_test'
+  | 'b2b_enterprise_demo';
+
+export type SaasSprintCategory = 'incident' | 'growth' | 'sales';
+
+export interface SaasSprintTicket {
+  readonly id: string;
+  readonly kind: SaasSprintKind;
+  readonly category: SaasSprintCategory;
+  readonly createdAtMs: TimestampMs;
+  readonly expiresAtMs: TimestampMs;
+}
+
+export type SaasB2bContractId = 'mid_market_sla' | 'fintech_api_sla' | 'global_enterprise_sla';
+
+export interface SaasActiveContract {
+  readonly id: string;
+  readonly contractId: SaasB2bContractId;
+  readonly hourlyPayout: MoneyString;
+  readonly startedAtMs: TimestampMs;
+  readonly endsAtMs: TimestampMs;
+}
+
+export type SaasCeoStrategyId =
+  | 'aggressive_growth'
+  | 'profit_maximization'
+  | 'cost_reduction'
+  | 'stability'
+  | 'innovation';
+
+export type SaasExecutiveRole = 'cto' | 'salesDirector' | 'ceo';
+
+export interface SaasExecutivesState {
+  readonly ctoHired: boolean;
+  readonly salesDirectorHired: boolean;
+  readonly ceoHired: boolean;
+  readonly ceoStrategy: SaasCeoStrategyId;
+  readonly ceoHourlyBudgetCap: MoneyString;
+  readonly ceoSpentThisHour: MoneyString;
+  readonly ceoBudgetWindowStartMs: TimestampMs;
+}
 
 export interface SaasStartupState {
   readonly productQuality: number; // 0..100
@@ -70,6 +186,14 @@ export interface SaasStartupState {
   readonly engineers: number;
   readonly subscribers: number;
   readonly planTier: SaasPlanTier;
+  readonly uptimePct: number; // 75..100
+  readonly churnPct: number; // 0.5..6.0
+  readonly unlockedModules: readonly SaasModuleId[];
+  readonly activeSprints: readonly SaasSprintTicket[];
+  readonly b2bContracts: readonly SaasActiveContract[];
+  readonly executives: SaasExecutivesState;
+  readonly lastLiveOpsTickAtMs: TimestampMs;
+  readonly lastSprintSpawnAtMs: TimestampMs;
 }
 
 export type EvModelId = 'ev_compact' | 'ev_suv' | 'ev_gt' | 'ev_hyper';
@@ -205,6 +329,7 @@ export interface EconomySnapshot {
   readonly laborCostIndex: number;
   readonly sectorMultipliers: Partial<Record<SectorId, number>>;
   readonly activeEvents: readonly MarketEvent[];
+  readonly trendingGameGenre?: GameGenreId;
   readonly lastUpdatedAtMs: TimestampMs;
 }
 
@@ -247,7 +372,7 @@ export type TransactionType =
 
 export interface NewsFeedItem {
   readonly id: string;
-  readonly category: 'cycle' | 'event' | 'crisis';
+  readonly category: 'cycle' | 'event' | 'crisis' | 'trend';
   readonly titleKey: string;
   readonly summaryKey: string;
   readonly createdAtMs: TimestampMs;
@@ -350,12 +475,17 @@ export interface GameState {
   readonly lastSavedAtMs: TimestampMs;
 }
 
+export interface StudioOfflineDigestEntry extends GameStudioOfflineDigest {
+  readonly businessId: string;
+}
+
 export interface OfflineSettlementSummary {
   readonly elapsedMs: number;
   readonly cappedElapsedMs: number;
   readonly wasCapped: boolean;
   readonly earned: MoneyString;
   readonly settledAtMs: TimestampMs;
+  readonly studioDigests?: readonly StudioOfflineDigestEntry[];
 }
 
 export type EngineFailureReason =
