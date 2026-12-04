@@ -1,4 +1,5 @@
 import { ECONOMY_CONFIG } from '@/config/economy';
+import { findStockSpec } from '@/config/markets';
 
 import {
   createInitialClockMeta,
@@ -25,7 +26,6 @@ import {
 import {
   computeBusinessHourlyExact,
   computeRealEstateHourlyRentExact,
-  computeStockHoldingsHourlyDividendsExact,
 } from './selectors';
 import {
   createSequencedTransaction,
@@ -154,30 +154,54 @@ export function advanceSimulationTo(
       ? computeRealEstateHourlyRentExact(effectiveState)
       : toDecimal(0);
 
+  const stockDividendFactors = effectiveState.stockHoldings
+    .map((holding) => {
+      const spec = findStockSpec(holding.stockId);
+      return spec
+        ? {
+            stockId: holding.stockId,
+            rateFactor: toDecimal(holding.shares).times(toDecimal(spec.dividendHourlyRate)),
+          }
+        : null;
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+  let cachedBusinessesHourlyNet = toDecimal(0);
+  let businessesCacheDirty = effectiveState.businesses.length > 0;
+
   const applySegmentEarnings = (segStart: TimestampMs, segEnd: TimestampMs): void => {
     if (!hasPassiveStreams || segEnd <= segStart) {
       return;
     }
 
     const elapsedSegMs = segEnd - segStart;
-    const stockHourlyExact =
-      effectiveState.stockHoldings.length > 0
-        ? computeStockHoldingsHourlyDividendsExact(
-            effectiveState.stockHoldings,
-            (stockId) => marketBuffers.stocks[stockId]?.price,
-          )
-        : toDecimal(0);
-
-    let segmentHourlyNet = realEstateHourlyExact.plus(stockHourlyExact);
-    for (const business of effectiveState.businesses) {
-      const hourly = computeBusinessHourlyExact(
-        business,
-        economy,
-        segStart,
-        effectiveState.businesses,
-      );
-      segmentHourlyNet = segmentHourlyNet.plus(hourly.net);
+    let stockHourlyExact = toDecimal(0);
+    for (let i = 0; i < stockDividendFactors.length; i += 1) {
+      const item = stockDividendFactors[i]!;
+      const stockEntry = marketBuffers.stocks[item.stockId];
+      if (stockEntry) {
+        stockHourlyExact = stockHourlyExact.plus(stockEntry.priceDec.times(item.rateFactor));
+      }
     }
+
+    if (businessesCacheDirty) {
+      let bizSum = toDecimal(0);
+      for (const business of effectiveState.businesses) {
+        const hourly = computeBusinessHourlyExact(
+          business,
+          economy,
+          segStart,
+          effectiveState.businesses,
+        );
+        bizSum = bizSum.plus(hourly.net);
+      }
+      cachedBusinessesHourlyNet = bizSum;
+      businessesCacheDirty = false;
+    }
+
+    const segmentHourlyNet = realEstateHourlyExact
+      .plus(stockHourlyExact)
+      .plus(cachedBusinessesHourlyNet);
 
     const segDelta = segmentHourlyNet.times(elapsedSegMs).dividedBy(MS_PER_HOUR);
     const totalWithCarry = segDelta.plus(carryDec);
@@ -231,6 +255,9 @@ export function advanceSimulationTo(
     }
 
     if (livingCandidate === nextBoundary) {
+      const crossedScheduledStart = economy.activeEvents.some(
+        (ev) => ev.startsAtMs === nextBoundary,
+      );
       const stepRes = stepLivingEconomyAtBoundary(
         {
           balance,
@@ -244,15 +271,18 @@ export function advanceSimulationTo(
         },
         nextBoundary,
       );
+      if (stepRes.changed) {
+        advancedAnything = true;
+      }
+      if (crossedScheduledStart || stepRes.economy !== economy) {
+        businessesCacheDirty = effectiveState.businesses.length > 0;
+      }
       economy = stepRes.economy;
       newsFeed = stepRes.newsFeed;
       pendingCrisis = stepRes.pendingCrisis;
       lastEventSpawnAtMs = stepRes.lastEventSpawnAtMs;
       lastCrisisAtMs = stepRes.lastCrisisAtMs;
       economyRng = stepRes.economyRng;
-      if (stepRes.changed) {
-        advancedAnything = true;
-      }
     }
 
     if (!advancedAnything && nextBoundary <= curMs) {

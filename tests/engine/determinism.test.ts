@@ -31,6 +31,7 @@ function assertSimulationEquivalent(actual: GameState, expected: GameState): voi
     Number(expected.profile.accruedFraction),
     12,
   );
+  expect(actual.businesses).toEqual(expected.businesses);
   expect(actual.market).toEqual(expected.market);
   expect(actual.economy).toEqual(expected.economy);
   expect(actual.newsFeed).toEqual(expected.newsFeed);
@@ -179,6 +180,20 @@ describe('engine/determinism (Block 3.0.4)', () => {
     expect(after3Cycles.economy.lastUpdatedAtMs).toBe(
       START_MS + 3 * ECONOMY_CONFIG.ECONOMY_CYCLE_INTERVAL_MS,
     );
+
+    // Aligned simultaneous boundaries: 900s = 60th market tick, 3rd cycle rotation, event spawns, & crisis window
+    const alignedBase = buildDiversifiedState(4242);
+    const t0 = alignedBase.lastTickAtMs;
+    const simultaneousJump = advanceSimulationTo(alignedBase, t0 + 900_000, {
+      logOfflineTransaction: false,
+    });
+    let simultaneousStepped = alignedBase;
+    for (let s = 1; s <= 900; s += 1) {
+      simultaneousStepped = advanceSimulationTo(simultaneousStepped, t0 + s * 1000, {
+        logOfflineTransaction: false,
+      }).state;
+    }
+    assertSimulationEquivalent(simultaneousStepped, simultaneousJump.state);
   });
 
   it('isolates market and economy RNGs from gameplay actions and uses non-colliding nextTxSeq IDs', () => {

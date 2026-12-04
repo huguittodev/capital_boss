@@ -9,6 +9,7 @@ import {
   loadGameStateDetailed,
   loadPreferences,
   loadRecentTransactions,
+  restorePreImportBackup,
   saveGameSnapshot,
   savePreferences,
   type ExportSaveResult,
@@ -168,6 +169,7 @@ interface GameStoreState {
   updatePreferences: (partial: Partial<UserPreferences>) => Promise<void>;
   exportBackupJson: () => Promise<ExportSaveResult>;
   importBackupJson: (rawJson: string) => Promise<ImportSaveResult>;
+  restorePreviousBackup: () => Promise<ImportSaveResult>;
   resetProgress: () => Promise<void>;
 }
 
@@ -558,6 +560,26 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     importBackupJson: async (rawJson) => {
       const nowMs = sessionClock.syncOnResume();
       const result = await importSaveData(rawJson, nowMs);
+      if (result.ok) {
+        const settled = settleTimeElapsed(result.state, nowMs);
+        const recentTx = await loadRecentTransactions(30);
+        set({
+          gameState: settled.state,
+          recentTransactions: recentTx,
+          pendingOfflineModal: null,
+          lastErrorReason: null,
+          isDirty: false,
+          persistenceStatus: 'ok',
+          autosaveBlocked: false,
+          lastPersistenceMessage: null,
+        });
+      }
+      return result;
+    },
+
+    restorePreviousBackup: async () => {
+      const nowMs = sessionClock.syncOnResume();
+      const result = await restorePreImportBackup(nowMs);
       if (result.ok) {
         const settled = settleTimeElapsed(result.state, nowMs);
         const recentTx = await loadRecentTransactions(30);

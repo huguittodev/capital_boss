@@ -365,6 +365,81 @@ export async function importSaveData(
   };
 }
 
+export async function restorePreImportBackup(
+  nowMs: number = Date.now(),
+  dbOverride?: SqlDatabaseLike,
+): Promise<ImportSaveResult> {
+  try {
+    return await enqueueWrite(async () => {
+      const db = await resolveDb(dbOverride);
+      const backupRow = await db.getFirstAsync<SaveSlotRow>(
+        'SELECT slot_id, schema_version, state_json, updated_at_ms FROM save_slots WHERE slot_id = ?;',
+        [PRE_IMPORT_BACKUP_SLOT_ID],
+      );
+      if (!backupRow) {
+        return {
+          ok: false,
+          reason: 'invalid_json',
+          message: 'No pre-import backup slot found.',
+        };
+      }
+
+      const parsed = parseStoredSaveJson(backupRow.state_json, nowMs);
+      if (!parsed.ok) {
+        return {
+          ok: false,
+          reason: parsed.status,
+          detectedVersion: parsed.detectedVersion,
+          message: parsed.message,
+        };
+      }
+
+      const restoredState: GameState = {
+        ...parsed.state,
+        lastSavedAtMs: nowMs,
+      };
+      const serialized = JSON.stringify(restoredState);
+
+      await db.withTransactionAsync(async () => {
+        const existingMain = await db.getFirstAsync<SaveSlotRow>(
+          'SELECT slot_id, schema_version, state_json, updated_at_ms FROM save_slots WHERE slot_id = ?;',
+          [PRIMARY_SLOT_ID],
+        );
+        if (existingMain && parseStoredSaveJson(existingMain.state_json, nowMs).ok) {
+          await db.runAsync(
+            `INSERT OR REPLACE INTO save_slots (slot_id, schema_version, state_json, updated_at_ms)
+             VALUES (?, ?, ?, ?);`,
+            [
+              BACKUP_SLOT_ID,
+              existingMain.schema_version,
+              existingMain.state_json,
+              existingMain.updated_at_ms,
+            ],
+          );
+        }
+
+        await db.runAsync(
+          `INSERT OR REPLACE INTO save_slots (slot_id, schema_version, state_json, updated_at_ms)
+           VALUES (?, ?, ?, ?);`,
+          [PRIMARY_SLOT_ID, restoredState.schemaVersion, serialized, nowMs],
+        );
+      });
+
+      return {
+        ok: true,
+        state: restoredState,
+        fromVersion: parsed.fromVersion,
+      };
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      reason: 'write_error',
+      message: err instanceof Error ? err.message : 'Failed restoring pre-import backup.',
+    };
+  }
+}
+
 export async function loadRecentTransactions(
   limit: number = 25,
   dbOverride?: SqlDatabaseLike,

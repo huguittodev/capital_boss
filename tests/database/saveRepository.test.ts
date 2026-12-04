@@ -31,6 +31,7 @@ import {
   exportSaveData,
   importSaveData,
   loadGameStateDetailed,
+  restorePreImportBackup,
   saveGameSnapshot,
 } from '@/database/saveRepository';
 import { SAVE_SCHEMA_VERSION, buyBusiness, createInitialGameState, upgradeTapLevel } from '@/engine';
@@ -352,6 +353,14 @@ describe('database/saveRepository (Block 3.0.6)', () => {
     expect(reloaded.status).toBe('ok');
     expect(reloaded.state?.profile.bossName).toBe('Imported Tycoon');
     expect(reloaded.state?.profile.balance).toBe('1234567.89');
+
+    // Recovering pre_import_backup restores Original CEO cleanly
+    const restoredPre = await restorePreImportBackup(FIXTURE_BASE_MS + 1100, db);
+    expect(restoredPre.ok).toBe(true);
+    const afterRestore = await loadGameStateDetailed(FIXTURE_BASE_MS + 1200, db);
+    expect(afterRestore.status).toBe('ok');
+    expect(afterRestore.state?.profile.bossName).toBe('Original CEO');
+    expect(afterRestore.state?.businesses).toHaveLength(1);
   });
 
   it('blocks store autosaves on corrupted/read_error bootstrap so existing SQLite evidence is never overwritten', async () => {

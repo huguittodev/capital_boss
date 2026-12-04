@@ -36,39 +36,82 @@ import type {
   TransactionRecord,
 } from './types';
 
+const ONE_DEC = toDecimal(1);
+const TWO_DEC = toDecimal(2);
+const REVERSION_DEC = toDecimal('0.07');
+const CENT_FLOOR_DEC = toDecimal('0.01');
+const STOCK_MIN_DEC = toDecimal(0.6);
+const STOCK_MAX_DEC = toDecimal(1.6);
+const CRYPTO_MIN_DEC = toDecimal(0.35);
+const CRYPTO_MAX_DEC = toDecimal(2.4);
+
+interface PrecomputedAssetStepSpec {
+  readonly id: string;
+  readonly fairPrice: MoneyString;
+  readonly fairDec: InstanceType<typeof MoneyDecimal>;
+  readonly minBound: InstanceType<typeof MoneyDecimal>;
+  readonly maxBound: InstanceType<typeof MoneyDecimal>;
+  readonly volFactorDec: InstanceType<typeof MoneyDecimal>;
+}
+
+const PRECOMPUTED_STOCK_SPECS: readonly PrecomputedAssetStepSpec[] = STOCK_CATALOG.map((spec) => {
+  const fairDec = toDecimal(spec.fairPrice);
+  return {
+    id: spec.id,
+    fairPrice: spec.fairPrice,
+    fairDec,
+    minBound: MoneyDecimal.max(fairDec.times(STOCK_MIN_DEC), CENT_FLOOR_DEC),
+    maxBound: fairDec.times(STOCK_MAX_DEC),
+    volFactorDec: toDecimal(spec.volatility * 0.42),
+  };
+});
+
+const PRECOMPUTED_CRYPTO_SPECS: readonly PrecomputedAssetStepSpec[] = CRYPTO_CATALOG.map((spec) => {
+  const fairDec = toDecimal(spec.fairPrice);
+  return {
+    id: spec.id,
+    fairPrice: spec.fairPrice,
+    fairDec,
+    minBound: MoneyDecimal.max(fairDec.times(CRYPTO_MIN_DEC), CENT_FLOOR_DEC),
+    maxBound: fairDec.times(CRYPTO_MAX_DEC),
+    volFactorDec: toDecimal(spec.volatility * 0.42),
+  };
+});
+
+function clampAssetPriceDec(
+  rawNext: InstanceType<typeof MoneyDecimal>,
+  minBound: InstanceType<typeof MoneyDecimal>,
+  maxBound: InstanceType<typeof MoneyDecimal>,
+): InstanceType<typeof MoneyDecimal> {
+  return MoneyDecimal.min(maxBound, MoneyDecimal.max(minBound, rawNext)).toDecimalPlaces(
+    2,
+    MoneyDecimal.ROUND_HALF_EVEN,
+  );
+}
+
 function clampAssetPrice(
   rawNext: InstanceType<typeof MoneyDecimal>,
   fairDec: InstanceType<typeof MoneyDecimal>,
   minFactor: number,
   maxFactor: number,
 ): MoneyString {
-  const minBound = MoneyDecimal.max(fairDec.times(toDecimal(minFactor)), toDecimal('0.01'));
+  const minBound = MoneyDecimal.max(fairDec.times(toDecimal(minFactor)), CENT_FLOOR_DEC);
   const maxBound = fairDec.times(toDecimal(maxFactor));
-  const clamped = MoneyDecimal.min(maxBound, MoneyDecimal.max(minBound, rawNext));
-  return toMoneyString(clamped);
+  return toMoneyString(clampAssetPriceDec(rawNext, minBound, maxBound));
 }
 
-function stepAssetPrice(
-  current: MoneyString,
-  fairPrice: MoneyString,
-  volatility: number,
-  minFactor: number,
-  maxFactor: number,
+function stepAssetPriceDec(
+  currentDec: InstanceType<typeof MoneyDecimal>,
+  spec: PrecomputedAssetStepSpec,
   rng: SeededRngState,
-): readonly [MoneyString, SeededRngState] {
+): readonly [InstanceType<typeof MoneyDecimal>, SeededRngState] {
   const [u, nextRng] = nextFloat(rng);
-  const currentDec = toDecimal(current);
-  const fairDec = toDecimal(fairPrice);
-
-  // Softened mean-reverting step so live ticks extend the smooth curve naturally.
-  const reversionPull = fairDec.minus(currentDec).dividedBy(fairDec).times('0.07');
-  const shock = toDecimal(u - 0.5)
-    .times(2)
-    .times(toDecimal(volatility * 0.42));
-  const multiplier = toDecimal(1).plus(reversionPull).plus(shock);
+  const reversionPull = spec.fairDec.minus(currentDec).dividedBy(spec.fairDec).times(REVERSION_DEC);
+  const shock = toDecimal(u - 0.5).times(TWO_DEC).times(spec.volFactorDec);
+  const multiplier = ONE_DEC.plus(reversionPull).plus(shock);
 
   return [
-    clampAssetPrice(currentDec.times(multiplier), fairDec, minFactor, maxFactor),
+    clampAssetPriceDec(currentDec.times(multiplier), spec.minBound, spec.maxBound),
     nextRng,
   ] as const;
 }
@@ -233,9 +276,11 @@ export function createInitialMarketState(
 }
 
 export interface MarketAssetWorkingBuffer {
-  price: MoneyString;
-  prev: MoneyString;
-  history: MoneyString[];
+  priceDec: InstanceType<typeof MoneyDecimal>;
+  prevDec: InstanceType<typeof MoneyDecimal>;
+  readonly historyRing: InstanceType<typeof MoneyDecimal>[];
+  ringHead: number;
+  ringLength: number;
 }
 
 export interface MarketWorkingBuffers {
@@ -244,37 +289,58 @@ export interface MarketWorkingBuffers {
   lastUpdatedAtMs: TimestampMs;
 }
 
+function buildAssetWorkingBuffer(
+  existing: MarketAssetPriceState | undefined,
+  spec: PrecomputedAssetStepSpec,
+): MarketAssetWorkingBuffer {
+  const maxLen = ECONOMY_CONFIG.MARKET_HISTORY_LENGTH;
+  const rawHist = existing ? existing.history : [spec.fairPrice];
+  const sliced = rawHist.length > maxLen ? rawHist.slice(rawHist.length - maxLen) : rawHist;
+  const historyRing = new Array<InstanceType<typeof MoneyDecimal>>(maxLen);
+  for (let i = 0; i < sliced.length; i += 1) {
+    historyRing[i] = toDecimal(sliced[i]!);
+  }
+  return {
+    priceDec: existing ? toDecimal(existing.currentPrice) : spec.fairDec,
+    prevDec: existing ? toDecimal(existing.previousPrice) : spec.fairDec,
+    historyRing,
+    ringHead: sliced.length % maxLen,
+    ringLength: sliced.length,
+  };
+}
+
+function pushRingValue(
+  entry: MarketAssetWorkingBuffer,
+  val: InstanceType<typeof MoneyDecimal>,
+  maxLen: number,
+): void {
+  entry.historyRing[entry.ringHead] = val;
+  entry.ringHead = (entry.ringHead + 1) % maxLen;
+  if (entry.ringLength < maxLen) {
+    entry.ringLength += 1;
+  }
+}
+
+function extractRingStrings(entry: MarketAssetWorkingBuffer, maxLen: number): MoneyString[] {
+  const count = entry.ringLength;
+  const start = count === maxLen ? entry.ringHead : 0;
+  const out = new Array<MoneyString>(count);
+  for (let i = 0; i < count; i += 1) {
+    const dec = entry.historyRing[(start + i) % maxLen]!;
+    out[i] = toMoneyString(dec);
+  }
+  return out;
+}
+
 export function createMarketWorkingBuffers(market: MarketState): MarketWorkingBuffers {
   const stocks: Record<string, MarketAssetWorkingBuffer> = {};
-  for (const spec of STOCK_CATALOG) {
-    const existing = market.stocks[spec.id];
-    stocks[spec.id] = existing
-      ? {
-          price: existing.currentPrice,
-          prev: existing.previousPrice,
-          history: [...existing.history],
-        }
-      : {
-          price: spec.fairPrice,
-          prev: spec.fairPrice,
-          history: [spec.fairPrice],
-        };
+  for (const spec of PRECOMPUTED_STOCK_SPECS) {
+    stocks[spec.id] = buildAssetWorkingBuffer(market.stocks[spec.id], spec);
   }
 
   const crypto: Record<string, MarketAssetWorkingBuffer> = {};
-  for (const spec of CRYPTO_CATALOG) {
-    const existing = market.crypto[spec.id];
-    crypto[spec.id] = existing
-      ? {
-          price: existing.currentPrice,
-          prev: existing.previousPrice,
-          history: [...existing.history],
-        }
-      : {
-          price: spec.fairPrice,
-          prev: spec.fairPrice,
-          history: [spec.fairPrice],
-        };
+  for (const spec of PRECOMPUTED_CRYPTO_SPECS) {
+    crypto[spec.id] = buildAssetWorkingBuffer(market.crypto[spec.id], spec);
   }
 
   return {
@@ -289,37 +355,26 @@ export function stepMarketWorkingBuffers(
   marketRng: SeededRngState,
 ): SeededRngState {
   let currentRng = marketRng;
+  const maxLen = ECONOMY_CONFIG.MARKET_HISTORY_LENGTH;
 
-  for (const spec of STOCK_CATALOG) {
+  for (let i = 0; i < PRECOMPUTED_STOCK_SPECS.length; i += 1) {
+    const spec = PRECOMPUTED_STOCK_SPECS[i]!;
     const entry = buffers.stocks[spec.id]!;
-    entry.prev = entry.price;
-    const [nextPrice, nextRng] = stepAssetPrice(
-      entry.price,
-      spec.fairPrice,
-      spec.volatility,
-      0.6,
-      1.6,
-      currentRng,
-    );
-    entry.price = nextPrice;
+    entry.prevDec = entry.priceDec;
+    const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng);
+    entry.priceDec = nextDec;
     currentRng = nextRng;
-    entry.history.push(nextPrice);
+    pushRingValue(entry, nextDec, maxLen);
   }
 
-  for (const spec of CRYPTO_CATALOG) {
+  for (let i = 0; i < PRECOMPUTED_CRYPTO_SPECS.length; i += 1) {
+    const spec = PRECOMPUTED_CRYPTO_SPECS[i]!;
     const entry = buffers.crypto[spec.id]!;
-    entry.prev = entry.price;
-    const [nextPrice, nextRng] = stepAssetPrice(
-      entry.price,
-      spec.fairPrice,
-      spec.volatility,
-      0.35,
-      2.4,
-      currentRng,
-    );
-    entry.price = nextPrice;
+    entry.prevDec = entry.priceDec;
+    const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng);
+    entry.priceDec = nextDec;
     currentRng = nextRng;
-    entry.history.push(nextPrice);
+    pushRingValue(entry, nextDec, maxLen);
   }
 
   buffers.lastUpdatedAtMs += ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS;
@@ -329,30 +384,22 @@ export function stepMarketWorkingBuffers(
 export function finalizeMarketWorkingBuffers(buffers: MarketWorkingBuffers): MarketState {
   const maxLen = ECONOMY_CONFIG.MARKET_HISTORY_LENGTH;
   const stocks: Record<string, MarketAssetPriceState> = {};
-  for (const spec of STOCK_CATALOG) {
+  for (const spec of PRECOMPUTED_STOCK_SPECS) {
     const entry = buffers.stocks[spec.id]!;
-    const hist =
-      entry.history.length > maxLen
-        ? entry.history.slice(entry.history.length - maxLen)
-        : [...entry.history];
     stocks[spec.id] = {
-      currentPrice: entry.price,
-      previousPrice: entry.prev,
-      history: hist,
+      currentPrice: toMoneyString(entry.priceDec),
+      previousPrice: toMoneyString(entry.prevDec),
+      history: extractRingStrings(entry, maxLen),
     };
   }
 
   const crypto: Record<string, MarketAssetPriceState> = {};
-  for (const spec of CRYPTO_CATALOG) {
+  for (const spec of PRECOMPUTED_CRYPTO_SPECS) {
     const entry = buffers.crypto[spec.id]!;
-    const hist =
-      entry.history.length > maxLen
-        ? entry.history.slice(entry.history.length - maxLen)
-        : [...entry.history];
     crypto[spec.id] = {
-      currentPrice: entry.price,
-      previousPrice: entry.prev,
-      history: hist,
+      currentPrice: toMoneyString(entry.priceDec),
+      previousPrice: toMoneyString(entry.prevDec),
+      history: extractRingStrings(entry, maxLen),
     };
   }
 

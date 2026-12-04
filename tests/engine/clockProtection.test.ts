@@ -228,4 +228,27 @@ describe('engine/clockProtection (Block 3.0.5)', () => {
     monoMs += 1_000;
     expect(clock.nowMs()).toBe(1_700_000_000_000 - 3_600_000 + 1_000);
   });
+
+  it('caps large forward jumps (+24h / +7d) to MAX_OFFLINE_HOURS coherently without backlog replay', () => {
+    const base = buildFundedState(515);
+    const coffee = buyBusiness(base, 'coffee_chain', 'Forward Cap Cafe', START_MS + 100);
+    expect(coffee.ok).toBe(true);
+    if (!coffee.ok) return;
+
+    const t0 = coffee.state.lastTickAtMs;
+    const eightHours = settleTimeElapsed(coffee.state, t0 + 8 * 3_600_000);
+    const jump24h = settleTimeElapsed(coffee.state, t0 + 24 * 3_600_000);
+    const jump7d = settleTimeElapsed(coffee.state, t0 + 7 * 24 * 3_600_000);
+
+    expect(jump24h.summary.wasCapped).toBe(true);
+    expect(jump7d.summary.wasCapped).toBe(true);
+    expect(jump24h.summary.earned).toBe(eightHours.summary.earned);
+    expect(jump7d.summary.earned).toBe(eightHours.summary.earned);
+    expect(jump7d.state.clockMeta.maxObservedWallClockMs).toBe(t0 + 7 * 24 * 3_600_000);
+
+    // Follow-up 1s tick credits only 1s (no backlog replay after multi-day skip)
+    const plus1s = settleTimeElapsed(jump7d.state, t0 + 7 * 24 * 3_600_000 + 1000);
+    expect(plus1s.summary.cappedElapsedMs).toBe(1000);
+    expect(plus1s.summary.wasCapped).toBe(false);
+  });
 });

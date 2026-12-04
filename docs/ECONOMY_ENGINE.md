@@ -40,6 +40,15 @@ Boundaries processed chronologically inside $[t_{\text{start}}, t_{\text{end}}]$
 - **Financial Newspaper Events:** Timed `MarketEvent` records referencing i18n keys (`titleKey`, `summaryKey`) and mathematical sector multipliers (`revenueMultiplier`, `expenseMultiplier`).
 - **Executive Decisions:** High-impact events optionally attach a player decision prompt (e.g., *Hedge energy costs* vs. *Absorb spike & protect market share*).
 
+- **Storage vs Simulation Limits:** `ECONOMY_CONFIG.MARKET_HISTORY_LENGTH` (`128` points per asset) bounds only stored chart samples using a circular ring buffer inside `advanceMarketPrices` / `advanceSimulationTo` — it never truncates simulated price ticks. Separately, background/offline progression is capped at `ECONOMY_CONFIG.MAX_OFFLINE_HOURS` (`8` hours per offline gap), after which timeline anchors advance cleanly to `nowMs` so skipped time is never re-credited.
+- **Hot-Path Caching:** `advanceSimulationTo` precomputes `MoneyDecimal` step bounds (`PRECOMPUTED_STOCK_SPECS`, `PRECOMPUTED_CRYPTO_SPECS`) once and caches `businesses` hourly net profit between boundaries where neither macro cycle nor active events changed.
+
 ## 6. Save Versioning & Migrations
-- `GameState.schemaVersion` is currently `4` (`SAVE_SCHEMA_VERSION = 4`).
-- Pure incremental migrations `v1 -> v2 -> v3 -> v4` live in `src/engine/migrations.ts` (`migrateRawGameState`), backfilling `profile.nextTxSeq`, deriving `rngStreams`, refunding removed legacy sectors, and enforcing strict validation against future versions or corrupted payloads.
+- `GameState.schemaVersion` progression follows monotonic, non-reused versions:
+  - `v1`: Phase 0 initial schema.
+  - `v2`: Phase 1 / 2A facilities, items, cards, and initial investment portfolios.
+  - `v3`: Phase 2B / 2C original 5 sectors, living economy, newspaper, crises, and base residence vault.
+  - `v4`: Block 3.0 domain-separated `rngStreams`, monotonic `profile.nextTxSeq`, and `clockMeta`.
+  - `v5`: Block 3A Visual Vault v2 independent chambers (`gold`/`silver`/`diamond`) and `market.commodities`.
+  - `v6–v8`: Reserved for Blocks 3B–3D.
+- Pure incremental migrations (`migrateRawGameState` in `src/engine/migrations.ts`) upgrade `v1 -> v2 -> v3 -> v4+` cleanly and reject future unknown versions (`incompatible_version`) or malformed payloads (`corrupted`).
