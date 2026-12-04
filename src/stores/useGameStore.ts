@@ -4,11 +4,16 @@ import type { ActiveBusinessSectorId, GameStudioStaffRole } from '@/config/busin
 import { ECONOMY_CONFIG } from '@/config/economy';
 import {
   clearAllSaveData,
-  loadGameState,
+  exportSaveData,
+  importSaveData,
+  loadGameStateDetailed,
   loadPreferences,
   loadRecentTransactions,
   saveGameSnapshot,
   savePreferences,
+  type ExportSaveResult,
+  type ImportSaveResult,
+  type LoadGameStatus,
   type UserPreferences,
 } from '@/database/saveRepository';
 import {
@@ -98,6 +103,9 @@ interface GameStoreState {
   readonly pendingOfflineModal: OfflineSettlementSummary | null;
   readonly lastErrorReason: EngineFailureReason | null;
   readonly isDirty: boolean;
+  readonly persistenceStatus: LoadGameStatus | 'uninitialized';
+  readonly autosaveBlocked: boolean;
+  readonly lastPersistenceMessage: string | null;
 
   bootstrap: () => Promise<void>;
   tap: () => MoneyString;
@@ -158,6 +166,8 @@ interface GameStoreState {
   dismissOfflineModal: () => void;
   clearError: () => void;
   updatePreferences: (partial: Partial<UserPreferences>) => Promise<void>;
+  exportBackupJson: () => Promise<ExportSaveResult>;
+  importBackupJson: (rawJson: string) => Promise<ImportSaveResult>;
   resetProgress: () => Promise<void>;
 }
 
@@ -190,13 +200,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     soundService.playSfx(successSfx);
     const txs = result.transaction ? [result.transaction] : [];
     const nextTransactions = prependTransactions(get().recentTransactions, txs);
+    const persistBlocked = get().autosaveBlocked;
     set({
       gameState: result.state,
       recentTransactions: nextTransactions,
       lastErrorReason: null,
       isDirty: false,
     });
-    void saveGameSnapshot(result.state, txs);
+    if (!persistBlocked) {
+      void saveGameSnapshot(result.state, txs);
+    }
     return true;
   };
 
@@ -208,6 +221,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     pendingOfflineModal: null,
     lastErrorReason: null,
     isDirty: false,
+    persistenceStatus: 'uninitialized',
+    autosaveBlocked: false,
+    lastPersistenceMessage: null,
 
     bootstrap: async () => {
       if (get().isHydrated) {
@@ -216,9 +232,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       await soundService.init();
 
-      const [loadedPrefs, loadedState, loadedTx] = await Promise.all([
+      const nowMs = sessionClock.syncOnResume();
+      const [loadedPrefs, loadResult, loadedTx] = await Promise.all([
         loadPreferences(),
-        loadGameState(),
+        loadGameStateDetailed(nowMs),
         loadRecentTransactions(30),
       ]);
 
@@ -234,13 +251,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         await i18n.changeLanguage(mergedPrefs.language);
       }
 
-      const nowMs = sessionClock.syncOnResume();
       let finalState: GameState;
       let offlineModal: OfflineSettlementSummary | null = null;
       let transactions: readonly TransactionRecord[] = loadedTx;
+      let autosaveBlocked = false;
+      let lastPersistenceMessage: string | null = null;
 
-      if (loadedState) {
-        const settled = settleTimeElapsed(loadedState, nowMs);
+      if (loadResult.status === 'ok' || loadResult.status === 'recovered_from_backup') {
+        const settled = settleTimeElapsed(loadResult.state, nowMs);
         finalState = settled.state;
         const newTxs = settled.transaction ? [settled.transaction] : [];
         if (newTxs.length > 0) {
@@ -253,9 +271,17 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           offlineModal = settled.summary;
         }
         await saveGameSnapshot(finalState, newTxs);
-      } else {
+        if (loadResult.status === 'recovered_from_backup') {
+          lastPersistenceMessage = loadResult.message;
+        }
+      } else if (loadResult.status === 'empty') {
         finalState = createInitialGameState(nowMs & 0xffffffff, nowMs);
         await saveGameSnapshot(finalState);
+      } else {
+        // Explicit corruption / read / version / migration error: block autosaves to preserve SQLite evidence.
+        finalState = createInitialGameState(nowMs & 0xffffffff, nowMs);
+        autosaveBlocked = true;
+        lastPersistenceMessage = loadResult.message;
       }
 
       set({
@@ -265,6 +291,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         preferences: mergedPrefs,
         pendingOfflineModal: offlineModal,
         isDirty: false,
+        persistenceStatus: loadResult.status,
+        autosaveBlocked,
+        lastPersistenceMessage,
       });
     },
 
@@ -467,8 +496,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     flushSave: async (force = false) => {
-      const { isHydrated, isDirty, gameState } = get();
-      if (!isHydrated || (!isDirty && !force)) {
+      const { isHydrated, isDirty, gameState, autosaveBlocked } = get();
+      if (!isHydrated || autosaveBlocked || (!isDirty && !force)) {
         return;
       }
       await saveGameSnapshot(gameState);
@@ -476,8 +505,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     handleResume: async () => {
-      const { isHydrated, gameState, recentTransactions } = get();
-      if (!isHydrated) {
+      const { isHydrated, gameState, recentTransactions, autosaveBlocked } = get();
+      if (!isHydrated || autosaveBlocked) {
         return;
       }
       const nowMs = sessionClock.syncOnResume();
@@ -522,6 +551,30 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       await savePreferences(nextPrefs);
     },
 
+    exportBackupJson: async () => {
+      return exportSaveData(sessionClock.nowMs());
+    },
+
+    importBackupJson: async (rawJson) => {
+      const nowMs = sessionClock.syncOnResume();
+      const result = await importSaveData(rawJson, nowMs);
+      if (result.ok) {
+        const settled = settleTimeElapsed(result.state, nowMs);
+        const recentTx = await loadRecentTransactions(30);
+        set({
+          gameState: settled.state,
+          recentTransactions: recentTx,
+          pendingOfflineModal: null,
+          lastErrorReason: null,
+          isDirty: false,
+          persistenceStatus: 'ok',
+          autosaveBlocked: false,
+          lastPersistenceMessage: null,
+        });
+      }
+      return result;
+    },
+
     resetProgress: async () => {
       await clearAllSaveData();
       const nowMs = sessionClock.syncOnResume();
@@ -533,6 +586,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         pendingOfflineModal: null,
         lastErrorReason: null,
         isDirty: false,
+        persistenceStatus: 'ok',
+        autosaveBlocked: false,
+        lastPersistenceMessage: null,
       });
     },
   };

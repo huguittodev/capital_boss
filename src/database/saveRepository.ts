@@ -1,16 +1,90 @@
+import { ECONOMY_CONFIG } from '@/config/economy';
 import {
-  migrateRawGameState,
   type GameState,
   type TransactionRecord,
   type TransactionType,
 } from '@/engine';
 import type { SupportedLanguage } from '@/locales/i18n';
 
-import { ECONOMY_CONFIG } from '@/config/economy';
-
 import { getDatabase } from './client';
+import {
+  parseAndValidateImport,
+  parseStoredSaveJson,
+  serializeExportBundle,
+  type ImportParseFailureReason,
+} from './saveCodec';
 
-const PRIMARY_SLOT_ID = 'main';
+export const PRIMARY_SLOT_ID = 'main';
+export const BACKUP_SLOT_ID = 'main_backup';
+export const PRE_IMPORT_BACKUP_SLOT_ID = 'pre_import_backup';
+
+export type SqlParam = string | number | null;
+
+export interface SqlDatabaseLike {
+  getFirstAsync<T>(source: string, params?: readonly SqlParam[]): Promise<T | null>;
+  getAllAsync<T>(source: string, params?: readonly SqlParam[]): Promise<T[]>;
+  runAsync(source: string, params?: readonly SqlParam[]): Promise<unknown>;
+  withTransactionAsync(task: () => Promise<void>): Promise<void>;
+}
+
+export type LoadGameStatus =
+  | 'ok'
+  | 'recovered_from_backup'
+  | 'empty'
+  | 'corrupted'
+  | 'read_error'
+  | 'incompatible_version'
+  | 'migration_error';
+
+export type LoadGameResult =
+  | {
+      readonly status: 'ok';
+      readonly state: GameState;
+      readonly fromVersion: number;
+      readonly migrated: boolean;
+    }
+  | {
+      readonly status: 'recovered_from_backup';
+      readonly state: GameState;
+      readonly fromVersion: number;
+      readonly migrated: boolean;
+      readonly message: string;
+    }
+  | {
+      readonly status: 'empty';
+      readonly state: null;
+    }
+  | {
+      readonly status: 'corrupted' | 'read_error' | 'incompatible_version' | 'migration_error';
+      readonly state: null;
+      readonly detectedVersion?: number;
+      readonly message: string;
+    };
+
+export type ExportSaveResult =
+  | {
+      readonly ok: true;
+      readonly json: string;
+      readonly state: GameState;
+    }
+  | {
+      readonly ok: false;
+      readonly status: LoadGameStatus;
+      readonly message: string;
+    };
+
+export type ImportSaveResult =
+  | {
+      readonly ok: true;
+      readonly state: GameState;
+      readonly fromVersion: number;
+    }
+  | {
+      readonly ok: false;
+      readonly reason: ImportParseFailureReason | 'write_error';
+      readonly detectedVersion?: number;
+      readonly message: string;
+    };
 
 let writeQueue: Promise<void> = Promise.resolve();
 
@@ -21,6 +95,13 @@ function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
     () => undefined,
   );
   return result;
+}
+
+async function resolveDb(dbOverride?: SqlDatabaseLike): Promise<SqlDatabaseLike> {
+  if (dbOverride) {
+    return dbOverride;
+  }
+  return getDatabase() as Promise<SqlDatabaseLike>;
 }
 
 export interface UserPreferences {
@@ -51,35 +132,101 @@ interface PreferenceRow {
   readonly value: string;
 }
 
-function normalizeLoadedGameState(raw: unknown): GameState | null {
-  const result = migrateRawGameState(raw, Date.now());
-  return result.ok ? result.state : null;
-}
+export async function loadGameStateDetailed(
+  nowMs: number = Date.now(),
+  dbOverride?: SqlDatabaseLike,
+): Promise<LoadGameResult> {
+  let primaryRow: SaveSlotRow | null = null;
+  let backupRow: SaveSlotRow | null = null;
 
-export async function loadGameState(): Promise<GameState | null> {
   try {
-    const db = await getDatabase();
-    const row = await db.getFirstAsync<SaveSlotRow>(
+    const db = await resolveDb(dbOverride);
+    primaryRow = await db.getFirstAsync<SaveSlotRow>(
       'SELECT slot_id, schema_version, state_json, updated_at_ms FROM save_slots WHERE slot_id = ?;',
       [PRIMARY_SLOT_ID],
     );
-    if (!row) {
-      return null;
-    }
-    const parsed: unknown = JSON.parse(row.state_json);
-    return normalizeLoadedGameState(parsed);
-  } catch {
-    return null;
+    backupRow = await db.getFirstAsync<SaveSlotRow>(
+      'SELECT slot_id, schema_version, state_json, updated_at_ms FROM save_slots WHERE slot_id = ?;',
+      [BACKUP_SLOT_ID],
+    );
+  } catch (err) {
+    return {
+      status: 'read_error',
+      state: null,
+      message: err instanceof Error ? err.message : 'Failed reading SQLite save slots.',
+    };
   }
+
+  if (primaryRow) {
+    const parsedPrimary = parseStoredSaveJson(primaryRow.state_json, nowMs);
+    if (parsedPrimary.ok) {
+      return {
+        status: 'ok',
+        state: parsedPrimary.state,
+        fromVersion: parsedPrimary.fromVersion,
+        migrated: parsedPrimary.migrated,
+      };
+    }
+
+    if (backupRow) {
+      const parsedBackup = parseStoredSaveJson(backupRow.state_json, nowMs);
+      if (parsedBackup.ok) {
+        return {
+          status: 'recovered_from_backup',
+          state: parsedBackup.state,
+          fromVersion: parsedBackup.fromVersion,
+          migrated: parsedBackup.migrated,
+          message: parsedPrimary.message,
+        };
+      }
+    }
+
+    return {
+      status: parsedPrimary.status,
+      state: null,
+      detectedVersion: parsedPrimary.detectedVersion,
+      message: parsedPrimary.message,
+    };
+  }
+
+  if (backupRow) {
+    const parsedBackup = parseStoredSaveJson(backupRow.state_json, nowMs);
+    if (parsedBackup.ok) {
+      return {
+        status: 'recovered_from_backup',
+        state: parsedBackup.state,
+        fromVersion: parsedBackup.fromVersion,
+        migrated: parsedBackup.migrated,
+        message: 'Primary slot missing; restored from backup slot.',
+      };
+    }
+    return {
+      status: parsedBackup.status,
+      state: null,
+      detectedVersion: parsedBackup.detectedVersion,
+      message: parsedBackup.message,
+    };
+  }
+
+  return {
+    status: 'empty',
+    state: null,
+  };
+}
+
+export async function loadGameState(dbOverride?: SqlDatabaseLike): Promise<GameState | null> {
+  const result = await loadGameStateDetailed(Date.now(), dbOverride);
+  return result.state;
 }
 
 export function saveGameSnapshot(
   state: GameState,
   newTransactions: readonly TransactionRecord[] = [],
+  dbOverride?: SqlDatabaseLike,
+  savedAtMs: number = Date.now(),
 ): Promise<void> {
   return enqueueWrite(async () => {
-    const db = await getDatabase();
-    const savedAtMs = Date.now();
+    const db = await resolveDb(dbOverride);
     const stateToPersist: GameState = {
       ...state,
       lastSavedAtMs: savedAtMs,
@@ -87,6 +234,27 @@ export function saveGameSnapshot(
     const serialized = JSON.stringify(stateToPersist);
 
     await db.withTransactionAsync(async () => {
+      // Atomic backup rotation: promote current valid 'main' into 'main_backup' before overwrite.
+      const existingMain = await db.getFirstAsync<SaveSlotRow>(
+        'SELECT slot_id, schema_version, state_json, updated_at_ms FROM save_slots WHERE slot_id = ?;',
+        [PRIMARY_SLOT_ID],
+      );
+      if (existingMain) {
+        const validPrevious = parseStoredSaveJson(existingMain.state_json, savedAtMs);
+        if (validPrevious.ok) {
+          await db.runAsync(
+            `INSERT OR REPLACE INTO save_slots (slot_id, schema_version, state_json, updated_at_ms)
+             VALUES (?, ?, ?, ?);`,
+            [
+              BACKUP_SLOT_ID,
+              existingMain.schema_version,
+              existingMain.state_json,
+              existingMain.updated_at_ms,
+            ],
+          );
+        }
+      }
+
       await db.runAsync(
         `INSERT OR REPLACE INTO save_slots (slot_id, schema_version, state_json, updated_at_ms)
          VALUES (?, ?, ?, ?);`,
@@ -114,9 +282,95 @@ export function saveGameSnapshot(
   });
 }
 
-export async function loadRecentTransactions(limit: number = 25): Promise<TransactionRecord[]> {
+export async function exportSaveData(
+  nowMs: number = Date.now(),
+  dbOverride?: SqlDatabaseLike,
+): Promise<ExportSaveResult> {
+  const loaded = await loadGameStateDetailed(nowMs, dbOverride);
+  if (!loaded.state) {
+    return {
+      ok: false,
+      status: loaded.status,
+      message: 'message' in loaded ? loaded.message : 'No save data available to export.',
+    };
+  }
+  return {
+    ok: true,
+    json: serializeExportBundle(loaded.state, nowMs),
+    state: loaded.state,
+  };
+}
+
+export async function importSaveData(
+  rawJson: string,
+  nowMs: number = Date.now(),
+  dbOverride?: SqlDatabaseLike,
+): Promise<ImportSaveResult> {
+  const validated = parseAndValidateImport(rawJson, nowMs);
+  if (!validated.ok) {
+    return {
+      ok: false,
+      reason: validated.reason,
+      detectedVersion: validated.detectedVersion,
+      message: validated.message,
+    };
+  }
+
+  const importedState: GameState = {
+    ...validated.state,
+    lastSavedAtMs: nowMs,
+  };
+  const serialized = JSON.stringify(importedState);
+
   try {
-    const db = await getDatabase();
+    await enqueueWrite(async () => {
+      const db = await resolveDb(dbOverride);
+      await db.withTransactionAsync(async () => {
+        const existingMain = await db.getFirstAsync<SaveSlotRow>(
+          'SELECT slot_id, schema_version, state_json, updated_at_ms FROM save_slots WHERE slot_id = ?;',
+          [PRIMARY_SLOT_ID],
+        );
+        if (existingMain) {
+          await db.runAsync(
+            `INSERT OR REPLACE INTO save_slots (slot_id, schema_version, state_json, updated_at_ms)
+             VALUES (?, ?, ?, ?);`,
+            [
+              PRE_IMPORT_BACKUP_SLOT_ID,
+              existingMain.schema_version,
+              existingMain.state_json,
+              existingMain.updated_at_ms,
+            ],
+          );
+        }
+
+        await db.runAsync(
+          `INSERT OR REPLACE INTO save_slots (slot_id, schema_version, state_json, updated_at_ms)
+           VALUES (?, ?, ?, ?);`,
+          [PRIMARY_SLOT_ID, importedState.schemaVersion, serialized, nowMs],
+        );
+      });
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      reason: 'write_error',
+      message: err instanceof Error ? err.message : 'Failed writing imported save.',
+    };
+  }
+
+  return {
+    ok: true,
+    state: importedState,
+    fromVersion: validated.fromVersion,
+  };
+}
+
+export async function loadRecentTransactions(
+  limit: number = 25,
+  dbOverride?: SqlDatabaseLike,
+): Promise<TransactionRecord[]> {
+  try {
+    const db = await resolveDb(dbOverride);
     const rows = await db.getAllAsync<TransactionRow>(
       `SELECT id, type, amount, balance_after, reference_id, created_at_ms
        FROM transactions
@@ -137,9 +391,11 @@ export async function loadRecentTransactions(limit: number = 25): Promise<Transa
   }
 }
 
-export async function loadPreferences(): Promise<Partial<UserPreferences>> {
+export async function loadPreferences(
+  dbOverride?: SqlDatabaseLike,
+): Promise<Partial<UserPreferences>> {
   try {
-    const db = await getDatabase();
+    const db = await resolveDb(dbOverride);
     const rows = await db.getAllAsync<PreferenceRow>('SELECT key, value FROM user_preferences;');
     const map = new Map(rows.map((r) => [r.key, r.value]));
 
@@ -170,9 +426,12 @@ export async function loadPreferences(): Promise<Partial<UserPreferences>> {
   }
 }
 
-export function savePreferences(prefs: UserPreferences): Promise<void> {
+export function savePreferences(
+  prefs: UserPreferences,
+  dbOverride?: SqlDatabaseLike,
+): Promise<void> {
   return enqueueWrite(async () => {
-    const db = await getDatabase();
+    const db = await resolveDb(dbOverride);
     await db.withTransactionAsync(async () => {
       const entries: (readonly [string, string])[] = [
         ['sfxEnabled', String(prefs.sfxEnabled)],
@@ -192,9 +451,9 @@ export function savePreferences(prefs: UserPreferences): Promise<void> {
   });
 }
 
-export function clearAllSaveData(): Promise<void> {
+export function clearAllSaveData(dbOverride?: SqlDatabaseLike): Promise<void> {
   return enqueueWrite(async () => {
-    const db = await getDatabase();
+    const db = await resolveDb(dbOverride);
     await db.withTransactionAsync(async () => {
       await db.runAsync('DELETE FROM save_slots;');
       await db.runAsync('DELETE FROM transactions;');
