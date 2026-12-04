@@ -76,6 +76,7 @@ export default function RootLayout() {
           <Stack.Screen name="forbs" />
           <Stack.Screen name="newspaper" />
           <Stack.Screen name="residence" />
+          <Stack.Screen name="residence/[assetId]" />
           <Stack.Screen name="business/new" />
           <Stack.Screen name="business/mergers" />
           <Stack.Screen name="business/[id]" />

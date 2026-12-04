@@ -32,6 +32,7 @@ import {
   claimEsportsTournament as engineClaimEsportsTournament,
   createInitialGameState,
   executeBusinessMerger as engineExecuteBusinessMerger,
+  expandVaultChamber as engineExpandVaultChamber,
   fireCoffeeBarista as engineFireCoffeeBarista,
   fireGameStudioStaff as engineFireGameStudioStaff,
   hireCoffeeBarista as engineHireCoffeeBarista,
@@ -84,6 +85,7 @@ import {
   type SaasPlanTier,
   type TransactionRecord,
   type VaultAssetId,
+  type VaultExpansionPackageId,
 } from '@/engine';
 import i18n, { type SupportedLanguage } from '@/locales/i18n';
 import { sessionClock } from '@/services/sessionClock';
@@ -160,6 +162,7 @@ interface GameStoreState {
   upgradeResidenceSecurity: () => boolean;
   buyVaultAsset: (assetId: VaultAssetId, quantity: number) => boolean;
   sellVaultAsset: (assetId: VaultAssetId, quantity: number) => boolean;
+  expandVaultChamber: (assetId: VaultAssetId, packageId: VaultExpansionPackageId) => boolean;
 
   tickForeground: () => void;
   flushSave: (force?: boolean) => Promise<void>;
@@ -479,6 +482,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       commitEngineAction(
         engineSellVaultAsset(get().gameState, assetId, quantity, sessionClock.nowMs()),
         'offline_claim',
+      ),
+
+    expandVaultChamber: (assetId, packageId) =>
+      commitEngineAction(
+        engineExpandVaultChamber(get().gameState, assetId, packageId, sessionClock.nowMs()),
+        'upgrade',
       ),
 
     tickForeground: () => {

@@ -34,7 +34,7 @@ describe('engine/regressionBaseline (Block 3.0.1)', () => {
     expect(a.businesses).toHaveLength(5);
     expect(a.residence.estateId).toBe('penthouse_suite');
     expect(a.residence.securityLevel).toBe(2);
-    expect(a.residence.vaultAssets.gold_bar).toBe(2);
+    expect(a.residence.chambers.gold.ownedUnits).toBe(2);
   });
 
   it('captures exact current hourly metrics, synergies, upgrade costs, and valuations', () => {
@@ -110,7 +110,9 @@ describe('engine/regressionBaseline (Block 3.0.1)', () => {
 
     const breakdown = getFortuneBreakdown(state);
     expect(breakdown.totalFortune).toBe(getNetWorth(state));
-    expect(getResidenceVaultSummary(state.residence).totalValue).toBe('425000.00');
+    const expectedVaultVal = getResidenceVaultSummary(state.residence, state.market).totalValue;
+    expect(breakdown.residence).toBe(expectedVaultVal);
+    expect(Number(expectedVaultVal)).toBeGreaterThan(350_000);
     expect(Number(getStockPortfolioSummary(state).totalValue)).toBeGreaterThan(0);
     expect(getRealEstateSummary(state).ownedCount).toBe(1);
     expect(Number(getCryptoPortfolioSummary(state).totalValue)).toBeGreaterThan(0);

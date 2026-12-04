@@ -1,9 +1,10 @@
 import { isSupportedBusinessSectorId } from '@/config/businesses';
+import { ESTATE_CATALOG } from '@/config/livingEconomy';
 
 import { createInitialClockMeta } from './clockGuard';
 import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState, ensureCatalogMarketEntries } from './markets';
-import { addMoney, toDecimal } from './money';
+import { ZERO_MONEY, addMoney, toDecimal, toMoneyString } from './money';
 import {
   deriveDomainRngStreamsFromLegacy,
   type DomainRngStreams,
@@ -14,9 +15,14 @@ import {
   SAVE_SCHEMA_VERSION,
   type BusinessEntity,
   type EconomicCyclePhase,
+  type EstateId,
   type GameState,
+  type LegacyVaultAssetId,
   type MarketState,
+  type ResidenceState,
   type TimestampMs,
+  type VaultAssetId,
+  type VaultChamberState,
 } from './types';
 
 export type RawMigrationFailureReason =
@@ -98,6 +104,120 @@ function isValidDomainStreams(candidate: unknown): candidate is DomainRngStreams
     isValidRngState(obj.economy) &&
     isValidRngState(obj.gameplay)
   );
+}
+
+interface LegacyResidenceShape {
+  readonly estateId?: EstateId | null;
+  readonly securityLevel?: number;
+  readonly vaultAssets?: Partial<Record<LegacyVaultAssetId, number>>;
+  readonly chambers?: Partial<Record<VaultAssetId, Partial<VaultChamberState>>>;
+}
+
+/**
+ * Losslessly upgrades legacy v1-v4 ResidenceState (`vaultAssets`) or normalizes v5 `chambers`:
+ * - gold_bar ($50k) -> gold ($50k), 1:1
+ * - platinum_ingot ($250k) -> silver ($12.5k), 1:20 (exact net worth & cost basis preserved)
+ * - diamond_case ($2.5M) -> diamond ($2.5M), 1:1
+ */
+function migrateResidenceState(rawResidence: unknown): ResidenceState {
+  if (!rawResidence || typeof rawResidence !== 'object' || Array.isArray(rawResidence)) {
+    return createInitialResidenceState();
+  }
+
+  const raw = rawResidence as LegacyResidenceShape;
+  const estateId = raw.estateId ?? null;
+  const estateSpec = estateId ? ESTATE_CATALOG.find((e) => e.id === estateId) : undefined;
+  const securityLevel =
+    typeof raw.securityLevel === 'number' && Number.isFinite(raw.securityLevel)
+      ? Math.max(estateSpec ? 1 : 0, Math.floor(raw.securityLevel))
+      : estateSpec
+        ? 1
+        : 0;
+
+  if (raw.chambers && typeof raw.chambers === 'object') {
+    const normalizeChamber = (assetId: VaultAssetId): VaultChamberState => {
+      const ch = raw.chambers?.[assetId];
+      const ownedUnits =
+        typeof ch?.ownedUnits === 'number' && Number.isFinite(ch.ownedUnits) && ch.ownedUnits >= 0
+          ? Math.floor(ch.ownedUnits)
+          : 0;
+      const baseCap = estateSpec ? estateSpec.baseChamberCapacity[assetId] : 0;
+      const rawCap =
+        typeof ch?.capacityUnits === 'number' &&
+        Number.isFinite(ch.capacityUnits) &&
+        ch.capacityUnits >= 0
+          ? Math.floor(ch.capacityUnits)
+          : baseCap;
+      const expansionTier =
+        typeof ch?.expansionTier === 'number' &&
+        Number.isFinite(ch.expansionTier) &&
+        ch.expansionTier >= 0
+          ? Math.floor(ch.expansionTier)
+          : 0;
+      const totalCostBasis = isFiniteDecimalString(ch?.totalCostBasis)
+        ? ch!.totalCostBasis
+        : ZERO_MONEY;
+
+      return {
+        ownedUnits,
+        capacityUnits: Math.max(baseCap, rawCap, ownedUnits),
+        expansionTier,
+        totalCostBasis,
+      };
+    };
+
+    return {
+      estateId,
+      securityLevel,
+      chambers: {
+        gold: normalizeChamber('gold'),
+        silver: normalizeChamber('silver'),
+        diamond: normalizeChamber('diamond'),
+      },
+    };
+  }
+
+  const legacyAssets = raw.vaultAssets ?? {};
+  const goldUnits = Math.max(0, Math.floor(legacyAssets.gold_bar ?? 0));
+  const platinumUnits = Math.max(0, Math.floor(legacyAssets.platinum_ingot ?? 0));
+  const silverUnits = platinumUnits * 20;
+  const diamondUnits = Math.max(0, Math.floor(legacyAssets.diamond_case ?? 0));
+
+  const goldBaseCap = estateSpec ? estateSpec.baseChamberCapacity.gold : 0;
+  const silverBaseCap = estateSpec ? estateSpec.baseChamberCapacity.silver : 0;
+  const diamondBaseCap = estateSpec ? estateSpec.baseChamberCapacity.diamond : 0;
+
+  return {
+    estateId,
+    securityLevel,
+    chambers: {
+      gold: {
+        ownedUnits: goldUnits,
+        capacityUnits: Math.max(goldBaseCap, goldUnits),
+        expansionTier: 0,
+        totalCostBasis:
+          goldUnits > 0 ? toMoneyString(toDecimal('50000.00').times(goldUnits)) : ZERO_MONEY,
+      },
+      silver: {
+        ownedUnits: silverUnits,
+        capacityUnits: Math.max(silverBaseCap, silverUnits),
+        expansionTier: 0,
+        totalCostBasis:
+          platinumUnits > 0
+            ? toMoneyString(toDecimal('250000.00').times(platinumUnits))
+            : ZERO_MONEY,
+      },
+      diamond: {
+        ownedUnits: diamondUnits,
+        capacityUnits: Math.max(diamondBaseCap, diamondUnits),
+        expansionTier: 0,
+        totalCostBasis:
+          diamondUnits > 0
+            ? toMoneyString(toDecimal('2500000.00').times(diamondUnits))
+            : ZERO_MONEY,
+      },
+    },
+  };
 }
 
 /**
@@ -229,28 +349,14 @@ export function migrateRawGameState(
         market,
         rngStreams.market,
         safeNowMs,
+        { anchorNewCommoditiesToFair: true },
       );
       market = patchedMarket;
       rngStreams = { ...rngStreams, market: updatedMarketRng };
     }
 
-    // Step v2 -> v3 living economy + residence defaults
-    const residence =
-      candidate.residence && typeof candidate.residence === 'object'
-        ? {
-            estateId: candidate.residence.estateId ?? null,
-            securityLevel:
-              typeof candidate.residence.securityLevel === 'number' &&
-              Number.isFinite(candidate.residence.securityLevel)
-                ? candidate.residence.securityLevel
-                : 0,
-            vaultAssets: {
-              gold_bar: candidate.residence.vaultAssets?.gold_bar ?? 0,
-              platinum_ingot: candidate.residence.vaultAssets?.platinum_ingot ?? 0,
-              diamond_case: candidate.residence.vaultAssets?.diamond_case ?? 0,
-            },
-          }
-        : createInitialResidenceState();
+    // Step v2->v3->v4->v5 residence & independent 3-chamber vault migration
+    const residence = migrateResidenceState(candidate.residence);
 
     const nextTxSeq =
       typeof candidate.profile.nextTxSeq === 'number' &&

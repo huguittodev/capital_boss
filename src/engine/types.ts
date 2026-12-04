@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 4 as const;
+export const SAVE_SCHEMA_VERSION = 5 as const;
 
 export type TimestampMs = number;
 
@@ -161,6 +161,7 @@ export interface MarketAssetPriceState {
 export interface MarketState {
   readonly stocks: Readonly<Record<string, MarketAssetPriceState>>;
   readonly crypto: Readonly<Record<string, MarketAssetPriceState>>;
+  readonly commodities: Readonly<Record<VaultAssetId, MarketAssetPriceState>>;
   readonly lastUpdatedAtMs: TimestampMs;
 }
 
@@ -241,7 +242,8 @@ export type TransactionType =
   | 'residence_purchase'
   | 'residence_upgrade'
   | 'vault_buy'
-  | 'vault_sell';
+  | 'vault_sell'
+  | 'vault_expand';
 
 export interface NewsFeedItem {
   readonly id: string;
@@ -270,12 +272,23 @@ export type EstateId =
   | 'chateau_estate'
   | 'private_citadel';
 
-export type VaultAssetId = 'gold_bar' | 'platinum_ingot' | 'diamond_case';
+export type VaultAssetId = 'gold' | 'silver' | 'diamond';
+
+export type LegacyVaultAssetId = 'gold_bar' | 'platinum_ingot' | 'diamond_case';
+
+export type VaultExpansionPackageId = 'small' | 'medium' | 'large';
+
+export interface VaultChamberState {
+  readonly ownedUnits: number;
+  readonly capacityUnits: number;
+  readonly expansionTier: number;
+  readonly totalCostBasis: MoneyString;
+}
 
 export interface ResidenceState {
   readonly estateId: EstateId | null;
   readonly securityLevel: number;
-  readonly vaultAssets: Readonly<Record<VaultAssetId, number>>;
+  readonly chambers: Readonly<Record<VaultAssetId, VaultChamberState>>;
 }
 
 export interface TransactionRecord {

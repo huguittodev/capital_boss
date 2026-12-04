@@ -41,7 +41,7 @@ Boundaries processed chronologically inside $[t_{\text{start}}, t_{\text{end}}]$
 - **Executive Decisions:** High-impact events optionally attach a player decision prompt (e.g., *Hedge energy costs* vs. *Absorb spike & protect market share*).
 
 - **Storage vs Simulation Limits:** `ECONOMY_CONFIG.MARKET_HISTORY_LENGTH` (`128` points per asset) bounds only stored chart samples using a circular ring buffer inside `advanceMarketPrices` / `advanceSimulationTo` — it never truncates simulated price ticks. Separately, background/offline progression is capped at `ECONOMY_CONFIG.MAX_OFFLINE_HOURS` (`8` hours per offline gap), after which timeline anchors advance cleanly to `nowMs` so skipped time is never re-credited.
-- **Hot-Path Caching:** `advanceSimulationTo` precomputes `MoneyDecimal` step bounds (`PRECOMPUTED_STOCK_SPECS`, `PRECOMPUTED_CRYPTO_SPECS`) once and caches `businesses` hourly net profit between boundaries where neither macro cycle nor active events changed.
+- **Hot-Path Caching & Safe-Haven Commodities:** `advanceSimulationTo` precomputes `MoneyDecimal` step bounds (`PRECOMPUTED_STOCK_SPECS`, `PRECOMPUTED_CRYPTO_SPECS`, `PRECOMPUTED_COMMODITY_SPECS`) once and caches `businesses` hourly net profit between boundaries where neither macro cycle nor active events changed. Vault commodities incorporate macro `cycleDrift` (safe-haven bullish drift on `gold`/`silver` in `contraction`, luxury upside on `diamond` in `expansion`/`peak`).
 
 ## 6. Save Versioning & Migrations
 - `GameState.schemaVersion` progression follows monotonic, non-reused versions:
@@ -51,4 +51,4 @@ Boundaries processed chronologically inside $[t_{\text{start}}, t_{\text{end}}]$
   - `v4`: Block 3.0 domain-separated `rngStreams`, monotonic `profile.nextTxSeq`, and `clockMeta`.
   - `v5`: Block 3A Visual Vault v2 independent chambers (`gold`/`silver`/`diamond`) and `market.commodities`.
   - `v6–v8`: Reserved for Blocks 3B–3D.
-- Pure incremental migrations (`migrateRawGameState` in `src/engine/migrations.ts`) upgrade `v1 -> v2 -> v3 -> v4+` cleanly and reject future unknown versions (`incompatible_version`) or malformed payloads (`corrupted`).
+- Pure incremental migrations (`migrateRawGameState` in `src/engine/migrations.ts`) upgrade `v1 -> v2 -> v3 -> v4 -> v5` (lossless `platinum_ingot -> silver` `1:20` conversion + fair-anchored `market.commodities` initialization) and reject future unknown versions (`incompatible_version`) or malformed payloads (`corrupted`).

@@ -253,7 +253,7 @@ export function buildFullBaselineV3GameState(
     state = estateBuy.state;
     const secUp = upgradeResidenceSecurity(state, startMs + 60_240);
     if (secUp.ok) state = secUp.state;
-    const goldBuy = buyVaultAsset(state, 'gold_bar', 2, startMs + 60_250);
+    const goldBuy = buyVaultAsset(state, 'gold', 2, startMs + 60_250);
     if (goldBuy.ok) state = goldBuy.state;
   }
 
@@ -279,11 +279,23 @@ export const RAW_V3_SAVE: GameState = buildFullBaselineV3GameState();
  * used to verify v3 -> v4 migration integrity.
  */
 export const RAW_V3_LEGACY_SAVE: Record<string, unknown> = (() => {
-  const { rngStreams: _streams, profile, ...rest } = buildFullBaselineV3GameState();
+  const built = buildFullBaselineV3GameState();
+  const { rngStreams: _streams, profile, clockMeta: _clock, market, residence, ...rest } = built;
   const { nextTxSeq: _seq, ...legacyProfile } = profile;
+  const { commodities: _commodities, ...legacyMarket } = market;
   return {
     ...rest,
     schemaVersion: 3,
     profile: legacyProfile,
+    market: legacyMarket,
+    residence: {
+      estateId: residence.estateId,
+      securityLevel: residence.securityLevel,
+      vaultAssets: {
+        gold_bar: residence.chambers.gold.ownedUnits,
+        platinum_ingot: 2,
+        diamond_case: 1,
+      },
+    },
   };
 })();

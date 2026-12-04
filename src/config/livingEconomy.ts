@@ -4,6 +4,7 @@ import type {
   EstateId,
   SectorId,
   VaultAssetId,
+  VaultExpansionPackageId,
 } from '@/engine/types';
 
 export const CYCLE_ORDER: readonly EconomicCyclePhase[] = [
@@ -391,6 +392,8 @@ export interface EstateSpec {
   readonly price: MoneyString;
   readonly vaultCapacity: number;
   readonly tierOrder: number;
+  readonly baseChamberCapacity: Readonly<Record<VaultAssetId, number>>;
+  readonly maxChamberCapacity: Readonly<Record<VaultAssetId, number>>;
 }
 
 export const ESTATE_CATALOG: readonly EstateSpec[] = [
@@ -401,6 +404,8 @@ export const ESTATE_CATALOG: readonly EstateSpec[] = [
     price: '250000.00',
     vaultCapacity: 10,
     tierOrder: 1,
+    baseChamberCapacity: { gold: 10, silver: 40, diamond: 5 },
+    maxChamberCapacity: { gold: 40, silver: 160, diamond: 15 },
   },
   {
     id: 'cliffside_villa',
@@ -409,6 +414,8 @@ export const ESTATE_CATALOG: readonly EstateSpec[] = [
     price: '2500000.00',
     vaultCapacity: 25,
     tierOrder: 2,
+    baseChamberCapacity: { gold: 25, silver: 100, diamond: 12 },
+    maxChamberCapacity: { gold: 120, silver: 480, diamond: 40 },
   },
   {
     id: 'chateau_estate',
@@ -417,6 +424,8 @@ export const ESTATE_CATALOG: readonly EstateSpec[] = [
     price: '25000000.00',
     vaultCapacity: 60,
     tierOrder: 3,
+    baseChamberCapacity: { gold: 60, silver: 240, diamond: 25 },
+    maxChamberCapacity: { gold: 400, silver: 1600, diamond: 120 },
   },
   {
     id: 'private_citadel',
@@ -425,6 +434,8 @@ export const ESTATE_CATALOG: readonly EstateSpec[] = [
     price: '250000000.00',
     vaultCapacity: 150,
     tierOrder: 4,
+    baseChamberCapacity: { gold: 150, silver: 600, diamond: 60 },
+    maxChamberCapacity: { gold: 1200, silver: 4800, diamond: 360 },
   },
 ];
 
@@ -432,36 +443,116 @@ export const RESIDENCE_SECURITY_CONFIG = {
   MAX_SECURITY_LEVEL: 5,
   UPGRADE_BASE_COST: '75000.00',
   UPGRADE_COST_RATE: '2.40',
+  BASE_LIQUIDATION_FACTOR: '0.95',
+  LIQUIDATION_STEP_PER_LEVEL: '0.0075',
+  MAX_LIQUIDATION_FACTOR: '0.98',
 } as const;
 
-export interface VaultAssetSpec {
+export interface VaultCommoditySpec {
   readonly id: VaultAssetId;
   readonly nameKey: string;
+  readonly unitKey: string;
   readonly descriptionKey: string;
-  readonly pricePerUnit: MoneyString;
+  readonly fairPrice: MoneyString;
+  readonly volatility: number;
+  readonly minFactor: number;
+  readonly maxFactor: number;
+  readonly cycleDrift: Readonly<Record<EconomicCyclePhase, number>>;
   readonly accentColor: string;
+  readonly gradientColors: readonly [string, string];
+  readonly cardBgTint: string;
 }
 
-export const VAULT_ASSET_CATALOG: readonly VaultAssetSpec[] = [
+export const VAULT_COMMODITY_CATALOG: readonly VaultCommoditySpec[] = [
   {
-    id: 'gold_bar',
-    nameKey: 'residence.vaultAssets.gold_bar.name',
-    descriptionKey: 'residence.vaultAssets.gold_bar.description',
-    pricePerUnit: '50000.00',
+    id: 'gold',
+    nameKey: 'residence.chambers.gold.name',
+    unitKey: 'residence.chambers.gold.unit',
+    descriptionKey: 'residence.chambers.gold.description',
+    fairPrice: '50000.00',
+    volatility: 0.032,
+    minFactor: 0.65,
+    maxFactor: 1.75,
+    cycleDrift: {
+      recovery: 0.0,
+      expansion: -0.001,
+      peak: -0.0015,
+      contraction: 0.006,
+    },
     accentColor: '#D97706',
+    gradientColors: ['#B45309', '#F59E0B'],
+    cardBgTint: '#FEF3C7',
   },
   {
-    id: 'platinum_ingot',
-    nameKey: 'residence.vaultAssets.platinum_ingot.name',
-    descriptionKey: 'residence.vaultAssets.platinum_ingot.description',
-    pricePerUnit: '250000.00',
+    id: 'silver',
+    nameKey: 'residence.chambers.silver.name',
+    unitKey: 'residence.chambers.silver.unit',
+    descriptionKey: 'residence.chambers.silver.description',
+    fairPrice: '12500.00',
+    volatility: 0.044,
+    minFactor: 0.55,
+    maxFactor: 1.9,
+    cycleDrift: {
+      recovery: 0.001,
+      expansion: -0.0005,
+      peak: -0.001,
+      contraction: 0.0055,
+    },
     accentColor: '#64748B',
+    gradientColors: ['#475569', '#94A3B8'],
+    cardBgTint: '#F1F5F9',
   },
   {
-    id: 'diamond_case',
-    nameKey: 'residence.vaultAssets.diamond_case.name',
-    descriptionKey: 'residence.vaultAssets.diamond_case.description',
-    pricePerUnit: '2500000.00',
-    accentColor: '#0EA5E9',
+    id: 'diamond',
+    nameKey: 'residence.chambers.diamond.name',
+    unitKey: 'residence.chambers.diamond.unit',
+    descriptionKey: 'residence.chambers.diamond.description',
+    fairPrice: '2500000.00',
+    volatility: 0.058,
+    minFactor: 0.5,
+    maxFactor: 2.25,
+    cycleDrift: {
+      recovery: 0.001,
+      expansion: 0.0045,
+      peak: 0.007,
+      contraction: -0.0035,
+    },
+    accentColor: '#0284C7',
+    gradientColors: ['#0369A1', '#38BDF8'],
+    cardBgTint: '#E0F2FE',
   },
 ];
+
+export const VAULT_ASSET_CATALOG = VAULT_COMMODITY_CATALOG;
+
+export function findVaultCommoditySpec(assetId: VaultAssetId): VaultCommoditySpec {
+  return (
+    VAULT_COMMODITY_CATALOG.find((item) => item.id === assetId) ?? VAULT_COMMODITY_CATALOG[0]!
+  );
+}
+
+export interface VaultExpansionPackageSpec {
+  readonly id: VaultExpansionPackageId;
+  readonly addedUnits: number;
+  readonly cost: MoneyString;
+}
+
+export const VAULT_EXPANSION_PACKAGES: Readonly<
+  Record<VaultAssetId, readonly VaultExpansionPackageSpec[]>
+> = {
+  gold: [
+    { id: 'small', addedUnits: 15, cost: '220000.00' },
+    { id: 'medium', addedUnits: 60, cost: '780000.00' },
+    { id: 'large', addedUnits: 250, cost: '2950000.00' },
+  ],
+  silver: [
+    { id: 'small', addedUnits: 60, cost: '160000.00' },
+    { id: 'medium', addedUnits: 240, cost: '560000.00' },
+    { id: 'large', addedUnits: 1000, cost: '2150000.00' },
+  ],
+  diamond: [
+    { id: 'small', addedUnits: 5, cost: '650000.00' },
+    { id: 'medium', addedUnits: 25, cost: '2850000.00' },
+    { id: 'large', addedUnits: 100, cost: '9800000.00' },
+  ],
+};

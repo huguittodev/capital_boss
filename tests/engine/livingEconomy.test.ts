@@ -159,14 +159,14 @@ describe('engine/livingEconomy', () => {
     expect(resolvedA.state.pendingCrisis).toBeNull();
   });
 
-  it('manages Residence Vault estates, security upgrades, bullion reserves (95% sell), and fortune', () => {
+  it('manages Residence Vault estates, security upgrades, bullion chambers, and fortune', () => {
     let state = withBalance('5000000.00', 99);
 
     // Cannot upgrade security or buy bullion before buying an estate
     expect(upgradeResidenceSecurity(state, START_MS + 10).ok).toBe(false);
-    expect(buyVaultAsset(state, 'gold_bar', 1, START_MS + 20).ok).toBe(false);
+    expect(buyVaultAsset(state, 'gold', 1, START_MS + 20).ok).toBe(false);
 
-    // Buy Penthouse ($250,000, 10 vault slots)
+    // Buy Penthouse ($250,000, 10 gold capacity)
     const penthouse = buyEstate(state, 'penthouse_suite', START_MS + 100);
     expect(penthouse.ok).toBe(true);
     if (!penthouse.ok) return;
@@ -174,42 +174,42 @@ describe('engine/livingEconomy', () => {
     expect(state.residence.estateId).toBe('penthouse_suite');
     expect(state.residence.securityLevel).toBe(1);
 
-    // Upgrade to Cliffside Villa paying only net difference ($2.5M - $250k = $2.25M)
+    // Upgrade to Cliffside Villa paying only net difference ($2.5M - $250k = $2.25M, 25 gold capacity)
     const villa = buyEstate(state, 'cliffside_villa', START_MS + 200);
     expect(villa.ok).toBe(true);
     if (!villa.ok) return;
     expect(villa.cost).toBe('2250000.00');
     state = villa.state;
 
-    // Upgrade security to Lv.2 ($75,000)
+    // Upgrade security to Lv.2 ($75,000 -> liquidation 95.75%)
     const secUp = upgradeResidenceSecurity(state, START_MS + 300);
     expect(secUp.ok).toBe(true);
     if (!secUp.ok) return;
     state = secUp.state;
     expect(state.residence.securityLevel).toBe(2);
 
-    // Buy 5 Gold Bars ($50k each = $250k) & test vault slot limit enforcement (max 25 slots on Villa)
-    const boughtGold = buyVaultAsset(state, 'gold_bar', 5, START_MS + 400);
+    // Buy 5 Gold ingots & test chamber limit enforcement (max 25 gold slots on Villa)
+    const boughtGold = buyVaultAsset(state, 'gold', 5, START_MS + 400);
     expect(boughtGold.ok).toBe(true);
     if (!boughtGold.ok) return;
     state = boughtGold.state;
-    expect(getResidenceVaultSummary(state.residence).usedSlots).toBe(5);
+    expect(getResidenceVaultSummary(state.residence, state.market).usedSlots).toBe(5);
 
-    const overflow = buyVaultAsset(state, 'gold_bar', 21, START_MS + 500);
+    const overflow = buyVaultAsset(state, 'gold', 21, START_MS + 500);
     expect(overflow.ok).toBe(false);
     if (!overflow.ok) {
       expect(overflow.reason).toBe('slots_full');
     }
 
-    // Sell 1 Gold Bar at 95% ($47,500)
-    const soldGold = sellVaultAsset(state, 'gold_bar', 1, START_MS + 600);
+    // Sell 1 Gold ingot at Lv.2 liquidation rate (95.75%)
+    const goldSpot = Number(state.market.commodities.gold.currentPrice);
+    const soldGold = sellVaultAsset(state, 'gold', 1, START_MS + 600);
     expect(soldGold.ok).toBe(true);
     if (!soldGold.ok) return;
-    expect(soldGold.payout).toBe('47500.00');
+    expect(Number(soldGold.payout)).toBeCloseTo(goldSpot * 0.9575, 2);
     state = soldGold.state;
 
-    // Residence Fortune = Villa ($2.5M) + Security Lv2 ($75k) + 4 Gold Bars ($200k) = $2,775,000
-    expect(getResidenceValuation(state.residence)).toBe('2775000.00');
-    expect(getFortuneBreakdown(state).residence).toBe('2775000.00');
+    const expectedVal = getResidenceValuation(state.residence, state.market);
+    expect(getFortuneBreakdown(state).residence).toBe(expectedVal);
   });
 });

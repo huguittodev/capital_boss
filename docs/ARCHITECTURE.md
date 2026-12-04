@@ -5,8 +5,9 @@
 ```text
 src/
 ├── app/            # Expo Router file-based routes & navigation shells
-├── features/       # Screen-level UI modules (overview, businesses, investments, assets, profile)
-│   └── businesses/ # Includes modular sector detail views (`sectors/` registry + `components/`)
+├── features/       # Screen-level UI modules (overview, businesses, investments, assets, residence, profile)
+│   ├── businesses/ # Includes modular sector detail views (`sectors/` registry + `components/`)
+│   └── residence/  # Visual Vault v2 screens (`ResidenceScreen`, `VaultChamberScreen`, `VaultBlockGrid`)
 ├── components/     # Reusable UI primitives (cards, money displays, charts)
 ├── stores/         # Zustand state orchestration bridging UI <-> Engine <-> SQLite
 ├── engine/         # Pure TypeScript economic & simulation core (NO RN/Expo/DB imports)
@@ -43,7 +44,7 @@ src/app ──▶ src/features ──▶ src/components
 - **`PlayerProfile`**: Balance, lifetime earnings, tap metrics, and `claimedRewardIds` for idempotency.
 - **`BusinessEntity`**: Sector ID, level, headcount, hourly revenue/expense baselines, reputation, market share, debt, valuation, and growth strategy.
 - **`EconomySnapshot`**: Current macro cycle (`expansion | peak | contraction | recovery`), inflation/interest rates, labor cost index, sector multipliers, and active `MarketEvent` entries.
-- **`GameState`**: Versioned root snapshot (`schemaVersion: 4`) containing `profile` (with monotonic `nextTxSeq`), `businesses`, `ownedFacilities`, `ownedItems`, `ownedCollectionIds`, `selectedCardId`, `market`, `stockHoldings`, `ownedProperties`, `cryptoHoldings`, `economy`, `newsFeed`, `pendingCrisis`, `residence`, domain-separated `rngStreams` (`market`, `economy`, `gameplay`), `clockMeta`, `lastTickAtMs`, and `lastSavedAtMs`.
+- **`GameState`**: Versioned root snapshot (`schemaVersion: 5`) containing `profile` (with monotonic `nextTxSeq`), `businesses`, `ownedFacilities`, `ownedItems`, `ownedCollectionIds`, `selectedCardId`, `market` (including `stocks`, `cryptos`, and vault `commodities`), `stockHoldings`, `ownedProperties`, `cryptoHoldings`, `economy`, `newsFeed`, `pendingCrisis`, `residence` (estate, security tier, and independent `chambers` for `gold`, `silver`, and `diamond`), domain-separated `rngStreams` (`market`, `economy`, `gameplay`), `clockMeta`, `lastTickAtMs`, and `lastSavedAtMs`.
 
 ## 4. Persistence, Backups & App Lifecycle Strategy
 - **Local Storage:** `expo-sqlite` stores serialized `GameState` snapshots in `save_slots` (`main`, `main_backup`, `pre_import_backup`) and append-only ledger rows in `transactions`, governed by `DATABASE_MIGRATIONS` (`src/database/migrations.ts`) and `src/database/saveCodec.ts`.

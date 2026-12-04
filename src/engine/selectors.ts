@@ -12,7 +12,8 @@ import {
 import {
   ESTATE_CATALOG,
   RESIDENCE_SECURITY_CONFIG,
-  VAULT_ASSET_CATALOG,
+  VAULT_COMMODITY_CATALOG,
+  findVaultCommoditySpec,
 } from '@/config/livingEconomy';
 import {
   findRealEstateSpec,
@@ -21,6 +22,7 @@ import {
 
 import {
   getSecurityUpgradeCost,
+  getVaultLiquidationFactor,
 } from './livingEconomy';
 import {
   MoneyDecimal,
@@ -38,11 +40,13 @@ import type {
   EconomySnapshot,
   GameState,
   GrowthStrategy,
+  MarketState,
   OwnedProperty,
   ResidenceState,
   SectorId,
   StockHolding,
   TimestampMs,
+  VaultAssetId,
 } from './types';
 
 const CYCLE_REVENUE_MULTIPLIERS: Readonly<Record<EconomicCyclePhase, string>> = {
@@ -461,22 +465,101 @@ export function getCollectionsValue(state: GameState): MoneyString {
   return total;
 }
 
+export interface VaultChamberSummary {
+  readonly assetId: VaultAssetId;
+  readonly ownedUnits: number;
+  readonly capacityUnits: number;
+  readonly maxCapacityUnits: number;
+  readonly expansionTier: number;
+  readonly currentPrice: MoneyString;
+  readonly previousPrice: MoneyString;
+  readonly averageBuyPrice: MoneyString;
+  readonly totalValue: MoneyString;
+  readonly totalCostBasis: MoneyString;
+  readonly unrealizedPnl: MoneyString;
+  readonly unrealizedPnlPct: number;
+  readonly fillRatio: number;
+  readonly fillPct: number;
+  readonly history: readonly MoneyString[];
+}
+
 export interface ResidenceVaultSummary {
   readonly estateValue: MoneyString;
   readonly securityValue: MoneyString;
   readonly vaultValue: MoneyString;
   readonly totalValue: MoneyString;
+  readonly totalCostBasis: MoneyString;
+  readonly unrealizedPnl: MoneyString;
+  readonly unrealizedPnlPct: number;
   readonly usedSlots: number;
   readonly maxSlots: number;
+  readonly liquidationFactor: string;
+  readonly totalExpansionsCount: number;
   readonly nextSecurityCost: MoneyString | null;
+  readonly chambers: Readonly<Record<VaultAssetId, VaultChamberSummary>>;
 }
 
-export function getResidenceVaultSummary(residence: ResidenceState): ResidenceVaultSummary {
+export function getVaultChamberSummary(
+  residence: ResidenceState,
+  assetId: VaultAssetId,
+  market?: Pick<MarketState, 'commodities'>,
+): VaultChamberSummary {
+  const spec = findVaultCommoditySpec(assetId);
+  const chamber = residence.chambers[assetId];
+  const priceState = market?.commodities?.[assetId];
+  const currentPrice = priceState?.currentPrice ?? spec.fairPrice;
+  const previousPrice = priceState?.previousPrice ?? currentPrice;
+  const history = priceState?.history ?? [currentPrice];
+
+  const estateSpec = residence.estateId
+    ? ESTATE_CATALOG.find((e) => e.id === residence.estateId)
+    : undefined;
+  const maxCapacityUnits = estateSpec
+    ? Math.max(chamber.capacityUnits, estateSpec.maxChamberCapacity[assetId])
+    : chamber.capacityUnits;
+
+  const totalValueDec = toDecimal(currentPrice).times(chamber.ownedUnits);
+  const costBasisDec = toDecimal(chamber.totalCostBasis);
+  const pnlDec = totalValueDec.minus(costBasisDec);
+  const unrealizedPnlPct =
+    chamber.ownedUnits > 0 && costBasisDec.greaterThan(0)
+      ? pnlDec.dividedBy(costBasisDec).times(100).toNumber()
+      : 0;
+  const averageBuyPrice =
+    chamber.ownedUnits > 0
+      ? toMoneyString(costBasisDec.dividedBy(chamber.ownedUnits))
+      : ZERO_MONEY;
+
+  const fillRatio =
+    chamber.capacityUnits > 0 ? Math.min(1, chamber.ownedUnits / chamber.capacityUnits) : 0;
+
+  return {
+    assetId,
+    ownedUnits: chamber.ownedUnits,
+    capacityUnits: chamber.capacityUnits,
+    maxCapacityUnits,
+    expansionTier: chamber.expansionTier,
+    currentPrice,
+    previousPrice,
+    averageBuyPrice,
+    totalValue: toMoneyString(totalValueDec),
+    totalCostBasis: chamber.totalCostBasis,
+    unrealizedPnl: toMoneyString(pnlDec),
+    unrealizedPnlPct,
+    fillRatio,
+    fillPct: Math.round(fillRatio * 10000) / 100,
+    history,
+  };
+}
+
+export function getResidenceVaultSummary(
+  residence: ResidenceState,
+  market?: Pick<MarketState, 'commodities'>,
+): ResidenceVaultSummary {
   const estateSpec = residence.estateId
     ? ESTATE_CATALOG.find((e) => e.id === residence.estateId)
     : undefined;
   const estateValue = estateSpec ? estateSpec.price : ZERO_MONEY;
-  const maxSlots = estateSpec ? estateSpec.vaultCapacity : 0;
 
   let securityDec = toDecimal(0);
   if (estateSpec && residence.securityLevel > 1) {
@@ -490,32 +573,52 @@ export function getResidenceVaultSummary(residence: ResidenceState): ResidenceVa
   }
 
   let vaultDec = toDecimal(0);
+  let costBasisDec = toDecimal(0);
   let usedSlots = 0;
-  for (const asset of VAULT_ASSET_CATALOG) {
-    const qty = residence.vaultAssets[asset.id] ?? 0;
-    if (qty > 0) {
-      usedSlots += qty;
-      vaultDec = vaultDec.plus(toDecimal(asset.pricePerUnit).times(qty));
-    }
+  let maxSlots = 0;
+  let chamberExpansions = 0;
+  const chambers = {} as Record<VaultAssetId, VaultChamberSummary>;
+
+  for (const spec of VAULT_COMMODITY_CATALOG) {
+    const chamberSummary = getVaultChamberSummary(residence, spec.id, market);
+    chambers[spec.id] = chamberSummary;
+    usedSlots += chamberSummary.ownedUnits;
+    maxSlots += chamberSummary.capacityUnits;
+    chamberExpansions += chamberSummary.expansionTier;
+    vaultDec = vaultDec.plus(toDecimal(chamberSummary.totalValue));
+    costBasisDec = costBasisDec.plus(toDecimal(chamberSummary.totalCostBasis));
   }
 
   const securityValue = toMoneyString(securityDec);
   const vaultValue = toMoneyString(vaultDec);
   const totalValue = addMoney(addMoney(estateValue, securityValue), vaultValue);
+  const pnlDec = vaultDec.minus(costBasisDec);
+  const unrealizedPnlPct = costBasisDec.greaterThan(0)
+    ? pnlDec.dividedBy(costBasisDec).times(100).toNumber()
+    : 0;
 
   return {
     estateValue,
     securityValue,
     vaultValue,
     totalValue,
+    totalCostBasis: toMoneyString(costBasisDec),
+    unrealizedPnl: toMoneyString(pnlDec),
+    unrealizedPnlPct,
     usedSlots,
     maxSlots,
+    liquidationFactor: getVaultLiquidationFactor(residence.securityLevel),
+    totalExpansionsCount: chamberExpansions + Math.max(0, residence.securityLevel - 1),
     nextSecurityCost: getSecurityUpgradeCost(residence),
+    chambers,
   };
 }
 
-export function getResidenceValuation(residence: ResidenceState): MoneyString {
-  return getResidenceVaultSummary(residence).totalValue;
+export function getResidenceValuation(
+  residence: ResidenceState,
+  market?: Pick<MarketState, 'commodities'>,
+): MoneyString {
+  return getResidenceVaultSummary(residence, market).totalValue;
 }
 
 export interface FortuneBreakdown {
@@ -538,7 +641,7 @@ export function getFortuneBreakdown(state: GameState): FortuneBreakdown {
   const stocks = getStockPortfolioSummary(state).totalValue;
   const realEstate = getRealEstateSummary(state).totalValue;
   const crypto = getCryptoPortfolioSummary(state).totalValue;
-  const residence = getResidenceValuation(state.residence);
+  const residence = getResidenceValuation(state.residence, state.market);
 
   const totalFortune = addMoney(
     addMoney(addMoney(balance, businesses), addMoney(transport, collections)),

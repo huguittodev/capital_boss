@@ -497,6 +497,9 @@
       "crypto": "Cryptoassets",
       "residence": "Residence"
     },
+    "residenceCard": {
+      "title": "Residence"
+    },
     "forbsTitle": "Forbs List",
     "forbsRank": "#{{rank}} • Your rating",
     "residenceTitle": "Residence Vault",
@@ -723,54 +726,81 @@
   "residence": {
     "title": "Residence Vault",
     "totalValuation": "Residence & Vault Fortune",
+    "inTheVault": "In the vault",
+    "manageBtn": "Manage",
     "vaultCapacityLabel": "Vault Capacity",
     "securityLevelLabel": "Security Level",
     "noEstateOwned": "Buy an estate below to unlock your private bullion vault.",
     "estatesSectionTitle": "Luxury Estates",
     "ownedBadge": "Primary Residence",
     "vaultSlotsTag": "{{slots}} vault slots",
+    "chamberMaxTag": "Max: {{gold}} Au · {{silver}} Ag · {{diamond}} Dia",
     "upgradeDiffLabel": "Upgrade • {{cost}}",
     "buyEstateBtn": "Acquire • {{cost}}",
     "lowerTierTag": "Superseded",
     "securityCardTitle": "Private Security Systems",
-    "securityCardDesc": "Harden estate vaults and elevate net-worth prestige.",
+    "securityCardDesc": "Boost instant bullion liquidation value up to 98%",
     "securityUpgradeBtn": "Upgrade Security Lv.{{next}} • {{cost}}",
     "vaultSectionTitle": "Bullion & Diamond Vault",
-    "vaultResaleNote": "Safe-haven reserves count 100% in your Fortune and liquidate anytime at 95%.",
+    "vaultResaleNote": "Safe-haven reserves track live markets and liquidate up to 98% with security.",
     "ownedUnits": "Stored: {{count}}",
     "buy1": "+1 • {{cost}}",
     "buy5": "+5 • {{cost}}",
-    "sell1": "Sell 1 (95%)",
+    "sell1": "Sell 1",
+    "chambers": {
+      "gold": {
+        "name": "Gold",
+        "unit": "ingots",
+        "description": "Institutional 24K gold reserve strengthened during downturns."
+      },
+      "silver": {
+        "name": "Silver",
+        "unit": "ingots",
+        "description": "High-liquidity precious metal safe-haven reserves."
+      },
+      "diamond": {
+        "name": "Diamonds",
+        "unit": "carats",
+        "description": "Certified rare gemstone holdings thriving in luxury booms."
+      }
+    },
+    "chamber": {
+      "spotPrice": "Spot Price",
+      "avgBuyPrice": "Avg. Cost",
+      "priceHistoryTitle": "Live Market History",
+      "buyTab": "Buy",
+      "sellTab": "Sell",
+      "maxBtn": "MAX",
+      "freeSpace": "Available: {{count}}",
+      "liquidationRate": "Instant payout: {{rate}}%",
+      "confirmBuy": "Buy {{count}}",
+      "confirmSell": "Sell {{count}}",
+      "expansionTitle": "Vault Expansion",
+      "maxChamberCapacity": "Max chamber capacity",
+      "visualizationTitle": "Vault visualization",
+      "unitsOfCapacity": "{{owned}} of {{capacity}} {{unit}}",
+      "package": {
+        "small": "Reinforced Wing",
+        "medium": "Subterranean Annex",
+        "large": "Sovereign Depository"
+      }
+    },
     "estates": {
       "penthouse_suite": {
         "name": "Skyline Penthouse",
-        "description": "Private elevator suite with an executive starter safe (10 vault slots)."
+        "description": "Private elevator suite with starter reinforced chambers."
       },
       "cliffside_villa": {
         "name": "Cliffside Glass Villa",
-        "description": "Architectural oceanfront compound with reinforced underground vault (25 slots)."
+        "description": "Oceanfront architectural compound with subterranean chambers."
       },
       "chateau_estate": {
         "name": "Imperial Chateau",
-        "description": "Historic private grounds with subterranean reserve bunker (60 slots)."
+        "description": "Historic estate with high-security underground bunker chambers."
       },
       "private_citadel": {
         "name": "Sovereign Citadel",
-        "description": "Self-sufficient fortress estate with central-bank grade bullion vault (150 slots)."
-      }
-    },
-    "vaultAssets": {
-      "gold_bar": {
-        "name": "24K Gold Reserve Bar",
-        "description": "1kg institutional sovereign gold bullion."
-      },
-      "platinum_ingot": {
-        "name": "Platinum Bullion Ingot",
-        "description": "High-density precious metal reserve."
-      },
-      "diamond_case": {
-        "name": "Museum Diamond Case",
-        "description": "Certified ultra-rare D-flawless diamond parcel."
+        "description": "Central-bank grade fortress estate for massive reserves."
       }
     }
   }

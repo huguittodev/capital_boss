@@ -1,5 +1,8 @@
 import { ECONOMY_CONFIG } from '@/config/economy';
 import {
+  VAULT_COMMODITY_CATALOG,
+} from '@/config/livingEconomy';
+import {
   CRYPTO_CATALOG,
   REAL_ESTATE_CATALOG,
   STOCK_CATALOG,
@@ -26,6 +29,7 @@ import {
 } from './txHelpers';
 import type {
   CryptoHolding,
+  EconomicCyclePhase,
   EngineResult,
   GameState,
   MarketAssetPriceState,
@@ -34,6 +38,7 @@ import type {
   StockHolding,
   TimestampMs,
   TransactionRecord,
+  VaultAssetId,
 } from './types';
 
 const ONE_DEC = toDecimal(1);
@@ -52,6 +57,7 @@ interface PrecomputedAssetStepSpec {
   readonly minBound: InstanceType<typeof MoneyDecimal>;
   readonly maxBound: InstanceType<typeof MoneyDecimal>;
   readonly volFactorDec: InstanceType<typeof MoneyDecimal>;
+  readonly cycleDriftDec?: Readonly<Record<EconomicCyclePhase, InstanceType<typeof MoneyDecimal>>>;
 }
 
 const PRECOMPUTED_STOCK_SPECS: readonly PrecomputedAssetStepSpec[] = STOCK_CATALOG.map((spec) => {
@@ -77,6 +83,26 @@ const PRECOMPUTED_CRYPTO_SPECS: readonly PrecomputedAssetStepSpec[] = CRYPTO_CAT
     volFactorDec: toDecimal(spec.volatility * 0.42),
   };
 });
+
+const PRECOMPUTED_COMMODITY_SPECS: readonly PrecomputedAssetStepSpec[] = VAULT_COMMODITY_CATALOG.map(
+  (spec) => {
+    const fairDec = toDecimal(spec.fairPrice);
+    return {
+      id: spec.id,
+      fairPrice: spec.fairPrice,
+      fairDec,
+      minBound: MoneyDecimal.max(fairDec.times(toDecimal(spec.minFactor)), CENT_FLOOR_DEC),
+      maxBound: fairDec.times(toDecimal(spec.maxFactor)),
+      volFactorDec: toDecimal(spec.volatility * 0.42),
+      cycleDriftDec: {
+        recovery: toDecimal(spec.cycleDrift.recovery),
+        expansion: toDecimal(spec.cycleDrift.expansion),
+        peak: toDecimal(spec.cycleDrift.peak),
+        contraction: toDecimal(spec.cycleDrift.contraction),
+      },
+    };
+  },
+);
 
 function clampAssetPriceDec(
   rawNext: InstanceType<typeof MoneyDecimal>,
@@ -104,11 +130,14 @@ function stepAssetPriceDec(
   currentDec: InstanceType<typeof MoneyDecimal>,
   spec: PrecomputedAssetStepSpec,
   rng: SeededRngState,
+  cyclePhase: EconomicCyclePhase,
 ): readonly [InstanceType<typeof MoneyDecimal>, SeededRngState] {
   const [u, nextRng] = nextFloat(rng);
   const reversionPull = spec.fairDec.minus(currentDec).dividedBy(spec.fairDec).times(REVERSION_DEC);
   const shock = toDecimal(u - 0.5).times(TWO_DEC).times(spec.volFactorDec);
-  const multiplier = ONE_DEC.plus(reversionPull).plus(shock);
+  const drift = spec.cycleDriftDec ? spec.cycleDriftDec[cyclePhase] : undefined;
+  const baseMult = ONE_DEC.plus(reversionPull).plus(shock);
+  const multiplier = drift ? baseMult.plus(drift) : baseMult;
 
   return [
     clampAssetPriceDec(currentDec.times(multiplier), spec.minBound, spec.maxBound),
@@ -168,15 +197,26 @@ function generateAssetHistory(
 
 const INITIAL_HISTORY_POINTS = 120;
 
+export interface EnsureCatalogMarketOptions {
+  readonly anchorNewCommoditiesToFair?: boolean;
+}
+
 export function ensureCatalogMarketEntries(
   market: MarketState,
   rng: SeededRngState,
   nowMs: TimestampMs,
+  options?: EnsureCatalogMarketOptions,
 ): readonly [MarketState, SeededRngState] {
   let currentRng = rng;
   let changed = false;
   const nextStocks: Record<string, MarketAssetPriceState> = { ...market.stocks };
   const nextCrypto: Record<string, MarketAssetPriceState> = { ...market.crypto };
+  const rawCommodities = (market.commodities ?? {}) as Partial<
+    Record<VaultAssetId, MarketAssetPriceState>
+  >;
+  const nextCommodities: Record<VaultAssetId, MarketAssetPriceState> = {
+    ...(rawCommodities as Record<VaultAssetId, MarketAssetPriceState>),
+  };
 
   for (const spec of STOCK_CATALOG) {
     const existing = nextStocks[spec.id];
@@ -246,7 +286,59 @@ export function ensureCatalogMarketEntries(
     }
   }
 
-  if (!changed) {
+  for (const spec of VAULT_COMMODITY_CATALOG) {
+    const existing = rawCommodities[spec.id];
+    if (!existing) {
+      if (options?.anchorNewCommoditiesToFair) {
+        const [, , anchoredHistory, nextRng] = generateAssetHistory(
+          spec.fairPrice,
+          spec.volatility,
+          spec.minFactor,
+          spec.maxFactor,
+          INITIAL_HISTORY_POINTS - 1,
+          currentRng,
+          spec.fairPrice,
+        );
+        currentRng = nextRng;
+        nextCommodities[spec.id] = {
+          currentPrice: spec.fairPrice,
+          previousPrice: anchoredHistory[anchoredHistory.length - 2] ?? spec.fairPrice,
+          history: anchoredHistory,
+        };
+      } else {
+        const [price, prev, history, nextRng] = generateAssetHistory(
+          spec.fairPrice,
+          spec.volatility,
+          spec.minFactor,
+          spec.maxFactor,
+          INITIAL_HISTORY_POINTS - 1,
+          currentRng,
+        );
+        currentRng = nextRng;
+        nextCommodities[spec.id] = { currentPrice: price, previousPrice: prev, history };
+      }
+      changed = true;
+    } else if (existing.history.length < INITIAL_HISTORY_POINTS) {
+      const missingSteps = INITIAL_HISTORY_POINTS - existing.history.length - 1;
+      const [, , prefixHistory, nextRng] = generateAssetHistory(
+        spec.fairPrice,
+        spec.volatility,
+        spec.minFactor,
+        spec.maxFactor,
+        Math.max(0, missingSteps),
+        currentRng,
+        existing.history[0] ?? existing.currentPrice,
+      );
+      currentRng = nextRng;
+      nextCommodities[spec.id] = {
+        ...existing,
+        history: [...prefixHistory, ...existing.history].slice(-ECONOMY_CONFIG.MARKET_HISTORY_LENGTH),
+      };
+      changed = true;
+    }
+  }
+
+  if (!changed && market.commodities) {
     return [market, currentRng] as const;
   }
 
@@ -254,6 +346,7 @@ export function ensureCatalogMarketEntries(
     {
       stocks: nextStocks,
       crypto: nextCrypto,
+      commodities: nextCommodities,
       lastUpdatedAtMs: market.lastUpdatedAtMs || nowMs,
     },
     currentRng,
@@ -268,6 +361,7 @@ export function createInitialMarketState(
     {
       stocks: {},
       crypto: {},
+      commodities: {} as Record<VaultAssetId, MarketAssetPriceState>,
       lastUpdatedAtMs: nowMs,
     },
     rng,
@@ -286,6 +380,7 @@ export interface MarketAssetWorkingBuffer {
 export interface MarketWorkingBuffers {
   readonly stocks: Record<string, MarketAssetWorkingBuffer>;
   readonly crypto: Record<string, MarketAssetWorkingBuffer>;
+  readonly commodities: Record<VaultAssetId, MarketAssetWorkingBuffer>;
   lastUpdatedAtMs: TimestampMs;
 }
 
@@ -343,9 +438,21 @@ export function createMarketWorkingBuffers(market: MarketState): MarketWorkingBu
     crypto[spec.id] = buildAssetWorkingBuffer(market.crypto[spec.id], spec);
   }
 
+  const commodities = {} as Record<VaultAssetId, MarketAssetWorkingBuffer>;
+  const rawCommodities = market.commodities as
+    | Partial<Record<VaultAssetId, MarketAssetPriceState>>
+    | undefined;
+  for (const spec of PRECOMPUTED_COMMODITY_SPECS) {
+    commodities[spec.id as VaultAssetId] = buildAssetWorkingBuffer(
+      rawCommodities?.[spec.id as VaultAssetId],
+      spec,
+    );
+  }
+
   return {
     stocks,
     crypto,
+    commodities,
     lastUpdatedAtMs: market.lastUpdatedAtMs,
   };
 }
@@ -353,6 +460,7 @@ export function createMarketWorkingBuffers(market: MarketState): MarketWorkingBu
 export function stepMarketWorkingBuffers(
   buffers: MarketWorkingBuffers,
   marketRng: SeededRngState,
+  cyclePhase: EconomicCyclePhase = 'recovery',
 ): SeededRngState {
   let currentRng = marketRng;
   const maxLen = ECONOMY_CONFIG.MARKET_HISTORY_LENGTH;
@@ -361,7 +469,7 @@ export function stepMarketWorkingBuffers(
     const spec = PRECOMPUTED_STOCK_SPECS[i]!;
     const entry = buffers.stocks[spec.id]!;
     entry.prevDec = entry.priceDec;
-    const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng);
+    const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng, cyclePhase);
     entry.priceDec = nextDec;
     currentRng = nextRng;
     pushRingValue(entry, nextDec, maxLen);
@@ -371,7 +479,17 @@ export function stepMarketWorkingBuffers(
     const spec = PRECOMPUTED_CRYPTO_SPECS[i]!;
     const entry = buffers.crypto[spec.id]!;
     entry.prevDec = entry.priceDec;
-    const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng);
+    const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng, cyclePhase);
+    entry.priceDec = nextDec;
+    currentRng = nextRng;
+    pushRingValue(entry, nextDec, maxLen);
+  }
+
+  for (let i = 0; i < PRECOMPUTED_COMMODITY_SPECS.length; i += 1) {
+    const spec = PRECOMPUTED_COMMODITY_SPECS[i]!;
+    const entry = buffers.commodities[spec.id as VaultAssetId]!;
+    entry.prevDec = entry.priceDec;
+    const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng, cyclePhase);
     entry.priceDec = nextDec;
     currentRng = nextRng;
     pushRingValue(entry, nextDec, maxLen);
@@ -403,9 +521,20 @@ export function finalizeMarketWorkingBuffers(buffers: MarketWorkingBuffers): Mar
     };
   }
 
+  const commodities = {} as Record<VaultAssetId, MarketAssetPriceState>;
+  for (const spec of PRECOMPUTED_COMMODITY_SPECS) {
+    const entry = buffers.commodities[spec.id as VaultAssetId]!;
+    commodities[spec.id as VaultAssetId] = {
+      currentPrice: toMoneyString(entry.priceDec),
+      previousPrice: toMoneyString(entry.prevDec),
+      history: extractRingStrings(entry, maxLen),
+    };
+  }
+
   return {
     stocks,
     crypto,
+    commodities,
     lastUpdatedAtMs: buffers.lastUpdatedAtMs,
   };
 }
@@ -420,9 +549,10 @@ export function advanceMarketPrices(state: GameState, nowMs: TimestampMs): GameS
 
   const buffers = createMarketWorkingBuffers(state.market);
   let currentRng = getDomainRng(state, 'market');
+  const cyclePhase = state.economy.cyclePhase;
 
   for (let s = 0; s < steps; s += 1) {
-    currentRng = stepMarketWorkingBuffers(buffers, currentRng);
+    currentRng = stepMarketWorkingBuffers(buffers, currentRng, cyclePhase);
   }
 
   return {

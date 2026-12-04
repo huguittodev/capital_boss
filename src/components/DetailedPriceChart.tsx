@@ -17,6 +17,7 @@ interface DetailedPriceChartProps {
   readonly tickIntervalMs?: number;
   readonly height?: number;
   readonly accentColor?: string;
+  readonly locale?: string;
 }
 
 const DEFAULT_CHART_WIDTH = Math.max(280, Dimensions.get('window').width - 32);
@@ -26,16 +27,36 @@ const BOTTOM_AXIS_HEIGHT = 24;
 const CHART_TIME_STEP_MS = 50_000;
 const MAX_RENDER_POINTS = 72;
 
-function formatAxisPrice(value: number): string {
-  if (Math.abs(value) < 1) {
-    return value.toFixed(3);
+function formatDecimalForLocale(numText: string, locale?: string): string {
+  return locale?.startsWith('es') ? numText.replace('.', ',') : numText;
+}
+
+function formatAxisPrice(value: number, locale?: string): string {
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000_000_000) {
+    return `${formatDecimalForLocale((value / 1_000_000_000_000).toFixed(2), locale)}T`;
+  }
+  if (abs >= 1_000_000_000) {
+    return `${formatDecimalForLocale((value / 1_000_000_000).toFixed(2), locale)}B`;
+  }
+  if (abs >= 1_000_000) {
+    return `${formatDecimalForLocale((value / 1_000_000).toFixed(2), locale)}M`;
+  }
+  if (abs >= 10_000) {
+    return `${formatDecimalForLocale((value / 1_000).toFixed(1), locale)}K`;
+  }
+  if (abs < 1) {
+    return formatDecimalForLocale(value.toFixed(3), locale);
   }
   const fixed = value.toFixed(2);
-  if (Math.abs(value) < 1000) {
-    return fixed;
+  if (abs < 1000) {
+    return formatDecimalForLocale(fixed, locale);
   }
   const [intPart = '0', decPart = '00'] = fixed.split('.');
-  return `${intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${decPart}`;
+  const isEs = locale?.startsWith('es');
+  const thousandsSep = isEs ? '.' : ',';
+  const decSep = isEs ? ',' : '.';
+  return `${intPart.replace(/\B(?=(\d{3})+(?!\d))/g, thousandsSep)}${decSep}${decPart}`;
 }
 
 function formatTimeLabel(timestampMs: number): string {
@@ -64,6 +85,7 @@ function DetailedPriceChartBase({
   tickIntervalMs = CHART_TIME_STEP_MS,
   height = 250,
   accentColor = '#3D7BE0',
+  locale,
 }: DetailedPriceChartProps) {
   const rawUid = useId();
   const gradientId = useMemo(() => `chartFill${rawUid.replace(/[^a-zA-Z0-9]/g, '')}`, [rawUid]);
@@ -125,7 +147,7 @@ function DetailedPriceChartBase({
       const value = maxY - ratio * spanY;
       const y = TOP_PADDING + ratio * plotHeight;
       return {
-        label: formatAxisPrice(value),
+        label: formatAxisPrice(value, locale),
         y,
       };
     });
@@ -142,7 +164,7 @@ function DetailedPriceChartBase({
       yTicks,
       xLabels,
     };
-  }, [history, lastUpdatedAtMs, plotHeight, plotWidth, tickIntervalMs]);
+  }, [history, lastUpdatedAtMs, locale, plotHeight, plotWidth, tickIntervalMs]);
 
   return (
     <View style={[styles.container, { height }]} onLayout={handleLayout}>

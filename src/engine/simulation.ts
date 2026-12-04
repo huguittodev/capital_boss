@@ -250,7 +250,7 @@ export function advanceSimulationTo(
     let advancedAnything = false;
 
     if (marketCandidate === nextBoundary) {
-      marketRng = stepMarketWorkingBuffers(marketBuffers, marketRng);
+      marketRng = stepMarketWorkingBuffers(marketBuffers, marketRng, economy.cyclePhase);
       advancedAnything = true;
     }
 

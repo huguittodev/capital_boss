@@ -6,7 +6,9 @@ import {
   EXECUTIVE_CRISIS_TEMPLATES,
   MARKET_EVENT_TEMPLATES,
   RESIDENCE_SECURITY_CONFIG,
-  VAULT_ASSET_CATALOG,
+  VAULT_COMMODITY_CATALOG,
+  VAULT_EXPANSION_PACKAGES,
+  findVaultCommoditySpec,
   type CrisisOptionSpec,
 } from '@/config/livingEconomy';
 
@@ -38,18 +40,44 @@ import type {
   TimestampMs,
   TransactionRecord,
   VaultAssetId,
+  VaultChamberState,
+  VaultExpansionPackageId,
 } from './types';
+
+function createEmptyVaultChamber(): VaultChamberState {
+  return {
+    ownedUnits: 0,
+    capacityUnits: 0,
+    expansionTier: 0,
+    totalCostBasis: ZERO_MONEY,
+  };
+}
 
 export function createInitialResidenceState(): ResidenceState {
   return {
     estateId: null,
     securityLevel: 0,
-    vaultAssets: {
-      gold_bar: 0,
-      platinum_ingot: 0,
-      diamond_case: 0,
+    chambers: {
+      gold: createEmptyVaultChamber(),
+      silver: createEmptyVaultChamber(),
+      diamond: createEmptyVaultChamber(),
     },
   };
+}
+
+/**
+ * Returns the canonical vault liquidation multiplier (0.95 at Lv.0-1 up to 0.98 at Lv.5).
+ */
+export function getVaultLiquidationFactor(securityLevel: number): string {
+  const safeLevel = Math.max(1, Math.floor(securityLevel));
+  const bonusSteps = safeLevel - 1;
+  const factorDec = MoneyDecimal.min(
+    toDecimal(RESIDENCE_SECURITY_CONFIG.MAX_LIQUIDATION_FACTOR),
+    toDecimal(RESIDENCE_SECURITY_CONFIG.BASE_LIQUIDATION_FACTOR).plus(
+      toDecimal(RESIDENCE_SECURITY_CONFIG.LIQUIDATION_STEP_PER_LEVEL).times(bonusSteps),
+    ),
+  );
+  return factorDec.toString();
 }
 
 function computeCrisisOptionCost(balance: MoneyString, option: CrisisOptionSpec): MoneyString {
@@ -519,6 +547,28 @@ export function buyEstate(
     estateId,
   );
 
+  const prevChambers = state.residence.chambers;
+  const nextChambers: Record<VaultAssetId, VaultChamberState> = {
+    gold: {
+      ...prevChambers.gold,
+      capacityUnits: Math.max(prevChambers.gold.capacityUnits, targetSpec.baseChamberCapacity.gold),
+    },
+    silver: {
+      ...prevChambers.silver,
+      capacityUnits: Math.max(
+        prevChambers.silver.capacityUnits,
+        targetSpec.baseChamberCapacity.silver,
+      ),
+    },
+    diamond: {
+      ...prevChambers.diamond,
+      capacityUnits: Math.max(
+        prevChambers.diamond.capacityUnits,
+        targetSpec.baseChamberCapacity.diamond,
+      ),
+    },
+  };
+
   return {
     ok: true,
     cost,
@@ -530,6 +580,7 @@ export function buyEstate(
         ...state.residence,
         estateId,
         securityLevel: Math.max(1, state.residence.securityLevel),
+        chambers: nextChambers,
       },
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
@@ -602,6 +653,7 @@ export function buyVaultAsset(
   nowMs: TimestampMs,
 ): EngineResult<{
   readonly cost: MoneyString;
+  readonly unitPrice: MoneyString;
   readonly transaction: TransactionRecord;
 }> {
   const cleanQty = Math.floor(quantity);
@@ -616,20 +668,18 @@ export function buyVaultAsset(
     return { ok: false, reason: 'requirement_not_met', state };
   }
 
-  const assetSpec = VAULT_ASSET_CATALOG.find((a) => a.id === assetId);
+  const assetSpec = VAULT_COMMODITY_CATALOG.find((a) => a.id === assetId);
   if (!assetSpec) {
     return { ok: false, reason: 'invalid_input', state };
   }
 
-  const usedSlots =
-    state.residence.vaultAssets.gold_bar +
-    state.residence.vaultAssets.platinum_ingot +
-    state.residence.vaultAssets.diamond_case;
-  if (usedSlots + cleanQty > estateSpec.vaultCapacity) {
+  const chamber = state.residence.chambers[assetId];
+  if (chamber.ownedUnits + cleanQty > chamber.capacityUnits) {
     return { ok: false, reason: 'slots_full', state };
   }
 
-  const cost = toMoneyString(toDecimal(assetSpec.pricePerUnit).times(cleanQty));
+  const unitPrice = state.market.commodities?.[assetId]?.currentPrice ?? assetSpec.fairPrice;
+  const cost = toMoneyString(toDecimal(unitPrice).times(cleanQty));
   if (!gteMoney(state.profile.balance, cost)) {
     return { ok: false, reason: 'insufficient_funds', state };
   }
@@ -644,18 +694,25 @@ export function buyVaultAsset(
     `${assetId}x${cleanQty}`,
   );
 
+  const nextChamber: VaultChamberState = {
+    ...chamber,
+    ownedUnits: chamber.ownedUnits + cleanQty,
+    totalCostBasis: addMoney(chamber.totalCostBasis, cost),
+  };
+
   return {
     ok: true,
     cost,
+    unitPrice,
     transaction,
     state: {
       ...state,
       profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       residence: {
         ...state.residence,
-        vaultAssets: {
-          ...state.residence.vaultAssets,
-          [assetId]: state.residence.vaultAssets[assetId] + cleanQty,
+        chambers: {
+          ...state.residence.chambers,
+          [assetId]: nextChamber,
         },
       },
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
@@ -670,6 +727,7 @@ export function sellVaultAsset(
   nowMs: TimestampMs,
 ): EngineResult<{
   readonly payout: MoneyString;
+  readonly unitPrice: MoneyString;
   readonly transaction: TransactionRecord;
 }> {
   const cleanQty = Math.floor(quantity);
@@ -677,20 +735,20 @@ export function sellVaultAsset(
     return { ok: false, reason: 'invalid_input', state };
   }
 
-  const assetSpec = VAULT_ASSET_CATALOG.find((a) => a.id === assetId);
-  if (!assetSpec) {
+  const assetSpec = findVaultCommoditySpec(assetId);
+  if (assetSpec.id !== assetId) {
     return { ok: false, reason: 'invalid_input', state };
   }
 
-  const ownedQty = state.residence.vaultAssets[assetId];
-  if (ownedQty < cleanQty) {
+  const chamber = state.residence.chambers[assetId];
+  if (chamber.ownedUnits < cleanQty) {
     return { ok: false, reason: 'invalid_action', state };
   }
 
+  const unitPrice = state.market.commodities?.[assetId]?.currentPrice ?? assetSpec.fairPrice;
+  const liquidationFactor = getVaultLiquidationFactor(state.residence.securityLevel);
   const payout = toMoneyString(
-    toDecimal(assetSpec.pricePerUnit)
-      .times(cleanQty)
-      .times(toDecimal(ECONOMY_CONFIG.VAULT_RESALE_FACTOR)),
+    toDecimal(unitPrice).times(cleanQty).times(toDecimal(liquidationFactor)),
   );
   const nextBalance = addMoney(state.profile.balance, payout);
   const [transaction, nextTxSeq] = createSequencedTransaction(
@@ -702,18 +760,99 @@ export function sellVaultAsset(
     `${assetId}x${cleanQty}`,
   );
 
+  const remainingUnits = chamber.ownedUnits - cleanQty;
+  const nextCostBasis =
+    remainingUnits <= 0
+      ? ZERO_MONEY
+      : toMoneyString(
+          toDecimal(chamber.totalCostBasis).times(remainingUnits).dividedBy(chamber.ownedUnits),
+        );
+
   return {
     ok: true,
     payout,
+    unitPrice,
     transaction,
     state: {
       ...state,
       profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       residence: {
         ...state.residence,
-        vaultAssets: {
-          ...state.residence.vaultAssets,
-          [assetId]: ownedQty - cleanQty,
+        chambers: {
+          ...state.residence.chambers,
+          [assetId]: {
+            ...chamber,
+            ownedUnits: remainingUnits,
+            totalCostBasis: nextCostBasis,
+          },
+        },
+      },
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+    },
+  };
+}
+
+export function expandVaultChamber(
+  state: GameState,
+  assetId: VaultAssetId,
+  packageId: VaultExpansionPackageId,
+  nowMs: TimestampMs,
+): EngineResult<{
+  readonly addedUnits: number;
+  readonly cost: MoneyString;
+  readonly transaction: TransactionRecord;
+}> {
+  const estateSpec = state.residence.estateId
+    ? ESTATE_CATALOG.find((e) => e.id === state.residence.estateId)
+    : undefined;
+  if (!estateSpec) {
+    return { ok: false, reason: 'requirement_not_met', state };
+  }
+
+  const pkg = VAULT_EXPANSION_PACKAGES[assetId]?.find((p) => p.id === packageId);
+  if (!pkg) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+
+  const chamber = state.residence.chambers[assetId];
+  const maxAllowed = estateSpec.maxChamberCapacity[assetId];
+  if (chamber.capacityUnits >= maxAllowed) {
+    return { ok: false, reason: 'max_level_reached', state };
+  }
+
+  if (!gteMoney(state.profile.balance, pkg.cost)) {
+    return { ok: false, reason: 'insufficient_funds', state };
+  }
+
+  const nextCapacity = Math.min(maxAllowed, chamber.capacityUnits + pkg.addedUnits);
+  const actualAdded = nextCapacity - chamber.capacityUnits;
+  const nextBalance = subMoney(state.profile.balance, pkg.cost);
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
+    'vault_expand',
+    subMoney(ZERO_MONEY, pkg.cost),
+    nextBalance,
+    nowMs,
+    `${assetId}-${pkg.id}`,
+  );
+
+  return {
+    ok: true,
+    addedUnits: actualAdded,
+    cost: pkg.cost,
+    transaction,
+    state: {
+      ...state,
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
+      residence: {
+        ...state.residence,
+        chambers: {
+          ...state.residence.chambers,
+          [assetId]: {
+            ...chamber,
+            capacityUnits: nextCapacity,
+            expansionTier: chamber.expansionTier + 1,
+          },
         },
       },
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),

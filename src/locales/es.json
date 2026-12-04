@@ -497,6 +497,9 @@
       "crypto": "Criptoactivos",
       "residence": "Residencia"
     },
+    "residenceCard": {
+      "title": "Residencia"
+    },
     "forbsTitle": "Lista de Forbs",
     "forbsRank": "#{{rank}} • Tu calificación",
     "residenceTitle": "Bóveda y Residencia",
@@ -723,54 +726,81 @@
   "residence": {
     "title": "Bóveda y Residencia",
     "totalValuation": "Patrimonio en Residencia y Bóveda",
+    "inTheVault": "En la bóveda",
+    "manageBtn": "Gestionar",
     "vaultCapacityLabel": "Capacidad Bóveda",
     "securityLevelLabel": "Nivel Seguridad",
-    "noEstateOwned": "Adquiere una residencia abajo para desbloquear tu bóveda privada.",
+    "noEstateOwned": "Adquiere una residencia abajo para desbloquear tu bóveda.",
     "estatesSectionTitle": "Residencias de Lujo",
     "ownedBadge": "Residencia Principal",
     "vaultSlotsTag": "{{slots}} huecos en bóveda",
+    "chamberMaxTag": "Máx: {{gold}} Oro · {{silver}} Plata · {{diamond}} Diam.",
     "upgradeDiffLabel": "Mejorar • {{cost}}",
     "buyEstateBtn": "Adquirir • {{cost}}",
     "lowerTierTag": "Superada",
     "securityCardTitle": "Sistemas de Seguridad Privada",
-    "securityCardDesc": "Refuerza tu bóveda privada y aumenta el valor patrimonial.",
+    "securityCardDesc": "Eleva el retorno al liquidar reservas hasta un 98%",
     "securityUpgradeBtn": "Mejorar Seguridad Nv.{{next}} • {{cost}}",
     "vaultSectionTitle": "Bóveda de Lingotes y Diamantes",
-    "vaultResaleNote": "Las reservas cuentan al 100% en tu Fortuna y se liquidan al 95% al instante.",
+    "vaultResaleNote": "Las reservas siguen el mercado en vivo y liquidan hasta un 98% al instante.",
     "ownedUnits": "Guardados: {{count}}",
     "buy1": "+1 • {{cost}}",
     "buy5": "+5 • {{cost}}",
-    "sell1": "Vender 1 (95%)",
+    "sell1": "Vender 1",
+    "chambers": {
+      "gold": {
+        "name": "Oro",
+        "unit": "lingotes",
+        "description": "Reserva soberana de oro 24K fortalecida en recesiones."
+      },
+      "silver": {
+        "name": "Plata",
+        "unit": "lingotes",
+        "description": "Metales preciosos de alta liquidez como valor refugio."
+      },
+      "diamond": {
+        "name": "Diamantes",
+        "unit": "quilates",
+        "description": "Gemas certificadas de alto valor en auges de consumo."
+      }
+    },
+    "chamber": {
+      "spotPrice": "Precio actual",
+      "avgBuyPrice": "Coste medio",
+      "priceHistoryTitle": "Evolución del Mercado",
+      "buyTab": "Comprar",
+      "sellTab": "Vender",
+      "maxBtn": "MÁX",
+      "freeSpace": "Libre: {{count}}",
+      "liquidationRate": "Liquidación: {{rate}}%",
+      "confirmBuy": "Comprar {{count}}",
+      "confirmSell": "Vender {{count}}",
+      "expansionTitle": "Ampliación de Bóveda",
+      "maxChamberCapacity": "Capacidad máx. cámara",
+      "visualizationTitle": "Visualización de bóveda",
+      "unitsOfCapacity": "{{owned}} de {{capacity}} {{unit}}",
+      "package": {
+        "small": "Ala Blindada",
+        "medium": "Anexo Subterráneo",
+        "large": "Depósito Soberano"
+      }
+    },
     "estates": {
       "penthouse_suite": {
         "name": "Ático Panorámico",
-        "description": "Suite privada con ascensor blindado y caja fuerte inicial (10 huecos)."
+        "description": "Suite privada con cámaras acorazadas iniciales."
       },
       "cliffside_villa": {
         "name": "Villa Acantilado",
-        "description": "Residencia arquitectónica frente al mar con bóveda subterránea (25 huecos)."
+        "description": "Residencia frente al mar con cámaras subterráneas."
       },
       "chateau_estate": {
         "name": "Château Imperial",
-        "description": "Finca histórica privada con búnker de reservas bajo tierra (60 huecos)."
+        "description": "Finca histórica privada con búnker subterráneo de reservas."
       },
       "private_citadel": {
         "name": "Ciudadela Soberana",
-        "description": "Fortaleza autosuficiente con bóveda de grado banco central (150 huecos)."
-      }
-    },
-    "vaultAssets": {
-      "gold_bar": {
-        "name": "Lingote de Oro 24K",
-        "description": "Reserva soberana institucional de 1 kg en oro puro."
-      },
-      "platinum_ingot": {
-        "name": "Lingote de Platino",
-        "description": "Reserva de metal precioso de alta densidad."
-      },
-      "diamond_case": {
-        "name": "Estuche de Diamantes",
-        "description": "Lote certificado de diamantes puros de colección."
+        "description": "Fortaleza autosuficiente con bóveda de grado banco central."
       }
     }
   }

@@ -261,7 +261,7 @@ describe('engine/determinism (Block 3.0.4)', () => {
     expect(v2Res.ok).toBe(true);
     if (v2Res.ok) {
       expect(v2Res.fromVersion).toBe(2);
-      expect(v2Res.state.schemaVersion).toBe(4);
+      expect(v2Res.state.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
       expect(v2Res.state.businesses).toHaveLength(1);
       expect(v2Res.state.rngStreams.gameplay).toEqual(RAW_V2_SAVE.rng);
     }
@@ -270,7 +270,7 @@ describe('engine/determinism (Block 3.0.4)', () => {
     expect(v3Res.ok).toBe(true);
     if (v3Res.ok) {
       expect(v3Res.fromVersion).toBe(3);
-      expect(v3Res.state.schemaVersion).toBe(4);
+      expect(v3Res.state.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
       expect(v3Res.state.profile.nextTxSeq).toBe(1);
       const tapRes = upgradeTapLevel(
         {
