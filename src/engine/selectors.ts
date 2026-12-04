@@ -17,10 +17,18 @@ import {
   findCollectionItemSpec,
 } from '@/config/items';
 import {
+  ESTATE_CATALOG,
+  RESIDENCE_SECURITY_CONFIG,
+  VAULT_ASSET_CATALOG,
+} from '@/config/livingEconomy';
+import {
   findRealEstateSpec,
   findStockSpec,
 } from '@/config/markets';
 
+import {
+  getSecurityUpgradeCost,
+} from './livingEconomy';
 import {
   MoneyDecimal,
   ZERO_MONEY,
@@ -41,6 +49,7 @@ import type {
   GameStudioState,
   GrowthStrategy,
   OwnedProperty,
+  ResidenceState,
   SaasStartupState,
   SectorId,
   TimestampMs,
@@ -887,6 +896,63 @@ export function getCollectionsValue(state: GameState): MoneyString {
   return total;
 }
 
+export interface ResidenceVaultSummary {
+  readonly estateValue: MoneyString;
+  readonly securityValue: MoneyString;
+  readonly vaultValue: MoneyString;
+  readonly totalValue: MoneyString;
+  readonly usedSlots: number;
+  readonly maxSlots: number;
+  readonly nextSecurityCost: MoneyString | null;
+}
+
+export function getResidenceVaultSummary(residence: ResidenceState): ResidenceVaultSummary {
+  const estateSpec = residence.estateId
+    ? ESTATE_CATALOG.find((e) => e.id === residence.estateId)
+    : undefined;
+  const estateValue = estateSpec ? estateSpec.price : ZERO_MONEY;
+  const maxSlots = estateSpec ? estateSpec.vaultCapacity : 0;
+
+  let securityDec = toDecimal(0);
+  if (estateSpec && residence.securityLevel > 1) {
+    for (let lv = 1; lv < residence.securityLevel; lv += 1) {
+      securityDec = securityDec.plus(
+        toDecimal(RESIDENCE_SECURITY_CONFIG.UPGRADE_BASE_COST).times(
+          toDecimal(RESIDENCE_SECURITY_CONFIG.UPGRADE_COST_RATE).pow(lv - 1),
+        ),
+      );
+    }
+  }
+
+  let vaultDec = toDecimal(0);
+  let usedSlots = 0;
+  for (const asset of VAULT_ASSET_CATALOG) {
+    const qty = residence.vaultAssets[asset.id] ?? 0;
+    if (qty > 0) {
+      usedSlots += qty;
+      vaultDec = vaultDec.plus(toDecimal(asset.pricePerUnit).times(qty));
+    }
+  }
+
+  const securityValue = toMoneyString(securityDec);
+  const vaultValue = toMoneyString(vaultDec);
+  const totalValue = addMoney(addMoney(estateValue, securityValue), vaultValue);
+
+  return {
+    estateValue,
+    securityValue,
+    vaultValue,
+    totalValue,
+    usedSlots,
+    maxSlots,
+    nextSecurityCost: getSecurityUpgradeCost(residence),
+  };
+}
+
+export function getResidenceValuation(residence: ResidenceState): MoneyString {
+  return getResidenceVaultSummary(residence).totalValue;
+}
+
 export interface FortuneBreakdown {
   readonly balance: MoneyString;
   readonly businesses: MoneyString;
@@ -907,11 +973,11 @@ export function getFortuneBreakdown(state: GameState): FortuneBreakdown {
   const stocks = getStockPortfolioSummary(state).totalValue;
   const realEstate = getRealEstateSummary(state).totalValue;
   const crypto = getCryptoPortfolioSummary(state).totalValue;
-  const residence = ZERO_MONEY;
+  const residence = getResidenceValuation(state.residence);
 
   const totalFortune = addMoney(
     addMoney(addMoney(balance, businesses), addMoney(transport, collections)),
-    addMoney(addMoney(stocks, realEstate), crypto),
+    addMoney(addMoney(stocks, realEstate), addMoney(crypto, residence)),
   );
 
   return {

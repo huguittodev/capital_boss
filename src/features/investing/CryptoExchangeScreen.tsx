@@ -54,7 +54,12 @@ const CryptoRow = memo(function CryptoRow({
         </Text>
       </View>
       <View style={styles.priceCol}>
-        <Text style={styles.price}>
+        <Text
+          style={styles.price}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+        >
           {formatMoney(currentPrice, language, { compact: false })}
         </Text>
         <Text
@@ -62,6 +67,9 @@ const CryptoRow = memo(function CryptoRow({
             styles.delta,
             { color: delta.isUp ? colors.emeraldDark : colors.danger },
           ]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
         >
           {delta.arrowChar} {delta.pctText}
         </Text>
@@ -242,6 +250,7 @@ const styles = StyleSheet.create({
   },
   meta: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   name: {
@@ -257,6 +266,8 @@ const styles = StyleSheet.create({
   },
   priceCol: {
     alignItems: 'flex-end',
+    flexShrink: 0,
+    maxWidth: '48%',
     gap: 2,
   },
   price: {

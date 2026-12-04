@@ -499,6 +499,9 @@
     },
     "forbsTitle": "Forbs List",
     "forbsRank": "#{{rank}} • Your rating",
+    "residenceTitle": "Residence Vault",
+    "residenceEmpty": "No estate owned • Buy a penthouse & vault bullion",
+    "residenceSummary": "Security Lv.{{level}} • {{used}}/{{max}} vault slots",
     "statsTitle": "Statistics",
     "statBusinesses": "Number of businesses",
     "statProperties": "Real estate",
@@ -568,6 +571,207 @@
     "passive_settlement": "Passive Settlement",
     "ad_reward": "Rewarded Bonus",
     "investment_trade": "Market Trade",
-    "luxury_purchase": "Luxury Purchase"
+    "luxury_purchase": "Luxury Purchase",
+    "crisis_decision": "Executive Decision",
+    "residence_purchase": "Estate Purchased",
+    "residence_upgrade": "Security Upgraded",
+    "vault_buy": "Vault Bullion Bought",
+    "vault_sell": "Vault Bullion Sold"
+  },
+  "economy": {
+    "cycleLabel": "Economy Cycle",
+    "cycles": {
+      "recovery": {
+        "name": "Recovery",
+        "impact": "Neutral (1.00x rev)",
+        "title": "Economy Enters Steady Recovery",
+        "summary": "Credit stabilizes and consumer confidence is rebuilding across sectors."
+      },
+      "expansion": {
+        "name": "Expansion Boom",
+        "impact": "+5% Sector Revenue",
+        "title": "Economic Expansion Accelerates",
+        "summary": "Venture capital and household spending lift revenues across every industry."
+      },
+      "peak": {
+        "name": "Market Peak",
+        "impact": "+12% Rev • +6% Labor",
+        "title": "Markets Hit Overheated Peak",
+        "summary": "Demand hits record highs while inflation and wages push costs upward."
+      },
+      "contraction": {
+        "name": "Contraction",
+        "impact": "-12% Rev • -4% Labor",
+        "title": "Global Tightening Triggers Slowdown",
+        "summary": "Consumers pull back spending while softer labor costs cushion margins."
+      }
+    },
+    "events": {
+      "espresso_craze": {
+        "title": "Specialty Espresso Craze",
+        "summary": "Artisan coffee chains enjoy +35% foot traffic across urban hubs."
+      },
+      "bean_tariff": {
+        "title": "Global Coffee Bean Tariff",
+        "summary": "Import bottlenecks push Coffee Roastery expenses up +25%."
+      },
+      "indie_showcase": {
+        "title": "Viral Indie & AAA Showcase",
+        "summary": "Trending creator streams lift Game Studio royalties +40%."
+      },
+      "enterprise_cloud_boom": {
+        "title": "Enterprise Cloud Migration",
+        "summary": "Corporate digital budgets surge, boosting Cloud SaaS revenue +30%."
+      },
+      "datacenter_surge": {
+        "title": "Datacenter Power Price Spike",
+        "summary": "Electricity wholesale hikes increase Cloud SaaS expenses +30%."
+      },
+      "ev_tax_credit": {
+        "title": "Clean Mobility Tax Credit",
+        "summary": "Green subsidies boost EV Automaker revenue +35% and trim costs -8%."
+      },
+      "battery_shortage": {
+        "title": "Lithium Supply Crunch",
+        "summary": "Cell scarcity raises EV Automaker manufacturing costs +25%."
+      },
+      "global_broadcast_deal": {
+        "title": "Mega Esports Broadcast Deal",
+        "summary": "Streaming rights boost Esports Club and Game Studio revenue +35%."
+      }
+    }
+  },
+  "newspaper": {
+    "title": "Capital Chronicle",
+    "tickerHint": "Tap for live market news",
+    "macroTitle": "Macroeconomic Climate",
+    "inflationLabel": "Inflation",
+    "laborLabel": "Labor Cost",
+    "activeEventsTitle": "Active Market Shocks",
+    "noActiveEvents": "Markets are trading smoothly with no active shocks.",
+    "headlinesTitle": "Latest Wire Headlines",
+    "noHeadlines": "Economic dispatches will appear here as cycles and events unfold.",
+    "crisisBannerTitle": "CEO Decision Pending",
+    "crisisBannerAction": "Review Briefing",
+    "revEffect": "Rev {{pct}}",
+    "expEffect": "Exp {{pct}}",
+    "endsIn": "Ends in {{duration}}"
+  },
+  "crisis": {
+    "badge": "EXECUTIVE BRIEFING",
+    "modalTitle": "CEO Crisis Decision",
+    "balanceLabel": "Available Cash",
+    "insufficientFunds": "Insufficient cash for this option",
+    "freeAction": "Zero upfront cost",
+    "templates": {
+      "price_war": {
+        "title": "Aggressive Rival Price War",
+        "summary": "A well-funded competitor launched deep discounts in your core cities.",
+        "newsTitle": "CEO Responds to Rival Price War",
+        "optionALabel": "Outspend with Premium Marketing",
+        "optionAEffect": "+20% empire revenue (4m) & +6 reputation",
+        "optionBLabel": "Hold Margins & Absorb Dip",
+        "optionBEffect": "-10% empire revenue (3m) & -4 reputation"
+      },
+      "cloud_outage": {
+        "title": "Regional Fiber Backbone Cut",
+        "summary": "Traffic latency is climbing for SaaS clients and online game servers.",
+        "newsTitle": "Tech Backbone Disruption Resolved",
+        "optionALabel": "Lease Emergency Backup Routes",
+        "optionAEffect": "+15% SaaS & Gaming revenue (4m) & +4 reputation",
+        "optionBLabel": "Wait for Carrier Repair",
+        "optionBEffect": "-15% SaaS & Gaming revenue (3m) & -5 reputation"
+      },
+      "celebrity_endorsement": {
+        "title": "Global Icon Sponsorship Pitch",
+        "summary": "An A-list star wants to feature your coffee, EVs, and esports jersey.",
+        "newsTitle": "Global Icon Deal Announced",
+        "optionALabel": "Sign Exclusive Deal",
+        "optionAEffect": "+28% Coffee, EV & Esports revenue (5m) & +8 rep",
+        "optionBLabel": "Decline Paid Endorsement",
+        "optionBEffect": "Save cash with no revenue disruption"
+      },
+      "supply_bottleneck": {
+        "title": "Port Logistics Congestion",
+        "summary": "Container delays threaten roastery beans and EV battery packs.",
+        "newsTitle": "Supply Chain Rerouting Update",
+        "optionALabel": "Charter Priority Air Freight",
+        "optionAEffect": "+12% rev & -8% exp on Coffee & EVs (4m)",
+        "optionBLabel": "Wait for Standard Shipping",
+        "optionBEffect": "+20% expenses on Coffee & EVs (3m)"
+      },
+      "compliance_audit": {
+        "title": "Surprise Regulatory Audit",
+        "summary": "Auditors requested fast-track certification across your holdings.",
+        "newsTitle": "Regulatory Compliance Review",
+        "optionALabel": "Hire Top Compliance Counsel",
+        "optionAEffect": "+6 brand reputation across all companies",
+        "optionBLabel": "File Minimal Disclosures",
+        "optionBEffect": "-6 brand reputation across all companies"
+      },
+      "angel_pitch": {
+        "title": "Stealth Startup Co-Investment",
+        "summary": "A promising founder offered your holding an instant private equity allocation.",
+        "newsTitle": "Executive Private Equity Outcome",
+        "optionALabel": "Commit Angel Capital",
+        "optionAEffect": "Immediate exit payout between 0.85x and 2.25x",
+        "optionBLabel": "Pass & Keep Liquidity",
+        "optionBEffect": "Preserve cash with zero risk"
+      }
+    }
+  },
+  "residence": {
+    "title": "Residence Vault",
+    "totalValuation": "Residence & Vault Fortune",
+    "vaultCapacityLabel": "Vault Capacity",
+    "securityLevelLabel": "Security Level",
+    "noEstateOwned": "Buy an estate below to unlock your private bullion vault.",
+    "estatesSectionTitle": "Luxury Estates",
+    "ownedBadge": "Primary Residence",
+    "vaultSlotsTag": "{{slots}} vault slots",
+    "upgradeDiffLabel": "Upgrade • {{cost}}",
+    "buyEstateBtn": "Acquire • {{cost}}",
+    "lowerTierTag": "Superseded",
+    "securityCardTitle": "Private Security Systems",
+    "securityCardDesc": "Harden estate vaults and elevate net-worth prestige.",
+    "securityUpgradeBtn": "Upgrade Security Lv.{{next}} • {{cost}}",
+    "vaultSectionTitle": "Bullion & Diamond Vault",
+    "vaultResaleNote": "Safe-haven reserves count 100% in your Fortune and liquidate anytime at 95%.",
+    "ownedUnits": "Stored: {{count}}",
+    "buy1": "+1 • {{cost}}",
+    "buy5": "+5 • {{cost}}",
+    "sell1": "Sell 1 (95%)",
+    "estates": {
+      "penthouse_suite": {
+        "name": "Skyline Penthouse",
+        "description": "Private elevator suite with an executive starter safe (10 vault slots)."
+      },
+      "cliffside_villa": {
+        "name": "Cliffside Glass Villa",
+        "description": "Architectural oceanfront compound with reinforced underground vault (25 slots)."
+      },
+      "chateau_estate": {
+        "name": "Imperial Chateau",
+        "description": "Historic private grounds with subterranean reserve bunker (60 slots)."
+      },
+      "private_citadel": {
+        "name": "Sovereign Citadel",
+        "description": "Self-sufficient fortress estate with central-bank grade bullion vault (150 slots)."
+      }
+    },
+    "vaultAssets": {
+      "gold_bar": {
+        "name": "24K Gold Reserve Bar",
+        "description": "1kg institutional sovereign gold bullion."
+      },
+      "platinum_ingot": {
+        "name": "Platinum Bullion Ingot",
+        "description": "High-density precious metal reserve."
+      },
+      "diamond_case": {
+        "name": "Museum Diamond Case",
+        "description": "Certified ultra-rare D-flawless diamond parcel."
+      }
+    }
   }
 }

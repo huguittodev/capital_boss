@@ -32,7 +32,9 @@ export function MyCardsScreen() {
               <View style={styles.groupHeader}>
                 <View style={styles.groupTitleRow}>
                   {!unlocked ? <Lock size={16} color={colors.textSecondary} /> : null}
-                  <Text style={styles.groupTitle}>{t(card.nameKey)}</Text>
+                  <Text style={styles.groupTitle} numberOfLines={1}>
+                    {t(card.nameKey)}
+                  </Text>
                 </View>
                 {isEquipped ? (
                   <View style={styles.equippedPill}>
@@ -72,7 +74,12 @@ export function MyCardsScreen() {
                       <Text style={[styles.cardBalanceLabel, { color: card.labelColor }]}>
                         {t('earnings.balanceLabel')}
                       </Text>
-                      <Text style={[styles.cardBalanceValue, { color: card.accentText }]}>
+                      <Text
+                        style={[styles.cardBalanceValue, { color: card.accentText }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.6}
+                      >
                         {formatMoney(gameState.profile.balance, i18n.language, { compact: false })}
                       </Text>
                     </View>
@@ -82,7 +89,12 @@ export function MyCardsScreen() {
                     <Lock size={40} color={colors.textSecondary} />
                     <View style={styles.lockedMeta}>
                       <Text style={styles.lockedLabel}>{t('cards.requiredFortune')}</Text>
-                      <Text style={styles.lockedValue}>
+                      <Text
+                        style={styles.lockedValue}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.75}
+                      >
                         {formatMoney(card.requiredFortune, i18n.language, { compact: true })}
                       </Text>
                     </View>
@@ -111,20 +123,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
     paddingHorizontal: spacing.xs,
   },
   groupTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    minWidth: 0,
     gap: spacing.xs,
   },
   groupTitle: {
     ...typography.h2,
     color: colors.textPrimary,
+    flexShrink: 1,
   },
   equippedPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 4,
     backgroundColor: colors.emeraldSoft,
     paddingHorizontal: spacing.sm,
@@ -140,6 +157,7 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.primary,
     fontWeight: '600',
+    flexShrink: 0,
   },
   visualCard: {
     borderRadius: radii.lg,
@@ -171,6 +189,8 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   lockedMeta: {
+    flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   lockedLabel: {

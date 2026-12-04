@@ -130,7 +130,14 @@ export function InvestingScreen() {
                 onPress={() => setActiveTab(tab.id)}
                 style={[styles.tabItem, active && styles.tabItemActive]}
               >
-                <Text style={[styles.tabText, active && styles.tabTextActive]}>{tab.label}</Text>
+                <Text
+                  style={[styles.tabText, active && styles.tabTextActive]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                >
+                  {tab.label}
+                </Text>
               </Pressable>
             );
           })}
@@ -155,7 +162,9 @@ export function InvestingScreen() {
               <View style={styles.portfolioHeader}>
                 <View style={styles.portfolioHeaderLeft}>
                   <Briefcase size={18} color="#FFFFFF" />
-                  <Text style={styles.portfolioHeaderTitle}>{t('investing.portfolioTitle')}</Text>
+                  <Text style={styles.portfolioHeaderTitle} numberOfLines={1}>
+                    {t('investing.portfolioTitle')}
+                  </Text>
                 </View>
                 <View style={styles.chevronCircle}>
                   <ChevronRight size={16} color="#2B7FFF" />
@@ -169,7 +178,12 @@ export function InvestingScreen() {
                 style={styles.portfolioBody}
               >
                 <Text style={styles.portfolioCaption}>{t('investing.portfolioValue')}</Text>
-                <Text style={styles.portfolioValue}>
+                <Text
+                  style={styles.portfolioValue}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                >
                   {formatMoney(stockSummary.totalValue, i18n.language)}
                 </Text>
                 <View style={styles.pnlInlineRow}>
@@ -187,7 +201,12 @@ export function InvestingScreen() {
                 </View>
 
                 <Text style={styles.yieldCaption}>{t('investing.estimatedYield')}</Text>
-                <Text style={styles.yieldValue}>
+                <Text
+                  style={styles.yieldValue}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                >
                   {formatMoney(stockSummary.hourlyDividends, i18n.language)}
                 </Text>
               </LinearGradient>
@@ -255,7 +274,14 @@ export function InvestingScreen() {
                       }
                       style={({ pressed }) => [styles.featureBuyBlueBtn, pressed && styles.pressed]}
                     >
-                      <Text style={styles.featureBuyBtnText}>{t('common.buy')}</Text>
+                      <Text
+                        style={styles.featureBuyBtnText}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.78}
+                      >
+                        {t('common.buy')}
+                      </Text>
                     </Pressable>
                     <Pressable
                       onPress={() =>
@@ -266,7 +292,12 @@ export function InvestingScreen() {
                       }
                       hitSlop={8}
                     >
-                      <Text style={[styles.showAllText, { color: '#3B82F6' }]}>
+                      <Text
+                        style={[styles.showAllText, { color: '#3B82F6' }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.78}
+                      >
                         {t('investing.showAll')} →
                       </Text>
                     </Pressable>
@@ -319,7 +350,14 @@ export function InvestingScreen() {
                       }
                       style={({ pressed }) => [styles.featureBuyOrangeBtn, pressed && styles.pressed]}
                     >
-                      <Text style={styles.featureBuyBtnText}>{t('common.buy')}</Text>
+                      <Text
+                        style={styles.featureBuyBtnText}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.78}
+                      >
+                        {t('common.buy')}
+                      </Text>
                     </Pressable>
                     <Pressable
                       onPress={() =>
@@ -330,7 +368,12 @@ export function InvestingScreen() {
                       }
                       hitSlop={8}
                     >
-                      <Text style={[styles.showAllText, { color: '#D97706' }]}>
+                      <Text
+                        style={[styles.showAllText, { color: '#D97706' }]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.78}
+                      >
                         {t('investing.showAll')} →
                       </Text>
                     </Pressable>
@@ -347,7 +390,12 @@ export function InvestingScreen() {
               end={{ x: 0.5, y: 1 }}
               style={styles.realEstateHero}
             >
-              <Text style={styles.rentHeroAmount}>
+              <Text
+                style={styles.rentHeroAmount}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.68}
+              >
                 {formatMoney(realEstateSummary.totalHourlyRent, i18n.language)}
               </Text>
               <Text style={styles.rentHeroLabel}>{t('investing.rentalIncomePerHour')}</Text>
@@ -413,7 +461,12 @@ export function InvestingScreen() {
               style={styles.cryptoHeroCard}
             >
               <Text style={styles.cryptoHeroCaption}>{t('investing.cryptoValue')}</Text>
-              <Text style={styles.cryptoHeroValue}>
+              <Text
+                style={styles.cryptoHeroValue}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.68}
+              >
                 {formatMoney(cryptoSummary.totalValue, i18n.language)}
               </Text>
 
@@ -423,6 +476,9 @@ export function InvestingScreen() {
                     styles.cryptoHeroDelta,
                     { color: cryptoPnlPositive ? '#10B981' : '#F87171' },
                   ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
                 >
                   {cryptoPnlPositive ? '▲ ' : '▼ '}
                   {formatMoney(cryptoSummary.unrealizedPnL, i18n.language)} (
@@ -433,7 +489,9 @@ export function InvestingScreen() {
                   onPress={() => router.push('/investing/crypto')}
                   style={({ pressed }) => [styles.cryptoBuyPill, pressed && styles.pressed]}
                 >
-                  <Text style={styles.cryptoBuyPillText}>{t('investing.cryptoDetail.buy')}</Text>
+                  <Text style={styles.cryptoBuyPillText} numberOfLines={1}>
+                    {t('investing.cryptoDetail.buy')}
+                  </Text>
                 </Pressable>
               </View>
             </LinearGradient>
@@ -464,13 +522,20 @@ export function InvestingScreen() {
                       fallbackLabel={row.spec.symbol}
                     />
                     <View style={styles.coinMeta}>
-                      <Text style={styles.coinName}>{row.spec.name}</Text>
-                      <Text style={styles.coinQty}>
+                      <Text style={styles.coinName} numberOfLines={1}>
+                        {row.spec.name}
+                      </Text>
+                      <Text style={styles.coinQty} numberOfLines={1}>
                         {row.qtyText} {row.spec.symbol}
                       </Text>
                     </View>
                     <View style={styles.coinValCol}>
-                      <Text style={styles.coinVal}>
+                      <Text
+                        style={styles.coinVal}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.7}
+                      >
                         {formatMoney(row.value, i18n.language, { compact: false })}
                       </Text>
                       <Text
@@ -478,6 +543,7 @@ export function InvestingScreen() {
                           styles.coinDelta,
                           { color: row.delta.isUp ? colors.emeraldDark : colors.danger },
                         ]}
+                        numberOfLines={1}
                       >
                         {row.delta.arrowChar} {row.delta.pctText}
                       </Text>
@@ -561,16 +627,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   portfolioHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    minWidth: 0,
     gap: spacing.sm,
   },
   portfolioHeaderTitle: {
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 16,
+    flexShrink: 1,
   },
   chevronCircle: {
     width: 26,
@@ -676,6 +746,7 @@ const styles = StyleSheet.create({
   },
   featureAssetTile: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -693,6 +764,7 @@ const styles = StyleSheet.create({
   },
   featureAssetInfo: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   featureAssetName: {
@@ -706,7 +778,8 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   featureActionCol: {
-    width: 144,
+    width: 124,
+    flexShrink: 0,
     alignItems: 'center',
     gap: spacing.xs,
   },
@@ -820,18 +893,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
     marginTop: spacing.md,
   },
   cryptoHeroDelta: {
     fontSize: 14,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+    flex: 1,
+    minWidth: 0,
   },
   cryptoBuyPill: {
     backgroundColor: 'rgba(255,255,255,0.16)',
     paddingHorizontal: spacing.xl,
     paddingVertical: 10,
     borderRadius: radii.md,
+    flexShrink: 0,
   },
   cryptoBuyPillText: {
     color: '#FFFFFF',
@@ -873,6 +950,7 @@ const styles = StyleSheet.create({
   },
   coinMeta: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   coinName: {
@@ -887,6 +965,8 @@ const styles = StyleSheet.create({
   },
   coinValCol: {
     alignItems: 'flex-end',
+    flexShrink: 0,
+    maxWidth: '48%',
     gap: 2,
   },
   coinVal: {

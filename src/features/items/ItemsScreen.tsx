@@ -74,7 +74,14 @@ export function ItemsScreen() {
                     <Lock size={14} color="#F8FAFC" />
                   </View>
                 ) : null}
-                <Text style={styles.facilityLabel}>{t(fac.nameKey)}</Text>
+                <Text
+                  style={styles.facilityLabel}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                >
+                  {t(fac.nameKey)}
+                </Text>
               </View>
             </Pressable>
           );
@@ -106,7 +113,12 @@ export function ItemsScreen() {
               onPress={() => router.push(shop.route)}
               style={styles.shopBarItem}
             >
-              <Text style={styles.shopBarText} numberOfLines={1}>
+              <Text
+                style={styles.shopBarText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
                 {shop.label}
               </Text>
             </Pressable>
@@ -136,8 +148,15 @@ export function ItemsScreen() {
                 transition={150}
               />
               <View style={styles.collectionMeta}>
-                <Text style={styles.collectionName}>{t(cat.nameKey)}</Text>
-                <Text style={styles.collectionCount}>
+                <Text
+                  style={styles.collectionName}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                >
+                  {t(cat.nameKey)}
+                </Text>
+                <Text style={styles.collectionCount} numberOfLines={1}>
                   {t('items.collectionsCount', { owned: ownedInCat, total: totalInCat.length })}
                 </Text>
               </View>
@@ -188,6 +207,8 @@ const styles = StyleSheet.create({
     fontSize: 19,
     color: '#FFFFFF',
     fontWeight: '700',
+    paddingHorizontal: spacing.xs,
+    textAlign: 'center',
     textShadowColor: 'rgba(0, 0, 0, 0.5)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
@@ -235,7 +256,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   collectionCard: {
-    width: '48%',
+    flexBasis: '47%',
+    flexGrow: 1,
+    minWidth: 0,
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
     overflow: 'hidden',

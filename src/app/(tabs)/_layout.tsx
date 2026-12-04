@@ -24,6 +24,7 @@ export default function TabsLayout() {
         lazy: false,
         freezeOnBlur: true,
         animation: 'none',
+        tabBarAllowFontScaling: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {

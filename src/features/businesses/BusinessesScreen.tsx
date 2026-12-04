@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import {
+  AlertTriangle,
   Building2,
   CarFront,
   ChevronRight,
@@ -8,15 +9,17 @@ import {
   Crown,
   Gamepad2,
   Layers,
+  Newspaper,
   Sparkles,
   Trophy,
   Wallet,
 } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ExecutiveCrisisModal } from '@/components/ExecutiveCrisisModal';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import {
   BUSINESS_CATEGORIES,
@@ -81,9 +84,16 @@ export function StickyBalanceFooter({ balance }: { readonly balance: string }) {
     <View style={[styles.stickyBalanceBar, { paddingBottom: Math.max(spacing.md, insets.bottom) }]}>
       <View style={styles.stickyBalanceLeft}>
         <Wallet size={16} color={colors.emeraldDark} />
-        <Text style={styles.stickyBalanceLabel}>{t('businesses.balanceLabel')}:</Text>
+        <Text style={styles.stickyBalanceLabel} numberOfLines={1}>
+          {t('businesses.balanceLabel')}:
+        </Text>
       </View>
-      <Text style={styles.stickyBalanceValue}>
+      <Text
+        style={styles.stickyBalanceValue}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.62}
+      >
         {formatMoney(balance, i18n.language, { compact: false })}
       </Text>
     </View>
@@ -97,7 +107,10 @@ export function BusinessesScreen() {
   const balance = useGameStore((s) => s.gameState.profile.balance);
   const businesses = useGameStore((s) => s.gameState.businesses);
   const economy = useGameStore((s) => s.gameState.economy);
+  const pendingCrisis = useGameStore((s) => s.gameState.pendingCrisis);
   const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
+
+  const [crisisModalVisible, setCrisisModalVisible] = useState(false);
 
   const totalHourlyNet = useMemo(
     () =>
@@ -140,10 +153,22 @@ export function BusinessesScreen() {
   return (
     <ScreenContainer>
       <View style={styles.headerRow}>
-        <Text style={styles.screenTitle}>{t('businesses.title')}</Text>
+        <Text
+          style={styles.screenTitle}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
+          {t('businesses.title')}
+        </Text>
         <View style={styles.balancePill}>
           <Wallet size={14} color={colors.emeraldDark} />
-          <Text style={styles.balancePillText} numberOfLines={1}>
+          <Text
+            style={styles.balancePillText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
             {formatMoney(balance, i18n.language, { compact: true })}
           </Text>
         </View>
@@ -158,6 +183,7 @@ export function BusinessesScreen() {
           ]}
           numberOfLines={1}
           adjustsFontSizeToFit
+          minimumFontScale={0.65}
         >
           {formatMoney(totalHourlyNet, i18n.language, { compact: false })}
         </Text>
@@ -182,7 +208,12 @@ export function BusinessesScreen() {
             pressed && !isFull && styles.pressed,
           ]}
         >
-          <Text style={styles.primaryBtnText}>
+          <Text
+            style={styles.primaryBtnText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
             {isFull ? t('businesses.slotsFull') : t('businesses.startBusiness')}
           </Text>
         </Pressable>
@@ -191,9 +222,57 @@ export function BusinessesScreen() {
           onPress={() => router.push('/business/mergers')}
           style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
         >
-          <Text style={styles.secondaryBtnText}>{t('businesses.mergersBtn')}</Text>
+          <Text
+            style={styles.secondaryBtnText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
+            {t('businesses.mergersBtn')}
+          </Text>
         </Pressable>
       </View>
+
+      {/* Living Economy / Newspaper Ticker */}
+      <Pressable
+        onPress={() => router.push('/newspaper')}
+        style={({ pressed }) => [styles.newspaperTicker, pressed && styles.pressed]}
+      >
+        <View style={styles.tickerLeft}>
+          <Newspaper size={16} color={colors.primary} />
+          <Text style={styles.tickerPhase} numberOfLines={1}>
+            {t(`economy.cycles.${economy.cyclePhase}.name`)} •{' '}
+            {t(`economy.cycles.${economy.cyclePhase}.impact`)}
+          </Text>
+        </View>
+        <View style={styles.tickerRight}>
+          {economy.activeEvents.length > 0 ? (
+            <View style={styles.eventCountBadge}>
+              <Text style={styles.eventCountText}>{economy.activeEvents.length}</Text>
+            </View>
+          ) : null}
+          <ChevronRight size={16} color={colors.textMuted} />
+        </View>
+      </Pressable>
+
+      {/* Pending Executive Crisis Decision */}
+      {pendingCrisis ? (
+        <Pressable
+          onPress={() => setCrisisModalVisible(true)}
+          style={({ pressed }) => [styles.crisisAlertCard, pressed && styles.pressed]}
+        >
+          <View style={styles.tickerLeft}>
+            <AlertTriangle size={18} color={colors.gold} />
+            <View style={styles.companyMeta}>
+              <Text style={styles.crisisAlertTitle}>{t('newspaper.crisisBannerTitle')}</Text>
+              <Text style={styles.companySector} numberOfLines={1}>
+                {t(pendingCrisis.titleKey)}
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.crisisAlertCta}>{t('newspaper.crisisBannerAction')}</Text>
+        </Pressable>
+      ) : null}
 
       {/* Active Vertical Holding Synergies */}
       {activeSynergies.length > 0 ? (
@@ -261,32 +340,35 @@ export function BusinessesScreen() {
                       styles.companyNet,
                       neg ? styles.dangerText : styles.emeraldText,
                     ]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
                   >
                     {formatMoney(hourly.hourlyNetProfit, i18n.language, { compact: true })}
                     {t('common.perHour')}
                   </Text>
                   {biz.sectorId === 'coffee_chain' && biz.coffeeState ? (
-                    <Text style={styles.subMetric}>
+                    <Text style={styles.subMetric} numberOfLines={1}>
                       {t('businesses.detail.branchTag', { count: biz.coffeeState.branches })}
                     </Text>
                   ) : null}
                   {biz.sectorId === 'game_studio' && biz.gameStudioState?.activeProject ? (
-                    <Text style={styles.activeProjectTag}>
+                    <Text style={styles.activeProjectTag} numberOfLines={1}>
                       {t('businesses.detail.inDevTag')}
                     </Text>
                   ) : null}
                   {saasOverloaded ? (
-                    <Text style={styles.warningTag}>
+                    <Text style={styles.warningTag} numberOfLines={1}>
                       {t('businesses.detail.overloadTag')}
                     </Text>
                   ) : null}
                   {biz.sectorId === 'ev_automaker' && biz.evState ? (
-                    <Text style={styles.subMetric}>
+                    <Text style={styles.subMetric} numberOfLines={1}>
                       {t(`businesses.detail.evModels.${biz.evState.activeModelId}.name`)}
                     </Text>
                   ) : null}
                   {biz.sectorId === 'esports_club' && biz.esportsState?.activeTournament ? (
-                    <Text style={styles.activeProjectTag}>
+                    <Text style={styles.activeProjectTag} numberOfLines={1}>
                       {t('businesses.detail.competingTag')}
                     </Text>
                   ) : null}
@@ -296,6 +378,11 @@ export function BusinessesScreen() {
           })}
         </View>
       )}
+
+      <ExecutiveCrisisModal
+        visible={crisisModalVisible}
+        onClose={() => setCrisisModalVisible(false)}
+      />
     </ScreenContainer>
   );
 }
@@ -304,6 +391,8 @@ const styles = StyleSheet.create({
   screenTitle: {
     ...typography.h1,
     color: colors.textPrimary,
+    flexShrink: 1,
+    minWidth: 0,
   },
   headerRow: {
     flexDirection: 'row',
@@ -314,6 +403,8 @@ const styles = StyleSheet.create({
   balancePill: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
+    maxWidth: '48%',
     gap: 6,
     backgroundColor: colors.emeraldSoft,
     borderRadius: radii.full,
@@ -325,6 +416,7 @@ const styles = StyleSheet.create({
     color: colors.emeraldDark,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   stickyBalanceBar: {
     flexDirection: 'row',
@@ -340,6 +432,7 @@ const styles = StyleSheet.create({
   stickyBalanceLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 6,
   },
   stickyBalanceLabel: {
@@ -352,6 +445,7 @@ const styles = StyleSheet.create({
     color: colors.emeraldDark,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   incomeHeroCard: {
     backgroundColor: colors.surface,
@@ -413,17 +507,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
     marginTop: spacing.xs,
   },
   sectionTitle: {
     ...typography.h2,
     color: colors.textPrimary,
+    flex: 1,
+    minWidth: 0,
   },
   slotCounter: {
     ...typography.h2,
     color: colors.textMuted,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+    flexShrink: 0,
   },
   emptyText: {
     ...typography.body,
@@ -452,6 +550,7 @@ const styles = StyleSheet.create({
   },
   companyMeta: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   companyName: {
@@ -466,27 +565,38 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
     paddingLeft: 54,
   },
   companyNet: {
     ...typography.body,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    flexShrink: 0,
   },
   subMetric: {
     ...typography.caption,
     color: colors.textSecondary,
     fontWeight: '600',
+    flex: 1,
+    minWidth: 0,
+    textAlign: 'right',
   },
   activeProjectTag: {
     ...typography.caption,
     color: colors.primary,
     fontWeight: '700',
+    flex: 1,
+    minWidth: 0,
+    textAlign: 'right',
   },
   warningTag: {
     ...typography.caption,
     color: colors.danger,
     fontWeight: '700',
+    flex: 1,
+    minWidth: 0,
+    textAlign: 'right',
   },
   synergyBanner: {
     backgroundColor: colors.emeraldSoft,
@@ -522,5 +632,71 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.82,
+  },
+  newspaperTicker: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  tickerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flex: 1,
+    minWidth: 0,
+  },
+  tickerPhase: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    flex: 1,
+    minWidth: 0,
+  },
+  tickerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+    gap: 6,
+  },
+  eventCountBadge: {
+    backgroundColor: colors.primary,
+    borderRadius: radii.full,
+    minWidth: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  eventCountText: {
+    ...typography.caption,
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  crisisAlertCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    backgroundColor: colors.goldSoft,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    borderRadius: radii.xl,
+    padding: spacing.md,
+  },
+  crisisAlertTitle: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  crisisAlertCta: {
+    ...typography.caption,
+    color: colors.gold,
+    fontWeight: '700',
+    flexShrink: 0,
   },
 });

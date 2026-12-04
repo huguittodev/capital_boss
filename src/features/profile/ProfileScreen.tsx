@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {
   ChevronRight,
   Globe,
+  Landmark,
   RotateCcw,
   Smartphone,
   Trophy,
@@ -18,6 +19,7 @@ import { REAL_ESTATE_CATALOG, STOCK_CATALOG } from '@/config/markets';
 import {
   getForbsLeaderboard,
   getFortuneBreakdown,
+  getResidenceVaultSummary,
   getStockPortfolioSummary,
   toDecimal,
 } from '@/engine';
@@ -37,6 +39,10 @@ export function ProfileScreen() {
   const breakdown = useMemo(() => getFortuneBreakdown(gameState), [gameState]);
   const { playerRank } = useMemo(() => getForbsLeaderboard(gameState), [gameState]);
   const stockSummary = useMemo(() => getStockPortfolioSummary(gameState), [gameState]);
+  const residenceSummary = useMemo(
+    () => getResidenceVaultSummary(gameState.residence),
+    [gameState.residence],
+  );
 
   const totalDec = toDecimal(breakdown.totalFortune);
 
@@ -68,16 +74,25 @@ export function ProfileScreen() {
     <ScreenContainer>
       {/* Header: Profile + Connect (Phase 2 Google Sign-In) */}
       <View style={styles.headerRow}>
-        <Text style={styles.screenTitle}>{t('profile.title')}</Text>
+        <Text style={styles.screenTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {t('profile.title')}
+        </Text>
         <View style={styles.connectPill}>
           <UserCircle2 size={18} color={colors.textMuted} />
-          <Text style={styles.connectText}>{t('profile.connect')}</Text>
+          <Text style={styles.connectText} numberOfLines={1}>
+            {t('profile.connect')}
+          </Text>
         </View>
       </View>
 
       {/* Total Fortune & Segmented Bar */}
       <View style={styles.fortuneBlock}>
-        <Text style={styles.fortuneHero}>
+        <Text
+          style={styles.fortuneHero}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.68}
+        >
           {formatMoney(breakdown.totalFortune, i18n.language, { compact: true })}
         </Text>
         <Text style={styles.fortuneSub}>{t('profile.fortune')}</Text>
@@ -110,7 +125,12 @@ export function ProfileScreen() {
               <Text style={styles.breakdownLabel} numberOfLines={1}>
                 {cat.label}
               </Text>
-              <Text style={styles.breakdownValue} numberOfLines={1}>
+              <Text
+                style={styles.breakdownValue}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
                 {formatMoney(cat.value, i18n.language, { compact: true })}
               </Text>
             </View>
@@ -118,16 +138,45 @@ export function ProfileScreen() {
         ))}
       </View>
 
-      {/* Forbs List Entry Card (Video) */}
+      {/* Forbs List Entry Card */}
       <Pressable
         onPress={() => router.push('/forbs')}
         style={({ pressed }) => [styles.forbsCard, pressed && styles.pressed]}
       >
         <View style={styles.forbsLeft}>
           <Trophy size={22} color={colors.emeraldDark} />
-          <View>
-            <Text style={styles.forbsTitle}>{t('profile.forbsTitle')}</Text>
-            <Text style={styles.forbsRank}>{t('profile.forbsRank', { rank: playerRank })}</Text>
+          <View style={styles.forbsTextWrap}>
+            <Text style={styles.forbsTitle} numberOfLines={1}>
+              {t('profile.forbsTitle')}
+            </Text>
+            <Text style={styles.forbsRank} numberOfLines={2}>
+              {t('profile.forbsRank', { rank: playerRank })}
+            </Text>
+          </View>
+        </View>
+        <ChevronRight size={20} color={colors.textSecondary} />
+      </Pressable>
+
+      {/* Residence Vault Entry Card */}
+      <Pressable
+        onPress={() => router.push('/residence')}
+        style={({ pressed }) => [styles.forbsCard, pressed && styles.pressed]}
+      >
+        <View style={styles.forbsLeft}>
+          <Landmark size={22} color={colors.primary} />
+          <View style={styles.forbsTextWrap}>
+            <Text style={styles.forbsTitle} numberOfLines={1}>
+              {t('profile.residenceTitle')}
+            </Text>
+            <Text style={styles.forbsRank} numberOfLines={2}>
+              {gameState.residence.estateId
+                ? t('profile.residenceSummary', {
+                    level: gameState.residence.securityLevel,
+                    used: residenceSummary.usedSlots,
+                    max: residenceSummary.maxSlots,
+                  })
+                : t('profile.residenceEmpty')}
+            </Text>
           </View>
         </View>
         <ChevronRight size={20} color={colors.textSecondary} />
@@ -254,14 +303,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
   },
   screenTitle: {
     ...typography.h1,
     color: colors.textPrimary,
+    flexShrink: 1,
+    minWidth: 0,
   },
   connectPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: spacing.xs,
     backgroundColor: colors.surface,
     borderRadius: radii.full,
@@ -299,7 +352,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   breakdownCard: {
-    width: '48.5%',
+    flexBasis: '47%',
+    flexGrow: 1,
+    minWidth: 0,
     borderRadius: radii.lg,
     padding: spacing.md,
     flexDirection: 'row',
@@ -313,6 +368,7 @@ const styles = StyleSheet.create({
   },
   breakdownMeta: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   breakdownLabel: {
@@ -332,11 +388,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   forbsLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+  },
+  forbsTextWrap: {
+    flex: 1,
+    minWidth: 0,
   },
   forbsTitle: {
     ...typography.h2,
@@ -361,14 +424,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
   },
   statLabel: {
     ...typography.body,
     color: colors.textOnDarkMuted,
+    flex: 1,
+    minWidth: 0,
   },
   statVal: {
     ...typography.body,
     color: '#FFFFFF',
+    flexShrink: 0,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -386,15 +453,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   settingLabelGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
+    minWidth: 0,
     gap: spacing.sm,
   },
   settingLabel: {
     ...typography.body,
     color: colors.textPrimary,
+    flexShrink: 1,
   },
   langToggle: {
     flexDirection: 'row',

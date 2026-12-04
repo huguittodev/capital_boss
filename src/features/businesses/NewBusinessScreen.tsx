@@ -63,8 +63,20 @@ export function NewBusinessScreen() {
               <SectorBadgeIcon sectorId={cat.sectorId} size={22} />
 
               <View style={styles.gridCardBody}>
-                <Text style={styles.gridTitle}>{t(cat.nameKey)}</Text>
-                <Text style={styles.gridPrice}>
+                <Text
+                  style={styles.gridTitle}
+                  numberOfLines={2}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                >
+                  {t(cat.nameKey)}
+                </Text>
+                <Text
+                  style={styles.gridPrice}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
                   {t('businesses.fromPrice', {
                     price: formatMoney(cat.fromCost, i18n.language, { compact: true }),
                   })}
@@ -108,6 +120,9 @@ export function NewBusinessScreen() {
                   styles.balanceHintValue,
                   !canAffordLaunch && styles.balanceHintInsufficient,
                 ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
               >
                 {formatMoney(balance, i18n.language, { compact: true })}
               </Text>
@@ -127,6 +142,7 @@ export function NewBusinessScreen() {
                   style={styles.confirmBtnText}
                   numberOfLines={1}
                   adjustsFontSizeToFit
+                  minimumFontScale={0.78}
                 >
                   {t('businesses.launchBtn', {
                     cost: formatMoney(launchCost, i18n.language, { compact: true }),
@@ -158,7 +174,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   gridCard: {
-    width: '48%',
+    flexBasis: '47%',
+    flexGrow: 1,
+    minWidth: 0,
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
     padding: spacing.lg,
@@ -222,6 +240,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
     backgroundColor: colors.surface,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
@@ -231,12 +250,14 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
     fontWeight: '600',
+    flexShrink: 0,
   },
   balanceHintValue: {
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   balanceHintInsufficient: {
     color: colors.danger,

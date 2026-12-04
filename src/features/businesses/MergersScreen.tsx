@@ -77,15 +77,25 @@ export function MergersScreen() {
               </View>
 
               <View style={styles.footerRow}>
-                <View>
+                <View style={styles.footerCol}>
                   <Text style={styles.footerLabel}>{t('businesses.mergers.investment')}</Text>
-                  <Text style={styles.footerValue}>
+                  <Text
+                    style={styles.footerValue}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                  >
                     {formatMoney(blueprint.openingInvestment, i18n.language, { compact: true })}
                   </Text>
                 </View>
-                <View>
+                <View style={styles.footerCol}>
                   <Text style={styles.footerLabel}>{t('businesses.mergers.potentialIncome')}</Text>
-                  <Text style={[styles.footerValue, styles.emeraldText]}>
+                  <Text
+                    style={[styles.footerValue, styles.emeraldText]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                  >
                     +{formatMoney(blueprint.potentialHourlyIncome, i18n.language, { compact: true })}
                     {t('common.perHour')}
                   </Text>
@@ -101,7 +111,12 @@ export function MergersScreen() {
                   pressed && canMerge && styles.pressed,
                 ]}
               >
-                <Text style={styles.mergeBtnText}>
+                <Text
+                  style={styles.mergeBtnText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                >
                   {allRequirementsMet
                     ? t('businesses.mergers.mergeBtn', {
                         cost: formatMoney(blueprint.openingInvestment, i18n.language, {
@@ -161,6 +176,7 @@ const styles = StyleSheet.create({
   },
   reqMeta: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   reqName: {
@@ -176,9 +192,14 @@ const styles = StyleSheet.create({
   footerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: spacing.md,
     paddingTop: spacing.xs,
     borderTopWidth: 1,
     borderTopColor: colors.border,
+  },
+  footerCol: {
+    flex: 1,
+    minWidth: 0,
   },
   footerLabel: {
     ...typography.caption,
@@ -197,6 +218,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingVertical: 13,
+    paddingHorizontal: spacing.md,
     alignItems: 'center',
   },
   mergeBtnDisabled: {

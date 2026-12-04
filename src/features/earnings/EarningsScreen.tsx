@@ -238,6 +238,7 @@ export function EarningsScreen() {
                   style={[styles.balanceValue, { color: cardSpec.accentText }]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
+                  minimumFontScale={0.6}
                 >
                   {formatMoney(balance, i18n.language, { compact: false })}
                 </Text>
@@ -248,22 +249,36 @@ export function EarningsScreen() {
           {/* Clicker Level Progress Panel */}
           <View style={styles.levelPanel}>
             <View style={styles.perClickRow}>
-              <Text style={styles.perClickAmount}>
+              <Text
+                style={styles.perClickAmount}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
                 {formatMoney(currentReward, i18n.language, { compact: true })}
               </Text>
-              <Text style={styles.perClickSuffix}>{t('common.perClick')}</Text>
+              <Text style={styles.perClickSuffix} numberOfLines={1}>
+                {t('common.perClick')}
+              </Text>
             </View>
 
             <View style={styles.levelMetaRow}>
-              <Text style={styles.levelText}>
+              <Text style={styles.levelText} numberOfLines={1}>
                 {tapLevel} {t('common.level')}
               </Text>
               {!isMaxLevel ? (
-                <Text style={styles.nextBonusText}>
+                <Text
+                  style={styles.nextBonusText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
                   ▲ {deltaGain} {t('common.perClick')}
                 </Text>
               ) : (
-                <Text style={styles.nextBonusText}>{t('common.maxLevel')}</Text>
+                <Text style={styles.nextBonusText} numberOfLines={1}>
+                  {t('common.maxLevel')}
+                </Text>
               )}
             </View>
 
@@ -280,7 +295,12 @@ export function EarningsScreen() {
                   style={({ pressed }) => [styles.levelUpBtn, pressed && styles.cardPressed]}
                 >
                   <Sparkles size={15} color={colors.textOnDark} />
-                  <Text style={styles.levelUpBtnText}>
+                  <Text
+                    style={styles.levelUpBtnText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                  >
                     {t('earnings.levelUpBtn', {
                       cost: formatMoney(upgradeCost, i18n.language, { compact: true }),
                     })}
@@ -289,7 +309,12 @@ export function EarningsScreen() {
               ) : (
                 <View style={styles.targetCostRow}>
                   <Lock size={12} color={colors.textOnDarkMuted} />
-                  <Text style={styles.targetText}>
+                  <Text
+                    style={styles.targetText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                  >
                     {formatMoney(upgradeCost, i18n.language, { compact: false })}
                   </Text>
                 </View>
@@ -426,26 +451,31 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.textOnDark,
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   perClickSuffix: {
     ...typography.caption,
     color: colors.textOnDarkMuted,
+    flexShrink: 0,
   },
   levelMetaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
   },
   levelText: {
     ...typography.caption,
     color: colors.textOnDark,
     fontWeight: '700',
+    flexShrink: 0,
   },
   nextBonusText: {
     ...typography.caption,
     color: '#6EE7B7',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   progressTrack: {
     height: 6,
@@ -464,12 +494,14 @@ const styles = StyleSheet.create({
   targetCostRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    maxWidth: '100%',
     gap: 4,
   },
   targetText: {
     ...typography.caption,
     color: colors.textOnDarkMuted,
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   levelUpBtn: {
     width: '100%',
@@ -479,6 +511,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     backgroundColor: colors.emerald,
     borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
     paddingVertical: 10,
   },
   levelUpBtnText: {
@@ -486,6 +519,7 @@ const styles = StyleSheet.create({
     color: colors.textOnDark,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   tapZone: {
     flex: 1,

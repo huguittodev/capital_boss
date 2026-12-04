@@ -236,7 +236,47 @@ export type TransactionType =
   | 'passive_settlement'
   | 'ad_reward'
   | 'investment_trade'
-  | 'luxury_purchase';
+  | 'luxury_purchase'
+  | 'crisis_decision'
+  | 'residence_purchase'
+  | 'residence_upgrade'
+  | 'vault_buy'
+  | 'vault_sell';
+
+export interface NewsFeedItem {
+  readonly id: string;
+  readonly category: 'cycle' | 'event' | 'crisis';
+  readonly titleKey: string;
+  readonly summaryKey: string;
+  readonly createdAtMs: TimestampMs;
+  readonly impactTone: 'positive' | 'negative' | 'neutral';
+}
+
+export type CrisisOptionId = 'option_a' | 'option_b';
+
+export interface ExecutiveCrisisState {
+  readonly id: string;
+  readonly templateId: string;
+  readonly titleKey: string;
+  readonly summaryKey: string;
+  readonly optionACost: MoneyString;
+  readonly optionBCost: MoneyString;
+  readonly createdAtMs: TimestampMs;
+}
+
+export type EstateId =
+  | 'penthouse_suite'
+  | 'cliffside_villa'
+  | 'chateau_estate'
+  | 'private_citadel';
+
+export type VaultAssetId = 'gold_bar' | 'platinum_ingot' | 'diamond_case';
+
+export interface ResidenceState {
+  readonly estateId: EstateId | null;
+  readonly securityLevel: number;
+  readonly vaultAssets: Readonly<Record<VaultAssetId, number>>;
+}
 
 export interface TransactionRecord {
   readonly id: string;
@@ -273,6 +313,11 @@ export interface GameState {
   readonly ownedProperties: readonly OwnedProperty[];
   readonly cryptoHoldings: readonly CryptoHolding[];
   readonly economy: EconomySnapshot;
+  readonly newsFeed: readonly NewsFeedItem[];
+  readonly pendingCrisis: ExecutiveCrisisState | null;
+  readonly lastEventSpawnAtMs: TimestampMs;
+  readonly lastCrisisAtMs: TimestampMs;
+  readonly residence: ResidenceState;
   readonly rng: SeededRngState;
   readonly lastTickAtMs: TimestampMs;
   readonly lastSavedAtMs: TimestampMs;

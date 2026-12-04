@@ -499,6 +499,9 @@
     },
     "forbsTitle": "Lista de Forbs",
     "forbsRank": "#{{rank}} • Tu calificación",
+    "residenceTitle": "Bóveda y Residencia",
+    "residenceEmpty": "Sin residencia • Compra un ático y guarda lingotes",
+    "residenceSummary": "Seguridad Nv.{{level}} • {{used}}/{{max}} espacios",
     "statsTitle": "Estadísticas",
     "statBusinesses": "Número de negocios",
     "statProperties": "Inmobiliaria",
@@ -568,6 +571,207 @@
     "passive_settlement": "Liquidación Pasiva",
     "ad_reward": "Bono Recompensado",
     "investment_trade": "Operación de Mercado",
-    "luxury_purchase": "Compra de Lujo"
+    "luxury_purchase": "Compra de Lujo",
+    "crisis_decision": "Decisión Ejecutiva",
+    "residence_purchase": "Residencia Adquirida",
+    "residence_upgrade": "Seguridad Mejorada",
+    "vault_buy": "Reserva Guardada en Bóveda",
+    "vault_sell": "Reserva Liquidada"
+  },
+  "economy": {
+    "cycleLabel": "Ciclo Económico",
+    "cycles": {
+      "recovery": {
+        "name": "Recuperación",
+        "impact": "Neutral (1.00x ing.)",
+        "title": "La Economía Entra en Recuperación Estable",
+        "summary": "El crédito se estabiliza y mejora gradualmente el consumo en todos los sectores."
+      },
+      "expansion": {
+        "name": "Expansión",
+        "impact": "+5% Ingresos Sectoriales",
+        "title": "Fuerte Expansión Económica en Marcha",
+        "summary": "La inversión privada y el gasto impulsan los ingresos en todas tus industrias."
+      },
+      "peak": {
+        "name": "Auge de Mercado",
+        "impact": "+12% Ing. • +6% Salarios",
+        "title": "Los Mercados Tocan Máximos Históricos",
+        "summary": "La demanda alcanza récords aunque la inflación y salarios encarecen la operación."
+      },
+      "contraction": {
+        "name": "Contracción",
+        "impact": "-12% Ing. • -4% Salarios",
+        "title": "Frenazo Macroeconómico Global",
+        "summary": "Cae el consumo temporalmente mientras los costes laborales se moderan ligeramente."
+      }
+    },
+    "events": {
+      "espresso_craze": {
+        "title": "Fiebre por el Café de Especialidad",
+        "summary": "Las cafeterías disfrutan de un +35% de ingresos por afluencia récord."
+      },
+      "bean_tariff": {
+        "title": "Arancel Global al Grano de Café",
+        "summary": "Cuellos de botella logísticos suben un +25% los gastos de las cafeterías."
+      },
+      "indie_showcase": {
+        "title": "Evento Viral de Videojuegos",
+        "summary": "Retransmisiones masivas disparan un +40% las regalías de Estudios de Videojuegos."
+      },
+      "enterprise_cloud_boom": {
+        "title": "Ola de Migración Cloud Empresarial",
+        "summary": "Los presupuestos corporativos elevan un +30% los ingresos de Cloud SaaS."
+      },
+      "datacenter_surge": {
+        "title": "Subida Eléctrica en Centros de Datos",
+        "summary": "El coste energético sube un +30% los gastos operativos de Cloud SaaS."
+      },
+      "ev_tax_credit": {
+        "title": "Incentivo Fiscal al Coche Eléctrico",
+        "summary": "Subvenciones verdes suben +35% los ingresos y bajan -8% el coste en Fábricas EV."
+      },
+      "battery_shortage": {
+        "title": "Escasez Mundial de Litio",
+        "summary": "La falta de celdas encarece un +25% los costes de fabricación de coches EV."
+      },
+      "global_broadcast_deal": {
+        "title": "Acuerdo Global de Retransmisión Esports",
+        "summary": "Nuevos derechos de emisión suben +35% los ingresos de Esports y Videojuegos."
+      }
+    }
+  },
+  "newspaper": {
+    "title": "El Diario Capital",
+    "tickerHint": "Pulsa para ver noticias en vivo",
+    "macroTitle": "Clima Macroeconómico",
+    "inflationLabel": "Inflación",
+    "laborLabel": "Coste Laboral",
+    "activeEventsTitle": "Choques de Mercado Activos",
+    "noActiveEvents": "Los mercados operan con normalidad sin sobresaltos activos.",
+    "headlinesTitle": "Últimos Titulares Financieros",
+    "noHeadlines": "Aquí aparecerán las noticias de ciclos, eventos y decisiones ejecutivas.",
+    "crisisBannerTitle": "Decisión de CEO Pendiente",
+    "crisisBannerAction": "Atender Crisis",
+    "revEffect": "Ing {{pct}}",
+    "expEffect": "Gast {{pct}}",
+    "endsIn": "Termina en {{duration}}"
+  },
+  "crisis": {
+    "badge": "INFORME EJECUTIVO",
+    "modalTitle": "Decisión Crítica de CEO",
+    "balanceLabel": "Saldo Disponible",
+    "insufficientFunds": "Saldo insuficiente para esta opción",
+    "freeAction": "Sin coste inicial",
+    "templates": {
+      "price_war": {
+        "title": "Guerra de Precios de la Competencia",
+        "summary": "Un rival con fuerte capital ha lanzado descuentos agresivos en tus ciudades clave.",
+        "newsTitle": "El CEO Responde a la Guerra de Precios",
+        "optionALabel": "Contraatacar con Campaña Premium",
+        "optionAEffect": "+20% ingresos totales (4m) y +6 reputación",
+        "optionBLabel": "Proteger Márgenes y Aguantar",
+        "optionBEffect": "-10% ingresos totales (3m) y -4 reputación"
+      },
+      "cloud_outage": {
+        "title": "Corte Regional de Fibra Troncal",
+        "summary": "Aumenta la latencia para clientes SaaS y servidores de videojuegos online.",
+        "newsTitle": "Incidencia de Red Resuelta",
+        "optionALabel": "Alquilar Rutas de Respaldo Urgentes",
+        "optionAEffect": "+15% ingresos SaaS y Gaming (4m) y +4 rep.",
+        "optionBLabel": "Esperar Reparación del Operador",
+        "optionBEffect": "-15% ingresos SaaS y Gaming (3m) y -5 rep."
+      },
+      "celebrity_endorsement": {
+        "title": "Propuesta de Estrella Mundial",
+        "summary": "Una figura global quiere patrocinar tu café, coches eléctricos y equipo de esports.",
+        "newsTitle": "Acuerdo de Patrocinio Global",
+        "optionALabel": "Firmar Contrato en Exclusiva",
+        "optionAEffect": "+28% ingresos Café, EV y Esports (5m) y +8 rep.",
+        "optionBLabel": "Rechazar Patrocinio Pagado",
+        "optionBEffect": "Ahorras efectivo sin cambios en ingresos"
+      },
+      "supply_bottleneck": {
+        "title": "Colapso Portuario Internacional",
+        "summary": "Retrasos de contenedores amenazan granos de café y baterías eléctricas.",
+        "newsTitle": "Actualización de Cadena Logística",
+        "optionALabel": "Fletar Carga Aérea Prioritaria",
+        "optionAEffect": "+12% ing. y -8% gast. en Café y EV (4m)",
+        "optionBLabel": "Esperar Tránsito Marítimo",
+        "optionBEffect": "+20% gastos en Café y EV (3m)"
+      },
+      "compliance_audit": {
+        "title": "Auditoría Regulatoria Sorpresa",
+        "summary": "Los inspectores exigen certificación exprés en todas tus filiales.",
+        "newsTitle": "Resolución de Auditoría Corporativa",
+        "optionALabel": "Contratar Consultora Líder",
+        "optionAEffect": "+6 reputación de marca en todas tus empresas",
+        "optionBLabel": "Presentar Informe Básico",
+        "optionBEffect": "-6 reputación de marca en todas tus empresas"
+      },
+      "angel_pitch": {
+        "title": "Ronda Privada en Startup Sigilosa",
+        "summary": "Una fundadora promete un retorno rápido si coinviertes hoy en su tecnología.",
+        "newsTitle": "Resultado de Inversión Privada",
+        "optionALabel": "Invertir Capital Ángel",
+        "optionAEffect": "Retorno inmediato aleatorio entre 0.85x y 2.25x",
+        "optionBLabel": "Pasar y Conservar Liquidez",
+        "optionBEffect": "Conservas todo tu saldo sin riesgo"
+      }
+    }
+  },
+  "residence": {
+    "title": "Bóveda y Residencia",
+    "totalValuation": "Patrimonio en Residencia y Bóveda",
+    "vaultCapacityLabel": "Capacidad Bóveda",
+    "securityLevelLabel": "Nivel Seguridad",
+    "noEstateOwned": "Adquiere una residencia abajo para desbloquear tu bóveda privada.",
+    "estatesSectionTitle": "Residencias de Lujo",
+    "ownedBadge": "Residencia Principal",
+    "vaultSlotsTag": "{{slots}} huecos en bóveda",
+    "upgradeDiffLabel": "Mejorar • {{cost}}",
+    "buyEstateBtn": "Adquirir • {{cost}}",
+    "lowerTierTag": "Superada",
+    "securityCardTitle": "Sistemas de Seguridad Privada",
+    "securityCardDesc": "Refuerza tu bóveda privada y aumenta el valor patrimonial.",
+    "securityUpgradeBtn": "Mejorar Seguridad Nv.{{next}} • {{cost}}",
+    "vaultSectionTitle": "Bóveda de Lingotes y Diamantes",
+    "vaultResaleNote": "Las reservas cuentan al 100% en tu Fortuna y se liquidan al 95% al instante.",
+    "ownedUnits": "Guardados: {{count}}",
+    "buy1": "+1 • {{cost}}",
+    "buy5": "+5 • {{cost}}",
+    "sell1": "Vender 1 (95%)",
+    "estates": {
+      "penthouse_suite": {
+        "name": "Ático Panorámico",
+        "description": "Suite privada con ascensor blindado y caja fuerte inicial (10 huecos)."
+      },
+      "cliffside_villa": {
+        "name": "Villa Acantilado",
+        "description": "Residencia arquitectónica frente al mar con bóveda subterránea (25 huecos)."
+      },
+      "chateau_estate": {
+        "name": "Château Imperial",
+        "description": "Finca histórica privada con búnker de reservas bajo tierra (60 huecos)."
+      },
+      "private_citadel": {
+        "name": "Ciudadela Soberana",
+        "description": "Fortaleza autosuficiente con bóveda de grado banco central (150 huecos)."
+      }
+    },
+    "vaultAssets": {
+      "gold_bar": {
+        "name": "Lingote de Oro 24K",
+        "description": "Reserva soberana institucional de 1 kg en oro puro."
+      },
+      "platinum_ingot": {
+        "name": "Lingote de Platino",
+        "description": "Reserva de metal precioso de alta densidad."
+      },
+      "diamond_case": {
+        "name": "Estuche de Diamantes",
+        "description": "Lote certificado de diamantes puros de colección."
+      }
+    }
   }
 }

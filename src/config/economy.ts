@@ -26,6 +26,18 @@ export const ECONOMY_CONFIG = {
   MARKET_HISTORY_LENGTH: 128,
   /** Resale recovery rate when selling owned real estate properties. */
   REAL_ESTATE_RESALE_FACTOR: '0.90',
+  /** Interval for macro economic cycle rotation (5 minutes). */
+  ECONOMY_CYCLE_INTERVAL_MS: 300_000,
+  /** Minimum cooldown between timed market event spawns (90 seconds). */
+  MARKET_EVENT_COOLDOWN_MS: 90_000,
+  /** Maximum concurrent timed market events. */
+  MAX_ACTIVE_EVENTS: 2,
+  /** Minimum cooldown between executive crisis dilemmas (3 minutes). */
+  CRISIS_COOLDOWN_MS: 180_000,
+  /** Maximum stored financial newspaper headlines. */
+  MAX_NEWS_FEED_ITEMS: 12,
+  /** Resale recovery rate when selling safe-haven vault reserves. */
+  VAULT_RESALE_FACTOR: '0.95',
   /** Maximum renovation upgrades per property. */
   REAL_ESTATE_MAX_UPGRADES: 3,
   /** Maximum offline accumulation window (in hours) before cap. */

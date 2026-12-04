@@ -40,7 +40,12 @@ export function ForbsScreen() {
               <Text style={styles.podiumName} numberOfLines={1}>
                 {entry.name}
               </Text>
-              <Text style={styles.podiumFortune} numberOfLines={1}>
+              <Text
+                style={styles.podiumFortune}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
                 {formatMoney(entry.fortune, i18n.language, { compact: true })}
               </Text>
             </View>
@@ -71,7 +76,12 @@ export function ForbsScreen() {
               </View>
               <Text style={styles.industryText}>{t(entry.industryKey)}</Text>
             </View>
-            <Text style={styles.fortuneText}>
+            <Text
+              style={styles.fortuneText}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
               {formatMoney(entry.fortune, i18n.language, { compact: true })}
             </Text>
           </View>
@@ -93,6 +103,7 @@ const styles = StyleSheet.create({
   },
   podiumCol: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.12)',
     borderRadius: radii.lg,
@@ -146,19 +157,23 @@ const styles = StyleSheet.create({
   },
   rowMeta: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    minWidth: 0,
     gap: spacing.xs,
   },
   nameText: {
     ...typography.body,
     color: colors.textPrimary,
     fontWeight: '700',
+    flexShrink: 1,
   },
   youPill: {
+    flexShrink: 0,
     backgroundColor: colors.emerald,
     borderRadius: radii.full,
     paddingHorizontal: 6,
@@ -178,5 +193,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    flexShrink: 0,
   },
 });

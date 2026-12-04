@@ -187,7 +187,9 @@ export function BusinessDetailScreen() {
         <View style={[styles.expansionIconBox, { backgroundColor: `${accentColor}1A` }]}>
           {renderHeroSectorGlyph(business.sectorId, 18, accentColor)}
         </View>
-        <Text style={styles.cardTitle}>{actionTitle}</Text>
+        <Text style={[styles.cardTitle, styles.flexTitle]} numberOfLines={2}>
+          {actionTitle}
+        </Text>
       </View>
 
       {upgradeCost === null ? (
@@ -195,7 +197,12 @@ export function BusinessDetailScreen() {
       ) : (
         <>
           <View style={styles.expansionMetricBlock}>
-            <Text style={styles.expansionAmount}>
+            <Text
+              style={styles.expansionAmount}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.68}
+            >
               {formatMoney(upgradeCost, i18n.language, { compact: false })}
             </Text>
             <Text style={styles.expansionLabel}>{t('businesses.detail.requiredInvestment')}</Text>
@@ -205,7 +212,12 @@ export function BusinessDetailScreen() {
             <View style={styles.expansionMetricBlock}>
               <View style={styles.growthRow}>
                 <TrendingUp size={15} color={colors.emeraldDark} />
-                <Text style={styles.growthAmount}>
+                <Text
+                  style={styles.growthAmount}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                >
                   {formatMoney(expectedGrowth, i18n.language, { compact: false })}
                   {t('common.perHour')}
                 </Text>
@@ -226,7 +238,12 @@ export function BusinessDetailScreen() {
           canUpgrade ? { backgroundColor: accentColor } : styles.disabledBtn,
         ]}
       >
-        <Text style={styles.primaryBtnText}>
+        <Text
+          style={styles.primaryBtnText}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.78}
+        >
           {upgradeCost === null ? t('common.maxLevel') : actionTitle}
         </Text>
       </Pressable>
@@ -253,10 +270,13 @@ export function BusinessDetailScreen() {
 
         <View style={styles.elevatedCard}>
           <View style={styles.rowBetween}>
-            <Text style={styles.cardTitle}>{t('businesses.detail.baristasTitle')}</Text>
+            <Text style={[styles.cardTitle, styles.flexTitle]}>
+              {t('businesses.detail.baristasTitle')}
+            </Text>
             <Text
               style={[
                 styles.badgeValue,
+                styles.noShrink,
                 servicePct < 100 ? styles.dangerText : styles.emeraldText,
               ]}
             >
@@ -302,7 +322,12 @@ export function BusinessDetailScreen() {
               style={[styles.smallActionBtn, !canHireBarista && styles.disabledBtn]}
             >
               <Plus size={14} color="#FFFFFF" />
-              <Text style={styles.smallActionText}>
+              <Text
+                style={styles.smallActionText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
+              >
                 {formatMoney(COFFEE_CHAIN_CONFIG.BARISTA_HIRE_COST, i18n.language, {
                   compact: true,
                 })}
@@ -335,7 +360,9 @@ export function BusinessDetailScreen() {
               </View>
               {owned ? (
                 <View style={styles.unlockedPill}>
-                  <Text style={styles.unlockedPillText}>{t('businesses.detail.unlockedBadge')}</Text>
+                  <Text style={styles.unlockedPillText} numberOfLines={1}>
+                    {t('businesses.detail.unlockedBadge')}
+                  </Text>
                 </View>
               ) : (
                 <Pressable
@@ -343,7 +370,12 @@ export function BusinessDetailScreen() {
                   disabled={!canBuy}
                   style={[styles.smallActionBtn, !canBuy && styles.disabledBtn]}
                 >
-                  <Text style={styles.smallActionText}>
+                  <Text
+                    style={styles.smallActionText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                  >
                     {formatMoney(item.unlockCost, i18n.language, { compact: true })}
                   </Text>
                 </Pressable>
@@ -374,8 +406,10 @@ export function BusinessDetailScreen() {
 
         <View style={styles.elevatedCard}>
           <View style={styles.rowBetween}>
-            <Text style={styles.cardTitle}>{t('businesses.detail.activeGameTitle')}</Text>
-            <Text style={styles.emeraldCaption}>
+            <Text style={[styles.cardTitle, styles.flexTitle]}>
+              {t('businesses.detail.activeGameTitle')}
+            </Text>
+            <Text style={[styles.emeraldCaption, styles.noShrink]}>
               {t('businesses.detail.fanbaseLabel', {
                 count: studio.fanbase.toLocaleString(i18n.language),
               })}
@@ -390,7 +424,12 @@ export function BusinessDetailScreen() {
               {readyToRelease ? (
                 <Pressable onPress={() => releaseGameProject(business.id)} style={styles.claimBtn}>
                   <CheckCircle2 size={18} color="#FFFFFF" />
-                  <Text style={styles.primaryBtnText}>
+                  <Text
+                    style={styles.primaryBtnText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                  >
                     {t('businesses.detail.releaseGameBtn')}
                   </Text>
                 </Pressable>
@@ -405,7 +444,14 @@ export function BusinessDetailScreen() {
               onPress={() => setActiveTab('operations')}
               style={styles.secondaryBtn}
             >
-              <Text style={styles.secondaryBtnText}>{t('businesses.detail.newGameTitle')}</Text>
+              <Text
+                style={styles.secondaryBtnText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
+              >
+                {t('businesses.detail.newGameTitle')}
+              </Text>
             </Pressable>
           )}
         </View>
@@ -477,7 +523,12 @@ export function BusinessDetailScreen() {
               ]}
             >
               <Plus size={14} color="#FFFFFF" />
-              <Text style={styles.smallActionText}>
+              <Text
+                style={styles.smallActionText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
+              >
                 {formatMoney(GAME_STUDIO_CONFIG.STAFF.developer.hireCost, i18n.language, {
                   compact: true,
                 })}
@@ -513,7 +564,12 @@ export function BusinessDetailScreen() {
               ]}
             >
               <Plus size={14} color="#FFFFFF" />
-              <Text style={styles.smallActionText}>
+              <Text
+                style={styles.smallActionText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
+              >
                 {formatMoney(GAME_STUDIO_CONFIG.STAFF.artist.hireCost, i18n.language, {
                   compact: true,
                 })}
@@ -594,7 +650,12 @@ export function BusinessDetailScreen() {
               disabled={!canStartGame}
               style={[styles.primaryBtn, !canStartGame && styles.disabledBtn]}
             >
-              <Text style={styles.primaryBtnText}>
+              <Text
+                style={styles.primaryBtnText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
+              >
                 {t('businesses.detail.startGameBtn', {
                   cost: formatMoney(scopeSpec.budgetCost, i18n.language, { compact: true }),
                 })}
@@ -619,7 +680,7 @@ export function BusinessDetailScreen() {
                     })}
                   </Text>
                 </View>
-                <Text style={styles.emeraldCaption}>
+                <Text style={[styles.emeraldCaption, styles.noShrink]}>
                   {t('businesses.detail.royaltiesPerHr', {
                     amount: formatMoney(game.hourlyRoyalty, i18n.language, { compact: true }),
                   })}
@@ -649,19 +710,25 @@ export function BusinessDetailScreen() {
           <Text style={styles.cardTitle}>{t('businesses.detail.saasMetricsTitle')}</Text>
           <View style={styles.bankGrid}>
             <View style={styles.bankKpiCell}>
-              <Text style={styles.statLabel}>{t('businesses.detail.subscribersLabel')}</Text>
-              <Text style={styles.statValue}>
+              <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {t('businesses.detail.subscribersLabel')}
+              </Text>
+              <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
                 {saas.subscribers.toLocaleString(i18n.language)}
               </Text>
             </View>
             <View style={styles.bankKpiCell}>
-              <Text style={styles.statLabel}>{t('businesses.detail.qualityLabel')}</Text>
-              <Text style={styles.statValue}>{saas.productQuality}%</Text>
+              <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {t('businesses.detail.qualityLabel')}
+              </Text>
+              <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                {saas.productQuality}%
+              </Text>
             </View>
           </View>
 
           <View style={styles.rowBetween}>
-            <Text style={styles.subTitle}>
+            <Text style={[styles.subTitle, styles.flexTitle]}>
               {t('businesses.detail.serverLoadLabel', {
                 used: saas.subscribers.toLocaleString(i18n.language),
                 cap: metrics.capacity.toLocaleString(i18n.language),
@@ -670,6 +737,7 @@ export function BusinessDetailScreen() {
             <Text
               style={[
                 styles.badgeValue,
+                styles.noShrink,
                 metrics.isOverloaded ? styles.dangerText : styles.emeraldText,
               ]}
             >
@@ -732,7 +800,12 @@ export function BusinessDetailScreen() {
             (!canShipFeature || metrics.nextFeatureCost === null) && styles.disabledBtn,
           ]}
         >
-          <Text style={styles.primaryBtnText}>
+          <Text
+            style={styles.primaryBtnText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
             {metrics.nextFeatureCost === null
               ? t('common.maxLevel')
               : t('businesses.detail.shipFeatureBtn', {
@@ -746,7 +819,12 @@ export function BusinessDetailScreen() {
           disabled={!canRunGrowth}
           style={[styles.secondaryBtn, !canRunGrowth && styles.disabledBtn]}
         >
-          <Text style={styles.secondaryBtnText}>
+          <Text
+            style={styles.secondaryBtnText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
             {t('businesses.detail.growthCampaignBtn', {
               cost: formatMoney(metrics.nextGrowthCost, i18n.language, { compact: true }),
             })}
@@ -758,7 +836,12 @@ export function BusinessDetailScreen() {
           disabled={!canHireEng}
           style={[styles.secondaryBtn, !canHireEng && styles.disabledBtn]}
         >
-          <Text style={styles.secondaryBtnText}>
+          <Text
+            style={styles.secondaryBtnText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
             {t('businesses.detail.hireEngineerBtn', {
               count: saas.engineers,
               cost: formatMoney(SAAS_STARTUP_CONFIG.ENGINEER_HIRE_COST, i18n.language, {
@@ -807,14 +890,18 @@ export function BusinessDetailScreen() {
 
           <View style={styles.statsStrip}>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel}>{t('businesses.detail.salePriceLabel')}</Text>
-              <Text style={styles.statValue}>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                {t('businesses.detail.salePriceLabel')}
+              </Text>
+              <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
                 {formatMoney(metrics.unitSalePrice, i18n.language, { compact: true })}
               </Text>
             </View>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel}>{t('businesses.detail.mfgCostLabel')}</Text>
-              <Text style={styles.statValue}>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                {t('businesses.detail.mfgCostLabel')}
+              </Text>
+              <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
                 {formatMoney(metrics.unitMfgCost, i18n.language, { compact: true })}
               </Text>
             </View>
@@ -849,7 +936,12 @@ export function BusinessDetailScreen() {
               (!canUpgradeRd || metrics.nextRdCost === null) && styles.disabledBtn,
             ]}
           >
-            <Text style={styles.secondaryBtnText}>
+            <Text
+              style={styles.secondaryBtnText}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+            >
               {metrics.nextRdCost === null
                 ? t('common.maxLevel')
                 : t('businesses.detail.upgradeRdBtn', {
@@ -868,35 +960,42 @@ export function BusinessDetailScreen() {
             const canUnlock = !unlocked && meetsRd && gteMoney(balance, model.unlockCost);
 
             return (
-              <View key={model.id} style={styles.listItemRow}>
-                <Image
-                  source={getEvModelPhoto(model.id)}
-                  style={styles.fleetThumb}
-                  contentFit="cover"
-                  cachePolicy="memory-disk"
-                />
-                <View style={styles.listItemMeta}>
-                  <Text style={styles.listItemTitle}>{t(model.nameKey)}</Text>
-                  <Text style={styles.mutedText}>{t(model.descriptionKey)}</Text>
-                  {!unlocked && !meetsRd ? (
-                    <Text style={styles.dangerCaption}>
-                      {t('businesses.detail.requiresRd', { level: model.minRdLevel })}
-                    </Text>
-                  ) : null}
+              <View key={model.id} style={styles.stackedListItem}>
+                <View style={styles.stackedTopRow}>
+                  <Image
+                    source={getEvModelPhoto(model.id)}
+                    style={styles.fleetThumb}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                  />
+                  <View style={styles.listItemMeta}>
+                    <Text style={styles.listItemTitle}>{t(model.nameKey)}</Text>
+                    <Text style={styles.mutedText}>{t(model.descriptionKey)}</Text>
+                    {!unlocked && !meetsRd ? (
+                      <Text style={styles.dangerCaption}>
+                        {t('businesses.detail.requiresRd', { level: model.minRdLevel })}
+                      </Text>
+                    ) : null}
+                  </View>
                 </View>
 
                 {isProducing ? (
-                  <View style={styles.unlockedPill}>
-                    <Text style={styles.unlockedPillText}>
+                  <View style={[styles.unlockedPill, styles.selfStart]}>
+                    <Text style={styles.unlockedPillText} numberOfLines={1}>
                       {t('businesses.detail.producingBadge')}
                     </Text>
                   </View>
                 ) : unlocked ? (
                   <Pressable
                     onPress={() => selectEvModel(business.id, model.id)}
-                    style={styles.smallSecondaryBtn}
+                    style={styles.secondaryBtnCompact}
                   >
-                    <Text style={styles.smallSecondaryText}>
+                    <Text
+                      style={styles.smallSecondaryText}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.78}
+                    >
                       {t('businesses.detail.selectModel')}
                     </Text>
                   </Pressable>
@@ -904,9 +1003,14 @@ export function BusinessDetailScreen() {
                   <Pressable
                     onPress={() => unlockEvModel(business.id, model.id)}
                     disabled={!canUnlock}
-                    style={[styles.smallActionBtn, !canUnlock && styles.disabledBtn]}
+                    style={[styles.primaryBtnCompact, !canUnlock && styles.disabledBtn]}
                   >
-                    <Text style={styles.smallActionText}>
+                    <Text
+                      style={styles.primaryBtnCompactText}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.78}
+                    >
                       {t('businesses.detail.unlockModel', {
                         cost: formatMoney(model.unlockCost, i18n.language, { compact: true }),
                       })}
@@ -942,16 +1046,24 @@ export function BusinessDetailScreen() {
         <View style={styles.elevatedCard}>
           <View style={styles.statsStrip}>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel}>{t('businesses.detail.fansLabel')}</Text>
-              <Text style={styles.statValue}>{esports.fans.toLocaleString(i18n.language)}</Text>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                {t('businesses.detail.fansLabel')}
+              </Text>
+              <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
+                {esports.fans.toLocaleString(i18n.language)}
+              </Text>
             </View>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel}>{t('businesses.detail.trophiesLabel')}</Text>
-              <Text style={styles.statValue}>{esports.trophies}</Text>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                {t('businesses.detail.trophiesLabel')}
+              </Text>
+              <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
+                {esports.trophies}
+              </Text>
             </View>
           </View>
           <View style={styles.rowBetween}>
-            <Text style={styles.subTitle}>
+            <Text style={[styles.subTitle, styles.flexTitle]}>
               {t('businesses.detail.teamPowerLabel', { power: metrics.teamPower })}
             </Text>
             <Trophy size={18} color={colors.gold} />
@@ -973,7 +1085,12 @@ export function BusinessDetailScreen() {
             {readyToClaim ? (
               <Pressable onPress={() => claimEsportsTournament(business.id)} style={styles.claimBtn}>
                 <CheckCircle2 size={18} color="#FFFFFF" />
-                <Text style={styles.primaryBtnText}>
+                <Text
+                  style={styles.primaryBtnText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                >
                   {t('businesses.detail.claimTournamentBtn')}
                 </Text>
               </Pressable>
@@ -1075,7 +1192,7 @@ export function BusinessDetailScreen() {
               gteMoney(balance, tr.entryFee);
 
             return (
-              <View key={tr.id} style={styles.projectRow}>
+              <View key={tr.id} style={styles.stackedListItem}>
                 <View style={styles.listItemMeta}>
                   <Text style={styles.listItemTitle}>{t(tr.nameKey)}</Text>
                   <Text style={styles.mutedText}>
@@ -1093,9 +1210,14 @@ export function BusinessDetailScreen() {
                     }
                   }}
                   disabled={!canEnter}
-                  style={[styles.smallActionBtn, !canEnter && styles.disabledBtn]}
+                  style={[styles.primaryBtnCompact, !canEnter && styles.disabledBtn]}
                 >
-                  <Text style={styles.smallActionText}>
+                  <Text
+                    style={styles.primaryBtnCompactText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                  >
                     {t('businesses.detail.enterTournament', {
                       cost: formatMoney(tr.entryFee, i18n.language, { compact: true }),
                     })}
@@ -1190,7 +1312,12 @@ export function BusinessDetailScreen() {
               style={({ pressed }) => [styles.heroSellPill, pressed && styles.pressed]}
             >
               <Trash2 size={14} color="#FFFFFF" />
-              <Text style={styles.heroSellText}>
+              <Text
+                style={styles.heroSellText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
+              >
                 {formatMoney(resaleValue, i18n.language, { compact: true })}
               </Text>
             </Pressable>
@@ -1216,6 +1343,7 @@ export function BusinessDetailScreen() {
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit
+              minimumFontScale={0.62}
             >
               {formatMoney(hourly.hourlyNetProfit, i18n.language, { compact: false })}
             </Text>
@@ -1238,15 +1366,24 @@ export function BusinessDetailScreen() {
         <View style={styles.kpiRow}>
           <View style={styles.kpiTileSmall}>
             <BarChart3 size={20} color={colors.textSecondary} />
-            <Text style={styles.kpiValue}>{business.level}</Text>
-            <Text style={styles.kpiLabel}>{t('businesses.detail.stageLabel')}</Text>
+            <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              {business.level}
+            </Text>
+            <Text style={styles.kpiLabel} numberOfLines={1}>
+              {t('businesses.detail.stageLabel')}
+            </Text>
           </View>
           <View style={styles.kpiTileWide}>
             <LayoutGrid size={20} color={accentColor} />
-            <Text style={styles.kpiValue} numberOfLines={1}>
+            <Text
+              style={styles.kpiValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.72}
+            >
               {sectorLabel}
             </Text>
-            <Text style={styles.kpiLabel} numberOfLines={1}>
+            <Text style={styles.kpiLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
               {formatMoney(business.valuation, i18n.language, { compact: true })} •{' '}
               {business.employees} {t('businesses.detail.employees').toLowerCase()}
             </Text>
@@ -1262,6 +1399,9 @@ export function BusinessDetailScreen() {
             >
               <Text
                 style={[styles.tabPillText, activeTab === 'overview' && styles.tabPillTextActive]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
               >
                 {t('businesses.detail.tabOverview')}
               </Text>
@@ -1275,6 +1415,9 @@ export function BusinessDetailScreen() {
                   styles.tabPillText,
                   activeTab === 'operations' && styles.tabPillTextActive,
                 ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
               >
                 {t('businesses.detail.tabManage')}
               </Text>
@@ -1426,6 +1569,8 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.emeraldDark,
     fontWeight: '700',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   kpiRow: {
     flexDirection: 'row',
@@ -1434,6 +1579,7 @@ const styles = StyleSheet.create({
   },
   kpiTileSmall: {
     width: '34%',
+    minWidth: 0,
     backgroundColor: '#FFFFFF',
     borderRadius: radii.xl,
     padding: spacing.md,
@@ -1446,6 +1592,7 @@ const styles = StyleSheet.create({
   },
   kpiTileWide: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: '#FFFFFF',
     borderRadius: radii.xl,
     padding: spacing.md,
@@ -1567,6 +1714,8 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.emeraldDark,
     fontWeight: '700',
+    flex: 1,
+    minWidth: 0,
   },
   statsStrip: {
     flexDirection: 'row',
@@ -1577,6 +1726,7 @@ const styles = StyleSheet.create({
   },
   statCell: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   statLabel: {
@@ -1617,6 +1767,50 @@ const styles = StyleSheet.create({
   rowBetween: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  flexTitle: {
+    flex: 1,
+    minWidth: 0,
+  },
+  noShrink: {
+    flexShrink: 0,
+  },
+  selfStart: {
+    alignSelf: 'flex-start',
+  },
+  stackedListItem: {
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  stackedTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  primaryBtnCompact: {
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+    alignItems: 'center',
+  },
+  primaryBtnCompactText: {
+    ...typography.caption,
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  secondaryBtnCompact: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
+    borderRadius: radii.md,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
     alignItems: 'center',
   },
   primaryBtn: {
@@ -1683,6 +1877,7 @@ const styles = StyleSheet.create({
   },
   listItemMeta: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   evShowcaseRow: {
@@ -1697,10 +1892,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#E2E8F0',
   },
   fleetThumb: {
-    width: 68,
-    height: 46,
+    width: 76,
+    height: 50,
     borderRadius: radii.sm,
     backgroundColor: '#E2E8F0',
+    flexShrink: 0,
   },
   listItemTitle: {
     ...typography.body,
@@ -1722,6 +1918,7 @@ const styles = StyleSheet.create({
   smallActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 4,
     backgroundColor: colors.primary,
     borderRadius: radii.md,
@@ -1735,6 +1932,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   smallSecondaryBtn: {
+    flexShrink: 0,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderAccent,
@@ -1749,6 +1947,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   iconRoundBtn: {
+    flexShrink: 0,
     width: 34,
     height: 34,
     borderRadius: radii.full,
@@ -1759,6 +1958,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sellIconBtn: {
+    flexShrink: 0,
     padding: 8,
     borderRadius: radii.md,
     backgroundColor: colors.dangerSoft,
@@ -1769,6 +1969,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   unlockedPill: {
+    flexShrink: 0,
     backgroundColor: colors.emeraldSoft,
     borderRadius: radii.full,
     paddingHorizontal: spacing.sm,
@@ -1816,11 +2017,11 @@ const styles = StyleSheet.create({
   },
   bankGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   bankKpiCell: {
-    width: '48%',
+    flex: 1,
+    minWidth: 0,
     backgroundColor: colors.surface,
     borderRadius: radii.md,
     padding: spacing.md,

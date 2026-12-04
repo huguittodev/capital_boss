@@ -19,6 +19,7 @@ export interface FormatMoneyOptions {
 }
 
 const decimalFormatterCache = new Map<string, Intl.NumberFormat>();
+const compactThousandsFormatterCache = new Map<string, Intl.NumberFormat>();
 const integerFormatterCache = new Map<string, Intl.NumberFormat>();
 
 function getDecimalFormatter(locale: string): Intl.NumberFormat {
@@ -29,6 +30,18 @@ function getDecimalFormatter(locale: string): Intl.NumberFormat {
       maximumFractionDigits: 2,
     });
     decimalFormatterCache.set(locale, formatter);
+  }
+  return formatter;
+}
+
+function getCompactThousandsFormatter(locale: string): Intl.NumberFormat {
+  let formatter = compactThousandsFormatterCache.get(locale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+    });
+    compactThousandsFormatterCache.set(locale, formatter);
   }
   return formatter;
 }
@@ -48,6 +61,7 @@ export function warmFormatters(): void {
   for (const locale of ['en', 'es', 'en-US', 'es-ES']) {
     try {
       getDecimalFormatter(locale);
+      getCompactThousandsFormatter(locale);
       getIntegerFormatter(locale);
     } catch {
       // Ignore unsupported locales.
@@ -79,6 +93,18 @@ function formatStandardDecimal(absDecimal: InstanceType<typeof MoneyDecimal>, lo
   return `${grouped}.${decPart}`;
 }
 
+function formatCompactThousands(absDecimal: InstanceType<typeof MoneyDecimal>, locale: string): string {
+  const numeric = absDecimal.toNumber();
+  if (Number.isFinite(numeric)) {
+    try {
+      return getCompactThousandsFormatter(locale).format(numeric);
+    } catch {
+      // Fall through to deterministic manual formatting if Intl locale fails.
+    }
+  }
+  return absDecimal.isInteger() ? absDecimal.toFixed(0) : absDecimal.toFixed(1);
+}
+
 export function formatMoney(
   value: MoneyString,
   locale: string = 'en',
@@ -91,8 +117,17 @@ export function formatMoney(
 
   const prefixSign = isNeg ? '-' : showSign && !decimal.isZero() ? '+' : '';
 
-  if (!compact || abs.lessThan(1_000_000)) {
+  if (!compact || abs.lessThan(10_000)) {
     return `${prefixSign}$${formatStandardDecimal(abs, locale)}`;
+  }
+
+  if (abs.lessThan(1_000_000)) {
+    const scaledK = abs.dividedBy(1_000).toDecimalPlaces(1, MoneyDecimal.ROUND_HALF_EVEN);
+    if (scaledK.greaterThanOrEqualTo(1_000)) {
+      const scaledM = abs.dividedBy(1_000_000).toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_EVEN);
+      return `${prefixSign}$${formatStandardDecimal(scaledM, locale)}M`;
+    }
+    return `${prefixSign}$${formatCompactThousands(scaledK, locale)}K`;
   }
 
   if (abs.lessThan(new MoneyDecimal(10).pow(36))) {

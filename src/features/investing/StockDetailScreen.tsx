@@ -160,11 +160,18 @@ export function StockDetailScreen() {
           fallbackColor={spec.accentColor}
           fallbackLabel={spec.ticker}
         />
-        <Text style={styles.companyTitle}>{spec.name}</Text>
+        <Text style={styles.companyTitle} numberOfLines={2}>
+          {spec.name}
+        </Text>
 
         {holding && positionDelta ? (
           <View style={styles.holdingPill}>
-            <Text style={styles.holdingPillMain}>
+            <Text
+              style={styles.holdingPillMain}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.72}
+            >
               {t('investing.stockDetail.sharesCount', {
                 count: formatIntegerCount(holding.shares, i18n.language),
               })}{' '}
@@ -175,6 +182,9 @@ export function StockDetailScreen() {
                 styles.holdingPillDelta,
                 { color: positionDelta.isUp ? colors.emeraldDark : colors.danger },
               ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
             >
               {positionDelta.arrowChar}{' '}
               {formatMoney(positionDelta.absDeltaMoney, i18n.language, { compact: false })} (
@@ -200,7 +210,14 @@ export function StockDetailScreen() {
             }}
             style={({ pressed }) => [styles.primarySplitBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.primaryBtnText}>{t('common.sell')}</Text>
+            <Text
+              style={styles.primaryBtnText}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {t('common.sell')}
+            </Text>
           </Pressable>
           <Pressable
             onPress={() => {
@@ -209,7 +226,14 @@ export function StockDetailScreen() {
             }}
             style={({ pressed }) => [styles.softSplitBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.softSplitBtnText}>{t('investing.trade.buyMore')}</Text>
+            <Text
+              style={styles.softSplitBtnText}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {t('investing.trade.buyMore')}
+            </Text>
           </Pressable>
         </View>
       ) : (
@@ -220,7 +244,14 @@ export function StockDetailScreen() {
           }}
           style={({ pressed }) => [styles.primaryFullBtn, pressed && styles.pressed]}
         >
-          <Text style={styles.primaryBtnText}>{t('investing.stockDetail.buyShares')}</Text>
+          <Text
+            style={styles.primaryBtnText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
+            {t('investing.stockDetail.buyShares')}
+          </Text>
         </Pressable>
       )}
 
@@ -229,7 +260,12 @@ export function StockDetailScreen() {
       <View style={styles.detailsList}>
         <View style={styles.detailBlock}>
           <Text style={styles.detailLabel}>{t('investing.stockDetail.sharePrice')}</Text>
-          <Text style={styles.detailBigValue}>
+          <Text
+            style={styles.detailBigValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.72}
+          >
             {formatMoney(priceState.currentPrice, i18n.language, { compact: false })}
           </Text>
         </View>
@@ -299,6 +335,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   holdingPill: {
+    maxWidth: '100%',
     backgroundColor: '#F1F5F9',
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
@@ -381,12 +418,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
     paddingVertical: 4,
   },
   detailLabel: {
     ...typography.body,
     color: colors.textSecondary,
     fontSize: 15,
+    flexShrink: 1,
   },
   detailBigValue: {
     ...typography.h1,
@@ -399,6 +438,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
+    flexShrink: 0,
   },
   pressed: {
     opacity: 0.85,

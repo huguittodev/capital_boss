@@ -99,8 +99,15 @@ export function AssetTradeView({
         <Text style={styles.screenTitle}>{title}</Text>
 
         <View style={styles.balanceRow}>
-          <Text style={styles.balanceCaption}>{balanceLabel}</Text>
-          <Text style={styles.balanceValue}>
+          <Text style={styles.balanceCaption} numberOfLines={1}>
+            {balanceLabel}
+          </Text>
+          <Text
+            style={styles.balanceValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.68}
+          >
             {formatMoney(balance, language, { compact: false })}
           </Text>
         </View>
@@ -124,7 +131,12 @@ export function AssetTradeView({
             </Text>
           </View>
           <View style={styles.assetPriceCol}>
-            <Text style={styles.assetPrice}>
+            <Text
+              style={styles.assetPrice}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.72}
+            >
               {formatMoney(currentPrice, language, { compact: false })}
             </Text>
             <Text
@@ -132,6 +144,9 @@ export function AssetTradeView({
                 styles.assetDelta,
                 { color: delta.isUp ? colors.emeraldDark : colors.danger },
               ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.72}
             >
               {delta.signChar} {formatMoney(delta.absDeltaMoney, language, { compact: false })} (
               {delta.pctText})
@@ -165,8 +180,15 @@ export function AssetTradeView({
         <Text style={styles.availableText}>{availableLabel}</Text>
 
         <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>{summaryLabel}</Text>
-          <Text style={styles.summaryValue}>
+          <Text style={styles.summaryLabel} numberOfLines={1}>
+            {summaryLabel}
+          </Text>
+          <Text
+            style={styles.summaryValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.68}
+          >
             {formatMoney(summaryMoney, language, { compact: false })}
           </Text>
         </View>
@@ -184,7 +206,12 @@ export function AssetTradeView({
             pressed && canSubmit && styles.pressed,
           ]}
         >
-          <Text style={[styles.submitBtnText, !canSubmit && styles.submitBtnTextDisabled]}>
+          <Text
+            style={[styles.submitBtnText, !canSubmit && styles.submitBtnTextDisabled]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
             {ctaLabel}
           </Text>
         </Pressable>
@@ -228,12 +255,15 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textSecondary,
     fontSize: 16,
+    flexShrink: 0,
   },
   balanceValue: {
     ...typography.h2,
     color: colors.textPrimary,
     fontSize: 18,
     fontVariant: ['tabular-nums'],
+    flex: 1,
+    minWidth: 0,
   },
   hairline: {
     height: 1,
@@ -247,6 +277,7 @@ const styles = StyleSheet.create({
   },
   assetMeta: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   assetName: {
@@ -261,6 +292,8 @@ const styles = StyleSheet.create({
   },
   assetPriceCol: {
     alignItems: 'flex-end',
+    flexShrink: 0,
+    maxWidth: '48%',
     gap: 2,
   },
   assetPrice: {
@@ -326,11 +359,14 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textSecondary,
     fontSize: 16,
+    flexShrink: 0,
   },
   summaryValue: {
     ...typography.h2,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
+    flex: 1,
+    minWidth: 0,
   },
   errorHint: {
     ...typography.caption,
@@ -342,6 +378,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#2B7FFF',
     borderRadius: radii.md,
     paddingVertical: 14,
+    paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

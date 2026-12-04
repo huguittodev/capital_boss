@@ -84,7 +84,12 @@ export function MyPropertiesScreen() {
                         (metrics.nextUpgradeCost === null || !canUpgrade) && styles.disabledBtn,
                       ]}
                     >
-                      <Text style={styles.upgradeBtnText} numberOfLines={1}>
+                      <Text
+                        style={styles.upgradeBtnText}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.75}
+                      >
                         {metrics.nextUpgradeCost === null
                           ? t('common.maxLevel')
                           : t('investing.propertyDetail.upgradeBtn', {
@@ -99,7 +104,12 @@ export function MyPropertiesScreen() {
                       onPress={() => sellRealEstateProperty(owned.propertyId)}
                       style={styles.sellBtn}
                     >
-                      <Text style={styles.sellBtnText} numberOfLines={1}>
+                      <Text
+                        style={styles.sellBtnText}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.75}
+                      >
                         {t('investing.propertyDetail.sellBtn', {
                           price: formatMoney(metrics.resaleValue, i18n.language, { compact: true }),
                         })}
@@ -159,6 +169,7 @@ const styles = StyleSheet.create({
   },
   meta: {
     flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   propName: {

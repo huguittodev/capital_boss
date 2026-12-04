@@ -27,6 +27,7 @@ import {
   toMoneyString,
   type MoneyString,
 } from './money';
+import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState } from './markets';
 import { createRngState, nextFloat, nextInt } from './prng';
 import {
@@ -108,6 +109,11 @@ export function createInitialGameState(
       activeEvents: [],
       lastUpdatedAtMs: nowMs,
     },
+    newsFeed: [],
+    pendingCrisis: null,
+    lastEventSpawnAtMs: nowMs,
+    lastCrisisAtMs: nowMs,
+    residence: createInitialResidenceState(),
     rng: nextRng,
     lastTickAtMs: nowMs,
     lastSavedAtMs: nowMs,

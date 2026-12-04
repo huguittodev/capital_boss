@@ -176,11 +176,16 @@ export function CryptoDetailScreen() {
 
         {hasHolding && deltaInfo ? (
           <>
-            <Text style={styles.heroQtyTitle}>
+            <Text style={styles.heroQtyTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
               {heldDisplay} {spec.symbol}
             </Text>
             <View style={styles.holdingPill}>
-              <Text style={styles.holdingPillValue}>
+              <Text
+                style={styles.holdingPillValue}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.72}
+              >
                 {formatMoney(positionValue, i18n.language, { compact: false })}
               </Text>
               <Text
@@ -188,6 +193,9 @@ export function CryptoDetailScreen() {
                   styles.holdingPillDelta,
                   { color: deltaInfo.isUp ? colors.emeraldDark : colors.danger },
                 ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
               >
                 {deltaInfo.arrowChar}{' '}
                 {formatMoney(deltaInfo.absDeltaMoney, i18n.language, { compact: false })} (
@@ -196,7 +204,9 @@ export function CryptoDetailScreen() {
             </View>
           </>
         ) : (
-          <Text style={styles.heroQtyTitle}>{spec.name}</Text>
+          <Text style={styles.heroQtyTitle} numberOfLines={2}>
+            {spec.name}
+          </Text>
         )}
       </View>
 
@@ -216,7 +226,14 @@ export function CryptoDetailScreen() {
             }}
             style={({ pressed }) => [styles.primarySplitBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.primaryBtnText}>{t('common.sell')}</Text>
+            <Text
+              style={styles.primaryBtnText}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {t('common.sell')}
+            </Text>
           </Pressable>
           <Pressable
             onPress={() => {
@@ -225,7 +242,14 @@ export function CryptoDetailScreen() {
             }}
             style={({ pressed }) => [styles.softSplitBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.softSplitBtnText}>{t('investing.trade.buyMore')}</Text>
+            <Text
+              style={styles.softSplitBtnText}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {t('investing.trade.buyMore')}
+            </Text>
           </Pressable>
         </View>
       ) : (
@@ -241,7 +265,14 @@ export function CryptoDetailScreen() {
           }}
           style={({ pressed }) => [styles.primaryFullBtn, pressed && styles.pressed]}
         >
-          <Text style={styles.primaryBtnText}>{t('investing.cryptoDetail.buy')}</Text>
+          <Text
+            style={styles.primaryBtnText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.78}
+          >
+            {t('investing.cryptoDetail.buy')}
+          </Text>
         </Pressable>
       )}
 
@@ -250,7 +281,12 @@ export function CryptoDetailScreen() {
       <View style={styles.detailsList}>
         <View style={styles.detailBlock}>
           <Text style={styles.detailLabel}>{t('investing.cryptoDetail.currentPrice')}</Text>
-          <Text style={styles.detailBigValue}>
+          <Text
+            style={styles.detailBigValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.72}
+          >
             {formatMoney(priceState.currentPrice, i18n.language, { compact: false })}
           </Text>
         </View>
@@ -301,6 +337,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   holdingPill: {
+    maxWidth: '100%',
     backgroundColor: '#F1F5F9',
     borderRadius: radii.md,
     paddingHorizontal: spacing.xl,
@@ -382,12 +419,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
     paddingVertical: 4,
   },
   detailLabel: {
     ...typography.body,
     color: colors.textSecondary,
     fontSize: 15,
+    flexShrink: 1,
   },
   detailBigValue: {
     ...typography.h1,
@@ -400,6 +439,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
+    flexShrink: 0,
   },
   pressed: {
     opacity: 0.85,

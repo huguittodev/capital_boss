@@ -155,7 +155,12 @@ export function ItemsCategoryScreen() {
     return (
       <View style={styles.listHeader}>
         <PageHeader title={screenTitle} />
-        <Text style={styles.balanceSub}>
+        <Text
+          style={styles.balanceSub}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.68}
+        >
           {t('earnings.balanceLabel')}{' '}
           <Text style={styles.balanceVal}>
             {formatMoney(balance, i18n.language, { compact: false })}
@@ -192,7 +197,12 @@ export function ItemsCategoryScreen() {
               disabled={!canUnlock}
               style={[styles.primaryBtn, !canUnlock && styles.disabledBtn]}
             >
-              <Text style={styles.primaryBtnText}>
+              <Text
+                style={styles.primaryBtnText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
                 {t('items.detail.unlockBtn', {
                   facility: t(reqSpec.nameKey),
                   cost: formatMoney(reqSpec.cost, i18n.language, { compact: true }),
@@ -254,7 +264,12 @@ export function ItemsCategoryScreen() {
               </View>
 
               <Pressable onPress={() => sellVehicleItem(item.owned.id)} style={styles.sellBtn}>
-                <Text style={styles.sellBtnText}>
+                <Text
+                  style={styles.sellBtnText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                >
                   {t('items.detail.sellFor', {
                     price: formatMoney(resale, i18n.language, { compact: true }),
                   })}
@@ -292,7 +307,12 @@ export function ItemsCategoryScreen() {
                 disabled={!canBuy}
                 style={[styles.buyBtn, !canBuy && styles.disabledBtn]}
               >
-                <Text style={styles.buyBtnText}>
+                <Text
+                  style={styles.buyBtnText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                >
                   {formatMoney(item.spec.price, i18n.language, { compact: true })}
                 </Text>
               </Pressable>
@@ -332,7 +352,14 @@ export function ItemsCategoryScreen() {
                 disabled={!canBuy}
                 style={[styles.buyBtn, !canBuy && styles.disabledBtn]}
               >
-                <Text style={styles.buyBtnText}>{t('common.buy')}</Text>
+                <Text
+                  style={styles.buyBtnText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                >
+                  {t('common.buy')}
+                </Text>
               </Pressable>
             )}
           </View>
@@ -432,6 +459,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingVertical: 13,
+    paddingHorizontal: spacing.md,
     alignItems: 'center',
   },
   primaryBtnText: {
@@ -457,6 +485,7 @@ const styles = StyleSheet.create({
   },
   itemMeta: {
     flex: 1,
+    minWidth: 0,
     gap: 3,
   },
   itemTitle: {
@@ -487,6 +516,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: 11,
     minWidth: 96,
+    flexShrink: 0,
     alignItems: 'center',
   },
   buyBtnText: {
@@ -503,6 +533,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
+    flexShrink: 0,
   },
   sellBtnText: {
     ...typography.caption,
@@ -513,6 +544,7 @@ const styles = StyleSheet.create({
   ownedPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 4,
     backgroundColor: colors.emeraldSoft,
     borderRadius: radii.full,

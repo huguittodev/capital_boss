@@ -13,14 +13,17 @@ import {
 } from '@/database/saveRepository';
 import {
   ZERO_MONEY,
+  advanceLivingEconomy,
   advanceMarketPrices,
   buyBusiness as engineBuyBusiness,
   buyCollectionItem as engineBuyCollectionItem,
   buyCryptoQuantity as engineBuyCryptoQuantity,
   buyCryptoUsd as engineBuyCryptoUsd,
+  buyEstate as engineBuyEstate,
   buyFacility as engineBuyFacility,
   buyRealEstateProperty as engineBuyRealEstateProperty,
   buyStockShares as engineBuyStockShares,
+  buyVaultAsset as engineBuyVaultAsset,
   buyVehicleItem as engineBuyVehicleItem,
   claimEsportsTournament as engineClaimEsportsTournament,
   createInitialGameState,
@@ -33,6 +36,7 @@ import {
   performTap as enginePerformTap,
   releaseEsportsPlayer as engineReleaseEsportsPlayer,
   releaseGameProject as engineReleaseGameProject,
+  resolveExecutiveCrisis as engineResolveExecutiveCrisis,
   runSaasGrowthCampaign as engineRunSaasGrowthCampaign,
   selectBankCard as engineSelectBankCard,
   selectEvModel as engineSelectEvModel,
@@ -41,6 +45,7 @@ import {
   sellCryptoQuantity as engineSellCryptoQuantity,
   sellRealEstateProperty as engineSellRealEstateProperty,
   sellStockShares as engineSellStockShares,
+  sellVaultAsset as engineSellVaultAsset,
   sellVehicleItem as engineSellVehicleItem,
   setSaasPlanTier as engineSetSaasPlanTier,
   settleTimeElapsed,
@@ -53,14 +58,17 @@ import {
   upgradeBusiness as engineUpgradeBusiness,
   upgradeEvBatteryRd as engineUpgradeEvBatteryRd,
   upgradeRealEstateProperty as engineUpgradeRealEstateProperty,
+  upgradeResidenceSecurity as engineUpgradeResidenceSecurity,
   upgradeTapLevel as engineUpgradeTapLevel,
   gtMoney,
   type BankCardId,
   type CoffeeMenuItemId,
+  type CrisisOptionId,
   type EngineFailureReason,
   type EngineResult,
   type EsportsPlayerTier,
   type EsportsTournamentId,
+  type EstateId,
   type EvModelId,
   type FacilityId,
   type GameFocusId,
@@ -71,6 +79,7 @@ import {
   type OfflineSettlementSummary,
   type SaasPlanTier,
   type TransactionRecord,
+  type VaultAssetId,
 } from '@/engine';
 import i18n, { type SupportedLanguage } from '@/locales/i18n';
 import { soundService, type SfxKey } from '@/services/sound';
@@ -137,6 +146,12 @@ interface GameStoreState {
   buyCryptoQuantity: (cryptoId: string, quantity: string) => boolean;
   sellCryptoFraction: (cryptoId: string, fraction: number) => boolean;
   sellCryptoQuantity: (cryptoId: string, quantity: string) => boolean;
+
+  resolveExecutiveCrisis: (option: CrisisOptionId) => boolean;
+  buyEstate: (estateId: EstateId) => boolean;
+  upgradeResidenceSecurity: () => boolean;
+  buyVaultAsset: (assetId: VaultAssetId, quantity: number) => boolean;
+  sellVaultAsset: (assetId: VaultAssetId, quantity: number) => boolean;
 
   tickForeground: () => void;
   flushSave: (force?: boolean) => Promise<void>;
@@ -415,6 +430,27 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     sellCryptoQuantity: (cryptoId, quantity) =>
       commitEngineAction(engineSellCryptoQuantity(get().gameState, cryptoId, quantity, Date.now()), 'offline_claim'),
 
+    resolveExecutiveCrisis: (option) =>
+      commitEngineAction(engineResolveExecutiveCrisis(get().gameState, option, Date.now()), 'upgrade'),
+
+    buyEstate: (estateId) =>
+      commitEngineAction(engineBuyEstate(get().gameState, estateId, Date.now()), 'buy_business'),
+
+    upgradeResidenceSecurity: () =>
+      commitEngineAction(engineUpgradeResidenceSecurity(get().gameState, Date.now()), 'upgrade'),
+
+    buyVaultAsset: (assetId, quantity) =>
+      commitEngineAction(
+        engineBuyVaultAsset(get().gameState, assetId, quantity, Date.now()),
+        'buy_business',
+      ),
+
+    sellVaultAsset: (assetId, quantity) =>
+      commitEngineAction(
+        engineSellVaultAsset(get().gameState, assetId, quantity, Date.now()),
+        'offline_claim',
+      ),
+
     tickForeground: () => {
       const { isHydrated, gameState, isDirty } = get();
       if (!isHydrated) {
@@ -437,6 +473,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       if (nowMs - nextState.market.lastUpdatedAtMs >= ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS) {
         nextState = advanceMarketPrices(nextState, nowMs);
+        nextState = advanceLivingEconomy(nextState, nowMs);
         changed = true;
       }
 

@@ -4,6 +4,7 @@ import {
   SAVE_SCHEMA_VERSION,
   addMoney,
   createInitialMarketState,
+  createInitialResidenceState,
   ensureCatalogMarketEntries,
   getTapReward,
   type BusinessEntity,
@@ -126,6 +127,27 @@ function normalizeLoadedGameState(raw: unknown): GameState | null {
     ownedProperties: Array.isArray(candidate.ownedProperties) ? candidate.ownedProperties : [],
     cryptoHoldings: Array.isArray(candidate.cryptoHoldings) ? candidate.cryptoHoldings : [],
     economy: candidate.economy,
+    newsFeed: Array.isArray(candidate.newsFeed) ? candidate.newsFeed : [],
+    pendingCrisis: candidate.pendingCrisis ?? null,
+    lastEventSpawnAtMs:
+      typeof candidate.lastEventSpawnAtMs === 'number' ? candidate.lastEventSpawnAtMs : nowMs,
+    lastCrisisAtMs:
+      typeof candidate.lastCrisisAtMs === 'number' ? candidate.lastCrisisAtMs : nowMs,
+    residence:
+      candidate.residence && typeof candidate.residence === 'object'
+        ? {
+            estateId: candidate.residence.estateId ?? null,
+            securityLevel:
+              typeof candidate.residence.securityLevel === 'number'
+                ? candidate.residence.securityLevel
+                : 0,
+            vaultAssets: {
+              gold_bar: candidate.residence.vaultAssets?.gold_bar ?? 0,
+              platinum_ingot: candidate.residence.vaultAssets?.platinum_ingot ?? 0,
+              diamond_case: candidate.residence.vaultAssets?.diamond_case ?? 0,
+            },
+          }
+        : createInitialResidenceState(),
     rng: nextRng,
     lastTickAtMs:
       typeof candidate.lastTickAtMs === 'number' ? candidate.lastTickAtMs : nowMs,

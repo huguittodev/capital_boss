@@ -81,7 +81,14 @@ export function RealEstateMarketScreen() {
 
             {isOwned ? (
               <View style={styles.ownedBadge}>
-                <Text style={styles.ownedBadgeText}>{t('common.owned')}</Text>
+                <Text
+                  style={styles.ownedBadgeText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                >
+                  {t('common.owned')}
+                </Text>
               </View>
             ) : (
               <Pressable
@@ -93,7 +100,12 @@ export function RealEstateMarketScreen() {
                   pressed && canBuy && styles.pressed,
                 ]}
               >
-                <Text style={[styles.buyBtnText, !canBuy && styles.buyBtnTextDisabled]}>
+                <Text
+                  style={[styles.buyBtnText, !canBuy && styles.buyBtnTextDisabled]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                >
                   {t('common.buy')}
                 </Text>
               </Pressable>
@@ -109,7 +121,12 @@ export function RealEstateMarketScreen() {
     <ScreenContainer scrollable={false} noPadding>
       <View style={styles.headerWrap}>
         <PageHeader title={t('investing.realEstateTitle')} />
-        <Text style={styles.balanceSub}>
+        <Text
+          style={styles.balanceSub}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.65}
+        >
           {t('earnings.balanceLabel')}{' '}
           <Text style={styles.balanceVal}>
             {formatMoney(balance, i18n.language, { compact: false })}
@@ -126,6 +143,9 @@ export function RealEstateMarketScreen() {
                 styles.pillText,
                 sortMode === 'expensive_first' && styles.pillTextActive,
               ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
             >
               {t('investing.sorting.expensiveFirst')}
             </Text>
@@ -140,6 +160,9 @@ export function RealEstateMarketScreen() {
                 styles.pillText,
                 sortMode === 'cheap_first' && styles.pillTextActive,
               ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
             >
               {t('investing.sorting.cheapFirst')}
             </Text>
@@ -179,6 +202,7 @@ const styles = StyleSheet.create({
   },
   pillsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
     marginTop: spacing.xs,
   },
@@ -225,6 +249,7 @@ const styles = StyleSheet.create({
   },
   cardLeft: {
     flex: 1,
+    minWidth: 0,
     gap: 5,
   },
   price: {
@@ -253,7 +278,8 @@ const styles = StyleSheet.create({
   buyBtn: {
     backgroundColor: '#2B7FFF',
     borderRadius: radii.md,
-    minWidth: 112,
+    minWidth: 108,
+    flexShrink: 0,
     paddingVertical: 14,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
@@ -273,7 +299,8 @@ const styles = StyleSheet.create({
   ownedBadge: {
     backgroundColor: colors.emeraldSoft,
     borderRadius: radii.md,
-    minWidth: 112,
+    minWidth: 108,
+    flexShrink: 0,
     paddingVertical: 14,
     paddingHorizontal: spacing.md,
     alignItems: 'center',

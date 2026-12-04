@@ -20,7 +20,12 @@ export function PageHeader({ title }: PageHeaderProps) {
       >
         <ArrowLeft size={24} color={colors.textPrimary} />
       </Pressable>
-      <Text style={styles.title} numberOfLines={1}>
+      <Text
+        style={styles.title}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.78}
+      >
         {title}
       </Text>
       <View style={styles.spacer} />
@@ -46,6 +51,7 @@ const styles = StyleSheet.create({
     ...typography.h2,
     color: colors.textPrimary,
     flex: 1,
+    minWidth: 0,
     textAlign: 'center',
   },
   spacer: {

@@ -1,0 +1,289 @@
+import { AlertTriangle, Wallet, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { EXECUTIVE_CRISIS_TEMPLATES } from '@/config/livingEconomy';
+import { ZERO_MONEY, gtMoney, gteMoney } from '@/engine';
+import { useGameStore } from '@/stores/useGameStore';
+import { colors, radii, spacing, typography } from '@/theme';
+import { formatMoney } from '@/utils/format';
+
+interface ExecutiveCrisisModalProps {
+  readonly visible: boolean;
+  readonly onClose: () => void;
+}
+
+export function ExecutiveCrisisModal({ visible, onClose }: ExecutiveCrisisModalProps) {
+  const { t, i18n } = useTranslation();
+  const pendingCrisis = useGameStore((s) => s.gameState.pendingCrisis);
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const resolveExecutiveCrisis = useGameStore((s) => s.resolveExecutiveCrisis);
+
+  if (!pendingCrisis) {
+    return null;
+  }
+
+  const template = EXECUTIVE_CRISIS_TEMPLATES.find((tpl) => tpl.id === pendingCrisis.templateId);
+  if (!template) {
+    return null;
+  }
+
+  const canAffordA = gteMoney(balance, pendingCrisis.optionACost);
+  const canAffordB = gteMoney(balance, pendingCrisis.optionBCost);
+  const hasCostA = gtMoney(pendingCrisis.optionACost, ZERO_MONEY);
+  const hasCostB = gtMoney(pendingCrisis.optionBCost, ZERO_MONEY);
+
+  const handleChoose = (option: 'option_a' | 'option_b') => {
+    const ok = resolveExecutiveCrisis(option);
+    if (ok) {
+      onClose();
+    }
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <View style={styles.card}>
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.cardScrollContent}
+          >
+            <View style={styles.topRow}>
+              <View style={styles.badge}>
+                <AlertTriangle size={14} color={colors.gold} />
+                <Text style={styles.badgeText} numberOfLines={1}>
+                  {t('crisis.badge')}
+                </Text>
+              </View>
+              <Pressable onPress={onClose} hitSlop={10} style={styles.closeBtn}>
+                <X size={20} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+
+            <Text style={styles.modalTitle}>{t('crisis.modalTitle')}</Text>
+
+            <View style={styles.dilemmaBox}>
+              <Text style={styles.dilemmaTitle}>{t(pendingCrisis.titleKey)}</Text>
+              <Text style={styles.dilemmaSummary}>{t(pendingCrisis.summaryKey)}</Text>
+            </View>
+
+            <Pressable
+              onPress={() => handleChoose('option_a')}
+              disabled={!canAffordA}
+              style={({ pressed }) => [
+                styles.optionCard,
+                styles.optionPrimary,
+                !canAffordA && styles.optionDisabled,
+                pressed && canAffordA && styles.pressed,
+              ]}
+            >
+              <View style={styles.optionHeader}>
+                <Text style={styles.optionTitlePrimary}>{t(template.optionA.labelKey)}</Text>
+                <Text style={styles.optionCostPrimary} numberOfLines={1}>
+                  {hasCostA
+                    ? formatMoney(pendingCrisis.optionACost, i18n.language, { compact: true })
+                    : t('crisis.freeAction')}
+                </Text>
+              </View>
+              <Text style={styles.optionEffectPrimary}>{t(template.optionA.effectKey)}</Text>
+              {!canAffordA ? (
+                <Text style={styles.insufficientHint}>{t('crisis.insufficientFunds')}</Text>
+              ) : null}
+            </Pressable>
+
+            <Pressable
+              onPress={() => handleChoose('option_b')}
+              disabled={!canAffordB}
+              style={({ pressed }) => [
+                styles.optionCard,
+                styles.optionSecondary,
+                !canAffordB && styles.optionDisabled,
+                pressed && canAffordB && styles.pressed,
+              ]}
+            >
+              <View style={styles.optionHeader}>
+                <Text style={styles.optionTitleSecondary}>{t(template.optionB.labelKey)}</Text>
+                <Text style={styles.optionCostSecondary} numberOfLines={1}>
+                  {hasCostB
+                    ? formatMoney(pendingCrisis.optionBCost, i18n.language, { compact: true })
+                    : t('crisis.freeAction')}
+                </Text>
+              </View>
+              <Text style={styles.optionEffectSecondary}>{t(template.optionB.effectKey)}</Text>
+            </Pressable>
+
+            <View style={styles.balanceRow}>
+              <View style={styles.balanceLeft}>
+                <Wallet size={15} color={colors.emeraldDark} />
+                <Text style={styles.balanceLabel} numberOfLines={1}>
+                  {t('crisis.balanceLabel')}:
+                </Text>
+              </View>
+              <Text
+                style={styles.balanceValue}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.65}
+              >
+                {formatMoney(balance, i18n.language, { compact: false })}
+              </Text>
+            </View>
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.58)',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  card: {
+    backgroundColor: colors.background,
+    borderRadius: radii.xl,
+    maxHeight: '88%',
+    overflow: 'hidden',
+  },
+  cardScrollContent: {
+    padding: spacing.xl,
+    gap: spacing.md,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.goldSoft,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+  },
+  badgeText: {
+    ...typography.caption,
+    color: colors.gold,
+    fontWeight: '700',
+  },
+  closeBtn: {
+    padding: 4,
+  },
+  modalTitle: {
+    ...typography.h1,
+    color: colors.textPrimary,
+  },
+  dilemmaBox: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    gap: 4,
+  },
+  dilemmaTitle: {
+    ...typography.h2,
+    color: colors.textPrimary,
+  },
+  dilemmaSummary: {
+    ...typography.body,
+    color: colors.textSecondary,
+  },
+  optionCard: {
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    gap: 6,
+  },
+  optionPrimary: {
+    backgroundColor: colors.primary,
+  },
+  optionSecondary: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
+  },
+  optionDisabled: {
+    opacity: 0.55,
+  },
+  optionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  optionTitlePrimary: {
+    ...typography.body,
+    color: '#FFFFFF',
+    fontWeight: '700',
+    flex: 1,
+    minWidth: 0,
+  },
+  optionCostPrimary: {
+    ...typography.caption,
+    color: '#DBEAFE',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    flexShrink: 0,
+  },
+  optionEffectPrimary: {
+    ...typography.caption,
+    color: '#EFF6FF',
+  },
+  optionTitleSecondary: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    flex: 1,
+    minWidth: 0,
+  },
+  optionCostSecondary: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    flexShrink: 0,
+  },
+  optionEffectSecondary: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  insufficientHint: {
+    ...typography.caption,
+    color: '#FEE2E2',
+    fontWeight: '700',
+  },
+  balanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  balanceLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+    gap: 6,
+  },
+  balanceLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  balanceValue: {
+    ...typography.body,
+    color: colors.emeraldDark,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    flexShrink: 1,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+});

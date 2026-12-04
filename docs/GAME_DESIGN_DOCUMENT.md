@@ -30,7 +30,8 @@
 ### Phase 2 — Launchable MVP (In Progress)
 - **Bloque 2A (Implemented ✅):** Real fictional **Investments** — 18 parody stocks with custom SVG brand logos, detailed intraday price charts, sorting pills, numeric quantity + Max trading, hourly dividends & company buyout tracking; 10 global rental properties with architectural SVG cards, sorting, renovations & 90% resale; and 8 volatile cryptocurrencies with SVG logos, detailed charts, and numeric quantity + Max trading.
 - **Bloque 2B (Implemented ✅):** Complete replacement of Business Empire clones with 5 original, interconnected businesses (Coffee Roastery, Game Studio, Cloud SaaS, EV Automaker, Esports Franchise), +15% Vertical Holding Synergies, 3 Active Holding Mergers, 70% Company Liquidation, and safe 100% valuation refund migration for legacy saves.
-- **Remaining Phase 2 Blocks:** Living Economy + Financial Newspaper + Executive Crisis Decisions (`2C`), and Tutorial + Google Sign-In/Supabase + Rewarded AdMob + EAS Build APK (`2D`).
+- **Bloque 2C (Implemented ✅):** Living Economy (`recovery`, `expansion`, `peak`, `contraction`), timed sector shock events integrated into analytical offline settlement, **Capital Chronicle** (`/newspaper`) wire, **CEO Crisis Decisions** modal (`ExecutiveCrisisModal`) from Businesses & Newspaper, and **Residence Vault** (`/residence`) with 4 luxury estates, security upgrades, and 95% liquid bullion/diamond reserves feeding live Fortune.
+- **Remaining Phase 2 Blocks:** Tutorial + Google Sign-In/Supabase + Rewarded AdMob + EAS Build APK (`2D`).
 
 ### Phase 3 — Post-MVP Expansion (Driven by Player Feedback)
 - Advanced sectors (`banking`, `investment_fund`, `insurance`, `hospitality`, `airline`, `game_studio`, `saas`, `ai_lab`, `social_network`, `automotive`, `energy`, `sports_club`, `tech_hardware`).
