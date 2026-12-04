@@ -1,0 +1,48 @@
+import type { ComponentType } from 'react';
+
+import type { SectorId } from '@/engine';
+
+import { CoffeeSectorView } from './CoffeeSectorView';
+import { EsportsSectorView } from './EsportsSectorView';
+import { EvAutomakerSectorView } from './EvAutomakerSectorView';
+import { GameStudioSectorView } from './GameStudioSectorView';
+import { HoldingSectorView } from './HoldingSectorView';
+import { SaasSectorView } from './SaasSectorView';
+import type { SectorDetailViewProps } from './types';
+
+export const SECTOR_VIEW_REGISTRY: Readonly<Record<SectorId, ComponentType<SectorDetailViewProps>>> = {
+  coffee_chain: CoffeeSectorView,
+  game_studio: GameStudioSectorView,
+  saas_startup: SaasSectorView,
+  ev_automaker: EvAutomakerSectorView,
+  esports_club: EsportsSectorView,
+  entertainment_holding: HoldingSectorView,
+  tech_holding: HoldingSectorView,
+  mobility_holding: HoldingSectorView,
+};
+
+export function SectorDetailRenderer(props: SectorDetailViewProps) {
+  const { business } = props;
+  if (business.mergerId) {
+    return <HoldingSectorView {...props} />;
+  }
+
+  switch (business.sectorId) {
+    case 'coffee_chain':
+      return <CoffeeSectorView {...props} />;
+    case 'game_studio':
+      return <GameStudioSectorView {...props} />;
+    case 'saas_startup':
+      return <SaasSectorView {...props} />;
+    case 'ev_automaker':
+      return <EvAutomakerSectorView {...props} />;
+    case 'esports_club':
+      return <EsportsSectorView {...props} />;
+    case 'entertainment_holding':
+    case 'tech_holding':
+    case 'mobility_holding':
+      return <HoldingSectorView {...props} />;
+    default:
+      return null;
+  }
+}

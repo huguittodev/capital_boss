@@ -6,6 +6,7 @@
 src/
 ├── app/            # Expo Router file-based routes & navigation shells
 ├── features/       # Screen-level UI modules (overview, businesses, investments, assets, profile)
+│   └── businesses/ # Includes modular sector detail views (`sectors/` registry + `components/`)
 ├── components/     # Reusable UI primitives (cards, money displays, charts)
 ├── stores/         # Zustand state orchestration bridging UI <-> Engine <-> SQLite
 ├── engine/         # Pure TypeScript economic & simulation core (NO RN/Expo/DB imports)
