@@ -7,6 +7,7 @@ import {
   findVehicleSpec,
 } from '@/config/items';
 
+import { createInitialClockMeta } from './clockGuard';
 import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState } from './markets';
 import {
@@ -100,6 +101,7 @@ export function createInitialGameState(
     residence: createInitialResidenceState(),
     rng: rngStreams.gameplay,
     rngStreams,
+    clockMeta: createInitialClockMeta(nowMs),
     lastTickAtMs: nowMs,
     lastSavedAtMs: nowMs,
   };

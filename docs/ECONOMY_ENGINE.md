@@ -11,7 +11,10 @@ Every engine transition MUST preserve these invariants:
 2. Purchases and upgrades require `gteMoney(balance, cost)`; negative spending is rejected cleanly.
 3. `totalEarnedLifetime` is monotonically non-decreasing.
 4. Reward payouts (`ad_reward`, `offline_claim`) check `rewardId` against `claimedRewardIds` to guarantee at-most-once execution.
-5. `elapsedMs = Math.max(0, Math.min(nowMs - lastTickAtMs, MAX_OFFLINE_MS))` protects against backward device clock manipulation and runaway offline spikes.
+5. Clock protection (`src/engine/clockGuard.ts` + `src/services/sessionClock.ts`):
+   - Active foreground sessions read from monotonic `sessionClock` (`performance.now()` offset from wall-clock anchor), preventing mid-session wall-clock rollback jitter.
+   - Offline/resume transitions pass OS wall time through `guardClockAdvance`: backward shifts (`nowMs < lastTickAtMs`) rebase all live timeline anchors (`lastTickAtMs`, market, economy, active events, and active GameStudio/Esports countdowns) with `$0.00` earned, preserving remaining timer durations and immediate `+1s` foreground continuity without freezing.
+   - `clockMeta.maxObservedWallClockMs` prevents duplicate offline payouts across repeated backward/forward offline jumps while crediting any strictly newer time beyond `maxObservedWallClockMs`.
 
 ## 3. Analytical & Chronological Simulation (`src/engine/simulation.ts`)
 `advanceSimulationTo(state, nowMs, options)` (invoked by `settleTimeElapsed` and `useGameStore`) advances every timed subsystem in strict chronological order across event/tick boundaries:

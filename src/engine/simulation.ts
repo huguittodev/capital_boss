@@ -1,6 +1,11 @@
 import { ECONOMY_CONFIG } from '@/config/economy';
 
 import {
+  createInitialClockMeta,
+  guardClockAdvance,
+  shiftLiveTimelineAnchors,
+} from './clockGuard';
+import {
   findNextLivingEconomyBoundaryMs,
   stepLivingEconomyAtBoundary,
 } from './livingEconomy';
@@ -64,10 +69,25 @@ export function advanceSimulationTo(
   nowMs: TimestampMs,
   options?: AdvanceSimulationOptions,
 ): AdvanceSimulationResult {
-  const startMs = state.lastTickAtMs;
+  const guardResult = guardClockAdvance(state, nowMs);
+  if (guardResult.kind !== 'proceed') {
+    return {
+      state: guardResult.state,
+      summary: {
+        elapsedMs: 0,
+        cappedElapsedMs: 0,
+        wasCapped: false,
+        earned: ZERO_MONEY,
+        settledAtMs: nowMs,
+      },
+    };
+  }
+
+  const effectiveState = guardResult.state;
+  const startMs = effectiveState.lastTickAtMs;
   if (!Number.isFinite(nowMs) || nowMs <= startMs) {
     return {
-      state,
+      state: effectiveState,
       summary: {
         elapsedMs: 0,
         cappedElapsedMs: 0,
@@ -88,9 +108,14 @@ export function advanceSimulationTo(
   const endMs = startMs + cappedElapsedMs;
 
   if (cappedElapsedMs <= 0) {
+    const prevClock = effectiveState.clockMeta ?? createInitialClockMeta(nowMs);
     return {
       state: {
-        ...state,
+        ...effectiveState,
+        clockMeta: {
+          ...prevClock,
+          maxObservedWallClockMs: Math.max(prevClock.maxObservedWallClockMs, nowMs),
+        },
         lastTickAtMs: nowMs,
       },
       summary: {
@@ -103,29 +128,31 @@ export function advanceSimulationTo(
     };
   }
 
-  const streams = getRngStreams(state);
+  const streams = getRngStreams(effectiveState);
   let marketRng = streams.market;
   let economyRng = streams.economy;
-  const marketBuffers = createMarketWorkingBuffers(state.market);
+  const marketBuffers = createMarketWorkingBuffers(effectiveState.market);
 
-  let economy = state.economy;
-  let newsFeed = state.newsFeed;
-  let pendingCrisis = state.pendingCrisis;
-  let lastEventSpawnAtMs = state.lastEventSpawnAtMs;
-  let lastCrisisAtMs = state.lastCrisisAtMs;
+  let economy = effectiveState.economy;
+  let newsFeed = effectiveState.newsFeed;
+  let pendingCrisis = effectiveState.pendingCrisis;
+  let lastEventSpawnAtMs = effectiveState.lastEventSpawnAtMs;
+  let lastCrisisAtMs = effectiveState.lastCrisisAtMs;
 
-  let balance = state.profile.balance;
-  let totalEarnedLifetime = state.profile.totalEarnedLifetime;
+  let balance = effectiveState.profile.balance;
+  let totalEarnedLifetime = effectiveState.profile.totalEarnedLifetime;
   let totalEarnedPeriod = toDecimal(0);
-  let carryDec = toDecimal(state.profile.accruedFraction || '0');
+  let carryDec = toDecimal(effectiveState.profile.accruedFraction || '0');
 
   const hasPassiveStreams =
-    state.businesses.length > 0 ||
-    state.stockHoldings.length > 0 ||
-    state.ownedProperties.length > 0;
+    effectiveState.businesses.length > 0 ||
+    effectiveState.stockHoldings.length > 0 ||
+    effectiveState.ownedProperties.length > 0;
 
   const realEstateHourlyExact =
-    state.ownedProperties.length > 0 ? computeRealEstateHourlyRentExact(state) : toDecimal(0);
+    effectiveState.ownedProperties.length > 0
+      ? computeRealEstateHourlyRentExact(effectiveState)
+      : toDecimal(0);
 
   const applySegmentEarnings = (segStart: TimestampMs, segEnd: TimestampMs): void => {
     if (!hasPassiveStreams || segEnd <= segStart) {
@@ -134,16 +161,21 @@ export function advanceSimulationTo(
 
     const elapsedSegMs = segEnd - segStart;
     const stockHourlyExact =
-      state.stockHoldings.length > 0
+      effectiveState.stockHoldings.length > 0
         ? computeStockHoldingsHourlyDividendsExact(
-            state.stockHoldings,
+            effectiveState.stockHoldings,
             (stockId) => marketBuffers.stocks[stockId]?.price,
           )
         : toDecimal(0);
 
     let segmentHourlyNet = realEstateHourlyExact.plus(stockHourlyExact);
-    for (const business of state.businesses) {
-      const hourly = computeBusinessHourlyExact(business, economy, segStart, state.businesses);
+    for (const business of effectiveState.businesses) {
+      const hourly = computeBusinessHourlyExact(
+        business,
+        economy,
+        segStart,
+        effectiveState.businesses,
+      );
       segmentHourlyNet = segmentHourlyNet.plus(hourly.net);
     }
 
@@ -175,7 +207,7 @@ export function advanceSimulationTo(
       economy,
       lastEventSpawnAtMs,
       lastCrisisAtMs,
-      state.businesses.length,
+      effectiveState.businesses.length,
       pendingCrisis !== null,
       curMs,
       endMs,
@@ -202,7 +234,7 @@ export function advanceSimulationTo(
       const stepRes = stepLivingEconomyAtBoundary(
         {
           balance,
-          businessesCount: state.businesses.length,
+          businessesCount: effectiveState.businesses.length,
           economy,
           newsFeed,
           pendingCrisis,
@@ -232,26 +264,8 @@ export function advanceSimulationTo(
     applySegmentEarnings(curMs, endMs);
   }
 
-  let finalizedMarket = finalizeMarketWorkingBuffers(marketBuffers);
+  const finalizedMarket = finalizeMarketWorkingBuffers(marketBuffers);
   const skippedMs = wasCapped ? nowMs - endMs : 0;
-
-  if (skippedMs > 0) {
-    finalizedMarket = {
-      ...finalizedMarket,
-      lastUpdatedAtMs: finalizedMarket.lastUpdatedAtMs + skippedMs,
-    };
-    economy = {
-      ...economy,
-      lastUpdatedAtMs: economy.lastUpdatedAtMs + skippedMs,
-      activeEvents: economy.activeEvents.map((ev) => ({
-        ...ev,
-        startsAtMs: ev.startsAtMs + skippedMs,
-        endsAtMs: ev.endsAtMs + skippedMs,
-      })),
-    };
-    lastEventSpawnAtMs += skippedMs;
-    lastCrisisAtMs += skippedMs;
-  }
 
   const earned = toMoneyString(totalEarnedPeriod);
   const shouldLogOfflineTx =
@@ -259,7 +273,7 @@ export function advanceSimulationTo(
     cappedElapsedMs >= ECONOMY_CONFIG.MIN_OFFLINE_MODAL_SECONDS * 1000 &&
     gtMoney(earned, ZERO_MONEY);
 
-  let nextTxSeq = state.profile.nextTxSeq;
+  let nextTxSeq = effectiveState.profile.nextTxSeq;
   let transaction: TransactionRecord | undefined;
 
   if (shouldLogOfflineTx) {
@@ -275,10 +289,11 @@ export function advanceSimulationTo(
     nextTxSeq = updatedSeq;
   }
 
-  const nextState: GameState = {
-    ...state,
+  const prevClockMeta = effectiveState.clockMeta ?? createInitialClockMeta(nowMs);
+  let nextState: GameState = {
+    ...effectiveState,
     profile: {
-      ...state.profile,
+      ...effectiveState.profile,
       balance,
       totalEarnedLifetime,
       accruedFraction: carryDec.toString(),
@@ -295,8 +310,18 @@ export function advanceSimulationTo(
       market: marketRng,
       economy: economyRng,
     },
-    lastTickAtMs: nowMs,
+    clockMeta: {
+      ...prevClockMeta,
+      maxObservedWallClockMs: Math.max(prevClockMeta.maxObservedWallClockMs, nowMs),
+    },
+    lastTickAtMs: endMs,
   };
+
+  if (skippedMs > 0) {
+    nextState = shiftLiveTimelineAnchors(nextState, skippedMs, {
+      shiftActiveTimers: false,
+    });
+  }
 
   return {
     state: nextState,

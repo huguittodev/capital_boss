@@ -302,6 +302,13 @@ export interface PlayerProfile {
   readonly nextTxSeq: number;
 }
 
+export interface ClockMeta {
+  readonly maxObservedWallClockMs: TimestampMs;
+  readonly totalClockRollbacks: number;
+  readonly lastRollbackAtMs: TimestampMs | null;
+  readonly lastRollbackDeltaMs: number;
+}
+
 export interface GameState {
   readonly schemaVersion: number;
   readonly profile: PlayerProfile;
@@ -324,6 +331,8 @@ export interface GameState {
   readonly rng: SeededRngState;
   /** Domain-isolated PRNG streams for market, macro economy, and gameplay actions. */
   readonly rngStreams: DomainRngStreams;
+  /** Monotonic wall-clock telemetry preventing duplicate offline payouts on clock rollback. */
+  readonly clockMeta: ClockMeta;
   readonly lastTickAtMs: TimestampMs;
   readonly lastSavedAtMs: TimestampMs;
 }

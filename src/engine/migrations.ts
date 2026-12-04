@@ -1,5 +1,6 @@
 import { isSupportedBusinessSectorId } from '@/config/businesses';
 
+import { createInitialClockMeta } from './clockGuard';
 import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState, ensureCatalogMarketEntries } from './markets';
 import { addMoney, toDecimal } from './money';
@@ -268,6 +269,36 @@ export function migrateRawGameState(
         ? candidate.lastSavedAtMs
         : safeNowMs;
 
+    const defaultClockMeta = createInitialClockMeta(Math.max(lastTickAtMs, lastSavedAtMs));
+    const rawClockMeta = candidate.clockMeta;
+    const clockMeta =
+      rawClockMeta && typeof rawClockMeta === 'object'
+        ? {
+            maxObservedWallClockMs:
+              typeof rawClockMeta.maxObservedWallClockMs === 'number' &&
+              Number.isFinite(rawClockMeta.maxObservedWallClockMs)
+                ? Math.max(rawClockMeta.maxObservedWallClockMs, lastTickAtMs)
+                : defaultClockMeta.maxObservedWallClockMs,
+            totalClockRollbacks:
+              typeof rawClockMeta.totalClockRollbacks === 'number' &&
+              Number.isFinite(rawClockMeta.totalClockRollbacks) &&
+              rawClockMeta.totalClockRollbacks >= 0
+                ? Math.floor(rawClockMeta.totalClockRollbacks)
+                : 0,
+            lastRollbackAtMs:
+              typeof rawClockMeta.lastRollbackAtMs === 'number' &&
+              Number.isFinite(rawClockMeta.lastRollbackAtMs)
+                ? rawClockMeta.lastRollbackAtMs
+                : null,
+            lastRollbackDeltaMs:
+              typeof rawClockMeta.lastRollbackDeltaMs === 'number' &&
+              Number.isFinite(rawClockMeta.lastRollbackDeltaMs) &&
+              rawClockMeta.lastRollbackDeltaMs >= 0
+                ? rawClockMeta.lastRollbackDeltaMs
+                : 0,
+          }
+        : defaultClockMeta;
+
     const normalized: GameState = {
       schemaVersion: SAVE_SCHEMA_VERSION,
       profile: {
@@ -323,6 +354,7 @@ export function migrateRawGameState(
       residence,
       rng: rngStreams.gameplay,
       rngStreams,
+      clockMeta,
       lastTickAtMs,
       lastSavedAtMs,
     };
