@@ -552,6 +552,11 @@
       "unlockBtn": "Desbloquear {{facility}} • {{cost}}",
       "sellFor": "Vender • {{price}}",
       "emptyOwned": "Todavía no has comprado nada para tu {{facility}}.",
+      "allShopOwned": "¡Ya tienes todos los artículos de esta tienda! Puedes verlos en tu {{facility}}.",
+      "collectionTabShop": "Tienda ({{count}})",
+      "collectionTabOwned": "Mi Colección ({{count}})",
+      "allCollectionOwned": "¡Colección completa! Todos los artículos están en tu colección.",
+      "emptyCollectionOwned": "Todavía no has adquirido ningún artículo de esta colección.",
       "resaleNote": "Puedes revender cualquier vehículo en cualquier momento al 85% de su valor."
     }
   },

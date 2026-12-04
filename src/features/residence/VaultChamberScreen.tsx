@@ -359,10 +359,7 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
                       </Text>
                     </View>
                     <View style={[styles.expansionCostPill, { backgroundColor: spec.cardBgTint }]}>
-                      <Text
-                        style={[styles.expansionCostText, { color: spec.accentColor }]}
-                        numberOfLines={1}
-                      >
+                      <Text style={[styles.expansionCostText, { color: spec.accentColor }]}>
                         {formatMoney(pkg.cost, i18n.language, { compact: true })}
                       </Text>
                     </View>
@@ -613,6 +610,8 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: '#FFFFFF',
     fontWeight: '700',
+    width: '100%',
+    textAlign: 'center',
   },
   disabledBtn: {
     opacity: 0.45,

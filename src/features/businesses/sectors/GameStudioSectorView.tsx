@@ -213,12 +213,7 @@ export function GameStudioSectorView({
                 {readyToRelease ? (
                   <Pressable onPress={() => releaseGameProject(business.id)} style={styles.claimBtn}>
                     <CheckCircle2 size={18} color="#FFFFFF" />
-                    <Text
-                      style={styles.primaryBtnText}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.78}
-                    >
+                    <Text style={styles.claimBtnText}>
                       {t('businesses.detail.releaseGameBtn')}
                     </Text>
                   </Pressable>
@@ -535,12 +530,7 @@ export function GameStudioSectorView({
                 ]}
               >
                 <Plus size={14} color="#FFFFFF" />
-                <Text
-                  style={styles.smallActionText}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.78}
-                >
+                <Text style={styles.smallActionText}>
                   {formatMoney(GAME_STUDIO_CONFIG.STAFF.developer.hireCost, i18n.language, {
                     compact: true,
                   })}
@@ -576,12 +566,7 @@ export function GameStudioSectorView({
                 ]}
               >
                 <Plus size={14} color="#FFFFFF" />
-                <Text
-                  style={styles.smallActionText}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.78}
-                >
+                <Text style={styles.smallActionText}>
                   {formatMoney(GAME_STUDIO_CONFIG.STAFF.artist.hireCost, i18n.language, {
                     compact: true,
                   })}
@@ -772,7 +757,7 @@ function LiveGameSpotlightCard({
             disabled={!canPatch}
             style={[styles.smallActionBtn, !canPatch && styles.disabledBtn]}
           >
-            <Text style={styles.smallActionText} numberOfLines={1}>
+            <Text style={styles.smallActionText}>
               {t('businesses.detail.patchBtn', {
                 cost: formatMoney(patchCost, locale, { compact: true }),
               })}
@@ -795,7 +780,7 @@ function LiveGameSpotlightCard({
             style={[styles.smallActionBtn, !canBoost && styles.disabledBtn]}
           >
             <TrendingUp size={13} color="#FFFFFF" />
-            <Text style={styles.smallActionText} numberOfLines={1}>
+            <Text style={styles.smallActionText}>
               {t('businesses.detail.boostBtn', {
                 cost: formatMoney(boostCost, locale, { compact: true }),
               })}
@@ -813,7 +798,7 @@ function LiveGameSpotlightCard({
             disabled={!canDlc}
             style={[styles.smallSecondaryBtn, !canDlc && styles.disabledBtn]}
           >
-            <Text style={styles.smallSecondaryText} numberOfLines={1}>
+            <Text style={styles.smallSecondaryText}>
               {game.score < GAME_STUDIO_CONFIG.DLC_MIN_SCORE
                 ? t('businesses.detail.dlcNeedScore')
                 : t('businesses.detail.dlcBtn', {
@@ -825,7 +810,7 @@ function LiveGameSpotlightCard({
 
         {game.lifecyclePhase === 'catalog' ? (
           <Pressable onPress={onRetire} style={styles.smallSecondaryBtn}>
-            <Text style={styles.smallSecondaryText} numberOfLines={1}>
+            <Text style={styles.smallSecondaryText}>
               {t('businesses.detail.retireGameBtn')}
             </Text>
           </Pressable>

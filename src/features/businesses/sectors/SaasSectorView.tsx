@@ -252,7 +252,7 @@ export function SaasSectorView({
                     onPress={() => resolveSaasSprint(business.id, sp.id)}
                     style={styles.smallActionBtn}
                   >
-                    <Text style={styles.smallActionText} numberOfLines={1}>
+                    <Text style={styles.smallActionText}>
                       {t('businesses.detail.resolveSprintBtn')}
                     </Text>
                   </Pressable>
@@ -369,7 +369,7 @@ export function SaasSectorView({
                         disabled={!canUnlock}
                         style={[styles.smallActionBtn, !canUnlock && styles.disabledBtn]}
                       >
-                        <Text style={styles.smallActionText} numberOfLines={1}>
+                        <Text style={styles.smallActionText}>
                           {t('businesses.detail.unlockModuleBtn', {
                             cost: formatMoney(mod.unlockCost, i18n.language, { compact: true }),
                           })}
@@ -444,7 +444,12 @@ export function SaasSectorView({
                     disabled={!canSign}
                     style={[styles.primaryBtnCompact, !canSign && styles.disabledBtn]}
                   >
-                    <Text style={styles.primaryBtnCompactText} numberOfLines={1}>
+                    <Text
+                      style={styles.primaryBtnCompactText}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.75}
+                    >
                       {t('businesses.detail.signContractBtn', {
                         payout: formatMoney(spec.hourlyPayout, i18n.language, { compact: true }),
                         cost: formatMoney(spec.signingFee, i18n.language, { compact: true }),
@@ -498,7 +503,12 @@ export function SaasSectorView({
                     disabled={!canHire}
                     style={[styles.primaryBtnCompact, !canHire && styles.disabledBtn]}
                   >
-                    <Text style={styles.primaryBtnCompactText} numberOfLines={1}>
+                    <Text
+                      style={styles.primaryBtnCompactText}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.75}
+                    >
                       {levelMet
                         ? t('businesses.detail.hireExecBtn', {
                             salary: formatMoney(spec.hourlySalary, i18n.language, { compact: true }),

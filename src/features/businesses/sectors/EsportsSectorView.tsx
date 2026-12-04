@@ -101,12 +101,7 @@ export function EsportsSectorView({
             {readyToClaim ? (
               <Pressable onPress={() => claimEsportsTournament(business.id)} style={styles.claimBtn}>
                 <CheckCircle2 size={18} color="#FFFFFF" />
-                <Text
-                  style={styles.primaryBtnText}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.78}
-                >
+                <Text style={styles.claimBtnText}>
                   {t('businesses.detail.claimTournamentBtn')}
                 </Text>
               </Pressable>

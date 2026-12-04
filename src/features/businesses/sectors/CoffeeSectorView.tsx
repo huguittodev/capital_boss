@@ -109,12 +109,7 @@ export function CoffeeSectorView({
               style={[styles.smallActionBtn, !canHireBarista && styles.disabledBtn]}
             >
               <Plus size={14} color="#FFFFFF" />
-              <Text
-                style={styles.smallActionText}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.78}
-              >
+              <Text style={styles.smallActionText}>
                 {formatMoney(COFFEE_CHAIN_CONFIG.BARISTA_HIRE_COST, i18n.language, {
                   compact: true,
                 })}
@@ -153,12 +148,7 @@ export function CoffeeSectorView({
                 disabled={!canBuy}
                 style={[styles.smallActionBtn, !canBuy && styles.disabledBtn]}
               >
-                <Text
-                  style={styles.smallActionText}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.78}
-                >
+                <Text style={styles.smallActionText}>
                   {formatMoney(item.unlockCost, i18n.language, { compact: true })}
                 </Text>
               </Pressable>

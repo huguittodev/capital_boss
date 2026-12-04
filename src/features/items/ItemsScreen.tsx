@@ -1,11 +1,12 @@
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { ArrowUp, Car, Gem, Lock, Plane, Ship } from 'lucide-react-native';
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { StableImage } from '@/components/StableImage';
 import {
   COLLECTION_CATEGORIES,
   COLLECTION_ITEMS,
@@ -19,14 +20,85 @@ import { formatMoney } from '@/utils/format';
 
 import { getCollectionCategoryPhoto, getFacilityPhoto } from './itemPhotos';
 
-export function ItemsScreen() {
+const RESIDENCE_GRADIENT_COLORS = ['#0F766E', '#0E7490', '#1E293B'] as const;
+const GRADIENT_START = { x: 0, y: 0 } as const;
+const GRADIENT_END = { x: 1, y: 1 } as const;
+
+const ResidenceHubCard = memo(function ResidenceHubCard() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const ownedFacilities = useGameStore((s) => s.gameState.ownedFacilities);
-  const ownedCollectionIds = useGameStore((s) => s.gameState.ownedCollectionIds);
   const residence = useGameStore((s) => s.gameState.residence);
   const market = useGameStore((s) => s.gameState.market);
   const residenceSummary = getResidenceVaultSummary(residence, market);
+
+  return (
+    <Pressable
+      onPress={() => router.push('/residence')}
+      style={({ pressed }) => [styles.residenceCard, pressed && styles.pressed]}
+    >
+      <View style={styles.residencePhotoWrap}>
+        <StableImage source={getEstatePhoto(residence.estateId)} style={StyleSheet.absoluteFill} />
+      </View>
+      <LinearGradient
+        colors={RESIDENCE_GRADIENT_COLORS}
+        start={GRADIENT_START}
+        end={GRADIENT_END}
+        style={styles.residenceInfoPanel}
+      >
+        <Text style={styles.residenceTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+          {t('items.residenceCard.title')}
+        </Text>
+
+        <View style={styles.residenceMiniBarsRow}>
+          {(['gold', 'silver', 'diamond'] as const).map((chamberId) => {
+            const ch = residenceSummary.chambers[chamberId];
+            const barColor =
+              chamberId === 'gold'
+                ? '#F59E0B'
+                : chamberId === 'silver'
+                  ? '#CBD5E1'
+                  : '#38BDF8';
+            return (
+              <View key={chamberId} style={styles.residenceMiniTrack}>
+                <View
+                  style={[
+                    styles.residenceMiniFill,
+                    {
+                      width: `${Math.min(100, Math.max(0, ch.fillPct))}%`,
+                      backgroundColor: barColor,
+                    },
+                  ]}
+                />
+              </View>
+            );
+          })}
+        </View>
+
+        <View style={styles.residenceUpgradesRow}>
+          <ArrowUp size={13} color="rgba(255,255,255,0.85)" />
+          <Text style={styles.residenceUpgradesText}>
+            {residenceSummary.totalExpansionsCount}
+          </Text>
+        </View>
+
+        <Text
+          style={styles.residenceValue}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.72}
+        >
+          {formatMoney(residenceSummary.totalValue, i18n.language, { compact: true })}
+        </Text>
+      </LinearGradient>
+    </Pressable>
+  );
+});
+
+export function ItemsScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const ownedFacilities = useGameStore((s) => s.gameState.ownedFacilities);
+  const ownedCollectionIds = useGameStore((s) => s.gameState.ownedCollectionIds);
 
   const shops = [
     {
@@ -61,12 +133,7 @@ export function ItemsScreen() {
               style={({ pressed }) => [styles.facilityTileWrap, pressed && styles.pressed]}
             >
               <View style={styles.facilityTile}>
-                <Image
-                  source={getFacilityPhoto(fac.id)}
-                  style={StyleSheet.absoluteFill}
-                  contentFit="cover"
-                  transition={150}
-                />
+                <StableImage source={getFacilityPhoto(fac.id)} style={StyleSheet.absoluteFill} />
                 <LinearGradient
                   colors={
                     isOwned
@@ -133,70 +200,7 @@ export function ItemsScreen() {
       </View>
 
       {/* Residence & Vault Split Hub Card */}
-      <Pressable
-        onPress={() => router.push('/residence')}
-        style={({ pressed }) => [styles.residenceCard, pressed && styles.pressed]}
-      >
-        <View style={styles.residencePhotoWrap}>
-          <Image
-            source={getEstatePhoto(residence.estateId)}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            transition={150}
-          />
-        </View>
-        <LinearGradient
-          colors={['#0F766E', '#0E7490', '#1E293B']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.residenceInfoPanel}
-        >
-          <Text style={styles.residenceTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-            {t('items.residenceCard.title')}
-          </Text>
-
-          <View style={styles.residenceMiniBarsRow}>
-            {(['gold', 'silver', 'diamond'] as const).map((chamberId) => {
-              const ch = residenceSummary.chambers[chamberId];
-              const barColor =
-                chamberId === 'gold'
-                  ? '#F59E0B'
-                  : chamberId === 'silver'
-                    ? '#CBD5E1'
-                    : '#38BDF8';
-              return (
-                <View key={chamberId} style={styles.residenceMiniTrack}>
-                  <View
-                    style={[
-                      styles.residenceMiniFill,
-                      {
-                        width: `${Math.min(100, Math.max(0, ch.fillPct))}%`,
-                        backgroundColor: barColor,
-                      },
-                    ]}
-                  />
-                </View>
-              );
-            })}
-          </View>
-
-          <View style={styles.residenceUpgradesRow}>
-            <ArrowUp size={13} color="rgba(255,255,255,0.85)" />
-            <Text style={styles.residenceUpgradesText}>
-              {residenceSummary.totalExpansionsCount}
-            </Text>
-          </View>
-
-          <Text
-            style={styles.residenceValue}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.72}
-          >
-            {formatMoney(residenceSummary.totalValue, i18n.language, { compact: true })}
-          </Text>
-        </LinearGradient>
-      </Pressable>
+      <ResidenceHubCard />
 
       {/* Collections Grid with real thumbnails */}
       <Text style={styles.sectionTitle}>{t('items.collectionsTitle')}</Text>
@@ -213,11 +217,9 @@ export function ItemsScreen() {
               onPress={() => router.push(`/items/${cat.id}`)}
               style={({ pressed }) => [styles.collectionCard, pressed && styles.pressed]}
             >
-              <Image
+              <StableImage
                 source={getCollectionCategoryPhoto(cat.id)}
                 style={styles.collectionThumb}
-                contentFit="cover"
-                transition={150}
               />
               <View style={styles.collectionMeta}>
                 <Text

@@ -174,6 +174,8 @@ export const businessDetailStyles = StyleSheet.create({
     ...typography.body,
     color: colors.textSecondary,
     fontWeight: '600',
+    width: '100%',
+    textAlign: 'center',
   },
   tabPillTextActive: {
     color: colors.textPrimary,
@@ -339,6 +341,8 @@ export const businessDetailStyles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    width: '100%',
+    textAlign: 'center',
   },
   secondaryBtnCompact: {
     backgroundColor: colors.surface,
@@ -361,6 +365,14 @@ export const businessDetailStyles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    width: '100%',
+    textAlign: 'center',
+  },
+  claimBtnText: {
+    ...typography.body,
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   secondaryBtn: {
     backgroundColor: colors.surface,
@@ -375,6 +387,8 @@ export const businessDetailStyles = StyleSheet.create({
     ...typography.body,
     color: colors.primary,
     fontWeight: '600',
+    width: '100%',
+    textAlign: 'center',
   },
   claimBtn: {
     flexDirection: 'row',
@@ -481,6 +495,7 @@ export const businessDetailStyles = StyleSheet.create({
     color: colors.primary,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    textAlign: 'center',
   },
   iconRoundBtn: {
     flexShrink: 0,
@@ -642,6 +657,7 @@ export const businessDetailStyles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
     fontWeight: '700',
+    width: '100%',
     textAlign: 'center',
   },
   infoTipBox: {

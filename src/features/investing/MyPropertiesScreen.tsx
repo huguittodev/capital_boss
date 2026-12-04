@@ -1,26 +1,144 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
+import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useCanAfford } from '@/components/LiveBalance';
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { StableImage } from '@/components/StableImage';
 import { findRealEstateSpec } from '@/config/markets';
-import { getPropertyCurrentMetrics, gteMoney } from '@/engine';
+import {
+  getPropertyCurrentMetrics,
+  type MoneyString,
+  type OwnedProperty,
+} from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { getPropertyPhoto } from './propertyPhotos';
 
-export function MyPropertiesScreen() {
+const PropertyUpgradeButton = memo(function PropertyUpgradeButton({
+  propertyId,
+  nextUpgradeCost,
+  onUpgrade,
+}: {
+  readonly propertyId: string;
+  readonly nextUpgradeCost: MoneyString | null;
+  readonly onUpgrade: (id: string) => void;
+}) {
   const { t, i18n } = useTranslation();
+  const canUpgrade = useCanAfford(nextUpgradeCost);
+  const disabled = nextUpgradeCost === null || !canUpgrade;
+
+  return (
+    <Pressable
+      onPress={() => onUpgrade(propertyId)}
+      disabled={disabled}
+      style={[styles.upgradeBtn, disabled && styles.disabledBtn]}
+    >
+      <Text
+        style={styles.upgradeBtnText}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
+      >
+        {nextUpgradeCost === null
+          ? t('common.maxLevel')
+          : t('investing.propertyDetail.upgradeBtn', {
+              cost: formatMoney(nextUpgradeCost, i18n.language, {
+                compact: true,
+              }),
+            })}
+      </Text>
+    </Pressable>
+  );
+});
+
+const OwnedPropertyCard = memo(function OwnedPropertyCard({
+  owned,
+  onUpgrade,
+  onSell,
+}: {
+  readonly owned: OwnedProperty;
+  readonly onUpgrade: (id: string) => void;
+  readonly onSell: (id: string) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const spec = findRealEstateSpec(owned.propertyId);
+  const metrics = getPropertyCurrentMetrics(owned);
+  if (!spec || !metrics) return null;
+
+  return (
+    <View style={styles.card}>
+      <StableImage source={getPropertyPhoto(owned.propertyId)} style={styles.cardPhoto} />
+      <View style={styles.cardBody}>
+        <View style={styles.meta}>
+          <Text style={styles.propName}>{t(spec.nameKey)}</Text>
+          <View style={styles.cityRow}>
+            <MapPin size={14} color="#2B7FFF" />
+            <Text style={styles.cityText}>
+              {t(spec.cityKey)} •{' '}
+              {t('investing.propertyDetail.upgradeLevel', {
+                level: owned.upgradeLevel,
+              })}
+            </Text>
+          </View>
+        </View>
+
+        <Text style={styles.rentHero}>
+          {t('investing.propertyDetail.rentPerHour', {
+            amount: formatMoney(metrics.hourlyRent, i18n.language, { compact: true }),
+          })}
+        </Text>
+
+        <View style={styles.actionsRow}>
+          <PropertyUpgradeButton
+            propertyId={owned.propertyId}
+            nextUpgradeCost={metrics.nextUpgradeCost}
+            onUpgrade={onUpgrade}
+          />
+
+          <Pressable onPress={() => onSell(owned.propertyId)} style={styles.sellBtn}>
+            <Text
+              style={styles.sellBtnText}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {t('investing.propertyDetail.sellBtn', {
+                price: formatMoney(metrics.resaleValue, i18n.language, { compact: true }),
+              })}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+});
+
+export function MyPropertiesScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
-  const balance = useGameStore((s) => s.gameState.profile.balance);
   const ownedProperties = useGameStore((s) => s.gameState.ownedProperties);
   const upgradeRealEstateProperty = useGameStore((s) => s.upgradeRealEstateProperty);
   const sellRealEstateProperty = useGameStore((s) => s.sellRealEstateProperty);
+
+  const handleUpgrade = useCallback(
+    (propertyId: string) => {
+      upgradeRealEstateProperty(propertyId);
+    },
+    [upgradeRealEstateProperty],
+  );
+
+  const handleSell = useCallback(
+    (propertyId: string) => {
+      sellRealEstateProperty(propertyId);
+    },
+    [sellRealEstateProperty],
+  );
 
   return (
     <ScreenContainer>
@@ -38,88 +156,14 @@ export function MyPropertiesScreen() {
         </View>
       ) : (
         <View style={styles.list}>
-          {ownedProperties.map((owned) => {
-            const spec = findRealEstateSpec(owned.propertyId);
-            const metrics = getPropertyCurrentMetrics(owned);
-            if (!spec || !metrics) return null;
-
-            const canUpgrade =
-              metrics.nextUpgradeCost !== null &&
-              gteMoney(balance, metrics.nextUpgradeCost);
-
-            return (
-              <View key={owned.propertyId} style={styles.card}>
-                <Image
-                  source={getPropertyPhoto(owned.propertyId)}
-                  style={styles.cardPhoto}
-                  contentFit="cover"
-                  transition={150}
-                />
-                <View style={styles.cardBody}>
-                  <View style={styles.meta}>
-                    <Text style={styles.propName}>{t(spec.nameKey)}</Text>
-                    <View style={styles.cityRow}>
-                      <MapPin size={14} color="#2B7FFF" />
-                      <Text style={styles.cityText}>
-                        {t(spec.cityKey)} •{' '}
-                        {t('investing.propertyDetail.upgradeLevel', {
-                          level: owned.upgradeLevel,
-                        })}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text style={styles.rentHero}>
-                    {t('investing.propertyDetail.rentPerHour', {
-                      amount: formatMoney(metrics.hourlyRent, i18n.language, { compact: true }),
-                    })}
-                  </Text>
-
-                  <View style={styles.actionsRow}>
-                    <Pressable
-                      onPress={() => upgradeRealEstateProperty(owned.propertyId)}
-                      disabled={metrics.nextUpgradeCost === null || !canUpgrade}
-                      style={[
-                        styles.upgradeBtn,
-                        (metrics.nextUpgradeCost === null || !canUpgrade) && styles.disabledBtn,
-                      ]}
-                    >
-                      <Text
-                        style={styles.upgradeBtnText}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.75}
-                      >
-                        {metrics.nextUpgradeCost === null
-                          ? t('common.maxLevel')
-                          : t('investing.propertyDetail.upgradeBtn', {
-                              cost: formatMoney(metrics.nextUpgradeCost, i18n.language, {
-                                compact: true,
-                              }),
-                            })}
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => sellRealEstateProperty(owned.propertyId)}
-                      style={styles.sellBtn}
-                    >
-                      <Text
-                        style={styles.sellBtnText}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.75}
-                      >
-                        {t('investing.propertyDetail.sellBtn', {
-                          price: formatMoney(metrics.resaleValue, i18n.language, { compact: true }),
-                        })}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              </View>
-            );
-          })}
+          {ownedProperties.map((owned) => (
+            <OwnedPropertyCard
+              key={owned.propertyId}
+              owned={owned}
+              onUpgrade={handleUpgrade}
+              onSell={handleSell}
+            />
+          ))}
         </View>
       )}
     </ScreenContainer>
@@ -205,6 +249,8 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    width: '100%',
+    textAlign: 'center',
   },
   sellBtn: {
     backgroundColor: colors.background,
@@ -220,6 +266,8 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+    width: '100%',
+    textAlign: 'center',
   },
   disabledBtn: {
     backgroundColor: colors.borderAccent,

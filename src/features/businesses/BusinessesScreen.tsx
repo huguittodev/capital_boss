@@ -163,12 +163,7 @@ export function BusinessesScreen() {
         </Text>
         <View style={styles.balancePill}>
           <Wallet size={14} color={colors.emeraldDark} />
-          <Text
-            style={styles.balancePillText}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.78}
-          >
+          <Text style={styles.balancePillText}>
             {formatMoney(balance, i18n.language, { compact: true })}
           </Text>
         </View>
@@ -485,6 +480,8 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: '#FFFFFF',
     fontWeight: '700',
+    width: '100%',
+    textAlign: 'center',
   },
   secondaryBtn: {
     flex: 1,
@@ -499,6 +496,8 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.primary,
     fontWeight: '600',
+    width: '100%',
+    textAlign: 'center',
   },
   disabledBtn: {
     backgroundColor: colors.borderAccent,

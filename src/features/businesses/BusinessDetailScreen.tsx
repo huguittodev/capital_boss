@@ -172,12 +172,7 @@ export function BusinessDetailScreen() {
               style={({ pressed }) => [styles.heroSellPill, pressed && styles.pressed]}
             >
               <Trash2 size={14} color="#FFFFFF" />
-              <Text
-                style={styles.heroSellText}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.78}
-              >
+              <Text style={styles.heroSellText}>
                 {formatMoney(resaleValue, i18n.language, { compact: true })}
               </Text>
             </Pressable>

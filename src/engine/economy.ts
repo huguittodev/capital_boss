@@ -377,6 +377,9 @@ export function buyVehicleItem(
   if (!spec) {
     return { ok: false, reason: 'item_not_found', state };
   }
+  if (state.ownedItems.some((item) => item.itemId === spec.id)) {
+    return { ok: false, reason: 'already_owned', state };
+  }
   const requiredFacility: FacilityId =
     spec.category === 'car' ? 'garage' : spec.category === 'aircraft' ? 'hangar' : 'harbor';
   if (!state.ownedFacilities.includes(requiredFacility)) {

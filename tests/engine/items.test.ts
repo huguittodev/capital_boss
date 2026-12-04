@@ -41,16 +41,39 @@ describe('engine/items-cards-forbs', () => {
     expect(car.state.profile.balance).toBe('27000.00');
     expect(getFortuneBreakdown(car.state).transport).toBe('73000.00'); // $5k garage + $68k car
 
+    // Buying the exact same vehicle again while owned is rejected
+    const duplicate = buyVehicleItem(
+      {
+        ...car.state,
+        profile: { ...car.state.profile, balance: '200000.00' },
+      },
+      'car_dmw_m4',
+      START_MS + 350,
+    );
+    expect(duplicate.ok).toBe(false);
+    if (!duplicate.ok) {
+      expect(duplicate.reason).toBe('already_owned');
+      expect(duplicate.state.profile.balance).toBe('200000.00');
+      expect(duplicate.state.ownedItems).toHaveLength(1);
+    }
+
     const sold = sellVehicleItem(car.state, car.item.id, START_MS + 400);
     expect(sold.ok).toBe(true);
     if (sold.ok) {
       expect(sold.resalePrice).toBe('57800.00'); // 85% of $68,000
       expect(sold.state.profile.balance).toBe('84800.00');
       expect(sold.state.ownedItems).toHaveLength(0);
+
+      // Once sold, the same vehicle can be purchased again
+      const rebought = buyVehicleItem(sold.state, 'car_dmw_m4', START_MS + 450);
+      expect(rebought.ok).toBe(true);
+      if (rebought.ok) {
+        expect(rebought.state.ownedItems).toHaveLength(1);
+      }
     }
   });
 
-  it('tracks collection purchases, bank card thresholds, and Forbs climbing', () => {
+  it('tracks collection purchases, prevents duplicate collections, bank card thresholds, and Forbs climbing', () => {
     let state = createInitialGameState(20, START_MS, 'Huguitto');
     const initialBoard = getForbsLeaderboard(state);
     expect(initialBoard.playerRank).toBe(16);
@@ -83,6 +106,14 @@ describe('engine/items-cards-forbs', () => {
     if (coinRes.ok) {
       expect(coinRes.state.ownedCollectionIds).toContain('coin_silver_mint');
       expect(getFortuneBreakdown(coinRes.state).collections).toBe('500.00');
+
+      const duplicateCoin = buyCollectionItem(coinRes.state, 'coin_silver_mint', START_MS + 550);
+      expect(duplicateCoin.ok).toBe(false);
+      if (!duplicateCoin.ok) {
+        expect(duplicateCoin.reason).toBe('already_owned');
+        expect(duplicateCoin.state.profile.balance).toBe(coinRes.state.profile.balance);
+        expect(duplicateCoin.state.ownedCollectionIds).toHaveLength(1);
+      }
     }
   });
 });

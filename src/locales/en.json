@@ -552,6 +552,11 @@
       "unlockBtn": "Unlock {{facility}} • {{cost}}",
       "sellFor": "Sell • {{price}}",
       "emptyOwned": "You haven't bought anything for your {{facility}} yet.",
+      "allShopOwned": "You own every item in this shop! View them in your {{facility}}.",
+      "collectionTabShop": "Shop ({{count}})",
+      "collectionTabOwned": "My Collection ({{count}})",
+      "allCollectionOwned": "Collection complete! All items are now in your collection.",
+      "emptyCollectionOwned": "You haven't acquired any items from this collection yet.",
       "resaleNote": "Items can be resold anytime for 85% of their purchase price."
     }
   },

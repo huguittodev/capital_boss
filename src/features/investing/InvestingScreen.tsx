@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { Briefcase, ChevronRight, Flame, Scale } from 'lucide-react-native';
@@ -8,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandLogo } from '@/components/BrandLogo';
+import { StableImage } from '@/components/StableImage';
 import { STOCK_CATALOG, findCryptoSpec } from '@/config/markets';
 import {
   getCryptoPortfolioSummary,
@@ -292,12 +292,7 @@ export function InvestingScreen() {
                       }
                       hitSlop={8}
                     >
-                      <Text
-                        style={[styles.showAllText, { color: '#3B82F6' }]}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.78}
-                      >
+                      <Text style={[styles.showAllText, { color: '#3B82F6' }]}>
                         {t('investing.showAll')} →
                       </Text>
                     </Pressable>
@@ -368,12 +363,7 @@ export function InvestingScreen() {
                       }
                       hitSlop={8}
                     >
-                      <Text
-                        style={[styles.showAllText, { color: '#D97706' }]}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.78}
-                      >
+                      <Text style={[styles.showAllText, { color: '#D97706' }]}>
                         {t('investing.showAll')} →
                       </Text>
                     </Pressable>
@@ -407,10 +397,9 @@ export function InvestingScreen() {
                 style={({ pressed }) => [styles.realEstateCardOuter, pressed && styles.pressed]}
               >
                 <View style={styles.realEstateCard}>
-                  <Image
+                  <StableImage
                     source={REAL_ESTATE_BANNERS.market}
                     style={StyleSheet.absoluteFill}
-                    contentFit="cover"
                   />
                   <LinearGradient
                     colors={['rgba(15, 23, 42, 0.35)', 'rgba(15, 23, 42, 0.72)']}
@@ -428,10 +417,9 @@ export function InvestingScreen() {
                 style={({ pressed }) => [styles.realEstateCardOuter, pressed && styles.pressed]}
               >
                 <View style={styles.realEstateCard}>
-                  <Image
+                  <StableImage
                     source={REAL_ESTATE_BANNERS.myProperty}
                     style={StyleSheet.absoluteFill}
-                    contentFit="cover"
                   />
                   <LinearGradient
                     colors={['rgba(15, 23, 42, 0.35)', 'rgba(15, 23, 42, 0.72)']}
@@ -489,7 +477,7 @@ export function InvestingScreen() {
                   onPress={() => router.push('/investing/crypto')}
                   style={({ pressed }) => [styles.cryptoBuyPill, pressed && styles.pressed]}
                 >
-                  <Text style={styles.cryptoBuyPillText} numberOfLines={1}>
+                  <Text style={styles.cryptoBuyPillText}>
                     {t('investing.cryptoDetail.buy')}
                   </Text>
                 </Pressable>

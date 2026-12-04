@@ -1,12 +1,14 @@
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { ArrowRight, CheckCircle2, Crown, Gem, Shield } from 'lucide-react-native';
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { LiveStickyBalanceFooter, useCanAfford } from '@/components/LiveBalance';
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { StableImage } from '@/components/StableImage';
 import {
   ESTATE_CATALOG,
   RESIDENCE_SECURITY_CONFIG,
@@ -14,15 +16,113 @@ import {
 } from '@/config/livingEconomy';
 import {
   getResidenceVaultSummary,
-  gteMoney,
   subMoney,
+  type EstateId,
+  type MoneyString,
 } from '@/engine';
-import { StickyBalanceFooter } from '@/features/businesses/BusinessesScreen';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { getEstatePhoto } from './residencePhotos';
+
+const HERO_OVERLAY_COLORS = ['rgba(15, 23, 42, 0.15)', 'rgba(15, 23, 42, 0.78)'] as const;
+
+const EstateHeroCard = memo(function EstateHeroCard({
+  estateId,
+  totalValue,
+}: {
+  readonly estateId: EstateId | null;
+  readonly totalValue: MoneyString;
+}) {
+  const { t, i18n } = useTranslation();
+
+  return (
+    <View style={styles.estatePhotoHero}>
+      <StableImage source={getEstatePhoto(estateId)} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={HERO_OVERLAY_COLORS} style={styles.heroOverlay}>
+        <Text style={styles.heroLabel}>{t('residence.totalValuation')}</Text>
+        <Text
+          style={styles.heroAmount}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.65}
+        >
+          {formatMoney(totalValue, i18n.language, { compact: false })}
+        </Text>
+      </LinearGradient>
+    </View>
+  );
+});
+
+const SecurityUpgradeButton = memo(function SecurityUpgradeButton({
+  nextCost,
+  nextLevel,
+  onUpgrade,
+}: {
+  readonly nextCost: MoneyString | null;
+  readonly nextLevel: number;
+  readonly onUpgrade: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const canAfford = useCanAfford(nextCost);
+  const disabled = nextCost === null || !canAfford;
+
+  return (
+    <Pressable
+      onPress={onUpgrade}
+      disabled={disabled}
+      style={[styles.primaryBtn, disabled && styles.disabledBtn]}
+    >
+      <Text
+        style={styles.primaryBtnText}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
+      >
+        {nextCost === null
+          ? t('common.maxLevel')
+          : t('residence.securityUpgradeBtn', {
+              next: nextLevel,
+              cost: formatMoney(nextCost, i18n.language, { compact: true }),
+            })}
+      </Text>
+    </Pressable>
+  );
+});
+
+const EstateBuyButton = memo(function EstateBuyButton({
+  estateId,
+  purchaseCost,
+  isUpgrade,
+  onBuy,
+}: {
+  readonly estateId: EstateId;
+  readonly purchaseCost: MoneyString;
+  readonly isUpgrade: boolean;
+  readonly onBuy: (id: EstateId) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const canBuy = useCanAfford(purchaseCost);
+
+  return (
+    <Pressable
+      onPress={() => onBuy(estateId)}
+      disabled={!canBuy}
+      style={[styles.smallPrimaryBtn, !canBuy && styles.disabledBtn]}
+    >
+      <Text style={styles.smallPrimaryText}>
+        {isUpgrade
+          ? t('residence.upgradeDiffLabel', {
+              cost: formatMoney(purchaseCost, i18n.language, { compact: true }),
+            })
+          : t('residence.buyEstateBtn', {
+              cost: formatMoney(purchaseCost, i18n.language, { compact: true }),
+            })}
+      </Text>
+    </Pressable>
+  );
+});
 
 export function ResidenceScreen() {
   const { t, i18n } = useTranslation();
@@ -30,7 +130,6 @@ export function ResidenceScreen() {
 
   const residence = useGameStore((s) => s.gameState.residence);
   const market = useGameStore((s) => s.gameState.market);
-  const balance = useGameStore((s) => s.gameState.profile.balance);
   const buyEstate = useGameStore((s) => s.buyEstate);
   const upgradeResidenceSecurity = useGameStore((s) => s.upgradeResidenceSecurity);
 
@@ -46,28 +145,7 @@ export function ResidenceScreen() {
         <PageHeader title={t('residence.title')} />
 
         {/* Photographic Residence Hero & Valuation */}
-        <View style={styles.estatePhotoHero}>
-          <Image
-            source={getEstatePhoto(residence.estateId)}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            transition={150}
-          />
-          <LinearGradient
-            colors={['rgba(15, 23, 42, 0.15)', 'rgba(15, 23, 42, 0.78)']}
-            style={styles.heroOverlay}
-          >
-            <Text style={styles.heroLabel}>{t('residence.totalValuation')}</Text>
-            <Text
-              style={styles.heroAmount}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.65}
-            >
-              {formatMoney(summary.totalValue, i18n.language, { compact: false })}
-            </Text>
-          </LinearGradient>
-        </View>
+        <EstateHeroCard estateId={residence.estateId} totalValue={summary.totalValue} />
 
         {/* Vault Chambers Card ("In the vault") */}
         <LinearGradient colors={['#0F766E', '#155E75', '#1E293B']} style={styles.vaultCard}>
@@ -156,34 +234,11 @@ export function ResidenceScreen() {
                 </Text>
               </View>
             </View>
-            <Pressable
-              onPress={upgradeResidenceSecurity}
-              disabled={
-                summary.nextSecurityCost === null || !gteMoney(balance, summary.nextSecurityCost)
-              }
-              style={[
-                styles.primaryBtn,
-                (summary.nextSecurityCost === null ||
-                  !gteMoney(balance, summary.nextSecurityCost)) &&
-                  styles.disabledBtn,
-              ]}
-            >
-              <Text
-                style={styles.primaryBtnText}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-              >
-                {summary.nextSecurityCost === null
-                  ? t('common.maxLevel')
-                  : t('residence.securityUpgradeBtn', {
-                      next: residence.securityLevel + 1,
-                      cost: formatMoney(summary.nextSecurityCost, i18n.language, {
-                        compact: true,
-                      }),
-                    })}
-              </Text>
-            </Pressable>
+            <SecurityUpgradeButton
+              nextCost={summary.nextSecurityCost}
+              nextLevel={residence.securityLevel + 1}
+              onUpgrade={upgradeResidenceSecurity}
+            />
           </View>
         ) : (
           <View style={styles.emptyNoticeCard}>
@@ -202,7 +257,6 @@ export function ResidenceScreen() {
             const purchaseCost = currentEstateSpec
               ? subMoney(spec.price, currentEstateSpec.price)
               : spec.price;
-            const canBuy = !isOwned && !isLowerTier && gteMoney(balance, purchaseCost);
 
             return (
               <View key={spec.id} style={styles.card}>
@@ -231,26 +285,12 @@ export function ResidenceScreen() {
                   ) : isLowerTier ? (
                     <Text style={styles.mutedText}>{t('residence.lowerTierTag')}</Text>
                   ) : (
-                    <Pressable
-                      onPress={() => buyEstate(spec.id)}
-                      disabled={!canBuy}
-                      style={[styles.smallPrimaryBtn, !canBuy && styles.disabledBtn]}
-                    >
-                      <Text
-                        style={styles.smallPrimaryText}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.75}
-                      >
-                        {currentEstateSpec
-                          ? t('residence.upgradeDiffLabel', {
-                              cost: formatMoney(purchaseCost, i18n.language, { compact: true }),
-                            })
-                          : t('residence.buyEstateBtn', {
-                              cost: formatMoney(purchaseCost, i18n.language, { compact: true }),
-                            })}
-                      </Text>
-                    </Pressable>
+                    <EstateBuyButton
+                      estateId={spec.id}
+                      purchaseCost={purchaseCost}
+                      isUpgrade={currentEstateSpec !== undefined}
+                      onBuy={buyEstate}
+                    />
                   )}
                 </View>
               </View>
@@ -259,7 +299,7 @@ export function ResidenceScreen() {
         </View>
       </ScreenContainer>
 
-      <StickyBalanceFooter balance={balance} />
+      <LiveStickyBalanceFooter />
     </View>
   );
 }
@@ -451,18 +491,24 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    width: '100%',
+    textAlign: 'center',
   },
   smallPrimaryBtn: {
     backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   smallPrimaryText: {
     ...typography.caption,
     color: '#FFFFFF',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    textAlign: 'center',
   },
   disabledBtn: {
     backgroundColor: colors.borderAccent,

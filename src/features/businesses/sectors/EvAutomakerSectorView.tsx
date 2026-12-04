@@ -1,6 +1,7 @@
-import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
+
+import { StableImage } from '@/components/StableImage';
 
 import { EV_AUTOMAKER_CONFIG } from '@/config/businesses';
 import { getEvAutomakerMetrics, gteMoney } from '@/engine';
@@ -50,11 +51,9 @@ export function EvAutomakerSectorView({
         <View style={styles.elevatedCard}>
           <Text style={styles.cardTitle}>{t('businesses.detail.activeLineTitle')}</Text>
           <View style={styles.evShowcaseRow}>
-            <Image
+            <StableImage
               source={getEvModelPhoto(metrics.activeModel.id)}
               style={styles.evHeroPhoto}
-              contentFit="cover"
-              cachePolicy="memory-disk"
             />
             <View style={styles.listItemMeta}>
               <Text style={styles.listItemTitle}>{t(metrics.activeModel.nameKey)}</Text>
@@ -138,11 +137,9 @@ export function EvAutomakerSectorView({
           return (
             <View key={model.id} style={styles.stackedListItem}>
               <View style={styles.stackedTopRow}>
-                <Image
+                <StableImage
                   source={getEvModelPhoto(model.id)}
                   style={styles.fleetThumb}
-                  contentFit="cover"
-                  cachePolicy="memory-disk"
                 />
                 <View style={styles.listItemMeta}>
                   <Text style={styles.listItemTitle}>{t(model.nameKey)}</Text>
@@ -166,12 +163,7 @@ export function EvAutomakerSectorView({
                   onPress={() => selectEvModel(business.id, model.id)}
                   style={styles.secondaryBtnCompact}
                 >
-                  <Text
-                    style={styles.smallSecondaryText}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.78}
-                  >
+                  <Text style={styles.smallSecondaryText}>
                     {t('businesses.detail.selectModel')}
                   </Text>
                 </Pressable>

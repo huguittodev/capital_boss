@@ -295,5 +295,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    width: '100%',
+    textAlign: 'center',
   },
 });
