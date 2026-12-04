@@ -39,11 +39,21 @@
 
 ---
 
-## Phase 3 — Post-MVP Expansion (Iterative Growth)
-- Advanced financial & industrial sectors (banks, AI labs, airlines, energy, sports clubs).
-- Vertical Holding Synergies & Market Foresight Signals.
-- Simulated competitors, custom product R&D, M&A, and IPOs.
-- Optional Supabase integration for cloud saves, cross-device sync, and validated seasonal leaderboards.
+## Phase 3 — Modularization, Expansion & Early Closed Beta (Approved Roadmap)
+- [ ] **Bloque 3.0 — Modularization, Chronological Determinism, Clock Safety & Hardened Persistence:**
+  - `3.0.1`: Baseline save fixtures (`v1`/`v2`/`v3`) & behavior capture tests.
+  - `3.0.2`: Modularize `src/engine/` sectors (`src/engine/sectors/` + typed registry) with zero behavior change.
+  - `3.0.3`: Modularize `BusinessDetailScreen` sector UIs (`src/features/businesses/sectors/`) with zero behavior/visual change.
+  - `3.0.4`: Unified chronological `settleTimeElapsed` & domain-separated PRNGs (`market`, `economy`, `gameplay`) + monotonic `nextTxSeq` (fixing online/offline drift & removing the 5-step market cap).
+  - `3.0.5`: Backward clock skew guard + monotonic active-session clock (`SessionClock`).
+  - `3.0.6`: Hardened SQLite persistence with atomic `main_backup` rotation, explicit load states, safe recovery, and checksum-validated export/import.
+  - `3.0.7`: Full Block 3.0 verification & documentation sync.
+- [ ] **Bloque 3A — Visual Vault & Residence v2:** 3 independent vault chambers (`gold`, `silver`, `diamond`) with lossless Platinum migration, `DetailedPriceChart` price histories, safe-haven macro dynamics, 3 expansions per chamber, 120-block visual grid, and `Items` dual Residence card.
+- [ ] **Bloque 3B — Progressive Game Studio & Cloud SaaS Live-Ops:** Hybrid lifecycle curve by scope + non-inflationary catalog decay + 30 detailed archived games + permanent compact summary + franchises/followers + offline digest; SaaS MRR vs hourly net separation, Live-Ops sprints with safe offline floor, B2B SLA contracts, and progressive managers + player-steered CEO strategies with strict spending caps.
+- [ ] **Bloque 3C — Progressive Ranks/Slots, Global Airline & Digital Neobank:** Irreversible ranks (`5 / 8 / 12 / 18 / 25` slots preserving legacy slot capacity), Global Airline (6 hubs, 20 routes, 4 aircraft classes, batch buy/sell, soft maintenance), and Digital Neobank (deposit/loan spread, default risk, liquidity).
+- [ ] **Early Closed Beta Target (After Bloque 3C):** Pre-beta minimums: 1/7/30-day economic balance simulations, interactive tutorial, feedback flow, retention/progression analytics, verified persistence recovery, real Android device testing, and tester build distribution (rewarded opt-in ads only; zero permanent banners or intrusive interstitials).
+- [ ] **Bloque 3D / v1.1 Expansion:** Cinema & Streaming, Aerospace Corp, controlled Coffee/EV/Esports enhancements, capped Vertical Synergies, and non-destructive `HoldingEntity` groups (single-holding rule, zero double counting, real efficiency gains).
+- [ ] **Bloque 3E / Full Simulation & Performance:** Automated 1, 7, 30, and 365-day strategy simulations + performance profiling.
 
 ---
 
