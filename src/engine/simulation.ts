@@ -1,0 +1,312 @@
+import { ECONOMY_CONFIG } from '@/config/economy';
+
+import {
+  findNextLivingEconomyBoundaryMs,
+  stepLivingEconomyAtBoundary,
+} from './livingEconomy';
+import {
+  createMarketWorkingBuffers,
+  finalizeMarketWorkingBuffers,
+  stepMarketWorkingBuffers,
+} from './markets';
+import {
+  MoneyDecimal,
+  ZERO_MONEY,
+  addMoney,
+  gtMoney,
+  toDecimal,
+  toMoneyString,
+} from './money';
+import {
+  computeBusinessHourlyExact,
+  computeRealEstateHourlyRentExact,
+  computeStockHoldingsHourlyDividendsExact,
+} from './selectors';
+import {
+  createSequencedTransaction,
+  getRngStreams,
+} from './txHelpers';
+import type {
+  GameState,
+  OfflineSettlementSummary,
+  TimestampMs,
+  TransactionRecord,
+} from './types';
+
+const MS_PER_HOUR = 3_600_000;
+
+export interface AdvanceSimulationOptions {
+  /** Override maximum simulated elapsed window (defaults to MAX_OFFLINE_HOURS). Pass Infinity for uncapped continuous progression. */
+  readonly maxElapsedMs?: number;
+  /** Whether to emit an offline_income transaction when settled >= MIN_OFFLINE_MODAL_SECONDS. Defaults to true. */
+  readonly logOfflineTransaction?: boolean;
+}
+
+export interface AdvanceSimulationResult {
+  readonly state: GameState;
+  readonly summary: OfflineSettlementSummary;
+  readonly transaction?: TransactionRecord;
+}
+
+function pickEarlierBoundary(a: TimestampMs | null, b: TimestampMs | null): TimestampMs | null {
+  if (a === null) return b;
+  if (b === null) return a;
+  return a <= b ? a : b;
+}
+
+/**
+ * Unified chronological engine driver advancing passive income, market ticks,
+ * macro economic cycles, market events, and executive crises boundary-by-boundary.
+ * Ensures online foreground ticks and offline jumps produce identical outcomes.
+ */
+export function advanceSimulationTo(
+  state: GameState,
+  nowMs: TimestampMs,
+  options?: AdvanceSimulationOptions,
+): AdvanceSimulationResult {
+  const startMs = state.lastTickAtMs;
+  if (!Number.isFinite(nowMs) || nowMs <= startMs) {
+    return {
+      state,
+      summary: {
+        elapsedMs: 0,
+        cappedElapsedMs: 0,
+        wasCapped: false,
+        earned: ZERO_MONEY,
+        settledAtMs: nowMs,
+      },
+    };
+  }
+
+  const rawElapsedMs = nowMs - startMs;
+  const defaultCapMs = ECONOMY_CONFIG.MAX_OFFLINE_HOURS * MS_PER_HOUR;
+  const effectiveCapMs = options?.maxElapsedMs ?? defaultCapMs;
+  const cappedElapsedMs = Number.isFinite(effectiveCapMs)
+    ? Math.min(rawElapsedMs, Math.max(0, effectiveCapMs))
+    : rawElapsedMs;
+  const wasCapped = cappedElapsedMs < rawElapsedMs;
+  const endMs = startMs + cappedElapsedMs;
+
+  if (cappedElapsedMs <= 0) {
+    return {
+      state: {
+        ...state,
+        lastTickAtMs: nowMs,
+      },
+      summary: {
+        elapsedMs: rawElapsedMs,
+        cappedElapsedMs: 0,
+        wasCapped,
+        earned: ZERO_MONEY,
+        settledAtMs: nowMs,
+      },
+    };
+  }
+
+  const streams = getRngStreams(state);
+  let marketRng = streams.market;
+  let economyRng = streams.economy;
+  const marketBuffers = createMarketWorkingBuffers(state.market);
+
+  let economy = state.economy;
+  let newsFeed = state.newsFeed;
+  let pendingCrisis = state.pendingCrisis;
+  let lastEventSpawnAtMs = state.lastEventSpawnAtMs;
+  let lastCrisisAtMs = state.lastCrisisAtMs;
+
+  let balance = state.profile.balance;
+  let totalEarnedLifetime = state.profile.totalEarnedLifetime;
+  let totalEarnedPeriod = toDecimal(0);
+  let carryDec = toDecimal(state.profile.accruedFraction || '0');
+
+  const hasPassiveStreams =
+    state.businesses.length > 0 ||
+    state.stockHoldings.length > 0 ||
+    state.ownedProperties.length > 0;
+
+  const realEstateHourlyExact =
+    state.ownedProperties.length > 0 ? computeRealEstateHourlyRentExact(state) : toDecimal(0);
+
+  const applySegmentEarnings = (segStart: TimestampMs, segEnd: TimestampMs): void => {
+    if (!hasPassiveStreams || segEnd <= segStart) {
+      return;
+    }
+
+    const elapsedSegMs = segEnd - segStart;
+    const stockHourlyExact =
+      state.stockHoldings.length > 0
+        ? computeStockHoldingsHourlyDividendsExact(
+            state.stockHoldings,
+            (stockId) => marketBuffers.stocks[stockId]?.price,
+          )
+        : toDecimal(0);
+
+    let segmentHourlyNet = realEstateHourlyExact.plus(stockHourlyExact);
+    for (const business of state.businesses) {
+      const hourly = computeBusinessHourlyExact(business, economy, segStart, state.businesses);
+      segmentHourlyNet = segmentHourlyNet.plus(hourly.net);
+    }
+
+    const segDelta = segmentHourlyNet.times(elapsedSegMs).dividedBy(MS_PER_HOUR);
+    const totalWithCarry = segDelta.plus(carryDec);
+    const snappedForCents = totalWithCarry.toDecimalPlaces(18, MoneyDecimal.ROUND_HALF_EVEN);
+    const wholeCentsDecimal = snappedForCents.toDecimalPlaces(2, MoneyDecimal.ROUND_DOWN);
+    carryDec = totalWithCarry.minus(wholeCentsDecimal);
+
+    if (!wholeCentsDecimal.isZero()) {
+      const wholeCentsMoney = toMoneyString(wholeCentsDecimal);
+      const nextBalanceRaw = addMoney(balance, wholeCentsMoney);
+      balance = gtMoney(nextBalanceRaw, ZERO_MONEY) ? nextBalanceRaw : ZERO_MONEY;
+      totalEarnedPeriod = totalEarnedPeriod.plus(wholeCentsDecimal);
+      if (wholeCentsDecimal.greaterThan(0)) {
+        totalEarnedLifetime = addMoney(totalEarnedLifetime, wholeCentsMoney);
+      }
+    }
+  };
+
+  let curMs = startMs;
+
+  while (true) {
+    const rawNextMarketMs = marketBuffers.lastUpdatedAtMs + ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS;
+    const marketCandidate =
+      rawNextMarketMs <= endMs ? Math.max(curMs, rawNextMarketMs) : null;
+
+    const livingCandidate = findNextLivingEconomyBoundaryMs(
+      economy,
+      lastEventSpawnAtMs,
+      lastCrisisAtMs,
+      state.businesses.length,
+      pendingCrisis !== null,
+      curMs,
+      endMs,
+    );
+
+    const nextBoundary = pickEarlierBoundary(marketCandidate, livingCandidate);
+    if (nextBoundary === null) {
+      break;
+    }
+
+    if (nextBoundary > curMs) {
+      applySegmentEarnings(curMs, nextBoundary);
+      curMs = nextBoundary;
+    }
+
+    let advancedAnything = false;
+
+    if (marketCandidate === nextBoundary) {
+      marketRng = stepMarketWorkingBuffers(marketBuffers, marketRng);
+      advancedAnything = true;
+    }
+
+    if (livingCandidate === nextBoundary) {
+      const stepRes = stepLivingEconomyAtBoundary(
+        {
+          balance,
+          businessesCount: state.businesses.length,
+          economy,
+          newsFeed,
+          pendingCrisis,
+          lastEventSpawnAtMs,
+          lastCrisisAtMs,
+          economyRng,
+        },
+        nextBoundary,
+      );
+      economy = stepRes.economy;
+      newsFeed = stepRes.newsFeed;
+      pendingCrisis = stepRes.pendingCrisis;
+      lastEventSpawnAtMs = stepRes.lastEventSpawnAtMs;
+      lastCrisisAtMs = stepRes.lastCrisisAtMs;
+      economyRng = stepRes.economyRng;
+      if (stepRes.changed) {
+        advancedAnything = true;
+      }
+    }
+
+    if (!advancedAnything && nextBoundary <= curMs) {
+      break;
+    }
+  }
+
+  if (curMs < endMs) {
+    applySegmentEarnings(curMs, endMs);
+  }
+
+  let finalizedMarket = finalizeMarketWorkingBuffers(marketBuffers);
+  const skippedMs = wasCapped ? nowMs - endMs : 0;
+
+  if (skippedMs > 0) {
+    finalizedMarket = {
+      ...finalizedMarket,
+      lastUpdatedAtMs: finalizedMarket.lastUpdatedAtMs + skippedMs,
+    };
+    economy = {
+      ...economy,
+      lastUpdatedAtMs: economy.lastUpdatedAtMs + skippedMs,
+      activeEvents: economy.activeEvents.map((ev) => ({
+        ...ev,
+        startsAtMs: ev.startsAtMs + skippedMs,
+        endsAtMs: ev.endsAtMs + skippedMs,
+      })),
+    };
+    lastEventSpawnAtMs += skippedMs;
+    lastCrisisAtMs += skippedMs;
+  }
+
+  const earned = toMoneyString(totalEarnedPeriod);
+  const shouldLogOfflineTx =
+    (options?.logOfflineTransaction ?? true) &&
+    cappedElapsedMs >= ECONOMY_CONFIG.MIN_OFFLINE_MODAL_SECONDS * 1000 &&
+    gtMoney(earned, ZERO_MONEY);
+
+  let nextTxSeq = state.profile.nextTxSeq;
+  let transaction: TransactionRecord | undefined;
+
+  if (shouldLogOfflineTx) {
+    const [tx, updatedSeq] = createSequencedTransaction(
+      nextTxSeq,
+      'offline_income',
+      earned,
+      balance,
+      nowMs,
+      `offline-${Math.round(cappedElapsedMs / 1000)}s`,
+    );
+    transaction = tx;
+    nextTxSeq = updatedSeq;
+  }
+
+  const nextState: GameState = {
+    ...state,
+    profile: {
+      ...state.profile,
+      balance,
+      totalEarnedLifetime,
+      accruedFraction: carryDec.toString(),
+      nextTxSeq,
+    },
+    market: finalizedMarket,
+    economy,
+    newsFeed,
+    pendingCrisis,
+    lastEventSpawnAtMs,
+    lastCrisisAtMs,
+    rngStreams: {
+      ...streams,
+      market: marketRng,
+      economy: economyRng,
+    },
+    lastTickAtMs: nowMs,
+  };
+
+  return {
+    state: nextState,
+    transaction,
+    summary: {
+      elapsedMs: rawElapsedMs,
+      cappedElapsedMs,
+      wasCapped,
+      earned,
+      settledAtMs: nowMs,
+    },
+  };
+}

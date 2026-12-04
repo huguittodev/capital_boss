@@ -41,6 +41,7 @@ import type {
   OwnedProperty,
   ResidenceState,
   SectorId,
+  StockHolding,
   TimestampMs,
 } from './types';
 
@@ -267,18 +268,28 @@ export function getPropertyCurrentMetrics(owned: OwnedProperty): PropertyMetrics
   };
 }
 
-export function computeStockHourlyDividendsExact(
-  state: GameState,
+export function computeStockHoldingsHourlyDividendsExact(
+  stockHoldings: readonly StockHolding[],
+  getStockPrice: (stockId: string) => MoneyString | undefined,
 ): InstanceType<typeof MoneyDecimal> {
   let total = toDecimal(0);
-  for (const holding of state.stockHoldings) {
+  for (const holding of stockHoldings) {
     const spec = findStockSpec(holding.stockId);
-    const priceState = state.market.stocks[holding.stockId];
-    if (!spec || !priceState) continue;
-    const positionValue = toDecimal(priceState.currentPrice).times(holding.shares);
+    const currentPrice = getStockPrice(holding.stockId);
+    if (!spec || !currentPrice) continue;
+    const positionValue = toDecimal(currentPrice).times(holding.shares);
     total = total.plus(positionValue.times(toDecimal(spec.dividendHourlyRate)));
   }
   return total;
+}
+
+export function computeStockHourlyDividendsExact(
+  state: GameState,
+): InstanceType<typeof MoneyDecimal> {
+  return computeStockHoldingsHourlyDividendsExact(
+    state.stockHoldings,
+    (stockId) => state.market.stocks[stockId]?.currentPrice,
+  );
 }
 
 export function computeRealEstateHourlyRentExact(

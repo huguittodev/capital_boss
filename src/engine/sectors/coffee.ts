@@ -9,7 +9,7 @@ import {
   toMoneyString,
   type MoneyString,
 } from '../money';
-import { createTransaction } from '../txHelpers';
+import { createSequencedTransaction } from '../txHelpers';
 import type {
   BusinessEntity,
   CoffeeChainState,
@@ -173,8 +173,8 @@ export function hireCoffeeBarista(
   };
 
   const nextBalance = subMoney(state.profile.balance, cost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'coffee_action',
     subMoney(ZERO_MONEY, cost),
     nextBalance,
@@ -187,9 +187,8 @@ export function hireCoffeeBarista(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -263,8 +262,8 @@ export function unlockCoffeeMenuItem(
   };
 
   const nextBalance = subMoney(state.profile.balance, spec.unlockCost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'coffee_action',
     subMoney(ZERO_MONEY, spec.unlockCost),
     nextBalance,
@@ -277,9 +276,8 @@ export function unlockCoffeeMenuItem(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };

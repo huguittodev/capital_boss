@@ -19,7 +19,11 @@ import {
   type MoneyString,
 } from './money';
 import { nextFloat, type SeededRngState } from './prng';
-import { createTransaction } from './txHelpers';
+import {
+  createSequencedTransaction,
+  getDomainRng,
+  withDomainRng,
+} from './txHelpers';
 import type {
   CryptoHolding,
   EngineResult,
@@ -228,99 +232,156 @@ export function createInitialMarketState(
   );
 }
 
+export interface MarketAssetWorkingBuffer {
+  price: MoneyString;
+  prev: MoneyString;
+  history: MoneyString[];
+}
+
+export interface MarketWorkingBuffers {
+  readonly stocks: Record<string, MarketAssetWorkingBuffer>;
+  readonly crypto: Record<string, MarketAssetWorkingBuffer>;
+  lastUpdatedAtMs: TimestampMs;
+}
+
+export function createMarketWorkingBuffers(market: MarketState): MarketWorkingBuffers {
+  const stocks: Record<string, MarketAssetWorkingBuffer> = {};
+  for (const spec of STOCK_CATALOG) {
+    const existing = market.stocks[spec.id];
+    stocks[spec.id] = existing
+      ? {
+          price: existing.currentPrice,
+          prev: existing.previousPrice,
+          history: [...existing.history],
+        }
+      : {
+          price: spec.fairPrice,
+          prev: spec.fairPrice,
+          history: [spec.fairPrice],
+        };
+  }
+
+  const crypto: Record<string, MarketAssetWorkingBuffer> = {};
+  for (const spec of CRYPTO_CATALOG) {
+    const existing = market.crypto[spec.id];
+    crypto[spec.id] = existing
+      ? {
+          price: existing.currentPrice,
+          prev: existing.previousPrice,
+          history: [...existing.history],
+        }
+      : {
+          price: spec.fairPrice,
+          prev: spec.fairPrice,
+          history: [spec.fairPrice],
+        };
+  }
+
+  return {
+    stocks,
+    crypto,
+    lastUpdatedAtMs: market.lastUpdatedAtMs,
+  };
+}
+
+export function stepMarketWorkingBuffers(
+  buffers: MarketWorkingBuffers,
+  marketRng: SeededRngState,
+): SeededRngState {
+  let currentRng = marketRng;
+
+  for (const spec of STOCK_CATALOG) {
+    const entry = buffers.stocks[spec.id]!;
+    entry.prev = entry.price;
+    const [nextPrice, nextRng] = stepAssetPrice(
+      entry.price,
+      spec.fairPrice,
+      spec.volatility,
+      0.6,
+      1.6,
+      currentRng,
+    );
+    entry.price = nextPrice;
+    currentRng = nextRng;
+    entry.history.push(nextPrice);
+  }
+
+  for (const spec of CRYPTO_CATALOG) {
+    const entry = buffers.crypto[spec.id]!;
+    entry.prev = entry.price;
+    const [nextPrice, nextRng] = stepAssetPrice(
+      entry.price,
+      spec.fairPrice,
+      spec.volatility,
+      0.35,
+      2.4,
+      currentRng,
+    );
+    entry.price = nextPrice;
+    currentRng = nextRng;
+    entry.history.push(nextPrice);
+  }
+
+  buffers.lastUpdatedAtMs += ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS;
+  return currentRng;
+}
+
+export function finalizeMarketWorkingBuffers(buffers: MarketWorkingBuffers): MarketState {
+  const maxLen = ECONOMY_CONFIG.MARKET_HISTORY_LENGTH;
+  const stocks: Record<string, MarketAssetPriceState> = {};
+  for (const spec of STOCK_CATALOG) {
+    const entry = buffers.stocks[spec.id]!;
+    const hist =
+      entry.history.length > maxLen
+        ? entry.history.slice(entry.history.length - maxLen)
+        : [...entry.history];
+    stocks[spec.id] = {
+      currentPrice: entry.price,
+      previousPrice: entry.prev,
+      history: hist,
+    };
+  }
+
+  const crypto: Record<string, MarketAssetPriceState> = {};
+  for (const spec of CRYPTO_CATALOG) {
+    const entry = buffers.crypto[spec.id]!;
+    const hist =
+      entry.history.length > maxLen
+        ? entry.history.slice(entry.history.length - maxLen)
+        : [...entry.history];
+    crypto[spec.id] = {
+      currentPrice: entry.price,
+      previousPrice: entry.prev,
+      history: hist,
+    };
+  }
+
+  return {
+    stocks,
+    crypto,
+    lastUpdatedAtMs: buffers.lastUpdatedAtMs,
+  };
+}
+
 export function advanceMarketPrices(state: GameState, nowMs: TimestampMs): GameState {
   const elapsedMs = Math.max(0, nowMs - state.market.lastUpdatedAtMs);
-  const steps = Math.min(5, Math.floor(elapsedMs / ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS));
+  const steps = Math.floor(elapsedMs / ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS);
 
   if (steps <= 0) {
     return state;
   }
 
-  let currentRng = state.rng;
-  const nextStocks: Record<string, MarketAssetPriceState> = { ...state.market.stocks };
-  const nextCrypto: Record<string, MarketAssetPriceState> = { ...state.market.crypto };
+  const buffers = createMarketWorkingBuffers(state.market);
+  let currentRng = getDomainRng(state, 'market');
 
-  for (const spec of STOCK_CATALOG) {
-    const existing = nextStocks[spec.id] ?? {
-      currentPrice: spec.fairPrice,
-      previousPrice: spec.fairPrice,
-      history: [spec.fairPrice],
-    };
-    let price = existing.currentPrice;
-    let prev = existing.previousPrice;
-    let history = [...existing.history];
-
-    for (let s = 0; s < steps; s += 1) {
-      prev = price;
-      const [nextPrice, nextRng] = stepAssetPrice(
-        price,
-        spec.fairPrice,
-        spec.volatility,
-        0.6,
-        1.6,
-        currentRng,
-      );
-      price = nextPrice;
-      currentRng = nextRng;
-      history.push(price);
-    }
-
-    if (history.length > ECONOMY_CONFIG.MARKET_HISTORY_LENGTH) {
-      history = history.slice(history.length - ECONOMY_CONFIG.MARKET_HISTORY_LENGTH);
-    }
-
-    nextStocks[spec.id] = {
-      currentPrice: price,
-      previousPrice: prev,
-      history,
-    };
-  }
-
-  for (const spec of CRYPTO_CATALOG) {
-    const existing = nextCrypto[spec.id] ?? {
-      currentPrice: spec.fairPrice,
-      previousPrice: spec.fairPrice,
-      history: [spec.fairPrice],
-    };
-    let price = existing.currentPrice;
-    let prev = existing.previousPrice;
-    let history = [...existing.history];
-
-    for (let s = 0; s < steps; s += 1) {
-      prev = price;
-      const [nextPrice, nextRng] = stepAssetPrice(
-        price,
-        spec.fairPrice,
-        spec.volatility,
-        0.35,
-        2.4,
-        currentRng,
-      );
-      price = nextPrice;
-      currentRng = nextRng;
-      history.push(price);
-    }
-
-    if (history.length > ECONOMY_CONFIG.MARKET_HISTORY_LENGTH) {
-      history = history.slice(history.length - ECONOMY_CONFIG.MARKET_HISTORY_LENGTH);
-    }
-
-    nextCrypto[spec.id] = {
-      currentPrice: price,
-      previousPrice: prev,
-      history,
-    };
+  for (let s = 0; s < steps; s += 1) {
+    currentRng = stepMarketWorkingBuffers(buffers, currentRng);
   }
 
   return {
     ...state,
-    market: {
-      stocks: nextStocks,
-      crypto: nextCrypto,
-      lastUpdatedAtMs:
-        state.market.lastUpdatedAtMs + steps * ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS,
-    },
-    rng: currentRng,
+    market: finalizeMarketWorkingBuffers(buffers),
+    ...withDomainRng(state, 'market', currentRng),
   };
 }
 
@@ -370,8 +431,8 @@ export function buyStockShares(
     : [...state.stockHoldings, updatedHolding];
 
   const nextBalance = subMoney(state.profile.balance, totalCost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'stock_buy',
     subMoney(ZERO_MONEY, totalCost),
     nextBalance,
@@ -385,9 +446,8 @@ export function buyStockShares(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       stockHoldings: nextHoldings,
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -422,8 +482,8 @@ export function sellStockShares(
         );
 
   const nextBalance = addMoney(state.profile.balance, proceeds);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'stock_sell',
     proceeds,
     nextBalance,
@@ -437,9 +497,8 @@ export function sellStockShares(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       stockHoldings: nextHoldings,
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -469,8 +528,8 @@ export function buyRealEstateProperty(
   };
 
   const nextBalance = subMoney(state.profile.balance, spec.price);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'property_buy',
     subMoney(ZERO_MONEY, spec.price),
     nextBalance,
@@ -484,9 +543,8 @@ export function buyRealEstateProperty(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       ownedProperties: [...state.ownedProperties, property],
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -526,8 +584,8 @@ export function upgradeRealEstateProperty(
   );
 
   const nextBalance = subMoney(state.profile.balance, cost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'property_upgrade',
     subMoney(ZERO_MONEY, cost),
     nextBalance,
@@ -541,9 +599,8 @@ export function upgradeRealEstateProperty(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       ownedProperties: nextProperties,
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -564,8 +621,8 @@ export function sellRealEstateProperty(
   );
 
   const nextBalance = addMoney(state.profile.balance, resaleValue);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'property_sell',
     resaleValue,
     nextBalance,
@@ -579,9 +636,8 @@ export function sellRealEstateProperty(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       ownedProperties: state.ownedProperties.filter((p) => p.propertyId !== propertyId),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -632,8 +688,8 @@ export function buyCryptoUsd(
     : [...state.cryptoHoldings, updatedHolding];
 
   const nextBalance = subMoney(state.profile.balance, normalizedUsd);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'crypto_buy',
     subMoney(ZERO_MONEY, normalizedUsd),
     nextBalance,
@@ -647,9 +703,8 @@ export function buyCryptoUsd(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       cryptoHoldings: nextHoldings,
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -703,8 +758,8 @@ export function sellCryptoFraction(
   }
 
   const nextBalance = addMoney(state.profile.balance, proceeds);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'crypto_sell',
     proceeds,
     nextBalance,
@@ -718,9 +773,8 @@ export function sellCryptoFraction(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       cryptoHoldings: nextHoldings,
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -805,8 +859,8 @@ export function buyCryptoQuantity(
     : [...state.cryptoHoldings, updatedHolding];
 
   const nextBalance = subMoney(state.profile.balance, normalizedUsd);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'crypto_buy',
     subMoney(ZERO_MONEY, normalizedUsd),
     nextBalance,
@@ -820,9 +874,8 @@ export function buyCryptoQuantity(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       cryptoHoldings: nextHoldings,
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -876,8 +929,8 @@ export function sellCryptoQuantity(
   }
 
   const nextBalance = addMoney(state.profile.balance, proceeds);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'crypto_sell',
     proceeds,
     nextBalance,
@@ -891,9 +944,8 @@ export function sellCryptoQuantity(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       cryptoHoldings: nextHoldings,
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };

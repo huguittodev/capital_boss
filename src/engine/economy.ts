@@ -10,29 +10,30 @@ import {
 import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState } from './markets';
 import {
-  MoneyDecimal,
   ZERO_MONEY,
   addMoney,
-  gtMoney,
   gteMoney,
   subMoney,
   toDecimal,
   toMoneyString,
   type MoneyString,
 } from './money';
-import { createRngState } from './prng';
+import { createDomainRngStreams } from './prng';
 import { resolveSectorAdapter, SECTOR_ENGINE_REGISTRY } from './sectors';
 import {
-  computeBusinessHourlyExact,
-  computeRealEstateHourlyRentExact,
-  computeStockHourlyDividendsExact,
   getBusinessResaleValue,
   getBusinessUpgradeCost,
   getNetWorth,
   getTapReward,
   getTapUpgradeCost,
 } from './selectors';
-import { createTransaction, generateDeterministicId } from './txHelpers';
+import { advanceSimulationTo } from './simulation';
+import {
+  createSequencedTransaction,
+  generateDeterministicId,
+  getDomainRng,
+  withDomainRng,
+} from './txHelpers';
 import {
   SAVE_SCHEMA_VERSION,
   type BankCardId,
@@ -46,8 +47,6 @@ import {
   type TransactionRecord,
 } from './types';
 
-const MS_PER_HOUR = 3_600_000;
-
 export function createInitialGameState(
   seed: number,
   nowMs: TimestampMs,
@@ -55,8 +54,12 @@ export function createInitialGameState(
 ): GameState {
   const cleanName = bossName.trim() || 'Boss';
   const tapLevel = 1;
-  const initialRng = createRngState(seed);
-  const [initialMarket, nextRng] = createInitialMarketState(initialRng, nowMs);
+  const baseStreams = createDomainRngStreams(seed);
+  const [initialMarket, nextMarketRng] = createInitialMarketState(baseStreams.market, nowMs);
+  const rngStreams = {
+    ...baseStreams,
+    market: nextMarketRng,
+  };
 
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
@@ -70,6 +73,7 @@ export function createInitialGameState(
       baseTapReward: getTapReward(tapLevel),
       accruedFraction: '0',
       claimedRewardIds: [],
+      nextTxSeq: 1,
     },
     businesses: [],
     ownedFacilities: [],
@@ -94,7 +98,8 @@ export function createInitialGameState(
     lastEventSpawnAtMs: nowMs,
     lastCrisisAtMs: nowMs,
     residence: createInitialResidenceState(),
-    rng: nextRng,
+    rng: rngStreams.gameplay,
+    rngStreams,
     lastTickAtMs: nowMs,
     lastSavedAtMs: nowMs,
   };
@@ -147,8 +152,8 @@ export function upgradeTapLevel(
   const nextBalance = subMoney(state.profile.balance, cost);
   const negativeAmount = subMoney(ZERO_MONEY, cost);
 
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'tap_upgrade',
     negativeAmount,
     nextBalance,
@@ -169,8 +174,8 @@ export function upgradeTapLevel(
         balance: nextBalance,
         tapLevel: newLevel,
         baseTapReward: newTapReward,
+        nextTxSeq,
       },
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -199,12 +204,16 @@ export function buyBusiness(
     return { ok: false, reason: 'insufficient_funds', state };
   }
 
-  const [bizId, rngAfterId] = generateDeterministicId(state.rng, 'biz', nowMs);
+  const [bizId, rngAfterId] = generateDeterministicId(
+    getDomainRng(state, 'gameplay'),
+    'biz',
+    nowMs,
+  );
   const newBusiness: BusinessEntity = { id: bizId, ...businessBase };
 
   const nextBalance = subMoney(state.profile.balance, cost);
-  const [transaction, nextRng] = createTransaction(
-    rngAfterId,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'business_purchase',
     subMoney(ZERO_MONEY, cost),
     nextBalance,
@@ -222,9 +231,10 @@ export function buyBusiness(
       profile: {
         ...state.profile,
         balance: nextBalance,
+        nextTxSeq,
       },
       businesses: [...state.businesses, newBusiness],
-      rng: nextRng,
+      ...withDomainRng(state, 'gameplay', rngAfterId),
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -256,8 +266,8 @@ export function upgradeBusiness(
   const updated = resolveSectorAdapter(current).applyUpgrade(current, cost);
 
   const nextBalance = subMoney(state.profile.balance, cost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'business_upgrade',
     subMoney(ZERO_MONEY, cost),
     nextBalance,
@@ -275,9 +285,9 @@ export function upgradeBusiness(
       profile: {
         ...state.profile,
         balance: nextBalance,
+        nextTxSeq,
       },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -298,8 +308,8 @@ export function sellBusiness(
 
   const resaleValue = getBusinessResaleValue(current);
   const nextBalance = addMoney(state.profile.balance, resaleValue);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'business_sale',
     resaleValue,
     nextBalance,
@@ -313,9 +323,8 @@ export function sellBusiness(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.filter((b) => b.id !== businessId),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -335,8 +344,8 @@ export function buyFacility(
   }
 
   const nextBalance = subMoney(state.profile.balance, spec.cost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'facility_purchase',
     subMoney(ZERO_MONEY, spec.cost),
     nextBalance,
@@ -349,9 +358,8 @@ export function buyFacility(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       ownedFacilities: [...state.ownedFacilities, facilityId],
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -375,7 +383,11 @@ export function buyVehicleItem(
     return { ok: false, reason: 'insufficient_funds', state };
   }
 
-  const [ownedId, rngAfterItem] = generateDeterministicId(state.rng, 'item', nowMs);
+  const [ownedId, rngAfterItem] = generateDeterministicId(
+    getDomainRng(state, 'gameplay'),
+    'item',
+    nowMs,
+  );
   const owned: OwnedItemRecord = {
     id: ownedId,
     itemId: spec.id,
@@ -385,8 +397,8 @@ export function buyVehicleItem(
   };
 
   const nextBalance = subMoney(state.profile.balance, spec.price);
-  const [transaction, nextRng] = createTransaction(
-    rngAfterItem,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'item_purchase',
     subMoney(ZERO_MONEY, spec.price),
     nextBalance,
@@ -400,9 +412,9 @@ export function buyVehicleItem(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       ownedItems: [...state.ownedItems, owned],
-      rng: nextRng,
+      ...withDomainRng(state, 'gameplay', rngAfterItem),
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -422,8 +434,8 @@ export function sellVehicleItem(
     toDecimal(owned.purchasePrice).times(toDecimal(ECONOMY_CONFIG.ITEM_RESALE_FACTOR)),
   );
   const nextBalance = addMoney(state.profile.balance, resalePrice);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'item_sale',
     resalePrice,
     nextBalance,
@@ -437,9 +449,8 @@ export function sellVehicleItem(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       ownedItems: state.ownedItems.filter((i) => i.id !== ownedItemId),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -462,8 +473,8 @@ export function buyCollectionItem(
   }
 
   const nextBalance = subMoney(state.profile.balance, spec.price);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'collection_purchase',
     subMoney(ZERO_MONEY, spec.price),
     nextBalance,
@@ -476,9 +487,8 @@ export function buyCollectionItem(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       ownedCollectionIds: [...state.ownedCollectionIds, spec.id],
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -504,9 +514,8 @@ export function selectBankCard(
 }
 
 /**
- * Integrates passive business net profit analytically across [lastTickAtMs, nowMs],
- * splitting at active MarketEvent / promo boundaries and carrying sub-cent fractions so
- * 3600 x 1-second ticks equal 1 x 3600-second settlement to the exact cent.
+ * Advances unified chronological simulation (income settlement, market ticks,
+ * macro cycles, market events, and executive crises) across [lastTickAtMs, nowMs].
  */
 export function settleTimeElapsed(
   state: GameState,
@@ -516,129 +525,5 @@ export function settleTimeElapsed(
   readonly summary: OfflineSettlementSummary;
   readonly transaction?: TransactionRecord;
 } {
-  const startMs = state.lastTickAtMs;
-  const rawElapsedMs = Math.max(0, nowMs - startMs);
-  const maxOfflineMs = ECONOMY_CONFIG.MAX_OFFLINE_HOURS * MS_PER_HOUR;
-  const cappedElapsedMs = Math.min(rawElapsedMs, maxOfflineMs);
-  const wasCapped = rawElapsedMs > maxOfflineMs;
-
-  const hasPassiveStreams =
-    state.businesses.length > 0 ||
-    state.stockHoldings.length > 0 ||
-    state.ownedProperties.length > 0;
-
-  if (cappedElapsedMs <= 0 || !hasPassiveStreams) {
-    const nextTickAtMs = Math.max(startMs, nowMs);
-    return {
-      state: {
-        ...state,
-        lastTickAtMs: nextTickAtMs,
-      },
-      summary: {
-        elapsedMs: rawElapsedMs,
-        cappedElapsedMs: 0,
-        wasCapped: false,
-        earned: ZERO_MONEY,
-        settledAtMs: nowMs,
-      },
-    };
-  }
-
-  const endMs = startMs + cappedElapsedMs;
-
-  const boundarySet = new Set<number>([startMs, endMs]);
-  for (const ev of state.economy.activeEvents) {
-    if (ev.startsAtMs > startMs && ev.startsAtMs < endMs) {
-      boundarySet.add(ev.startsAtMs);
-    }
-    if (ev.endsAtMs > startMs && ev.endsAtMs < endMs) {
-      boundarySet.add(ev.endsAtMs);
-    }
-  }
-  const boundaries = Array.from(boundarySet).sort((a, b) => a - b);
-
-  const passiveInvestmentHourly = computeStockHourlyDividendsExact(state).plus(
-    computeRealEstateHourlyRentExact(state),
-  );
-
-  let exactDelta = toDecimal(0);
-
-  for (let i = 0; i < boundaries.length - 1; i += 1) {
-    const segStart = boundaries[i];
-    const segEnd = boundaries[i + 1];
-    if (segStart === undefined || segEnd === undefined || segEnd <= segStart) {
-      continue;
-    }
-
-    const elapsedMs = segEnd - segStart;
-    let segmentHourlyNet = passiveInvestmentHourly;
-    for (const business of state.businesses) {
-      const hourly = computeBusinessHourlyExact(
-        business,
-        state.economy,
-        segStart,
-        state.businesses,
-      );
-      segmentHourlyNet = segmentHourlyNet.plus(hourly.net);
-    }
-    exactDelta = exactDelta.plus(segmentHourlyNet.times(elapsedMs).dividedBy(MS_PER_HOUR));
-  }
-
-  const carry = toDecimal(state.profile.accruedFraction || '0');
-  const totalWithCarry = exactDelta.plus(carry);
-
-  const snappedForCents = totalWithCarry.toDecimalPlaces(18, MoneyDecimal.ROUND_HALF_EVEN);
-  const wholeCentsDecimal = snappedForCents.toDecimalPlaces(2, MoneyDecimal.ROUND_DOWN);
-  const nextFractionDecimal = totalWithCarry.minus(wholeCentsDecimal);
-
-  const earned = toMoneyString(wholeCentsDecimal);
-  const nextBalanceRaw = addMoney(state.profile.balance, earned);
-  const nextBalance = gtMoney(nextBalanceRaw, ZERO_MONEY) ? nextBalanceRaw : ZERO_MONEY;
-  const nextLifetime = gtMoney(earned, ZERO_MONEY)
-    ? addMoney(state.profile.totalEarnedLifetime, earned)
-    : state.profile.totalEarnedLifetime;
-
-  const shouldLogOfflineTx =
-    cappedElapsedMs >= ECONOMY_CONFIG.MIN_OFFLINE_MODAL_SECONDS * 1000 &&
-    gtMoney(earned, ZERO_MONEY);
-
-  let nextRng = state.rng;
-  let transaction: TransactionRecord | undefined;
-
-  if (shouldLogOfflineTx) {
-    const [tx, updatedRng] = createTransaction(
-      state.rng,
-      'offline_income',
-      earned,
-      nextBalance,
-      nowMs,
-      `offline-${Math.round(cappedElapsedMs / 1000)}s`,
-    );
-    transaction = tx;
-    nextRng = updatedRng;
-  }
-
-  const nextState: GameState = {
-    ...state,
-    profile: {
-      ...state.profile,
-      balance: nextBalance,
-      totalEarnedLifetime: nextLifetime,
-      accruedFraction: nextFractionDecimal.toString(),
-    },
-    rng: nextRng,
-    lastTickAtMs: Math.max(startMs, nowMs),
-  };
-
-  return {
-    state: nextState,
-    transaction,
-    summary: {
-      elapsedMs: rawElapsedMs,
-      cappedElapsedMs,
-      wasCapped,
-      earned,
-      settledAtMs: nowMs,
-    },
-  };
+  return advanceSimulationTo(state, nowMs);
 }

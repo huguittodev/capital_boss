@@ -13,8 +13,6 @@ import {
 } from '@/database/saveRepository';
 import {
   ZERO_MONEY,
-  advanceLivingEconomy,
-  advanceMarketPrices,
   buyBusiness as engineBuyBusiness,
   buyCollectionItem as engineBuyCollectionItem,
   buyCryptoQuantity as engineBuyCryptoQuantity,
@@ -242,7 +240,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       if (loadedState) {
         const settled = settleTimeElapsed(loadedState, nowMs);
-        finalState = advanceMarketPrices(settled.state, nowMs);
+        finalState = settled.state;
         const newTxs = settled.transaction ? [settled.transaction] : [];
         if (newTxs.length > 0) {
           transactions = prependTransactions(transactions, newTxs);
@@ -458,29 +456,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       const nowMs = Date.now();
-      let nextState = gameState;
-      let changed = false;
-
-      const hasPassiveStreams =
-        gameState.businesses.length > 0 ||
-        gameState.stockHoldings.length > 0 ||
-        gameState.ownedProperties.length > 0;
-
-      if (hasPassiveStreams) {
-        nextState = settleTimeElapsed(nextState, nowMs).state;
-        changed = true;
-      }
-
-      if (nowMs - nextState.market.lastUpdatedAtMs >= ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS) {
-        nextState = advanceMarketPrices(nextState, nowMs);
-        nextState = advanceLivingEconomy(nextState, nowMs);
-        changed = true;
-      }
-
-      if (changed) {
+      const settled = settleTimeElapsed(gameState, nowMs);
+      if (settled.state !== gameState) {
         set({
-          gameState: nextState,
-          isDirty: isDirty || hasPassiveStreams || changed,
+          gameState: settled.state,
+          isDirty: isDirty || settled.state !== gameState,
         });
       }
     },
@@ -501,7 +481,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       const nowMs = Date.now();
       const settled = settleTimeElapsed(gameState, nowMs);
-      const nextState = advanceMarketPrices(settled.state, nowMs);
+      const nextState = settled.state;
       const newTxs = settled.transaction ? [settled.transaction] : [];
       const nextTxs = prependTransactions(recentTransactions, newTxs);
 

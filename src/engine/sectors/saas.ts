@@ -9,7 +9,7 @@ import {
   toMoneyString,
   type MoneyString,
 } from '../money';
-import { createTransaction } from '../txHelpers';
+import { createSequencedTransaction } from '../txHelpers';
 import type {
   BusinessEntity,
   EngineResult,
@@ -209,8 +209,8 @@ export function shipSaasFeature(
   };
 
   const nextBalance = subMoney(state.profile.balance, metrics.nextFeatureCost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'saas_action',
     subMoney(ZERO_MONEY, metrics.nextFeatureCost),
     nextBalance,
@@ -223,9 +223,8 @@ export function shipSaasFeature(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -265,8 +264,8 @@ export function runSaasGrowthCampaign(
   };
 
   const nextBalance = subMoney(state.profile.balance, metrics.nextGrowthCost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'saas_action',
     subMoney(ZERO_MONEY, metrics.nextGrowthCost),
     nextBalance,
@@ -280,9 +279,8 @@ export function runSaasGrowthCampaign(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -315,8 +313,8 @@ export function hireSaasEngineer(
   };
 
   const nextBalance = subMoney(state.profile.balance, cost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'saas_action',
     subMoney(ZERO_MONEY, cost),
     nextBalance,
@@ -329,9 +327,8 @@ export function hireSaasEngineer(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };

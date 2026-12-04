@@ -1,18 +1,12 @@
-import { isSupportedBusinessSectorId } from '@/config/businesses';
-import { ECONOMY_CONFIG } from '@/config/economy';
 import {
-  SAVE_SCHEMA_VERSION,
-  addMoney,
-  createInitialMarketState,
-  createInitialResidenceState,
-  ensureCatalogMarketEntries,
-  getTapReward,
-  type BusinessEntity,
+  migrateRawGameState,
   type GameState,
   type TransactionRecord,
   type TransactionType,
 } from '@/engine';
 import type { SupportedLanguage } from '@/locales/i18n';
+
+import { ECONOMY_CONFIG } from '@/config/economy';
 
 import { getDatabase } from './client';
 
@@ -58,102 +52,8 @@ interface PreferenceRow {
 }
 
 function normalizeLoadedGameState(raw: unknown): GameState | null {
-  if (!raw || typeof raw !== 'object') {
-    return null;
-  }
-  const candidate = raw as Partial<GameState>;
-  if (
-    !candidate.profile ||
-    typeof candidate.profile.balance !== 'string' ||
-    !Array.isArray(candidate.businesses) ||
-    !candidate.economy ||
-    !candidate.rng
-  ) {
-    return null;
-  }
-
-  const tapLevel =
-    typeof candidate.profile.tapLevel === 'number' && candidate.profile.tapLevel >= 1
-      ? candidate.profile.tapLevel
-      : 1;
-
-  const nowMs = Date.now();
-  let nextRng = candidate.rng;
-  let market = candidate.market;
-  if (!market || !market.stocks || !market.crypto) {
-    const [initMarket, updatedRng] = createInitialMarketState(nextRng, nowMs);
-    market = initMarket;
-    nextRng = updatedRng;
-  } else {
-    const [patchedMarket, updatedRng] = ensureCatalogMarketEntries(market, nextRng, nowMs);
-    market = patchedMarket;
-    nextRng = updatedRng;
-  }
-
-  let migratedBalance = candidate.profile.balance;
-  const supportedBusinesses: BusinessEntity[] = [];
-  for (const biz of candidate.businesses) {
-    if (biz && typeof biz.sectorId === 'string' && isSupportedBusinessSectorId(biz.sectorId)) {
-      supportedBusinesses.push(biz);
-    } else if (biz && typeof biz.valuation === 'string') {
-      migratedBalance = addMoney(migratedBalance, biz.valuation);
-    }
-  }
-
-  return {
-    schemaVersion: SAVE_SCHEMA_VERSION,
-    profile: {
-      id: candidate.profile.id ?? 'player-1',
-      bossName: candidate.profile.bossName ?? 'Boss',
-      balance: migratedBalance,
-      totalEarnedLifetime: candidate.profile.totalEarnedLifetime ?? migratedBalance,
-      totalTaps: candidate.profile.totalTaps ?? 0,
-      tapLevel,
-      baseTapReward: candidate.profile.baseTapReward ?? getTapReward(tapLevel),
-      accruedFraction: candidate.profile.accruedFraction ?? '0',
-      claimedRewardIds: Array.isArray(candidate.profile.claimedRewardIds)
-        ? candidate.profile.claimedRewardIds
-        : [],
-    },
-    businesses: supportedBusinesses,
-    ownedFacilities: Array.isArray(candidate.ownedFacilities) ? candidate.ownedFacilities : [],
-    ownedItems: Array.isArray(candidate.ownedItems) ? candidate.ownedItems : [],
-    ownedCollectionIds: Array.isArray(candidate.ownedCollectionIds)
-      ? candidate.ownedCollectionIds
-      : [],
-    selectedCardId: candidate.selectedCardId ?? 'base',
-    market,
-    stockHoldings: Array.isArray(candidate.stockHoldings) ? candidate.stockHoldings : [],
-    ownedProperties: Array.isArray(candidate.ownedProperties) ? candidate.ownedProperties : [],
-    cryptoHoldings: Array.isArray(candidate.cryptoHoldings) ? candidate.cryptoHoldings : [],
-    economy: candidate.economy,
-    newsFeed: Array.isArray(candidate.newsFeed) ? candidate.newsFeed : [],
-    pendingCrisis: candidate.pendingCrisis ?? null,
-    lastEventSpawnAtMs:
-      typeof candidate.lastEventSpawnAtMs === 'number' ? candidate.lastEventSpawnAtMs : nowMs,
-    lastCrisisAtMs:
-      typeof candidate.lastCrisisAtMs === 'number' ? candidate.lastCrisisAtMs : nowMs,
-    residence:
-      candidate.residence && typeof candidate.residence === 'object'
-        ? {
-            estateId: candidate.residence.estateId ?? null,
-            securityLevel:
-              typeof candidate.residence.securityLevel === 'number'
-                ? candidate.residence.securityLevel
-                : 0,
-            vaultAssets: {
-              gold_bar: candidate.residence.vaultAssets?.gold_bar ?? 0,
-              platinum_ingot: candidate.residence.vaultAssets?.platinum_ingot ?? 0,
-              diamond_case: candidate.residence.vaultAssets?.diamond_case ?? 0,
-            },
-          }
-        : createInitialResidenceState(),
-    rng: nextRng,
-    lastTickAtMs:
-      typeof candidate.lastTickAtMs === 'number' ? candidate.lastTickAtMs : nowMs,
-    lastSavedAtMs:
-      typeof candidate.lastSavedAtMs === 'number' ? candidate.lastSavedAtMs : nowMs,
-  };
+  const result = migrateRawGameState(raw, Date.now());
+  return result.ok ? result.state : null;
 }
 
 export async function loadGameState(): Promise<GameState | null> {

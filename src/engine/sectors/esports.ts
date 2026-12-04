@@ -10,7 +10,12 @@ import {
   type MoneyString,
 } from '../money';
 import { nextFloat, nextInt } from '../prng';
-import { createTransaction, generateDeterministicId } from '../txHelpers';
+import {
+  createSequencedTransaction,
+  generateDeterministicId,
+  getDomainRng,
+  withDomainRng,
+} from '../txHelpers';
 import type {
   BusinessEntity,
   EngineResult,
@@ -171,7 +176,7 @@ export function signEsportsPlayer(
   }
 
   const [handleIdx, rngAfterIdx] = nextInt(
-    state.rng,
+    getDomainRng(state, 'gameplay'),
     0,
     ESPORTS_CLUB_CONFIG.PLAYER_HANDLES.length - 1,
   );
@@ -204,8 +209,8 @@ export function signEsportsPlayer(
   };
 
   const nextBalance = subMoney(state.profile.balance, tierSpec.signCost);
-  const [transaction, nextRng] = createTransaction(
-    rngAfterId,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'esports_action',
     subMoney(ZERO_MONEY, tierSpec.signCost),
     nextBalance,
@@ -218,9 +223,9 @@ export function signEsportsPlayer(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
+      ...withDomainRng(state, 'gameplay', rngAfterId),
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -301,8 +306,8 @@ export function startEsportsTournament(
   };
 
   const nextBalance = subMoney(state.profile.balance, spec.entryFee);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'esports_action',
     subMoney(ZERO_MONEY, spec.entryFee),
     nextBalance,
@@ -315,9 +320,8 @@ export function startEsportsTournament(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -351,7 +355,7 @@ export function claimEsportsTournament(
   }
 
   const metrics = getEsportsMetrics(esports);
-  const [roll, rngAfterRoll] = nextFloat(state.rng);
+  const [roll, rngAfterRoll] = nextFloat(getDomainRng(state, 'gameplay'));
   const edge = Math.max(0, metrics.teamPower - spec.minTeamPower);
   const effectiveRoll = roll + edge * 0.008;
 
@@ -400,8 +404,8 @@ export function claimEsportsTournament(
 
   const nextBalance = addMoney(state.profile.balance, prizeMoney);
   const nextLifetime = addMoney(state.profile.totalEarnedLifetime, prizeMoney);
-  const [transaction, nextRng] = createTransaction(
-    rngAfterRoll,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'esports_prize',
     prizeMoney,
     nextBalance,
@@ -420,9 +424,10 @@ export function claimEsportsTournament(
         ...state.profile,
         balance: nextBalance,
         totalEarnedLifetime: nextLifetime,
+        nextTxSeq,
       },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
+      ...withDomainRng(state, 'gameplay', rngAfterRoll),
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };

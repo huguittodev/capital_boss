@@ -10,7 +10,12 @@ import {
   type MoneyString,
 } from '../money';
 import { nextFloat } from '../prng';
-import { createTransaction, generateDeterministicId } from '../txHelpers';
+import {
+  createSequencedTransaction,
+  generateDeterministicId,
+  getDomainRng,
+  withDomainRng,
+} from '../txHelpers';
 import type {
   BusinessEntity,
   EngineResult,
@@ -166,8 +171,8 @@ export function hireGameStudioStaff(
   };
 
   const nextBalance = subMoney(state.profile.balance, staffSpec.hireCost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'game_studio_dev',
     subMoney(ZERO_MONEY, staffSpec.hireCost),
     nextBalance,
@@ -180,9 +185,8 @@ export function hireGameStudioStaff(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -281,8 +285,8 @@ export function startGameProject(
   };
 
   const nextBalance = subMoney(state.profile.balance, scopeSpec.budgetCost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'game_studio_dev',
     subMoney(ZERO_MONEY, scopeSpec.budgetCost),
     nextBalance,
@@ -295,9 +299,8 @@ export function startGameProject(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -330,7 +333,7 @@ export function releaseGameProject(
     return { ok: false, reason: 'invalid_action', state };
   }
 
-  const [roll, rngAfterRoll] = nextFloat(state.rng);
+  const [roll, rngAfterRoll] = nextFloat(getDomainRng(state, 'gameplay'));
   const [gameId, rngAfterId] = generateDeterministicId(rngAfterRoll, 'game', nowMs);
 
   const synergyBonus =
@@ -383,8 +386,8 @@ export function releaseGameProject(
 
   const nextBalance = addMoney(state.profile.balance, payout);
   const nextLifetime = addMoney(state.profile.totalEarnedLifetime, payout);
-  const [transaction, nextRng] = createTransaction(
-    rngAfterId,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'game_studio_release',
     payout,
     nextBalance,
@@ -403,9 +406,10 @@ export function releaseGameProject(
         ...state.profile,
         balance: nextBalance,
         totalEarnedLifetime: nextLifetime,
+        nextTxSeq,
       },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
+      ...withDomainRng(state, 'gameplay', rngAfterId),
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };

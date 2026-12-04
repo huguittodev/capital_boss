@@ -9,7 +9,7 @@ import {
   toMoneyString,
   type MoneyString,
 } from '../money';
-import { createTransaction } from '../txHelpers';
+import { createSequencedTransaction } from '../txHelpers';
 import type {
   BusinessEntity,
   EngineResult,
@@ -185,8 +185,8 @@ export function upgradeEvBatteryRd(
   };
 
   const nextBalance = subMoney(state.profile.balance, metrics.nextRdCost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'ev_action',
     subMoney(ZERO_MONEY, metrics.nextRdCost),
     nextBalance,
@@ -199,9 +199,8 @@ export function upgradeEvBatteryRd(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -244,8 +243,8 @@ export function unlockEvModel(
   };
 
   const nextBalance = subMoney(state.profile.balance, modelSpec.unlockCost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'ev_action',
     subMoney(ZERO_MONEY, modelSpec.unlockCost),
     nextBalance,
@@ -258,9 +257,8 @@ export function unlockEvModel(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };

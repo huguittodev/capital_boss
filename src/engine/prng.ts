@@ -7,10 +7,64 @@ export interface SeededRngState {
   readonly calls: number;
 }
 
+export type RngDomain = 'market' | 'economy' | 'gameplay';
+
+export interface DomainRngStreams {
+  readonly market: SeededRngState;
+  readonly economy: SeededRngState;
+  readonly gameplay: SeededRngState;
+}
+
+const MARKET_DOMAIN_SALT = 0x9e3779b9;
+const ECONOMY_DOMAIN_SALT = 0x7f4a7c15;
+
+function mixSeed32(baseSeed: number, salt: number): number {
+  let h = (baseSeed ^ salt) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
 export function createRngState(seed: number): SeededRngState {
   return {
     seed: seed >>> 0,
     calls: 0,
+  };
+}
+
+/**
+ * Creates orthogonal PRNG streams so market volatility, macro economy events,
+ * and player actions never perturb one another's future sequences.
+ */
+export function createDomainRngStreams(baseSeed: number): DomainRngStreams {
+  const normalized = baseSeed >>> 0;
+  return {
+    market: createRngState(mixSeed32(normalized, MARKET_DOMAIN_SALT)),
+    economy: createRngState(mixSeed32(normalized, ECONOMY_DOMAIN_SALT)),
+    gameplay: createRngState(normalized),
+  };
+}
+
+/**
+ * Upgrades a legacy single SeededRngState (v1-v3 saves) into domain-separated streams
+ * while preserving the legacy gameplay cursor verbatim.
+ */
+export function deriveDomainRngStreamsFromLegacy(legacyRng: SeededRngState): DomainRngStreams {
+  const safeSeed = (typeof legacyRng.seed === 'number' && Number.isFinite(legacyRng.seed)
+    ? legacyRng.seed
+    : 1) >>> 0;
+  const safeCalls =
+    typeof legacyRng.calls === 'number' && Number.isFinite(legacyRng.calls) && legacyRng.calls >= 0
+      ? Math.floor(legacyRng.calls)
+      : 0;
+  const mixedSeed = (safeSeed ^ Math.imul(safeCalls + 1, 0x27d4eb2d)) >>> 0;
+  return {
+    market: createRngState(mixSeed32(mixedSeed, MARKET_DOMAIN_SALT)),
+    economy: createRngState(mixSeed32(mixedSeed, ECONOMY_DOMAIN_SALT)),
+    gameplay: {
+      seed: safeSeed,
+      calls: safeCalls,
+    },
   };
 }
 

@@ -273,3 +273,17 @@ export function buildFullBaselineV3GameState(
 }
 
 export const RAW_V3_SAVE: GameState = buildFullBaselineV3GameState();
+
+/**
+ * Legacy pre-3.0.4 v3 raw save payload (no rngStreams, no profile.nextTxSeq)
+ * used to verify v3 -> v4 migration integrity.
+ */
+export const RAW_V3_LEGACY_SAVE: Record<string, unknown> = (() => {
+  const { rngStreams: _streams, profile, ...rest } = buildFullBaselineV3GameState();
+  const { nextTxSeq: _seq, ...legacyProfile } = profile;
+  return {
+    ...rest,
+    schemaVersion: 3,
+    profile: legacyProfile,
+  };
+})();

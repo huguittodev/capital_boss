@@ -40,8 +40,10 @@ describe('engine/livingEconomy', () => {
       START_MS + ECONOMY_CONFIG.ECONOMY_CYCLE_INTERVAL_MS + 1000,
     );
     expect(afterExpansion.economy.cyclePhase).toBe('expansion');
-    expect(afterExpansion.newsFeed.length).toBeGreaterThanOrEqual(1);
-    expect(afterExpansion.newsFeed[0]?.category).toBe('event');
+    expect(afterExpansion.newsFeed.length).toBeGreaterThanOrEqual(2);
+    // Chronologically, events spawn at 90s/180s before the 300s cycle rotation
+    expect(afterExpansion.newsFeed[0]?.category).toBe('cycle');
+    expect(afterExpansion.newsFeed.some((item) => item.category === 'event')).toBe(true);
 
     // Advance another cycle interval -> peak
     const afterPeak = advanceLivingEconomy(

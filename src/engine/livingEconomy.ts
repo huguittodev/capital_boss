@@ -20,8 +20,13 @@ import {
   toMoneyString,
   type MoneyString,
 } from './money';
-import { nextFloat, nextInt } from './prng';
-import { createTransaction, generateDeterministicId } from './txHelpers';
+import { nextFloat, nextInt, type SeededRngState } from './prng';
+import {
+  createSequencedTransaction,
+  generateDeterministicId,
+  getDomainRng,
+  withDomainRng,
+} from './txHelpers';
 import type {
   CrisisOptionId,
   EngineResult,
@@ -58,28 +63,114 @@ function computeCrisisOptionCost(balance: MoneyString, option: CrisisOptionSpec)
   return toMoneyString(clamped.toDecimalPlaces(0, MoneyDecimal.ROUND_HALF_UP));
 }
 
-export function advanceLivingEconomy(state: GameState, nowMs: TimestampMs): GameState {
-  let rng = state.rng;
-  let economy = state.economy;
-  let newsFeed = state.newsFeed;
-  let pendingCrisis = state.pendingCrisis;
-  let lastEventSpawnAtMs = state.lastEventSpawnAtMs;
-  let lastCrisisAtMs = state.lastCrisisAtMs;
+export interface LivingEconomyStepInput {
+  readonly balance: MoneyString;
+  readonly businessesCount: number;
+  readonly economy: GameState['economy'];
+  readonly newsFeed: readonly NewsFeedItem[];
+  readonly pendingCrisis: GameState['pendingCrisis'];
+  readonly lastEventSpawnAtMs: TimestampMs;
+  readonly lastCrisisAtMs: TimestampMs;
+  readonly economyRng: SeededRngState;
+}
+
+export interface LivingEconomyStepResult {
+  readonly economy: GameState['economy'];
+  readonly newsFeed: readonly NewsFeedItem[];
+  readonly pendingCrisis: GameState['pendingCrisis'];
+  readonly lastEventSpawnAtMs: TimestampMs;
+  readonly lastCrisisAtMs: TimestampMs;
+  readonly economyRng: SeededRngState;
+  readonly changed: boolean;
+}
+
+/**
+ * Computes the earliest chronological timestamp <= endMs where a living economy transition
+ * (event start/expiry, macro cycle rotation, event spawn, or crisis spawn) occurs.
+ */
+export function findNextLivingEconomyBoundaryMs(
+  economy: GameState['economy'],
+  lastEventSpawnAtMs: TimestampMs,
+  lastCrisisAtMs: TimestampMs,
+  businessesCount: number,
+  hasPendingCrisis: boolean,
+  curMs: TimestampMs,
+  endMs: TimestampMs,
+): TimestampMs | null {
+  let earliest = Number.POSITIVE_INFINITY;
+
+  for (const ev of economy.activeEvents) {
+    if (ev.startsAtMs > curMs && ev.startsAtMs < earliest) {
+      earliest = ev.startsAtMs;
+    }
+    if (ev.endsAtMs <= curMs) {
+      earliest = curMs;
+    } else if (ev.endsAtMs < earliest) {
+      earliest = ev.endsAtMs;
+    }
+  }
+
+  const nextCycleMs = economy.lastUpdatedAtMs + ECONOMY_CONFIG.ECONOMY_CYCLE_INTERVAL_MS;
+  const effectiveCycleMs = nextCycleMs <= curMs ? curMs : nextCycleMs;
+  if (effectiveCycleMs < earliest) {
+    earliest = effectiveCycleMs;
+  }
+
+  const survivingEventsAfterCur = economy.activeEvents.filter((ev) => ev.endsAtMs > curMs).length;
+  if (
+    survivingEventsAfterCur < ECONOMY_CONFIG.MAX_ACTIVE_EVENTS &&
+    MARKET_EVENT_TEMPLATES.length > 0
+  ) {
+    const nextEventMs = Math.max(curMs, lastEventSpawnAtMs + ECONOMY_CONFIG.MARKET_EVENT_COOLDOWN_MS);
+    if (nextEventMs < earliest) {
+      earliest = nextEventMs;
+    }
+  }
+
+  if (
+    businessesCount > 0 &&
+    !hasPendingCrisis &&
+    EXECUTIVE_CRISIS_TEMPLATES.length > 0
+  ) {
+    const nextCrisisMs = Math.max(curMs, lastCrisisAtMs + ECONOMY_CONFIG.CRISIS_COOLDOWN_MS);
+    if (nextCrisisMs < earliest) {
+      earliest = nextCrisisMs;
+    }
+  }
+
+  return earliest <= endMs ? earliest : null;
+}
+
+/**
+ * Applies all living-economy transitions due at exact chronological timestamp boundaryMs
+ * using canonical priority: (1) prune expired events, (2) macro cycle, (3) event spawn, (4) crisis spawn.
+ */
+export function stepLivingEconomyAtBoundary(
+  input: LivingEconomyStepInput,
+  boundaryMs: TimestampMs,
+): LivingEconomyStepResult {
+  let rng = input.economyRng;
+  let economy = input.economy;
+  let newsFeed = input.newsFeed;
+  let pendingCrisis = input.pendingCrisis;
+  let lastEventSpawnAtMs = input.lastEventSpawnAtMs;
+  let lastCrisisAtMs = input.lastCrisisAtMs;
   let changed = false;
 
-  // 1. Prune expired market events
-  const activeEvents = economy.activeEvents.filter((ev) => ev.endsAtMs > nowMs);
+  // 1. Prune expired market events at boundaryMs
+  const activeEvents = economy.activeEvents.filter((ev) => ev.endsAtMs > boundaryMs);
   if (activeEvents.length !== economy.activeEvents.length) {
     economy = { ...economy, activeEvents };
     changed = true;
   }
 
-  // 2. Rotate macro economic cycle
-  if (nowMs - economy.lastUpdatedAtMs >= ECONOMY_CONFIG.ECONOMY_CYCLE_INTERVAL_MS) {
+  // 2. Rotate macro economic cycle if due at boundaryMs
+  const nextCycleDueMs = economy.lastUpdatedAtMs + ECONOMY_CONFIG.ECONOMY_CYCLE_INTERVAL_MS;
+  if (nextCycleDueMs <= boundaryMs) {
     const curIdx = CYCLE_ORDER.indexOf(economy.cyclePhase);
     const nextPhase = CYCLE_ORDER[(curIdx + 1) % CYCLE_ORDER.length] ?? 'recovery';
     const profile = CYCLE_MACRO_PROFILES[nextPhase];
-    const [newsId, nextRng] = generateDeterministicId(rng, 'news-cycle', nowMs);
+    const [newsId, nextRng] = generateDeterministicId(rng, 'news-cycle', boundaryMs);
     rng = nextRng;
 
     economy = {
@@ -88,7 +179,7 @@ export function advanceLivingEconomy(state: GameState, nowMs: TimestampMs): Game
       inflationRateAnnual: profile.inflationRateAnnual,
       interestRateAnnual: profile.interestRateAnnual,
       laborCostIndex: profile.laborCostIndex,
-      lastUpdatedAtMs: nowMs,
+      lastUpdatedAtMs: nextCycleDueMs,
     };
 
     const item: NewsFeedItem = {
@@ -96,7 +187,7 @@ export function advanceLivingEconomy(state: GameState, nowMs: TimestampMs): Game
       category: 'cycle',
       titleKey: profile.titleKey,
       summaryKey: profile.summaryKey,
-      createdAtMs: nowMs,
+      createdAtMs: nextCycleDueMs,
       impactTone: profile.impactTone,
     };
     newsFeed = [item, ...newsFeed].slice(0, ECONOMY_CONFIG.MAX_NEWS_FEED_ITEMS);
@@ -106,18 +197,16 @@ export function advanceLivingEconomy(state: GameState, nowMs: TimestampMs): Game
   // 3. Spawn timed market event (up to MAX_ACTIVE_EVENTS concurrent)
   if (
     economy.activeEvents.length < ECONOMY_CONFIG.MAX_ACTIVE_EVENTS &&
-    nowMs - lastEventSpawnAtMs >= ECONOMY_CONFIG.MARKET_EVENT_COOLDOWN_MS &&
+    boundaryMs - lastEventSpawnAtMs >= ECONOMY_CONFIG.MARKET_EVENT_COOLDOWN_MS &&
     MARKET_EVENT_TEMPLATES.length > 0
   ) {
-    const activeTemplateIds = new Set(
-      economy.activeEvents.map((e) => e.titleKey),
-    );
+    const activeTemplateIds = new Set(economy.activeEvents.map((e) => e.titleKey));
     const candidates = MARKET_EVENT_TEMPLATES.filter((t) => !activeTemplateIds.has(t.titleKey));
     const pool = candidates.length > 0 ? candidates : MARKET_EVENT_TEMPLATES;
     const [idx, rngAfterIdx] = nextInt(rng, 0, pool.length - 1);
     const tpl = pool[idx] ?? MARKET_EVENT_TEMPLATES[0]!;
-    const [evId, rngAfterEv] = generateDeterministicId(rngAfterIdx, `ev-${tpl.id}`, nowMs);
-    const [newsId, rngAfterNews] = generateDeterministicId(rngAfterEv, `news-${tpl.id}`, nowMs);
+    const [evId, rngAfterEv] = generateDeterministicId(rngAfterIdx, `ev-${tpl.id}`, boundaryMs);
+    const [newsId, rngAfterNews] = generateDeterministicId(rngAfterEv, `news-${tpl.id}`, boundaryMs);
     rng = rngAfterNews;
 
     const newEvent: MarketEvent = {
@@ -127,8 +216,8 @@ export function advanceLivingEconomy(state: GameState, nowMs: TimestampMs): Game
       affectedSectors: tpl.affectedSectors,
       revenueMultiplier: tpl.revenueMultiplier,
       expenseMultiplier: tpl.expenseMultiplier,
-      startsAtMs: nowMs,
-      endsAtMs: nowMs + tpl.durationMs,
+      startsAtMs: boundaryMs,
+      endsAtMs: boundaryMs + tpl.durationMs,
     };
 
     const newsItem: NewsFeedItem = {
@@ -136,7 +225,7 @@ export function advanceLivingEconomy(state: GameState, nowMs: TimestampMs): Game
       category: 'event',
       titleKey: tpl.titleKey,
       summaryKey: tpl.summaryKey,
-      createdAtMs: nowMs,
+      createdAtMs: boundaryMs,
       impactTone: tpl.impactTone,
     };
 
@@ -145,20 +234,24 @@ export function advanceLivingEconomy(state: GameState, nowMs: TimestampMs): Game
       activeEvents: [...economy.activeEvents, newEvent],
     };
     newsFeed = [newsItem, ...newsFeed].slice(0, ECONOMY_CONFIG.MAX_NEWS_FEED_ITEMS);
-    lastEventSpawnAtMs = nowMs;
+    lastEventSpawnAtMs = boundaryMs;
     changed = true;
   }
 
   // 4. Spawn executive crisis decision if player owns businesses and none pending
   if (
-    state.businesses.length > 0 &&
+    input.businessesCount > 0 &&
     pendingCrisis === null &&
-    nowMs - lastCrisisAtMs >= ECONOMY_CONFIG.CRISIS_COOLDOWN_MS &&
+    boundaryMs - lastCrisisAtMs >= ECONOMY_CONFIG.CRISIS_COOLDOWN_MS &&
     EXECUTIVE_CRISIS_TEMPLATES.length > 0
   ) {
     const [idx, rngAfterIdx] = nextInt(rng, 0, EXECUTIVE_CRISIS_TEMPLATES.length - 1);
     const tpl = EXECUTIVE_CRISIS_TEMPLATES[idx] ?? EXECUTIVE_CRISIS_TEMPLATES[0]!;
-    const [crisisId, rngAfterId] = generateDeterministicId(rngAfterIdx, `crisis-${tpl.id}`, nowMs);
+    const [crisisId, rngAfterId] = generateDeterministicId(
+      rngAfterIdx,
+      `crisis-${tpl.id}`,
+      boundaryMs,
+    );
     rng = rngAfterId;
 
     pendingCrisis = {
@@ -166,26 +259,94 @@ export function advanceLivingEconomy(state: GameState, nowMs: TimestampMs): Game
       templateId: tpl.id,
       titleKey: tpl.titleKey,
       summaryKey: tpl.summaryKey,
-      optionACost: computeCrisisOptionCost(state.profile.balance, tpl.optionA),
-      optionBCost: computeCrisisOptionCost(state.profile.balance, tpl.optionB),
-      createdAtMs: nowMs,
+      optionACost: computeCrisisOptionCost(input.balance, tpl.optionA),
+      optionBCost: computeCrisisOptionCost(input.balance, tpl.optionB),
+      createdAtMs: boundaryMs,
     };
-    lastCrisisAtMs = nowMs;
+    lastCrisisAtMs = boundaryMs;
     changed = true;
   }
 
-  if (!changed) {
-    return state;
-  }
-
   return {
-    ...state,
     economy,
     newsFeed,
     pendingCrisis,
     lastEventSpawnAtMs,
     lastCrisisAtMs,
-    rng,
+    economyRng: rng,
+    changed,
+  };
+}
+
+export function advanceLivingEconomy(state: GameState, nowMs: TimestampMs): GameState {
+  if (nowMs <= state.lastTickAtMs && nowMs <= state.economy.lastUpdatedAtMs) {
+    const hasExpired = state.economy.activeEvents.some((ev) => ev.endsAtMs <= nowMs);
+    const cycleDue =
+      nowMs - state.economy.lastUpdatedAtMs >= ECONOMY_CONFIG.ECONOMY_CYCLE_INTERVAL_MS;
+    if (!hasExpired && !cycleDue) {
+      return state;
+    }
+  }
+
+  let cursor: LivingEconomyStepInput = {
+    balance: state.profile.balance,
+    businessesCount: state.businesses.length,
+    economy: state.economy,
+    newsFeed: state.newsFeed,
+    pendingCrisis: state.pendingCrisis,
+    lastEventSpawnAtMs: state.lastEventSpawnAtMs,
+    lastCrisisAtMs: state.lastCrisisAtMs,
+    economyRng: getDomainRng(state, 'economy'),
+  };
+  let curMs = Math.min(state.lastTickAtMs, nowMs);
+  let anyChanged = false;
+
+  while (true) {
+    const nextBoundary = findNextLivingEconomyBoundaryMs(
+      cursor.economy,
+      cursor.lastEventSpawnAtMs,
+      cursor.lastCrisisAtMs,
+      cursor.businessesCount,
+      cursor.pendingCrisis !== null,
+      curMs,
+      nowMs,
+    );
+    if (nextBoundary === null) {
+      break;
+    }
+
+    const stepResult = stepLivingEconomyAtBoundary(cursor, nextBoundary);
+    if (stepResult.changed) {
+      anyChanged = true;
+    }
+    cursor = {
+      ...cursor,
+      economy: stepResult.economy,
+      newsFeed: stepResult.newsFeed,
+      pendingCrisis: stepResult.pendingCrisis,
+      lastEventSpawnAtMs: stepResult.lastEventSpawnAtMs,
+      lastCrisisAtMs: stepResult.lastCrisisAtMs,
+      economyRng: stepResult.economyRng,
+    };
+    if (nextBoundary > curMs) {
+      curMs = nextBoundary;
+    } else if (!stepResult.changed) {
+      break;
+    }
+  }
+
+  if (!anyChanged) {
+    return state;
+  }
+
+  return {
+    ...state,
+    economy: cursor.economy,
+    newsFeed: cursor.newsFeed,
+    pendingCrisis: cursor.pendingCrisis,
+    lastEventSpawnAtMs: cursor.lastEventSpawnAtMs,
+    lastCrisisAtMs: cursor.lastCrisisAtMs,
+    ...withDomainRng(state, 'economy', cursor.economyRng),
   };
 }
 
@@ -214,7 +375,7 @@ export function resolveExecutiveCrisis(
     return { ok: false, reason: 'insufficient_funds', state };
   }
 
-  let rng = state.rng;
+  let rng = getDomainRng(state, 'gameplay');
   let nextBalance = subMoney(state.profile.balance, cost);
   let nextLifetime = state.profile.totalEarnedLifetime;
   let netDelta = subMoney(ZERO_MONEY, cost);
@@ -283,8 +444,8 @@ export function resolveExecutiveCrisis(
   };
   const nextNews = [newsItem, ...state.newsFeed].slice(0, ECONOMY_CONFIG.MAX_NEWS_FEED_ITEMS);
 
-  const [transaction, nextRng] = createTransaction(
-    rngAfterNews,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'crisis_decision',
     netDelta,
     nextBalance,
@@ -302,6 +463,7 @@ export function resolveExecutiveCrisis(
         ...state.profile,
         balance: nextBalance,
         totalEarnedLifetime: nextLifetime,
+        nextTxSeq,
       },
       businesses: nextBusinesses,
       economy: {
@@ -311,7 +473,7 @@ export function resolveExecutiveCrisis(
       newsFeed: nextNews,
       pendingCrisis: null,
       lastCrisisAtMs: nowMs,
-      rng: nextRng,
+      ...withDomainRng(state, 'gameplay', rngAfterNews),
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -348,8 +510,8 @@ export function buyEstate(
   }
 
   const nextBalance = subMoney(state.profile.balance, cost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'residence_purchase',
     subMoney(ZERO_MONEY, cost),
     nextBalance,
@@ -363,13 +525,12 @@ export function buyEstate(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       residence: {
         ...state.residence,
         estateId,
         securityLevel: Math.max(1, state.residence.securityLevel),
       },
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -409,8 +570,8 @@ export function upgradeResidenceSecurity(
   }
 
   const nextBalance = subMoney(state.profile.balance, cost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'residence_upgrade',
     subMoney(ZERO_MONEY, cost),
     nextBalance,
@@ -424,12 +585,11 @@ export function upgradeResidenceSecurity(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       residence: {
         ...state.residence,
         securityLevel: state.residence.securityLevel + 1,
       },
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -475,8 +635,8 @@ export function buyVaultAsset(
   }
 
   const nextBalance = subMoney(state.profile.balance, cost);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'vault_buy',
     subMoney(ZERO_MONEY, cost),
     nextBalance,
@@ -490,7 +650,7 @@ export function buyVaultAsset(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       residence: {
         ...state.residence,
         vaultAssets: {
@@ -498,7 +658,6 @@ export function buyVaultAsset(
           [assetId]: state.residence.vaultAssets[assetId] + cleanQty,
         },
       },
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -534,8 +693,8 @@ export function sellVaultAsset(
       .times(toDecimal(ECONOMY_CONFIG.VAULT_RESALE_FACTOR)),
   );
   const nextBalance = addMoney(state.profile.balance, payout);
-  const [transaction, nextRng] = createTransaction(
-    state.rng,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'vault_sell',
     payout,
     nextBalance,
@@ -549,7 +708,7 @@ export function sellVaultAsset(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       residence: {
         ...state.residence,
         vaultAssets: {
@@ -557,7 +716,6 @@ export function sellVaultAsset(
           [assetId]: ownedQty - cleanQty,
         },
       },
-      rng: nextRng,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };

@@ -8,7 +8,12 @@ import {
   toDecimal,
   toMoneyString,
 } from '../money';
-import { createTransaction, generateDeterministicId } from '../txHelpers';
+import {
+  createSequencedTransaction,
+  generateDeterministicId,
+  getDomainRng,
+  withDomainRng,
+} from '../txHelpers';
 import type {
   BusinessEntity,
   EngineResult,
@@ -108,7 +113,7 @@ export function executeBusinessMerger(
   const cleanName = trimName && trimName.length > 0 ? trimName : blueprint.id;
 
   const [mergedId, rngAfterId] = generateDeterministicId(
-    state.rng,
+    getDomainRng(state, 'gameplay'),
     `merger-${blueprint.id}`,
     nowMs,
   );
@@ -136,8 +141,8 @@ export function executeBusinessMerger(
 
   const remainingBusinesses = state.businesses.filter((b) => !consumedIds.has(b.id));
   const nextBalance = subMoney(state.profile.balance, blueprint.openingInvestment);
-  const [transaction, nextRng] = createTransaction(
-    rngAfterId,
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
     'business_merger',
     subMoney(ZERO_MONEY, blueprint.openingInvestment),
     nextBalance,
@@ -151,9 +156,9 @@ export function executeBusinessMerger(
     transaction,
     state: {
       ...state,
-      profile: { ...state.profile, balance: nextBalance },
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: [...remainingBusinesses, mergedBusiness],
-      rng: nextRng,
+      ...withDomainRng(state, 'gameplay', rngAfterId),
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };

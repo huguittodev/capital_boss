@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
-import type { SeededRngState } from './prng';
+import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 3 as const;
+export const SAVE_SCHEMA_VERSION = 4 as const;
 
 export type TimestampMs = number;
 
@@ -298,6 +298,8 @@ export interface PlayerProfile {
   /** High-precision sub-cent carry string preserved between analytical ticks. */
   readonly accruedFraction: string;
   readonly claimedRewardIds: readonly string[];
+  /** Monotonic transaction sequence counter decoupled from simulation PRNGs. */
+  readonly nextTxSeq: number;
 }
 
 export interface GameState {
@@ -318,7 +320,10 @@ export interface GameState {
   readonly lastEventSpawnAtMs: TimestampMs;
   readonly lastCrisisAtMs: TimestampMs;
   readonly residence: ResidenceState;
+  /** Legacy/gameplay-mirrored PRNG state preserved for compatibility. */
   readonly rng: SeededRngState;
+  /** Domain-isolated PRNG streams for market, macro economy, and gameplay actions. */
+  readonly rngStreams: DomainRngStreams;
   readonly lastTickAtMs: TimestampMs;
   readonly lastSavedAtMs: TimestampMs;
 }

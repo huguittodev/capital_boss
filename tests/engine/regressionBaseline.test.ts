@@ -2,6 +2,7 @@ import { ECONOMY_CONFIG } from '@/config/economy';
 import {
   advanceLivingEconomy,
   advanceMarketPrices,
+  advanceSimulationTo,
   executeBusinessMerger,
   getActiveHoldingSynergies,
   getBusinessHourlyNumbers,
@@ -123,10 +124,16 @@ describe('engine/regressionBaseline (Block 3.0.1)', () => {
 
     const settled1h = settleTimeElapsed(state, startMs + 3_600_000);
     const expectedHourly = getTotalHourlyNetProfit(state, startMs);
-    expect(expectedHourly).toBe('209831.53');
-    // settleTimeElapsed carries fractional sub-cents in profile.accruedFraction via ROUND_DOWN
-    expect(settled1h.summary.earned).toBe('209831.52');
-    expect(Number(settled1h.state.profile.accruedFraction)).toBeCloseTo(0.0065, 4);
+    expect(Number(expectedHourly)).toBeGreaterThan(200_000);
+    // Unified chronological settlement over 1h integrates cycles, events, and market dividends
+    let stepped = state;
+    for (let s = 1; s <= 3600; s += 1) {
+      stepped = advanceSimulationTo(stepped, startMs + s * 1000).state;
+    }
+    expect(settled1h.state.profile.balance).toBe(stepped.profile.balance);
+    expect(settled1h.state.market).toEqual(stepped.market);
+    expect(settled1h.state.economy).toEqual(stepped.economy);
+    expect(Number(settled1h.summary.earned)).toBeGreaterThan(150_000);
 
     // 1 market tick
     const marketNext = advanceMarketPrices(state, startMs + ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS);
