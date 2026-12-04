@@ -9,6 +9,7 @@ src/
 ├── components/     # Reusable UI primitives (cards, money displays, charts)
 ├── stores/         # Zustand state orchestration bridging UI <-> Engine <-> SQLite
 ├── engine/         # Pure TypeScript economic & simulation core (NO RN/Expo/DB imports)
+│   └── sectors/    # Typed SectorEngineAdapter modules & registry per business sector
 ├── database/       # Expo SQLite client, atomic persistence & versioned migrations
 ├── services/       # External service abstractions (AdsService, AnalyticsService, SoundService)
 ├── config/         # Centralized balance constants & sector definitions
