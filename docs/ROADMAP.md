@@ -40,13 +40,13 @@
 ---
 
 ## Phase 3 — Modularization, Expansion & Early Closed Beta (Approved Roadmap)
-- [ ] **Bloque 3.0 — Modularization, Chronological Determinism, Clock Safety & Hardened Persistence:**
-  - `3.0.1`: Baseline save fixtures (`v1`/`v2`/`v3`) & behavior capture tests.
-  - `3.0.2`: Modularize `src/engine/` sectors (`src/engine/sectors/` + typed registry) with zero behavior change.
-  - `3.0.3`: Modularize `BusinessDetailScreen` sector UIs (`src/features/businesses/sectors/`) with zero behavior/visual change.
-  - `3.0.4`: Unified chronological `settleTimeElapsed` & domain-separated PRNGs (`market`, `economy`, `gameplay`) + monotonic `nextTxSeq` (fixing online/offline drift & removing the 5-step market cap).
-  - `3.0.5`: Backward clock skew guard + monotonic active-session clock (`SessionClock`).
-  - `3.0.6`: Hardened SQLite persistence with atomic `main_backup` rotation, explicit load states, safe recovery, and checksum-validated export/import.
+- [x] **Bloque 3.0 — Modularization, Chronological Determinism, Clock Safety & Hardened Persistence:**
+  - `3.0.1`: Baseline save fixtures (`v1`/`v2`/`v3`) & behavior capture tests (`tests/fixtures/saves.ts`, `tests/engine/regressionBaseline.test.ts`).
+  - `3.0.2`: Modularize `src/engine/economy.ts` and `selectors.ts` sectors (`src/engine/sectors/` + typed registry) with zero behavior change.
+  - `3.0.3`: Modularize `BusinessDetailScreen` sector UIs (`src/features/businesses/sectors/`, `src/features/businesses/components/`) with zero behavior/visual change.
+  - `3.0.4`: Unified chronological `advanceSimulationTo` / `settleTimeElapsed`, domain-separated PRNGs (`market`, `economy`, `gameplay`), monotonic `nextTxSeq`, removal of 5-step market cap, multi-cycle processing, and pure `v1->v2->v3->v4` migrations (`tests/engine/determinism.test.ts`).
+  - `3.0.5`: Backward clock skew protection (`src/engine/clockGuard.ts`) + monotonic active-session clock (`src/services/sessionClock.ts`) (`tests/engine/clockProtection.test.ts`).
+  - `3.0.6`: Hardened SQLite persistence with atomic `main_backup` rotation, explicit 7-status load states, autosave blocking on corruption/read errors, and integrity-checksum validated export/import with `pre_import_backup` (`src/database/saveCodec.ts`, `tests/database/saveRepository.test.ts`).
   - `3.0.7`: Full Block 3.0 verification & documentation sync.
 - [ ] **Bloque 3A — Visual Vault & Residence v2:** 3 independent vault chambers (`gold`, `silver`, `diamond`) with lossless Platinum migration, `DetailedPriceChart` price histories, safe-haven macro dynamics, 3 expansions per chamber, 120-block visual grid, and `Items` dual Residence card.
 - [ ] **Bloque 3B — Progressive Game Studio & Cloud SaaS Live-Ops:** Hybrid lifecycle curve by scope + non-inflationary catalog decay + 30 detailed archived games + permanent compact summary + franchises/followers + offline digest; SaaS MRR vs hourly net separation, Live-Ops sprints with safe offline floor, B2B SLA contracts, and progressive managers + player-steered CEO strategies with strict spending caps.
