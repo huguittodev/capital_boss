@@ -4,6 +4,7 @@ import {
   type GameStudioStaffRole,
 } from '@/config/businesses';
 
+import { getBusinessEcosystemModifiers } from '../corporateGroup';
 import {
   MoneyDecimal,
   ZERO_MONEY,
@@ -277,6 +278,7 @@ export function advanceGameStudioSegment(
   studio: GameStudioState,
   segStart: TimestampMs,
   segEnd: TimestampMs,
+  ecosystemFanMult: number = 1,
 ): GameStudioSegmentDelta {
   if (segEnd <= segStart || studio.publishedGames.length === 0) {
     return {
@@ -334,10 +336,12 @@ export function advanceGameStudioSegment(
     totalCopiesDelta += copiesDelta;
 
     const fanRate = game.score >= 8.0 ? 0.15 : game.score >= 6.5 ? 0.1 : 0.05;
-    const fansDelta = Math.max(
+    const rawFansDelta = Math.max(
       0,
       Math.floor(nextCopiesFromRev * fanRate) - Math.floor(prevCopiesFromRev * fanRate),
     );
+    const fansDelta =
+      ecosystemFanMult > 1 ? Math.round(rawFansDelta * ecosystemFanMult) : rawFansDelta;
     totalFansDelta += fansDelta;
 
     if (game.franchiseId) {
@@ -844,6 +848,11 @@ export function releaseGameProject(
     ? studio.franchises.find((f) => f.id === active.franchiseId)
     : undefined;
 
+  const ecoMods = getBusinessEcosystemModifiers(
+    current.id,
+    current.sectorId,
+    state.ecosystemLinks,
+  );
   const synergyBonus =
     GAME_STUDIO_CONFIG.GENRE_PREFERRED_FOCUS[active.genre] === active.focus ? 1.3 : 0;
   const engineBonus = (studio.engineLevel - 1) * 0.35;
@@ -852,7 +861,13 @@ export function releaseGameProject(
     ? Math.min(0.6, existingFranchise.reputationLevel * 0.12)
     : 0;
   const rawScore =
-    6.2 + synergyBonus + engineBonus + teamBonus + franchiseScoreBonus + (roll - 0.2) * 1.4;
+    6.2 +
+    synergyBonus +
+    engineBonus +
+    teamBonus +
+    franchiseScoreBonus +
+    ecoMods.gameScoreBonus +
+    (roll - 0.2) * 1.4;
   const score = Math.round(Math.min(9.8, Math.max(4.5, rawScore)) * 10) / 10;
 
   const isTrendingGenre = active.genre === (state.economy.trendingGameGenre ?? 'rpg');
@@ -877,11 +892,18 @@ export function releaseGameProject(
   );
   const copiesSold = Math.max(
     1000,
-    Math.round(scopeSpec.fanGain * qualityFactor * 8 * fanMult * (isTrendingGenre ? 1.2 : 1)),
+    Math.round(
+      scopeSpec.fanGain *
+        qualityFactor *
+        8 *
+        fanMult *
+        (isTrendingGenre ? 1.2 : 1) *
+        ecoMods.gameCopiesMult,
+    ),
   );
   const fansGained = Math.max(
     250,
-    Math.round(scopeSpec.fanGain * qualityFactor * trendFanMult),
+    Math.round(scopeSpec.fanGain * qualityFactor * trendFanMult * ecoMods.gameFanMult),
   );
 
   const reviews: GameCriticReview[] = [];

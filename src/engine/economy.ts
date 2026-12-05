@@ -8,6 +8,7 @@ import {
 } from '@/config/items';
 
 import { createInitialClockMeta } from './clockGuard';
+import { detachBusinessFromCorporateStructures } from './corporateGroup';
 import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState } from './markets';
 import {
@@ -20,13 +21,16 @@ import {
   type MoneyString,
 } from './money';
 import { createDomainRngStreams } from './prng';
+import { createInitialEmpireProgression } from './progression';
 import { resolveSectorAdapter, SECTOR_ENGINE_REGISTRY } from './sectors';
 import {
   getBusinessResaleValue,
   getBusinessUpgradeCost,
+  getMaxBusinessSlots,
   getNetWorth,
   getTapReward,
   getTapUpgradeCost,
+  syncEmpireProgression,
 } from './selectors';
 import { advanceSimulationTo } from './simulation';
 import {
@@ -77,6 +81,9 @@ export function createInitialGameState(
       nextTxSeq: 1,
     },
     businesses: [],
+    holdings: [],
+    ecosystemLinks: [],
+    empireProgression: createInitialEmpireProgression(nowMs),
     ownedFacilities: [],
     ownedItems: [],
     ownedCollectionIds: [],
@@ -194,7 +201,8 @@ export function buyBusiness(
   readonly transaction: TransactionRecord;
   readonly cost: MoneyString;
 }> {
-  if (state.businesses.length >= ECONOMY_CONFIG.MAX_BUSINESS_SLOTS) {
+  const syncedState = syncEmpireProgression(state, nowMs);
+  if (syncedState.businesses.length >= getMaxBusinessSlots(syncedState)) {
     return { ok: false, reason: 'max_slots_reached', state };
   }
 
@@ -203,20 +211,20 @@ export function buyBusiness(
   const businessName = trimmedName && trimmedName.length > 0 ? trimmedName : sectorId;
   const { cost, base: businessBase } = adapter.buildInitialEntityBase(businessName, nowMs);
 
-  if (!gteMoney(state.profile.balance, cost)) {
+  if (!gteMoney(syncedState.profile.balance, cost)) {
     return { ok: false, reason: 'insufficient_funds', state };
   }
 
   const [bizId, rngAfterId] = generateDeterministicId(
-    getDomainRng(state, 'gameplay'),
+    getDomainRng(syncedState, 'gameplay'),
     'biz',
     nowMs,
   );
   const newBusiness: BusinessEntity = { id: bizId, ...businessBase };
 
-  const nextBalance = subMoney(state.profile.balance, cost);
+  const nextBalance = subMoney(syncedState.profile.balance, cost);
   const [transaction, nextTxSeq] = createSequencedTransaction(
-    state.profile.nextTxSeq,
+    syncedState.profile.nextTxSeq,
     'business_purchase',
     subMoney(ZERO_MONEY, cost),
     nextBalance,
@@ -224,22 +232,27 @@ export function buyBusiness(
     newBusiness.id,
   );
 
+  const purchasedState = syncEmpireProgression(
+    {
+      ...syncedState,
+      profile: {
+        ...syncedState.profile,
+        balance: nextBalance,
+        nextTxSeq,
+      },
+      businesses: [...syncedState.businesses, newBusiness],
+      ...withDomainRng(syncedState, 'gameplay', rngAfterId),
+      lastTickAtMs: Math.max(syncedState.lastTickAtMs, nowMs),
+    },
+    nowMs,
+  );
+
   return {
     ok: true,
     business: newBusiness,
     transaction,
     cost,
-    state: {
-      ...state,
-      profile: {
-        ...state.profile,
-        balance: nextBalance,
-        nextTxSeq,
-      },
-      businesses: [...state.businesses, newBusiness],
-      ...withDomainRng(state, 'gameplay', rngAfterId),
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
-    },
+    state: purchasedState,
   };
 }
 
@@ -319,17 +332,29 @@ export function sellBusiness(
     nowMs,
     businessId,
   );
+  const detached = detachBusinessFromCorporateStructures(
+    state.holdings,
+    state.ecosystemLinks,
+    businessId,
+  );
+
+  const soldState = syncEmpireProgression(
+    {
+      ...state,
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
+      businesses: state.businesses.filter((b) => b.id !== businessId),
+      holdings: detached.holdings,
+      ecosystemLinks: detached.ecosystemLinks,
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+    },
+    nowMs,
+  );
 
   return {
     ok: true,
     resaleValue,
     transaction,
-    state: {
-      ...state,
-      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
-      businesses: state.businesses.filter((b) => b.id !== businessId),
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
-    },
+    state: soldState,
   };
 }
 

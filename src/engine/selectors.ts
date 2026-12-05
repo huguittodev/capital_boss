@@ -6,6 +6,11 @@ import {
 import { ECONOMY_CONFIG } from '@/config/economy';
 import { FORBS_NPCS } from '@/config/forbs';
 import {
+  findNonDestructiveHoldingBlueprint,
+  type HoldingBlueprintSpec,
+  type HoldingTierBenefitSpec,
+} from '@/config/holdings';
+import {
   FACILITIES_CATALOG,
   findCollectionItemSpec,
 } from '@/config/items';
@@ -21,6 +26,12 @@ import {
 } from '@/config/markets';
 
 import {
+  getBusinessEcosystemModifiers,
+  getBusinessHoldingPerks,
+  getHoldingTierSpec,
+  getNextHoldingTierSpec,
+} from './corporateGroup';
+import {
   getSecurityUpgradeCost,
   getVaultLiquidationFactor,
 } from './livingEconomy';
@@ -33,13 +44,21 @@ import {
   toMoneyString,
   type MoneyString,
 } from './money';
+import {
+  buildNextEmpireProgression,
+  computeEmpireRankProgressSummary,
+  computeMaxBusinessSlotsFromProgression,
+  type EmpireRankProgressSummary,
+} from './progression';
 import { resolveSectorAdapter } from './sectors';
 import type {
   BusinessEntity,
   EconomicCyclePhase,
   EconomySnapshot,
+  EcosystemLinkInstance,
   GameState,
   GrowthStrategy,
+  HoldingEntity,
   MarketState,
   OwnedProperty,
   ResidenceState,
@@ -145,6 +164,8 @@ export function computeBusinessHourlyExact(
   economy: EconomySnapshot,
   atMs: TimestampMs = economy.lastUpdatedAtMs,
   allBusinesses: readonly BusinessEntity[] = [],
+  holdings: readonly HoldingEntity[] = [],
+  ecosystemLinks: readonly EcosystemLinkInstance[] = [],
 ): {
   readonly revenue: InstanceType<typeof MoneyDecimal>;
   readonly expense: InstanceType<typeof MoneyDecimal>;
@@ -164,6 +185,12 @@ export function computeBusinessHourlyExact(
   const synergyMult = business.mergerId
     ? toDecimal(1)
     : getSynergyRevenueMultiplier(business.sectorId, allBusinesses);
+  const holdingPerks = business.mergerId
+    ? { revenueMultiplier: toDecimal(1), expenseMultiplier: toDecimal(1) }
+    : getBusinessHoldingPerks(business.id, holdings);
+  const ecoMods = business.mergerId
+    ? { revenueMultiplier: toDecimal(1), expenseMultiplier: toDecimal(1) }
+    : getBusinessEcosystemModifiers(business.id, business.sectorId, ecosystemLinks);
 
   let eventRevMult = toDecimal(1);
   let eventExpMult = toDecimal(1);
@@ -180,12 +207,16 @@ export function computeBusinessHourlyExact(
     .times(sectorMult)
     .times(strategyRevMult)
     .times(synergyMult)
+    .times(holdingPerks.revenueMultiplier)
+    .times(ecoMods.revenueMultiplier)
     .times(eventRevMult);
 
   const expense = rawExpense
     .times(laborMult)
     .times(inflationMult)
     .times(strategyExpMult)
+    .times(holdingPerks.expenseMultiplier)
+    .times(ecoMods.expenseMultiplier)
     .times(eventExpMult);
 
   return {
@@ -200,8 +231,17 @@ export function getBusinessHourlyNumbers(
   economy: EconomySnapshot,
   atMs: TimestampMs = economy.lastUpdatedAtMs,
   allBusinesses: readonly BusinessEntity[] = [],
+  holdings: readonly HoldingEntity[] = [],
+  ecosystemLinks: readonly EcosystemLinkInstance[] = [],
 ): BusinessHourlyNumbers {
-  const exact = computeBusinessHourlyExact(business, economy, atMs, allBusinesses);
+  const exact = computeBusinessHourlyExact(
+    business,
+    economy,
+    atMs,
+    allBusinesses,
+    holdings,
+    ecosystemLinks,
+  );
   const hourlyRevenue = toMoneyString(exact.revenue);
   const hourlyExpense = toMoneyString(exact.expense);
   const hourlyNetProfit = subMoney(hourlyRevenue, hourlyExpense);
@@ -218,6 +258,8 @@ export function getNextUpgradeProfitGrowth(
   economy: EconomySnapshot,
   allBusinesses: readonly BusinessEntity[] = [],
   atMs: TimestampMs = economy.lastUpdatedAtMs,
+  holdings: readonly HoldingEntity[] = [],
+  ecosystemLinks: readonly EcosystemLinkInstance[] = [],
 ): MoneyString | null {
   if (getBusinessUpgradeCost(business) === null) {
     return null;
@@ -230,12 +272,16 @@ export function getNextUpgradeProfitGrowth(
     economy,
     atMs,
     allBusinesses,
+    holdings,
+    ecosystemLinks,
   ).net;
   const nextNet = computeBusinessHourlyExact(
     simulatedNext,
     economy,
     atMs,
     allBusinesses,
+    holdings,
+    ecosystemLinks,
   ).net;
 
   return toMoneyString(nextNet.minus(currentNet));
@@ -321,7 +367,14 @@ export function getBusinessesHourlyNetProfit(
 ): MoneyString {
   let total = toDecimal(0);
   for (const business of state.businesses) {
-    const exact = computeBusinessHourlyExact(business, state.economy, atMs, state.businesses);
+    const exact = computeBusinessHourlyExact(
+      business,
+      state.economy,
+      atMs,
+      state.businesses,
+      state.holdings,
+      state.ecosystemLinks,
+    );
     total = total.plus(exact.net);
   }
   return toMoneyString(total);
@@ -333,7 +386,14 @@ export function getTotalHourlyNetProfit(
 ): MoneyString {
   let total = toDecimal(0);
   for (const business of state.businesses) {
-    const exact = computeBusinessHourlyExact(business, state.economy, atMs, state.businesses);
+    const exact = computeBusinessHourlyExact(
+      business,
+      state.economy,
+      atMs,
+      state.businesses,
+      state.holdings,
+      state.ecosystemLinks,
+    );
     total = total.plus(exact.net);
   }
   total = total
@@ -718,4 +778,114 @@ export function getForbsLeaderboard(state: GameState): {
   });
 
   return { entries, playerRank };
+}
+
+export interface HoldingConsolidatedSummary {
+  readonly holding: HoldingEntity;
+  readonly blueprint: HoldingBlueprintSpec;
+  readonly currentTierSpec: HoldingTierBenefitSpec;
+  readonly nextTierSpec: HoldingTierBenefitSpec | null;
+  readonly memberBusinesses: readonly BusinessEntity[];
+  readonly totalEmployees: number;
+  readonly consolidatedValuation: MoneyString;
+  readonly consolidatedHourlyRevenue: MoneyString;
+  readonly consolidatedHourlyExpense: MoneyString;
+  readonly consolidatedHourlyNetProfit: MoneyString;
+  readonly perkHourlyBonusSavings: MoneyString;
+}
+
+export function getHoldingConsolidatedSummary(
+  holding: HoldingEntity,
+  state: GameState,
+  atMs: TimestampMs = state.lastTickAtMs,
+): HoldingConsolidatedSummary | null {
+  const blueprint = findNonDestructiveHoldingBlueprint(holding.blueprintId);
+  if (!blueprint) {
+    return null;
+  }
+
+  const memberSet = new Set(holding.memberBusinessIds);
+  const memberBusinesses = state.businesses.filter((b) => memberSet.has(b.id));
+  const currentTierSpec = getHoldingTierSpec(blueprint, holding.tier);
+  const nextTierSpec = getNextHoldingTierSpec(blueprint, holding.tier);
+
+  let totalEmployees = 0;
+  let valuationDec = toDecimal(0);
+  let revDec = toDecimal(0);
+  let expDec = toDecimal(0);
+  let standaloneNetDec = toDecimal(0);
+
+  for (const member of memberBusinesses) {
+    totalEmployees += member.employees;
+    valuationDec = valuationDec.plus(toDecimal(member.valuation));
+    const withHolding = computeBusinessHourlyExact(
+      member,
+      state.economy,
+      atMs,
+      state.businesses,
+      state.holdings,
+      state.ecosystemLinks,
+    );
+    const withoutHolding = computeBusinessHourlyExact(
+      member,
+      state.economy,
+      atMs,
+      state.businesses,
+      [],
+      state.ecosystemLinks,
+    );
+    revDec = revDec.plus(withHolding.revenue);
+    expDec = expDec.plus(withHolding.expense);
+    standaloneNetDec = standaloneNetDec.plus(withoutHolding.net);
+  }
+
+  const netDec = revDec.minus(expDec);
+  const perkDelta = netDec.minus(standaloneNetDec);
+
+  return {
+    holding,
+    blueprint,
+    currentTierSpec,
+    nextTierSpec,
+    memberBusinesses,
+    totalEmployees,
+    consolidatedValuation: toMoneyString(valuationDec),
+    consolidatedHourlyRevenue: toMoneyString(revDec),
+    consolidatedHourlyExpense: toMoneyString(expDec),
+    consolidatedHourlyNetProfit: toMoneyString(netDec),
+    perkHourlyBonusSavings: toMoneyString(perkDelta),
+  };
+}
+
+export function syncEmpireProgression(state: GameState, nowMs: TimestampMs): GameState {
+  const netWorth = getNetWorth(state);
+  const nextProgression = buildNextEmpireProgression(
+    state.empireProgression,
+    netWorth,
+    state.businesses.length,
+    nowMs,
+  );
+  if (nextProgression === state.empireProgression) {
+    return state;
+  }
+  return {
+    ...state,
+    empireProgression: nextProgression,
+  };
+}
+
+export function getMaxBusinessSlots(state: GameState): number {
+  return computeMaxBusinessSlotsFromProgression(
+    state.empireProgression,
+    getNetWorth(state),
+    state.businesses.length,
+  );
+}
+
+export function getEmpireRankProgress(state: GameState): EmpireRankProgressSummary {
+  return computeEmpireRankProgressSummary(
+    state.empireProgression,
+    getNetWorth(state),
+    state.businesses.length,
+  );
 }

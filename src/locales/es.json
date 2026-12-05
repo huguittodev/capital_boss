@@ -50,7 +50,7 @@
     "title": "Negocio",
     "totalIncomePerHour": "Ingresos totales por hora",
     "startBusiness": "Abrir un negocio",
-    "mergersBtn": "Fusiones",
+    "mergersBtn": "Holdings y Vínculos",
     "myCompanies": "Mis empresas",
     "emptyCompanies": "Aún no tienes ningún negocio.",
     "chooseCategory": "Elige una categoría de negocio",
@@ -64,7 +64,8 @@
     "namePlaceholder": "Escribe el nombre",
     "launchBtn": "Abrir • {{cost}}",
     "balanceLabel": "Saldo",
-    "slotsFull": "Máximo de 10 negocios alcanzado",
+    "slotsFull": "Límite de negocios alcanzado",
+    "slotsFullCount": "Máximo de {{max}} empresas alcanzado",
     "sectors": {
       "coffee_chain": {
         "name": "Cafetería de Especialidad",
@@ -448,7 +449,11 @@
         "world_championship": "Campeonato del Mundo"
       },
       "competingTag": "Compitiendo",
-      "conglomerateTitle": "Hoja de Ruta del Holding",
+      "holdingTag": "Holding: {{name}}",
+      "ecosystemTag": "{{count}} Vínculos Ecosistema",
+      "holdingChip": "Filial de {{name}} • Toca para gestionar Holding",
+      "ecosystemChip": "{{count}} vínculo(s) de ecosistema activos • Gestionar",
+      "conglomerateTitle": "Hoja de Ruta del Holding Legacy",
       "conglomerateStage": "Fase {{stage}}/{{max}} ({{multiplier}}x ingresos)",
       "advanceStage": "Subir Fase • {{cost}}",
       "sellCompanyBtn": "Vender Empresa • {{value}}",
@@ -476,6 +481,119 @@
       "mobility_holding": {
         "name": "Holding Movilidad Global",
         "description": "Une fábricas EV con un Club de Esports de alcance mundial."
+      }
+    },
+    "holdings": {
+      "tabHoldings": "Holdings",
+      "tabEcosystem": "Vínculos",
+      "title": "Holdings y Ecosistema",
+      "subtitle": "Agrupa tus empresas en holdings sin eliminarlas ni gastar huecos extra, y conecta sectores con ventajas reales.",
+      "noSlotCostNote": "Los holdings consumen 0 espacios extra; sus filiales siguen activas y conservan su propio espacio.",
+      "createBtn": "Crear Nuevo Holding",
+      "emptyHoldings": "Todavía no has creado ningún holding. Agrupa 2+ empresas compatibles abajo para ahorrar costes.",
+      "legacySectionTitle": "Holdings Legacy (Compatibilidad)",
+      "legacySectionHint": "Creados en una versión anterior. Siguen siendo totalmente jugables.",
+      "tierLabel": "Nivel Corporativo {{tier}}/{{max}}",
+      "membersCount": "{{count}} filiales",
+      "memberCapCount": "{{count}}/{{max}} filiales",
+      "consolidatedNetLabel": "Beneficio Neto Consolidado/h",
+      "consolidatedRevLabel": "Ingresos Consolidados/h",
+      "consolidatedExpLabel": "Gastos Consolidados/h",
+      "consolidatedValLabel": "Valoración de Filiales",
+      "consolidatedValHint": "Suma analítica de sus {{count}} filiales (no se duplica en tu patrimonio).",
+      "employeesLabel": "Empleados del Grupo",
+      "perksBonusLabel": "Ahorro y Ventaja del Holding",
+      "perksDesc": "-{{expPct}}% gastos operativos y +{{revPct}}% ingresos de marca en todas sus filiales (hasta {{maxMembers}} empresas).",
+      "manageHoldingBtn": "Gestionar Holding",
+      "upgradeTierBtn": "Subir Nivel Nv.{{next}} • {{cost}}",
+      "dissolveBtn": "Disolver Holding",
+      "dissolveTitle": "¿Disolver Holding?",
+      "dissolveConfirm": "¿Cerrar la sociedad matriz {{name}}? Todas sus {{count}} filiales seguirán 100% intactas en Mis Empresas.",
+      "dissolveAction": "Disolver",
+      "renameTitle": "Renombrar Holding",
+      "renameBtn": "Renombrar",
+      "saveNameBtn": "Guardar",
+      "subsidiariesTitle": "Empresas Integrantes ({{count}})",
+      "manageSubsidiaryBtn": "Gestionar",
+      "removeSubsidiaryBtn": "Retirar",
+      "minMembersHint": "Mínimo {{min}} filiales para mantener el holding. Retira empresas si superas el mínimo, o Disuelve el Holding.",
+      "addSubsidiaryTitle": "Incorporar Empresa Compatible",
+      "addSubsidiaryBtn": "Añadir",
+      "noCompatibleAvailable": "No hay empresas libres compatibles listas (Nv.{{minLv}}+ y sin pertenecer a otro holding).",
+      "createModalTitle": "Constituir Nuevo Holding",
+      "blueprintLabel": "Enfoque del Holding",
+      "holdingNameLabel": "Nombre del Holding",
+      "holdingNamePlaceholder": "Escribe el nombre del holding",
+      "selectMembersLabel": "Selecciona Filiales (mín {{min}}, máx {{max}})",
+      "alreadyInHoldingTag": "En {{name}}",
+      "levelTooLowTag": "Requiere Nv.{{min}}+",
+      "incompatibleTag": "Incompatible",
+      "createConfirmBtn": "Crear Holding • {{cost}}",
+      "blueprints": {
+        "entertainment_group": {
+          "name": "Grupo de Entretenimiento",
+          "defaultName": "Grupo Apex Ocio",
+          "description": "Agrupa Cafeterías, Estudios de Videojuegos y Clubes de Esports bajo una misma marca."
+        },
+        "tech_conglomerate": {
+          "name": "Conglomerado Tecnológico",
+          "defaultName": "Holding Nexus Tech",
+          "description": "Conecta Cloud SaaS, Videojuegos y Fábricas EV compartiendo infraestructura."
+        },
+        "mobility_alliance": {
+          "name": "Alianza de Movilidad y Retail",
+          "defaultName": "Alianza Volt Urbana",
+          "description": "Une Fábricas EV, Cafeterías y plataformas Cloud en centros urbanos."
+        },
+        "diversified_holding": {
+          "name": "Gran Holding Multisectorial",
+          "defaultName": "Grupo Soberano Capital",
+          "description": "Sociedad matriz abierta a 3+ empresas Nv.3+ de cualquier sector activo."
+        }
+      }
+    },
+    "ecosystem": {
+      "subtitle": "Conecta empresas compatibles con ventajas mecánicas reales. Cada vínculo se activa una sola vez con topes económicos.",
+      "activeCountLabel": "{{count}} Vínculos Activos",
+      "reqMet": "Listo",
+      "reqNeed": "Falta {{sector}} Nv.{{level}}+",
+      "selectSourceLabel": "Elige {{sector}}",
+      "selectTargetLabel": "Elige {{sector}}",
+      "establishBtn": "Activar Vínculo • {{cost}}",
+      "activeBadge": "Vínculo Activo",
+      "linkedPairText": "{{source}} ⇄ {{target}}",
+      "severBtn": "Romper Vínculo",
+      "links": {
+        "studio_esports_circuit": {
+          "name": "Circuito Oficial Esports",
+          "description": "Convierte tus torneos de Esports en escaparate en vivo para tus videojuegos.",
+          "effectSource": "Estudio: +25% copias vendidas y +25% crecimiento de fans",
+          "effectTarget": "Esports: +20% fans en torneos y +10% patrocinios"
+        },
+        "saas_game_backend": {
+          "name": "Backbone Cloud Multijugador",
+          "description": "Comparte servidores dedicados y telemetría online con tus videojuegos.",
+          "effectSource": "Cloud SaaS: -18% costes de servidores y operación",
+          "effectTarget": "Estudio: +15% regalías online y +0,3 nota media"
+        },
+        "coffee_esports_arenas": {
+          "name": "Cafeterías y Catering de Estadio",
+          "description": "Instala barras de especialidad en tus estadios de Esports.",
+          "effectSource": "Cafetería: +18% ingresos en locales",
+          "effectTarget": "Esports: -15% costes del estadio y +12% taquilla"
+        },
+        "ev_saas_telemetry": {
+          "name": "Software y Telemetría EV",
+          "description": "Integra software Cloud SaaS OTA y gestión de flotas en tus coches EV.",
+          "effectSource": "Fábrica EV: -10% coste de planta y +8% ingresos",
+          "effectTarget": "Cloud SaaS: +25% captación en campañas y +10% MRR"
+        },
+        "coffee_ev_commuter_hub": {
+          "name": "Hubs de Carga Rápida y Café",
+          "description": "Combina supercargadores EV con cafeterías de especialidad.",
+          "effectSource": "Cafetería: -20% gastos por local y +20% ingresos",
+          "effectTarget": "Fábrica EV: +10% demanda y ventas"
+        }
       }
     }
   },
@@ -746,6 +864,11 @@
     "business_purchase": "Negocio Fundado",
     "business_upgrade": "Expansión de Negocio",
     "it_project_payout": "Pago de Proyecto IT",
+    "business_sale": "Negocio Vendido",
+    "business_merger": "Fusión Holding Legacy",
+    "holding_create": "Holding Constituido",
+    "holding_upgrade": "Holding Mejorado",
+    "ecosystem_link": "Vínculo de Ecosistema",
     "item_purchase": "Artículo Comprado",
     "item_sale": "Artículo Vendido",
     "facility_purchase": "Instalación Desbloqueada",
@@ -767,6 +890,34 @@
     "residence_upgrade": "Seguridad Mejorada",
     "vault_buy": "Reserva Guardada en Bóveda",
     "vault_sell": "Reserva Liquidada"
+  },
+  "ranks": {
+    "cardTitle": "Rango: {{rank}}",
+    "slotsCounter": "{{used}}/{{max}} empresas",
+    "nextTarget": "Siguiente: {{rank}} con {{fortune}} ({{slots}} empresas)",
+    "maxReached": "Rango máximo alcanzado ({{slots}} empresas)",
+    "irreversibleNote": "Los rangos y espacios desbloqueados son permanentes aunque baje tu patrimonio.",
+    "legacySlotsNote": "Incluye {{max}} espacios conservados de tu partida anterior.",
+    "entrepreneur": {
+      "name": "Emprendedor",
+      "description": "Fundador inicial con capacidad para 5 empresas independientes."
+    },
+    "businessman": {
+      "name": "Empresario",
+      "description": "Operador consolidado con capacidad para 8 empresas."
+    },
+    "investor": {
+      "name": "Inversor",
+      "description": "Líder multisectorial con espacio para 12 empresas."
+    },
+    "tycoon": {
+      "name": "Magnate",
+      "description": "Magnate industrial al mando de hasta 18 empresas."
+    },
+    "capital_boss": {
+      "name": "Capital Boss",
+      "description": "Emperador financiero con capacidad máxima de 25 empresas."
+    }
   },
   "economy": {
     "cycleLabel": "Ciclo Económico",

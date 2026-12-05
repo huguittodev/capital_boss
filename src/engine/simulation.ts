@@ -2,6 +2,9 @@ import { ECONOMY_CONFIG } from '@/config/economy';
 import { findStockSpec } from '@/config/markets';
 
 import {
+  getBusinessEcosystemModifiers,
+} from './corporateGroup';
+import {
   createInitialClockMeta,
   guardClockAdvance,
   shiftLiveTimelineAnchors,
@@ -35,6 +38,7 @@ import {
 import {
   computeBusinessHourlyExact,
   computeRealEstateHourlyRentExact,
+  syncEmpireProgression,
 } from './selectors';
 import {
   createSequencedTransaction,
@@ -235,7 +239,17 @@ export function advanceSimulationTo(
     for (let i = 0; i < businesses.length; i += 1) {
       const biz = businesses[i]!;
       if (biz.sectorId === 'game_studio' && biz.gameStudioState && biz.gameStudioState.publishedGames.length > 0) {
-        const segDelta = advanceGameStudioSegment(biz.gameStudioState, segStart, segEnd);
+        const ecoMods = getBusinessEcosystemModifiers(
+          biz.id,
+          biz.sectorId,
+          effectiveState.ecosystemLinks,
+        );
+        const segDelta = advanceGameStudioSegment(
+          biz.gameStudioState,
+          segStart,
+          segEnd,
+          ecoMods.gameFanMult,
+        );
         if (segDelta.studio !== biz.gameStudioState) {
           businesses[i] = {
             ...biz,
@@ -261,7 +275,14 @@ export function advanceSimulationTo(
     if (businessesCacheDirty) {
       let bizSum = toDecimal(0);
       for (const business of businesses) {
-        const hourly = computeBusinessHourlyExact(business, economy, segStart, businesses);
+        const hourly = computeBusinessHourlyExact(
+          business,
+          economy,
+          segStart,
+          businesses,
+          effectiveState.holdings,
+          effectiveState.ecosystemLinks,
+        );
         bizSum = bizSum.plus(hourly.net);
       }
       cachedBusinessesHourlyNet = bizSum;
@@ -505,6 +526,8 @@ export function advanceSimulationTo(
       shiftActiveTimers: false,
     });
   }
+
+  nextState = syncEmpireProgression(nextState, nowMs);
 
   return {
     state: nextState,

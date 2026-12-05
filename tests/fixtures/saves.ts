@@ -348,3 +348,25 @@ export const RAW_V5_SAVE: Record<string, unknown> = (() => {
     }),
   };
 })();
+
+/**
+ * Legacy Block 3B v6 raw save payload (pre-3C.1 empireProgression, non-destructive holdings,
+ * and ecosystemLinks) used to verify v6 -> v7 migration & preserved legacy 10-slot capacity.
+ */
+export const RAW_V6_SAVE: Record<string, unknown> = (() => {
+  const built = buildFullBaselineV3GameState();
+  const {
+    holdings: _holdings,
+    ecosystemLinks: _links,
+    empireProgression: _prog,
+    ...v6Fields
+  } = built;
+  return {
+    ...v6Fields,
+    schemaVersion: 6,
+    profile: {
+      ...built.profile,
+      balance: '5000.00',
+    },
+  };
+})();

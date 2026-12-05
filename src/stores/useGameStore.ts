@@ -19,6 +19,7 @@ import {
 } from '@/database/saveRepository';
 import {
   ZERO_MONEY,
+  addBusinessToHolding as engineAddBusinessToHolding,
   applyStudioOfflineDigests,
   boostPublishedGame as engineBoostPublishedGame,
   buyBusiness as engineBuyBusiness,
@@ -32,8 +33,11 @@ import {
   buyVaultAsset as engineBuyVaultAsset,
   buyVehicleItem as engineBuyVehicleItem,
   claimEsportsTournament as engineClaimEsportsTournament,
+  createHolding as engineCreateHolding,
   createInitialGameState,
   dismissGameStudioDigest as engineDismissGameStudioDigest,
+  dissolveHolding as engineDissolveHolding,
+  establishEcosystemLink as engineEstablishEcosystemLink,
   executeBusinessMerger as engineExecuteBusinessMerger,
   expandVaultChamber as engineExpandVaultChamber,
   fireCoffeeBarista as engineFireCoffeeBarista,
@@ -47,6 +51,9 @@ import {
   releaseEsportsPlayer as engineReleaseEsportsPlayer,
   releaseGameDlc as engineReleaseGameDlc,
   releaseGameProject as engineReleaseGameProject,
+  removeBusinessFromHolding as engineRemoveBusinessFromHolding,
+  removeEcosystemLink as engineRemoveEcosystemLink,
+  renameHolding as engineRenameHolding,
   resolveExecutiveCrisis as engineResolveExecutiveCrisis,
   resolveSaasSprint as engineResolveSaasSprint,
   retirePublishedGame as engineRetirePublishedGame,
@@ -69,11 +76,13 @@ import {
   signSaasB2bContract as engineSignSaasB2bContract,
   startEsportsTournament as engineStartEsportsTournament,
   startGameProject as engineStartGameProject,
+  syncEmpireProgression,
   unlockCoffeeMenuItem as engineUnlockCoffeeMenuItem,
   unlockEvModel as engineUnlockEvModel,
   unlockSaasModule as engineUnlockSaasModule,
   upgradeBusiness as engineUpgradeBusiness,
   upgradeEvBatteryRd as engineUpgradeEvBatteryRd,
+  upgradeHoldingTier as engineUpgradeHoldingTier,
   upgradeRealEstateProperty as engineUpgradeRealEstateProperty,
   upgradeResidenceSecurity as engineUpgradeResidenceSecurity,
   upgradeTapLevel as engineUpgradeTapLevel,
@@ -92,6 +101,7 @@ import {
   type GameGenreId,
   type GameScopeId,
   type GameState,
+  type HoldingFocusId,
   type MoneyString,
   type OfflineSettlementSummary,
   type SaasB2bContractId,
@@ -168,6 +178,22 @@ interface GameStoreState {
   startEsportsTournament: (businessId: string, tournamentId: EsportsTournamentId) => boolean;
   claimEsportsTournament: (businessId: string) => boolean;
   executeBusinessMerger: (blueprintId: string, customName?: string) => boolean;
+  createHolding: (
+    blueprintId: HoldingFocusId,
+    customName: string | undefined,
+    initialMemberIds: readonly string[],
+  ) => boolean;
+  renameHolding: (holdingId: string, nextName: string) => boolean;
+  addBusinessToHolding: (holdingId: string, businessId: string) => boolean;
+  removeBusinessFromHolding: (holdingId: string, businessId: string) => boolean;
+  upgradeHoldingTier: (holdingId: string) => boolean;
+  dissolveHolding: (holdingId: string) => boolean;
+  establishEcosystemLink: (
+    blueprintId: string,
+    sourceBusinessId: string,
+    targetBusinessId: string,
+  ) => boolean;
+  removeEcosystemLink: (linkId: string) => boolean;
   sellBusiness: (businessId: string) => boolean;
   buyFacility: (facilityId: FacilityId) => boolean;
   buyVehicleItem: (itemId: string) => boolean;
@@ -231,17 +257,18 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }
 
     soundService.playSfx(successSfx);
+    const nextGameState = syncEmpireProgression(result.state, sessionClock.nowMs());
     const txs = result.transaction ? [result.transaction] : [];
     const nextTransactions = prependTransactions(get().recentTransactions, txs);
     const persistBlocked = get().autosaveBlocked;
     set({
-      gameState: result.state,
+      gameState: nextGameState,
       recentTransactions: nextTransactions,
       lastErrorReason: null,
       isDirty: false,
     });
     if (!persistBlocked) {
-      void saveGameSnapshot(result.state, txs);
+      void saveGameSnapshot(nextGameState, txs);
     }
     return true;
   };
@@ -508,6 +535,57 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         engineExecuteBusinessMerger(get().gameState, blueprintId, customName, sessionClock.nowMs()),
         'buy_business',
       ),
+
+    createHolding: (blueprintId, customName, initialMemberIds) =>
+      commitEngineAction(
+        engineCreateHolding(
+          get().gameState,
+          blueprintId,
+          customName,
+          initialMemberIds,
+          sessionClock.nowMs(),
+        ),
+        'buy_business',
+      ),
+
+    renameHolding: (holdingId, nextName) =>
+      commitEngineAction(engineRenameHolding(get().gameState, holdingId, nextName), 'tap_money'),
+
+    addBusinessToHolding: (holdingId, businessId) =>
+      commitEngineAction(
+        engineAddBusinessToHolding(get().gameState, holdingId, businessId),
+        'upgrade',
+      ),
+
+    removeBusinessFromHolding: (holdingId, businessId) =>
+      commitEngineAction(
+        engineRemoveBusinessFromHolding(get().gameState, holdingId, businessId),
+        'tap_money',
+      ),
+
+    upgradeHoldingTier: (holdingId) =>
+      commitEngineAction(
+        engineUpgradeHoldingTier(get().gameState, holdingId, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
+    dissolveHolding: (holdingId) =>
+      commitEngineAction(engineDissolveHolding(get().gameState, holdingId), 'offline_claim'),
+
+    establishEcosystemLink: (blueprintId, sourceBusinessId, targetBusinessId) =>
+      commitEngineAction(
+        engineEstablishEcosystemLink(
+          get().gameState,
+          blueprintId,
+          sourceBusinessId,
+          targetBusinessId,
+          sessionClock.nowMs(),
+        ),
+        'buy_business',
+      ),
+
+    removeEcosystemLink: (linkId) =>
+      commitEngineAction(engineRemoveEcosystemLink(get().gameState, linkId), 'tap_money'),
 
     sellBusiness: (businessId) =>
       commitEngineAction(engineSellBusiness(get().gameState, businessId, sessionClock.nowMs()), 'offline_claim'),

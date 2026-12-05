@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   ChevronRight,
+  Crown,
   Globe,
   Landmark,
   RotateCcw,
@@ -17,6 +18,7 @@ import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { REAL_ESTATE_CATALOG, STOCK_CATALOG } from '@/config/markets';
 import {
+  getEmpireRankProgress,
   getForbsLeaderboard,
   getFortuneBreakdown,
   getResidenceVaultSummary,
@@ -37,6 +39,7 @@ export function ProfileScreen() {
   const resetProgress = useGameStore((s) => s.resetProgress);
 
   const breakdown = useMemo(() => getFortuneBreakdown(gameState), [gameState]);
+  const rankProgress = useMemo(() => getEmpireRankProgress(gameState), [gameState]);
   const { playerRank } = useMemo(() => getForbsLeaderboard(gameState), [gameState]);
   const stockSummary = useMemo(() => getStockPortfolioSummary(gameState), [gameState]);
   const residenceSummary = useMemo(
@@ -136,6 +139,51 @@ export function ProfileScreen() {
             </View>
           </View>
         ))}
+      </View>
+
+      {/* Empire Rank Card */}
+      <View style={styles.rankCard}>
+        <View style={styles.rankHeaderRow}>
+          <Crown size={20} color={rankProgress.currentRank.accentColor} />
+          <View style={styles.forbsTextWrap}>
+            <Text style={styles.forbsTitle}>
+              {t('ranks.cardTitle', { rank: t(rankProgress.currentRank.nameKey) })}
+            </Text>
+            <Text style={styles.rankSlotsSub}>
+              {t('ranks.slotsCounter', {
+                used: rankProgress.usedBusinessSlots,
+                max: rankProgress.maxBusinessSlots,
+              })}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.rankTrack}>
+          <View
+            style={[
+              styles.rankFill,
+              {
+                width: `${Math.round(rankProgress.progressToNextRatio * 100)}%`,
+                backgroundColor: rankProgress.currentRank.accentColor,
+              },
+            ]}
+          />
+        </View>
+        <Text style={styles.rankNote}>
+          {rankProgress.nextRank
+            ? t('ranks.nextTarget', {
+                rank: t(rankProgress.nextRank.nameKey),
+                fortune: formatMoney(rankProgress.nextRank.requiredFortune, i18n.language, {
+                  compact: true,
+                }),
+                slots: rankProgress.nextRank.maxBusinessSlots,
+              })
+            : t('ranks.maxReached', { slots: rankProgress.maxBusinessSlots })}
+        </Text>
+        <Text style={styles.rankHint}>
+          {rankProgress.preservedLegacySlots
+            ? t('ranks.legacySlotsNote', { max: rankProgress.maxBusinessSlots })
+            : t('ranks.irreversibleNote')}
+        </Text>
       </View>
 
       {/* Forbs List Entry Card */}
@@ -380,6 +428,43 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+  },
+  rankCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    gap: spacing.xs,
+  },
+  rankHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  rankSlotsSub: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  rankTrack: {
+    height: 7,
+    borderRadius: radii.full,
+    backgroundColor: colors.border,
+    overflow: 'hidden',
+    marginTop: 2,
+  },
+  rankFill: {
+    height: '100%',
+    borderRadius: radii.full,
+  },
+  rankNote: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontWeight: '600',
+  },
+  rankHint: {
+    ...typography.caption,
+    color: colors.textSecondary,
   },
   forbsCard: {
     backgroundColor: colors.surface,

@@ -9,6 +9,7 @@ import {
   Crown,
   Gamepad2,
   Layers,
+  Link2,
   Newspaper,
   Sparkles,
   Trophy,
@@ -25,11 +26,13 @@ import {
   BUSINESS_CATEGORIES,
   MERGER_BLUEPRINTS,
 } from '@/config/businesses';
-import { ECONOMY_CONFIG } from '@/config/economy';
 import {
+  findHoldingForBusiness,
   getActiveHoldingSynergies,
+  getBusinessEcosystemModifiers,
   getBusinessHourlyNumbers,
   getBusinessesHourlyNetProfit,
+  getEmpireRankProgress,
   getSaasMetrics,
   isNegative,
   type SectorId,
@@ -104,27 +107,27 @@ export function BusinessesScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
 
-  const balance = useGameStore((s) => s.gameState.profile.balance);
-  const businesses = useGameStore((s) => s.gameState.businesses);
-  const economy = useGameStore((s) => s.gameState.economy);
-  const pendingCrisis = useGameStore((s) => s.gameState.pendingCrisis);
-  const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
+  const gameState = useGameStore((s) => s.gameState);
+  const {
+    profile: { balance },
+    businesses,
+    holdings,
+    ecosystemLinks,
+    economy,
+    pendingCrisis,
+    lastTickAtMs,
+  } = gameState;
 
   const [crisisModalVisible, setCrisisModalVisible] = useState(false);
 
   const totalHourlyNet = useMemo(
-    () =>
-      getBusinessesHourlyNetProfit({
-        ...useGameStore.getState().gameState,
-        businesses,
-        economy,
-        lastTickAtMs,
-      }),
-    [businesses, economy, lastTickAtMs],
+    () => getBusinessesHourlyNetProfit(gameState, lastTickAtMs),
+    [gameState, lastTickAtMs],
   );
+  const rankProgress = useMemo(() => getEmpireRankProgress(gameState), [gameState]);
   const activeSynergies = useMemo(() => getActiveHoldingSynergies(businesses), [businesses]);
   const totalNegative = isNegative(totalHourlyNet);
-  const isFull = businesses.length >= ECONOMY_CONFIG.MAX_BUSINESS_SLOTS;
+  const isFull = rankProgress.isSlotsFull;
 
   const resolveBusinessName = (
     sectorId: SectorId,
@@ -209,7 +212,9 @@ export function BusinessesScreen() {
             adjustsFontSizeToFit
             minimumFontScale={0.78}
           >
-            {isFull ? t('businesses.slotsFull') : t('businesses.startBusiness')}
+            {isFull
+              ? t('businesses.slotsFullCount', { max: rankProgress.maxBusinessSlots })
+              : t('businesses.startBusiness')}
           </Text>
         </Pressable>
 
@@ -286,11 +291,49 @@ export function BusinessesScreen() {
         </View>
       ) : null}
 
+      {/* Empire Rank & Progressive Slots Card */}
+      <View style={styles.rankCard}>
+        <View style={styles.rankTopRow}>
+          <View style={styles.rankBadgeWrap}>
+            <Crown size={15} color={rankProgress.currentRank.accentColor} />
+            <Text style={styles.rankTitle}>{t(rankProgress.currentRank.nameKey)}</Text>
+          </View>
+          <Text style={styles.rankSlotsPill}>
+            {t('ranks.slotsCounter', {
+              used: rankProgress.usedBusinessSlots,
+              max: rankProgress.maxBusinessSlots,
+            })}
+          </Text>
+        </View>
+        <View style={styles.rankTrack}>
+          <View
+            style={[
+              styles.rankFill,
+              {
+                width: `${Math.round(rankProgress.progressToNextRatio * 100)}%`,
+                backgroundColor: rankProgress.currentRank.accentColor,
+              },
+            ]}
+          />
+        </View>
+        <Text style={styles.rankSub}>
+          {rankProgress.nextRank
+            ? t('ranks.nextTarget', {
+                rank: t(rankProgress.nextRank.nameKey),
+                fortune: formatMoney(rankProgress.nextRank.requiredFortune, i18n.language, {
+                  compact: true,
+                }),
+                slots: rankProgress.nextRank.maxBusinessSlots,
+              })
+            : t('ranks.maxReached', { slots: rankProgress.maxBusinessSlots })}
+        </Text>
+      </View>
+
       {/* My Companies Header */}
       <View style={styles.companiesHeader}>
         <Text style={styles.sectionTitle}>{t('businesses.myCompanies')}</Text>
         <Text style={styles.slotCounter}>
-          {businesses.length}/{ECONOMY_CONFIG.MAX_BUSINESS_SLOTS}
+          {businesses.length}/{rankProgress.maxBusinessSlots}
         </Text>
       </View>
 
@@ -300,7 +343,20 @@ export function BusinessesScreen() {
       ) : (
         <View style={styles.list}>
           {businesses.map((biz) => {
-            const hourly = getBusinessHourlyNumbers(biz, economy, lastTickAtMs, businesses);
+            const hourly = getBusinessHourlyNumbers(
+              biz,
+              economy,
+              lastTickAtMs,
+              businesses,
+              holdings,
+              ecosystemLinks,
+            );
+            const memberHolding = findHoldingForBusiness(holdings, biz.id);
+            const ecoLinksCount = getBusinessEcosystemModifiers(
+              biz.id,
+              biz.sectorId,
+              ecosystemLinks,
+            ).activeLinks.length;
             const neg = isNegative(hourly.hourlyNetProfit);
             const saasOverloaded =
               biz.sectorId === 'saas_startup' && biz.saasState
@@ -368,6 +424,26 @@ export function BusinessesScreen() {
                     </Text>
                   ) : null}
                 </View>
+                {memberHolding || ecoLinksCount > 0 ? (
+                  <View style={styles.companyTagsRow}>
+                    {memberHolding ? (
+                      <View style={styles.holdingTagPill}>
+                        <Crown size={11} color={colors.primary} />
+                        <Text style={styles.holdingTagText} numberOfLines={1}>
+                          {t('businesses.detail.holdingTag', { name: memberHolding.name })}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {ecoLinksCount > 0 ? (
+                      <View style={styles.ecoTagPill}>
+                        <Link2 size={11} color={colors.emeraldDark} />
+                        <Text style={styles.ecoTagText}>
+                          {t('businesses.detail.ecosystemTag', { count: ecoLinksCount })}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
               </Pressable>
             );
           })}
@@ -501,6 +577,87 @@ const styles = StyleSheet.create({
   },
   disabledBtn: {
     backgroundColor: colors.borderAccent,
+  },
+  rankCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  rankTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  rankBadgeWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+    minWidth: 0,
+  },
+  rankTitle: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  rankSlotsPill: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    flexShrink: 0,
+  },
+  rankTrack: {
+    height: 6,
+    borderRadius: radii.full,
+    backgroundColor: colors.border,
+    overflow: 'hidden',
+  },
+  rankFill: {
+    height: '100%',
+    borderRadius: radii.full,
+  },
+  rankSub: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  companyTagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: 2,
+  },
+  holdingTagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
+  holdingTagText: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '700',
+    fontSize: 11.5,
+  },
+  ecoTagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.emeraldSoft,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
+  ecoTagText: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontWeight: '700',
+    fontSize: 11.5,
   },
   companiesHeader: {
     flexDirection: 'row',

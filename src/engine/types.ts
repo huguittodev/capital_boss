@@ -1,7 +1,45 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 6 as const;
+export const SAVE_SCHEMA_VERSION = 7 as const;
+
+export type EmpireRankId =
+  | 'entrepreneur'
+  | 'businessman'
+  | 'investor'
+  | 'tycoon'
+  | 'capital_boss';
+
+export type HoldingFocusId =
+  | 'entertainment_group'
+  | 'tech_conglomerate'
+  | 'mobility_alliance'
+  | 'diversified_holding';
+
+export interface EmpireProgressionState {
+  readonly unlockedRankId: EmpireRankId;
+  readonly unlockedAtMs: TimestampMs;
+  /** Ensures pre-v7 saves never lose existing slots or active companies. */
+  readonly preservedSlotCapacity: number;
+}
+
+export interface HoldingEntity {
+  readonly id: string;
+  readonly name: string;
+  readonly blueprintId: HoldingFocusId;
+  readonly memberBusinessIds: readonly string[];
+  readonly tier: number;
+  readonly headquartersInvestment: MoneyString;
+  readonly createdAtMs: TimestampMs;
+}
+
+export interface EcosystemLinkInstance {
+  readonly id: string;
+  readonly blueprintId: string;
+  readonly sourceBusinessId: string;
+  readonly targetBusinessId: string;
+  readonly createdAtMs: TimestampMs;
+}
 
 export type TimestampMs = number;
 
@@ -340,6 +378,9 @@ export type TransactionType =
   | 'business_upgrade'
   | 'business_sale'
   | 'business_merger'
+  | 'holding_create'
+  | 'holding_upgrade'
+  | 'ecosystem_link'
   | 'coffee_action'
   | 'game_studio_dev'
   | 'game_studio_release'
@@ -451,6 +492,9 @@ export interface GameState {
   readonly schemaVersion: number;
   readonly profile: PlayerProfile;
   readonly businesses: readonly BusinessEntity[];
+  readonly holdings: readonly HoldingEntity[];
+  readonly ecosystemLinks: readonly EcosystemLinkInstance[];
+  readonly empireProgression: EmpireProgressionState;
   readonly ownedFacilities: readonly FacilityId[];
   readonly ownedItems: readonly OwnedItemRecord[];
   readonly ownedCollectionIds: readonly string[];
@@ -497,6 +541,8 @@ export type EngineFailureReason =
   | 'slots_full'
   | 'facility_required'
   | 'already_owned'
+  | 'already_in_holding'
+  | 'holding_not_found'
   | 'project_in_progress'
   | 'project_already_active'
   | 'project_not_ready'

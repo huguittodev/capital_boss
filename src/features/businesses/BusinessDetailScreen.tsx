@@ -3,7 +3,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
   BarChart3,
+  Crown,
   LayoutGrid,
+  Link2,
   Sparkles,
   Trash2,
 } from 'lucide-react-native';
@@ -22,7 +24,9 @@ import {
 } from '@/config/businesses';
 import {
   ZERO_MONEY,
+  findHoldingForBusiness,
   getActiveHoldingSynergies,
+  getBusinessEcosystemModifiers,
   getBusinessHourlyNumbers,
   getBusinessResaleValue,
   getBusinessUpgradeCost,
@@ -50,6 +54,8 @@ export function BusinessDetailScreen() {
   const { t, i18n } = useTranslation();
 
   const businesses = useGameStore((s) => s.gameState.businesses);
+  const holdings = useGameStore((s) => s.gameState.holdings);
+  const ecosystemLinks = useGameStore((s) => s.gameState.ecosystemLinks);
   const balance = useGameStore((s) => s.gameState.profile.balance);
   const economy = useGameStore((s) => s.gameState.economy);
   const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
@@ -106,7 +112,20 @@ export function BusinessDetailScreen() {
     );
   }
 
-  const hourly = getBusinessHourlyNumbers(business, economy, lastTickAtMs, businesses);
+  const hourly = getBusinessHourlyNumbers(
+    business,
+    economy,
+    lastTickAtMs,
+    businesses,
+    holdings,
+    ecosystemLinks,
+  );
+  const memberHolding = findHoldingForBusiness(holdings, business.id);
+  const ecoLinksCount = getBusinessEcosystemModifiers(
+    business.id,
+    business.sectorId,
+    ecosystemLinks,
+  ).activeLinks.length;
   const negNet = isNegative(hourly.hourlyNetProfit);
   const gradientColors = SECTOR_GRADIENTS[business.sectorId] ?? ['#2563EB', '#1D4ED8'];
   const categoryMeta = BUSINESS_CATEGORIES.find((c) => c.sectorId === business.sectorId);
@@ -117,7 +136,14 @@ export function BusinessDetailScreen() {
     : t(`businesses.sectors.${business.sectorId}.name`, { defaultValue: business.sectorId });
 
   const upgradeCost = getBusinessUpgradeCost(business);
-  const expectedGrowth = getNextUpgradeProfitGrowth(business, economy, businesses);
+  const expectedGrowth = getNextUpgradeProfitGrowth(
+    business,
+    economy,
+    businesses,
+    lastTickAtMs,
+    holdings,
+    ecosystemLinks,
+  );
   const canUpgrade = upgradeCost !== null && gteMoney(balance, upgradeCost);
   const showPositiveGrowth = expectedGrowth !== null && gtMoney(expectedGrowth, ZERO_MONEY);
 
@@ -214,6 +240,32 @@ export function BusinessDetailScreen() {
                 {t('businesses.detail.synergyActive', { pct: synergyBonusPct })}
               </Text>
             </View>
+          ) : null}
+
+          {memberHolding ? (
+            <Pressable
+              onPress={() => router.push(`/business/holding/${memberHolding.id}`)}
+              style={styles.holdingFooter}
+            >
+              <Crown size={14} color={colors.primary} />
+              <Text style={styles.holdingFooterText}>
+                {t('businesses.detail.holdingChip', { name: memberHolding.name })}
+              </Text>
+            </Pressable>
+          ) : null}
+
+          {ecoLinksCount > 0 ? (
+            <Pressable
+              onPress={() =>
+                router.push({ pathname: '/business/mergers', params: { tab: 'ecosystem' } })
+              }
+              style={styles.holdingFooter}
+            >
+              <Link2 size={14} color={colors.emeraldDark} />
+              <Text style={styles.synergyFooterText}>
+                {t('businesses.detail.ecosystemChip', { count: ecoLinksCount })}
+              </Text>
+            </Pressable>
           ) : null}
         </View>
 

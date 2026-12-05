@@ -3,7 +3,12 @@ import {
   SAAS_STARTUP_CONFIG,
   isSupportedBusinessSectorId,
 } from '@/config/businesses';
+import {
+  findEcosystemLinkBlueprint,
+  findNonDestructiveHoldingBlueprint,
+} from '@/config/holdings';
 import { ESTATE_CATALOG } from '@/config/livingEconomy';
+import { EMPIRE_RANKS_CATALOG } from '@/config/ranks';
 
 import { createInitialClockMeta } from './clockGuard';
 import { createInitialResidenceState } from './livingEconomy';
@@ -14,16 +19,25 @@ import {
   type DomainRngStreams,
   type SeededRngState,
 } from './prng';
+import {
+  buildNextEmpireProgression,
+  createInitialEmpireProgression,
+  getDefaultPreV7PreservedSlots,
+} from './progression';
 import { evaluateGameRoyaltyAt, toGameHistorySummary } from './sectors/gameStudio';
 import { createInitialSaasExecutivesState } from './sectors/saas';
-import { getTapReward } from './selectors';
+import { getNetWorth, getTapReward } from './selectors';
 import {
   SAVE_SCHEMA_VERSION,
   type BusinessEntity,
   type EconomicCyclePhase,
+  type EcosystemLinkInstance,
+  type EmpireProgressionState,
+  type EmpireRankId,
   type EstateId,
   type GameState,
   type GameStudioState,
+  type HoldingEntity,
   type LegacyVaultAssetId,
   type MarketState,
   type PublishedGame,
@@ -464,8 +478,164 @@ function normalizeBusinessForCurrentSchema(
   return biz;
 }
 
+function normalizeHoldingsState(
+  rawHoldings: unknown,
+  supportedBusinesses: readonly BusinessEntity[],
+  safeNowMs: TimestampMs,
+): readonly HoldingEntity[] {
+  if (!Array.isArray(rawHoldings)) {
+    return [];
+  }
+  const businessById = new Map(supportedBusinesses.map((b) => [b.id, b]));
+  const claimedBusinessIds = new Set<string>();
+  const normalized: HoldingEntity[] = [];
+
+  for (const item of rawHoldings) {
+    if (!item || typeof item !== 'object') continue;
+    const raw = item as Partial<HoldingEntity>;
+    if (typeof raw.id !== 'string' || typeof raw.name !== 'string') continue;
+    const blueprint = raw.blueprintId
+      ? findNonDestructiveHoldingBlueprint(raw.blueprintId)
+      : undefined;
+    if (!blueprint) continue;
+
+    const rawMembers = Array.isArray(raw.memberBusinessIds) ? raw.memberBusinessIds : [];
+    const members: string[] = [];
+    for (const memberId of rawMembers) {
+      if (typeof memberId !== 'string') continue;
+      if (claimedBusinessIds.has(memberId)) continue;
+      const biz = businessById.get(memberId);
+      if (!biz || biz.mergerId) continue;
+      if (
+        blueprint.compatibleSectors.length > 0 &&
+        !blueprint.compatibleSectors.includes(biz.sectorId)
+      ) {
+        continue;
+      }
+      claimedBusinessIds.add(memberId);
+      members.push(memberId);
+    }
+
+    if (members.length < blueprint.minMembers) continue;
+
+    const tier =
+      typeof raw.tier === 'number' && Number.isFinite(raw.tier)
+        ? Math.max(1, Math.min(blueprint.tiers.length, Math.floor(raw.tier)))
+        : 1;
+
+    normalized.push({
+      id: raw.id,
+      name: raw.name.trim() || blueprint.id,
+      blueprintId: blueprint.id,
+      memberBusinessIds: members,
+      tier,
+      headquartersInvestment: isFiniteDecimalString(raw.headquartersInvestment)
+        ? raw.headquartersInvestment
+        : blueprint.creationCost,
+      createdAtMs:
+        typeof raw.createdAtMs === 'number' && Number.isFinite(raw.createdAtMs)
+          ? raw.createdAtMs
+          : safeNowMs,
+    });
+  }
+
+  return normalized;
+}
+
+function normalizeEcosystemLinksState(
+  rawLinks: unknown,
+  supportedBusinesses: readonly BusinessEntity[],
+  safeNowMs: TimestampMs,
+): readonly EcosystemLinkInstance[] {
+  if (!Array.isArray(rawLinks)) {
+    return [];
+  }
+  const businessById = new Map(supportedBusinesses.map((b) => [b.id, b]));
+  const seenBlueprints = new Set<string>();
+  const normalized: EcosystemLinkInstance[] = [];
+
+  for (const item of rawLinks) {
+    if (!item || typeof item !== 'object') continue;
+    const raw = item as Partial<EcosystemLinkInstance>;
+    if (
+      typeof raw.id !== 'string' ||
+      typeof raw.blueprintId !== 'string' ||
+      typeof raw.sourceBusinessId !== 'string' ||
+      typeof raw.targetBusinessId !== 'string'
+    ) {
+      continue;
+    }
+    if (raw.sourceBusinessId === raw.targetBusinessId || seenBlueprints.has(raw.blueprintId)) {
+      continue;
+    }
+    const spec = findEcosystemLinkBlueprint(raw.blueprintId);
+    const sourceBiz = businessById.get(raw.sourceBusinessId);
+    const targetBiz = businessById.get(raw.targetBusinessId);
+    if (!spec || !sourceBiz || !targetBiz || sourceBiz.mergerId || targetBiz.mergerId) {
+      continue;
+    }
+    if (sourceBiz.sectorId !== spec.sourceSector || targetBiz.sectorId !== spec.targetSector) {
+      continue;
+    }
+    seenBlueprints.add(raw.blueprintId);
+    normalized.push({
+      id: raw.id,
+      blueprintId: raw.blueprintId,
+      sourceBusinessId: raw.sourceBusinessId,
+      targetBusinessId: raw.targetBusinessId,
+      createdAtMs:
+        typeof raw.createdAtMs === 'number' && Number.isFinite(raw.createdAtMs)
+          ? raw.createdAtMs
+          : safeNowMs,
+    });
+  }
+
+  return normalized;
+}
+
+function normalizeEmpireProgressionState(
+  rawProgression: unknown,
+  fromVersion: number,
+  businessesCount: number,
+  safeNowMs: TimestampMs,
+): EmpireProgressionState {
+  const preV7Min =
+    fromVersion < 7
+      ? getDefaultPreV7PreservedSlots(businessesCount)
+      : Math.max(EMPIRE_RANKS_CATALOG[0]!.maxBusinessSlots, businessesCount);
+
+  if (!rawProgression || typeof rawProgression !== 'object') {
+    return createInitialEmpireProgression(safeNowMs, preV7Min);
+  }
+
+  const raw = rawProgression as Partial<EmpireProgressionState>;
+  const validRankIds = new Set<EmpireRankId>(EMPIRE_RANKS_CATALOG.map((r) => r.id));
+  const unlockedRankId: EmpireRankId =
+    typeof raw.unlockedRankId === 'string' && validRankIds.has(raw.unlockedRankId)
+      ? raw.unlockedRankId
+      : EMPIRE_RANKS_CATALOG[0]!.id;
+
+  const unlockedAtMs =
+    typeof raw.unlockedAtMs === 'number' && Number.isFinite(raw.unlockedAtMs)
+      ? raw.unlockedAtMs
+      : safeNowMs;
+
+  const preservedSlotCapacity =
+    typeof raw.preservedSlotCapacity === 'number' &&
+    Number.isFinite(raw.preservedSlotCapacity) &&
+    raw.preservedSlotCapacity >= 1
+      ? Math.max(preV7Min, Math.floor(raw.preservedSlotCapacity))
+      : preV7Min;
+
+  return {
+    unlockedRankId,
+    unlockedAtMs,
+    preservedSlotCapacity,
+  };
+}
+
 /**
- * Pure incremental save migrator handling v1 -> v2 -> v3 -> v4 -> v5 -> v6 normalization.
+ * Pure incremental save migrator handling v1 -> v2 -> v3 -> v4 -> v5 -> v6 -> v7 normalization.
  * Rejects future schema versions and malformed payloads explicitly instead of dropping data.
  */
 export function migrateRawGameState(
@@ -649,7 +819,24 @@ export function migrateRawGameState(
           }
         : defaultClockMeta;
 
-    const normalized: GameState = {
+    const normalizedHoldings = normalizeHoldingsState(
+      candidate.holdings,
+      supportedBusinesses,
+      safeNowMs,
+    );
+    const normalizedLinks = normalizeEcosystemLinksState(
+      candidate.ecosystemLinks,
+      supportedBusinesses,
+      safeNowMs,
+    );
+    const initialProgression = normalizeEmpireProgressionState(
+      candidate.empireProgression,
+      fromVersion,
+      supportedBusinesses.length,
+      safeNowMs,
+    );
+
+    const draftNormalized: GameState = {
       schemaVersion: SAVE_SCHEMA_VERSION,
       profile: {
         id: typeof candidate.profile.id === 'string' ? candidate.profile.id : 'player-1',
@@ -668,6 +855,9 @@ export function migrateRawGameState(
         nextTxSeq,
       },
       businesses: supportedBusinesses,
+      holdings: normalizedHoldings,
+      ecosystemLinks: normalizedLinks,
+      empireProgression: initialProgression,
       ownedFacilities: Array.isArray(candidate.ownedFacilities) ? candidate.ownedFacilities : [],
       ownedItems: Array.isArray(candidate.ownedItems) ? candidate.ownedItems : [],
       ownedCollectionIds: Array.isArray(candidate.ownedCollectionIds)
@@ -713,6 +903,17 @@ export function migrateRawGameState(
       lastTickAtMs,
       lastSavedAtMs,
     };
+
+    const syncedProgression = buildNextEmpireProgression(
+      draftNormalized.empireProgression,
+      getNetWorth(draftNormalized),
+      supportedBusinesses.length,
+      safeNowMs,
+    );
+    const normalized: GameState =
+      syncedProgression === draftNormalized.empireProgression
+        ? draftNormalized
+        : { ...draftNormalized, empireProgression: syncedProgression };
 
     return {
       ok: true,

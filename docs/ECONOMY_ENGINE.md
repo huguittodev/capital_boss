@@ -52,5 +52,6 @@ Boundaries processed chronologically inside $[t_{\text{start}}, t_{\text{end}}]$
   - `v4`: Block 3.0 domain-separated `rngStreams`, monotonic `profile.nextTxSeq`, and `clockMeta`.
   - `v5`: Block 3A Visual Vault v2 independent chambers (`gold`/`silver`/`diamond`) and `market.commodities`.
   - `v6`: Block 3B progressive Game Studio lifecycles (`30` archived + permanent compact summary + franchises/DLC/boost/patch) and Cloud SaaS Live-Ops (`MRR` vs `MRR/720`, safe offline floor, modules, B2B SLA contracts, and bounded CTO/VP Sales/CEO automation).
-  - `v7–v8`: Reserved for Blocks 3C–3D.
-- Pure incremental migrations (`migrateRawGameState` in `src/engine/migrations.ts`) upgrade `v1 -> v2 -> v3 -> v4 -> v5 -> v6` (lossless `platinum_ingot -> silver` `1:20` conversion + fair-anchored `market.commodities` initialization + lossless Block 3B Game Studio & SaaS field normalization) and reject future unknown versions (`incompatible_version`) or malformed payloads (`corrupted`).
+  - `v7`: Block 3C.1 irreversible Empire Ranks (`5 / 8 / 12 / 18 / 25` slots preserving legacy capacity), non-destructive `HoldingEntity` groups (0 extra slots, zero double counting), and capped Ecosystem Links.
+  - `v8+`: Reserved for Blocks 3C.2–3E sectors & endgame.
+- Pure incremental migrations (`migrateRawGameState` in `src/engine/migrations.ts`) upgrade `v1 -> v2 -> v3 -> v4 -> v5 -> v6 -> v7` (lossless `platinum_ingot -> silver` `1:20` conversion + fair-anchored `market.commodities` initialization + lossless Block 3B Game Studio & SaaS field normalization + pre-v7 slot preservation and `holdings` / `ecosystemLinks` normalization) and reject future unknown versions (`incompatible_version`) or malformed payloads (`corrupted`).

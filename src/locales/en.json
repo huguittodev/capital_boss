@@ -50,7 +50,7 @@
     "title": "Business",
     "totalIncomePerHour": "Total income per hour",
     "startBusiness": "Start a business",
-    "mergersBtn": "Business mergers",
+    "mergersBtn": "Holdings & Links",
     "myCompanies": "My companies",
     "emptyCompanies": "You don't own any businesses.",
     "chooseCategory": "Choose a new business category",
@@ -64,7 +64,8 @@
     "namePlaceholder": "Enter company name",
     "launchBtn": "Open • {{cost}}",
     "balanceLabel": "Balance",
-    "slotsFull": "Maximum 10 businesses reached",
+    "slotsFull": "Maximum business slots reached",
+    "slotsFullCount": "Maximum {{max}} businesses reached",
     "sectors": {
       "coffee_chain": {
         "name": "Coffee Roastery",
@@ -448,7 +449,11 @@
         "world_championship": "World Championship"
       },
       "competingTag": "Competing",
-      "conglomerateTitle": "Holding Roadmap",
+      "holdingTag": "Holding: {{name}}",
+      "ecosystemTag": "{{count}} Ecosystem Links",
+      "holdingChip": "Part of {{name}} • Tap to manage Holding",
+      "ecosystemChip": "{{count}} Ecosystem Link(s) active • Manage",
+      "conglomerateTitle": "Legacy Holding Roadmap",
       "conglomerateStage": "Stage {{stage}}/{{max}} ({{multiplier}}x revenue)",
       "advanceStage": "Advance Stage • {{cost}}",
       "sellCompanyBtn": "Sell Company • {{value}}",
@@ -476,6 +481,119 @@
       "mobility_holding": {
         "name": "Global Mobility Holding",
         "description": "Unite EV Automaker factories with an Esports Franchise on the world stage."
+      }
+    },
+    "holdings": {
+      "tabHoldings": "Holdings",
+      "tabEcosystem": "Ecosystem Links",
+      "title": "Holdings & Ecosystem",
+      "subtitle": "Organize your companies into corporate holdings without losing subsidiaries or extra slots, and activate strategic sector links.",
+      "noSlotCostNote": "Holdings consume 0 extra business slots; subsidiaries remain 100% playable and keep their slot.",
+      "createBtn": "Create New Holding",
+      "emptyHoldings": "No corporate holdings formed yet. Group 2+ compatible companies below to unlock shared efficiencies.",
+      "legacySectionTitle": "Legacy Holdings (Compatibility)",
+      "legacySectionHint": "Formed in an earlier version. They remain fully playable.",
+      "tierLabel": "Governance Tier {{tier}}/{{max}}",
+      "membersCount": "{{count}} subsidiaries",
+      "memberCapCount": "{{count}}/{{max}} subsidiaries",
+      "consolidatedNetLabel": "Consolidated Net/hr",
+      "consolidatedRevLabel": "Consolidated Rev/hr",
+      "consolidatedExpLabel": "Consolidated Exp/hr",
+      "consolidatedValLabel": "Subsidiaries Valuation",
+      "consolidatedValHint": "Analytical sum of its {{count}} subsidiaries (never double-counted in net worth).",
+      "employeesLabel": "Group Employees",
+      "perksBonusLabel": "Holding Efficiency Gain",
+      "perksDesc": "-{{expPct}}% operating costs & +{{revPct}}% brand revenue across all subsidiaries (up to {{maxMembers}} companies).",
+      "manageHoldingBtn": "Manage Holding",
+      "upgradeTierBtn": "Upgrade Governance Lv.{{next}} • {{cost}}",
+      "dissolveBtn": "Dissolve Holding",
+      "dissolveTitle": "Dissolve Holding?",
+      "dissolveConfirm": "Close {{name}} corporate umbrella? All {{count}} subsidiaries stay 100% intact in My Companies.",
+      "dissolveAction": "Dissolve",
+      "renameTitle": "Rename Holding",
+      "renameBtn": "Rename",
+      "saveNameBtn": "Save",
+      "subsidiariesTitle": "Subsidiaries ({{count}})",
+      "manageSubsidiaryBtn": "Manage",
+      "removeSubsidiaryBtn": "Remove",
+      "minMembersHint": "Minimum {{min}} subsidiaries required. Remove companies when above minimum, or Dissolve Holding.",
+      "addSubsidiaryTitle": "Add Compatible Subsidiary",
+      "addSubsidiaryBtn": "Add",
+      "noCompatibleAvailable": "No free compatible businesses ready to join (Lv.{{minLv}}+ and not in another holding).",
+      "createModalTitle": "Incorporate New Holding",
+      "blueprintLabel": "Holding Focus",
+      "holdingNameLabel": "Holding Name",
+      "holdingNamePlaceholder": "Enter holding name",
+      "selectMembersLabel": "Select Subsidiaries (min {{min}}, max {{max}})",
+      "alreadyInHoldingTag": "In {{name}}",
+      "levelTooLowTag": "Needs Lv.{{min}}+",
+      "incompatibleTag": "Incompatible",
+      "createConfirmBtn": "Incorporate Holding • {{cost}}",
+      "blueprints": {
+        "entertainment_group": {
+          "name": "Entertainment Group",
+          "defaultName": "Apex Media & Leisure Group",
+          "description": "Unites Coffee Roasteries, Game Studios, and Esports Clubs under one leisure umbrella."
+        },
+        "tech_conglomerate": {
+          "name": "Tech & Digital Conglomerate",
+          "defaultName": "Nexus Digital Holdings",
+          "description": "Aligns Cloud SaaS, Game Studios, and EV Automakers with shared engineering efficiency."
+        },
+        "mobility_alliance": {
+          "name": "Mobility & Retail Alliance",
+          "defaultName": "Volt Urban Alliance",
+          "description": "Connects EV Automakers, Coffee Roasteries, and Cloud platforms across urban hubs."
+        },
+        "diversified_holding": {
+          "name": "Global Diversified Holding",
+          "defaultName": "Sovereign Capital Group",
+          "description": "Open corporate umbrella for 3+ Lv.3+ companies across any active business sector."
+        }
+      }
+    },
+    "ecosystem": {
+      "subtitle": "Connect compatible companies with real mechanical advantages. Each link activates once with strict economic caps.",
+      "activeCountLabel": "{{count}} Active Links",
+      "reqMet": "Ready",
+      "reqNeed": "Needs {{sector}} Lv.{{level}}+",
+      "selectSourceLabel": "Select {{sector}}",
+      "selectTargetLabel": "Select {{sector}}",
+      "establishBtn": "Activate Link • {{cost}}",
+      "activeBadge": "Active Link",
+      "linkedPairText": "{{source}} ⇄ {{target}}",
+      "severBtn": "Sever Link",
+      "links": {
+        "studio_esports_circuit": {
+          "name": "Official Pro Game Circuit",
+          "description": "Turns your Esports roster into a live showcase for your Game Studio launches.",
+          "effectSource": "Game Studio: +25% copies sold & +25% fan growth",
+          "effectTarget": "Esports Club: +20% tournament fans & +10% sponsor revenue"
+        },
+        "saas_game_backend": {
+          "name": "Multiplayer Cloud Backbone",
+          "description": "Shares live game server telemetry and dedicated hosting infrastructure.",
+          "effectSource": "Cloud SaaS: -18% server & operating expenses",
+          "effectTarget": "Game Studio: +15% online royalties & +0.3 launch score"
+        },
+        "coffee_esports_arenas": {
+          "name": "Arena Concessions & Cafes",
+          "description": "Supplies live tournament arenas with specialty espresso lounges.",
+          "effectSource": "Coffee Roastery: +18% branch revenue",
+          "effectTarget": "Esports Club: -15% arena overhead & +12% arena tickets"
+        },
+        "ev_saas_telemetry": {
+          "name": "Connected Vehicle OS",
+          "description": "Deploys Cloud SaaS OTA software and fleet diagnostics across EV models.",
+          "effectSource": "EV Automaker: -10% factory costs & +8% vehicle revenue",
+          "effectTarget": "Cloud SaaS: +25% growth sprint yield & +10% MRR"
+        },
+        "coffee_ev_commuter_hub": {
+          "name": "Fast-Charge Roastery Hubs",
+          "description": "Co-locates EV fast chargers with your specialty coffee lounges.",
+          "effectSource": "Coffee Roastery: -20% branch costs & +20% branch revenue",
+          "effectTarget": "EV Automaker: +10% showroom demand & revenue"
+        }
       }
     }
   },
@@ -746,6 +864,11 @@
     "business_purchase": "Business Opened",
     "business_upgrade": "Business Expansion",
     "it_project_payout": "IT Project Payout",
+    "business_sale": "Business Sold",
+    "business_merger": "Legacy Holding Merger",
+    "holding_create": "Holding Incorporated",
+    "holding_upgrade": "Holding Upgraded",
+    "ecosystem_link": "Ecosystem Link Activated",
     "item_purchase": "Item Purchased",
     "item_sale": "Item Sold",
     "facility_purchase": "Facility Unlocked",
@@ -767,6 +890,34 @@
     "residence_upgrade": "Security Upgraded",
     "vault_buy": "Vault Bullion Bought",
     "vault_sell": "Vault Bullion Sold"
+  },
+  "ranks": {
+    "cardTitle": "Empire Rank: {{rank}}",
+    "slotsCounter": "{{used}}/{{max}} business slots",
+    "nextTarget": "Next rank: {{rank}} at {{fortune}} ({{slots}} slots)",
+    "maxReached": "Highest Empire Rank unlocked ({{slots}} slots)",
+    "irreversibleNote": "Unlocked ranks & slots are permanent, even if your net worth dips.",
+    "legacySlotsNote": "Includes {{max}} slots preserved from your earlier save.",
+    "entrepreneur": {
+      "name": "Entrepreneur",
+      "description": "Starting founder unlocking up to 5 independent companies."
+    },
+    "businessman": {
+      "name": "Executive",
+      "description": "Established operator unlocking up to 8 companies."
+    },
+    "investor": {
+      "name": "Investor",
+      "description": "Multi-sector portfolio leader with up to 12 companies."
+    },
+    "tycoon": {
+      "name": "Tycoon",
+      "description": "Industrial magnate commanding up to 18 companies."
+    },
+    "capital_boss": {
+      "name": "Capital Boss",
+      "description": "Apex sovereign mogul with up to 25 companies."
+    }
   },
   "economy": {
     "cycleLabel": "Economy Cycle",

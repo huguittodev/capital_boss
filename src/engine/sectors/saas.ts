@@ -4,6 +4,7 @@ import {
   type SaasModuleSpec,
 } from '@/config/businesses';
 
+import { getBusinessEcosystemModifiers } from '../corporateGroup';
 import {
   MoneyDecimal,
   ZERO_MONEY,
@@ -765,10 +766,16 @@ export function runSaasGrowthCampaign(
     return { ok: false, reason: 'insufficient_funds', state };
   }
 
+  const ecoMods = getBusinessEcosystemModifiers(
+    current.id,
+    current.sectorId,
+    state.ecosystemLinks,
+  );
   const addedSubscribers = Math.round(
     SAAS_STARTUP_CONFIG.GROWTH_BASE_USERS *
       (1 + saas.engineers * 0.2) *
-      (0.7 + saas.productQuality / 100),
+      (0.7 + saas.productQuality / 100) *
+      ecoMods.saasGrowthMult,
   );
 
   const updated: BusinessEntity = {

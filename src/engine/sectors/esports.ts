@@ -1,5 +1,6 @@
 import { ESPORTS_CLUB_CONFIG } from '@/config/businesses';
 
+import { getBusinessEcosystemModifiers } from '../corporateGroup';
 import {
   ZERO_MONEY,
   addMoney,
@@ -378,6 +379,13 @@ export function claimEsportsTournament(
     prizeMoney = spec.thirdPrize;
     fansGained = Math.round(spec.fanReward * 0.3);
   }
+
+  const ecoMods = getBusinessEcosystemModifiers(
+    current.id,
+    current.sectorId,
+    state.ecosystemLinks,
+  );
+  fansGained = Math.round(fansGained * ecoMods.esportsTournamentFanMult);
 
   const nextValuation =
     placement === 1
