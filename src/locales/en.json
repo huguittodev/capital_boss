@@ -97,6 +97,11 @@
         "defaultName": "Sterling Hammer & Co.",
         "description": "Appraise lots, negotiate deals, restore selectively, and flip or collect rare pieces."
       },
+      "global_airline": {
+        "name": "Global Airline",
+        "defaultName": "SkyLink Airways",
+        "description": "Unlock world regions, buy fleet batches, optimize passenger & cargo routes, and scale hubs."
+      },
       "entertainment_holding": {
         "name": "Entertainment Holding",
         "defaultName": "Pixel & Roast Group",
@@ -135,6 +140,14 @@
       "auction_coffee_auto": {
         "name": "Collectors Cafe Lounge",
         "description": "Auction House + Coffee Roastery boost each other by +15%."
+      },
+      "airline_coffee_catering": {
+        "name": "In-Flight Artisan Catering",
+        "description": "Global Airline + Coffee Roastery boost each other by +15%."
+      },
+      "airline_ev_ground": {
+        "name": "Zero-Emission Ground Fleet",
+        "description": "Global Airline + EV Automaker boost each other by +15%."
       }
     },
     "detail": {
@@ -475,6 +488,92 @@
       "cancel": "Cancel",
       "confirmSell": "Sell",
       "auctionTag": "{{used}}/{{max}} bays • {{sold}} flips",
+      "airlineTag": "{{routes}} routes • {{planes}} jets",
+      "airlineRegions": {
+        "europe": "Europe",
+        "north_america": "North America",
+        "latin_america": "Latin America",
+        "asia_pacific": "Asia-Pacific",
+        "middle_east": "Middle East Hubs",
+        "oceania_africa": "Africa & Oceania"
+      },
+      "airlineCities": {
+        "MAD": "Madrid",
+        "LHR": "London",
+        "FRA": "Frankfurt",
+        "JFK": "New York",
+        "YYZ": "Toronto",
+        "LAX": "Los Angeles",
+        "MEX": "Mexico City",
+        "GRU": "São Paulo",
+        "EZE": "Buenos Aires",
+        "IST": "Istanbul",
+        "DXB": "Dubai",
+        "DOH": "Doha",
+        "ICN": "Seoul",
+        "HND": "Tokyo",
+        "SIN": "Singapore",
+        "CAI": "Cairo",
+        "JNB": "Johannesburg",
+        "SYD": "Sydney"
+      },
+      "airlineAircraft": {
+        "regional": "AirJet R90",
+        "narrowbody": "AeroStar 320X",
+        "widebody": "StratoLiner 787G",
+        "freighter": "Atlas Cargo 77F"
+      },
+      "airlineModels": {
+        "low_cost": {
+          "name": "Low-Cost",
+          "desc": "Lower operating costs and high seat fill rate."
+        },
+        "executive": {
+          "name": "Executive",
+          "desc": "Higher ticket yields with premium cabin service."
+        },
+        "cargo": {
+          "name": "Air Cargo",
+          "desc": "Freight contracts with +25% bonus for Freighter aircraft."
+        }
+      },
+      "airlineDistances": {
+        "short": "Short Haul",
+        "medium": "Medium Haul",
+        "long": "Intercontinental"
+      },
+      "airline": {
+        "tabRoutes": "Routes ({{count}})",
+        "tabFleet": "Fleet ({{owned}}/{{cap}})",
+        "tabHubs": "Regions ({{count}})",
+        "healthLabel": "Fleet Health",
+        "fleetFlyLabel": "Flying",
+        "idleLabel": "Hangar Idle",
+        "maintainBtn": "Service Fleet to 100% • {{cost}}",
+        "activeRoutesTitle": "Active Air Routes ({{count}})",
+        "assignedIdleHint": "{{assigned}} flying • {{idle}} ready in hangar",
+        "openRoutesTitle": "Expand Route Network",
+        "filterAllRegions": "All Regions",
+        "demandLabel": "demand",
+        "maxPlanesMeta": "Max {{max}} jets",
+        "needsRegionsHint": "Requires {{regions}}",
+        "openRouteBtn": "Launch Route • {{cost}}",
+        "fleetCapacityTitle": "Fleet Capacity ({{used}}/{{cap}} Jets)",
+        "fleetCapacityHint": "Expand your Terminal Hub in Regions to increase hangar capacity and unlock long-haul classes.",
+        "opsDirectorTitle": "Operations Director",
+        "opsActive": "Auto ON",
+        "opsPaused": "Paused",
+        "opsDirectorActiveDesc": "Automatically services fleet whenever health dips below {{threshold}}% (online & offline).",
+        "opsDirectorReadyDesc": "Hire an Operations Director to auto-maintain fleet health below {{threshold}}%.",
+        "hireOpsBtn": "Hire Director • {{cost}}",
+        "opsDirectorLockedDesc": "Unlocks at Terminal Hub Lv {{level}}.",
+        "seatsLabel": "{{seats}} pax",
+        "idleShort": "idle",
+        "unlockAtHub": "Unlocks at Hub Lv {{level}}",
+        "upgradeHubBtn": "Upgrade Terminal Hub",
+        "regionsTitle": "Global Region Licenses ({{count}}/{{total}})",
+        "unlockRegionBtn": "Acquire License • {{cost}}"
+      },
       "mergerOps": {
         "runningCardTag": "Mission live",
         "prestigeLabel": "Prestige",
@@ -1086,6 +1185,7 @@
     "auction_inspect": "Lot Appraisal / Refresh",
     "auction_restore": "Selective Lot Restoration",
     "auction_sale": "Auction Lot Sold",
+    "airline_action": "Airline Operations",
     "item_purchase": "Item Purchased",
     "item_sale": "Item Sold",
     "facility_purchase": "Facility Unlocked",

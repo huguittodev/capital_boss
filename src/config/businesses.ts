@@ -1,4 +1,5 @@
 import { AUCTION_HOUSE_CONFIG } from './auctionHouse';
+import { GLOBAL_AIRLINE_CONFIG } from './globalAirline';
 import type { MoneyString } from '@/engine/money';
 import type {
   CoffeeMenuItemId,
@@ -26,6 +27,7 @@ export type ActiveBusinessSectorId = Extract<
   | 'ev_automaker'
   | 'esports_club'
   | 'auction_house'
+  | 'global_airline'
 >;
 
 export type MergedBusinessSectorId = Extract<
@@ -701,6 +703,20 @@ export const HOLDING_SYNERGIES: readonly HoldingSynergySpec[] = [
     sectors: ['auction_house', 'coffee_chain'],
     bonusMultiplier: '0.15',
   },
+  {
+    id: 'airline_coffee_catering',
+    nameKey: 'businesses.synergies.airline_coffee_catering.name',
+    descriptionKey: 'businesses.synergies.airline_coffee_catering.description',
+    sectors: ['global_airline', 'coffee_chain'],
+    bonusMultiplier: '0.15',
+  },
+  {
+    id: 'airline_ev_ground',
+    nameKey: 'businesses.synergies.airline_ev_ground.name',
+    descriptionKey: 'businesses.synergies.airline_ev_ground.description',
+    sectors: ['global_airline', 'ev_automaker'],
+    bonusMultiplier: '0.15',
+  },
 ];
 
 export const BUSINESS_CATEGORIES: readonly BusinessCategoryMeta[] = [
@@ -751,6 +767,14 @@ export const BUSINESS_CATEGORIES: readonly BusinessCategoryMeta[] = [
     descriptionKey: 'businesses.sectors.auction_house.description',
     fromCost: AUCTION_HOUSE_CONFIG.OPENING_COST,
     accentColor: '#B45309',
+  },
+  {
+    sectorId: 'global_airline',
+    nameKey: 'businesses.sectors.global_airline.name',
+    defaultBusinessNameKey: 'businesses.sectors.global_airline.defaultName',
+    descriptionKey: 'businesses.sectors.global_airline.description',
+    fromCost: GLOBAL_AIRLINE_CONFIG.OPENING_COST,
+    accentColor: '#0284C7',
   },
 ];
 
@@ -956,7 +980,8 @@ export function isActiveBusinessSectorId(sectorId: string): sectorId is ActiveBu
     sectorId === 'saas_startup' ||
     sectorId === 'ev_automaker' ||
     sectorId === 'esports_club' ||
-    sectorId === 'auction_house'
+    sectorId === 'auction_house' ||
+    sectorId === 'global_airline'
   );
 }
 
@@ -967,6 +992,7 @@ export const SECTOR_GRADIENTS: Readonly<Record<SectorId, readonly [string, strin
   ev_automaker: ['#10B981', '#047857'],
   esports_club: ['#F43F5E', '#BE123C'],
   auction_house: ['#D97706', '#78350F'],
+  global_airline: ['#0284C7', '#1E3A8A'],
   entertainment_holding: ['#7C3AED', '#312E81'],
   tech_holding: ['#2563EB', '#1E3A8A'],
   mobility_holding: ['#059669', '#064E3B'],

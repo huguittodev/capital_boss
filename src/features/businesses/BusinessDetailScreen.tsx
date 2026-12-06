@@ -41,7 +41,12 @@ import { businessDetailStyles as styles } from './components/businessDetailStyle
 import { renderHeroSectorGlyph } from './components/SectorGlyph';
 import { SectorDetailRenderer } from './sectors/registry';
 
-const CUSTOM_TAB_SECTORS = new Set<SectorId>(['game_studio', 'saas_startup', 'auction_house']);
+const CUSTOM_TAB_SECTORS = new Set<SectorId>([
+  'game_studio',
+  'saas_startup',
+  'auction_house',
+  'global_airline',
+]);
 
 export function BusinessDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

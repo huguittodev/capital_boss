@@ -11,6 +11,7 @@ import {
   Gavel,
   Layers,
   Newspaper,
+  Plane,
   Sparkles,
   Trophy,
   Wallet,
@@ -33,6 +34,7 @@ import {
   getBusinessesHourlyNetProfit,
   getEmpireRankProgress,
   getSaasMetrics,
+  getTotalFleetCount,
   isNegative,
   type SectorId,
 } from '@/engine';
@@ -65,6 +67,8 @@ export function SectorBadgeIcon({
         return <Trophy size={size} color="#FFFFFF" />;
       case 'auction_house':
         return <Gavel size={size} color="#FFFFFF" />;
+      case 'global_airline':
+        return <Plane size={size} color="#FFFFFF" />;
       case 'entertainment_holding':
       case 'tech_holding':
         return <Crown size={size} color="#FFFFFF" />;
@@ -386,6 +390,14 @@ export function BusinessesScreen() {
                         used: biz.auctionState.inventory.length,
                         max: getAuctionBayCapacity(biz.auctionState.showroomLevel),
                         sold: biz.auctionState.lotsSold,
+                      })}
+                    </Text>
+                  ) : null}
+                  {biz.sectorId === 'global_airline' && biz.airlineState ? (
+                    <Text style={styles.subMetric} numberOfLines={1}>
+                      {t('businesses.detail.airlineTag', {
+                        routes: biz.airlineState.activeRoutes.length,
+                        planes: getTotalFleetCount(biz.airlineState.ownedFleet),
                       })}
                     </Text>
                   ) : null}

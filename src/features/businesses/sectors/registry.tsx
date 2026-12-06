@@ -7,6 +7,7 @@ import { CoffeeSectorView } from './CoffeeSectorView';
 import { EsportsSectorView } from './EsportsSectorView';
 import { EvAutomakerSectorView } from './EvAutomakerSectorView';
 import { GameStudioSectorView } from './GameStudioSectorView';
+import { GlobalAirlineSectorView } from './GlobalAirlineSectorView';
 import { HoldingSectorView } from './HoldingSectorView';
 import { SaasSectorView } from './SaasSectorView';
 import type { SectorDetailViewProps } from './types';
@@ -18,6 +19,7 @@ export const SECTOR_VIEW_REGISTRY: Readonly<Record<SectorId, ComponentType<Secto
   ev_automaker: EvAutomakerSectorView,
   esports_club: EsportsSectorView,
   auction_house: AuctionHouseSectorView,
+  global_airline: GlobalAirlineSectorView,
   entertainment_holding: HoldingSectorView,
   tech_holding: HoldingSectorView,
   mobility_holding: HoldingSectorView,
@@ -42,6 +44,8 @@ export function SectorDetailRenderer(props: SectorDetailViewProps) {
       return <EsportsSectorView {...props} />;
     case 'auction_house':
       return <AuctionHouseSectorView {...props} />;
+    case 'global_airline':
+      return <GlobalAirlineSectorView {...props} />;
     case 'entertainment_holding':
     case 'tech_holding':
     case 'mobility_holding':

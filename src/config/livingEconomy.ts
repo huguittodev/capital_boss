@@ -192,6 +192,7 @@ const ALL_ACTIVE_SECTORS: readonly SectorId[] = [
   'ev_automaker',
   'esports_club',
   'auction_house',
+  'global_airline',
 ];
 
 export const EXECUTIVE_CRISIS_TEMPLATES: readonly ExecutiveCrisisTemplate[] = [

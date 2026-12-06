@@ -77,6 +77,17 @@ export function shiftLiveTimelineAnchors(
       };
     }
 
+    if (biz.airlineState) {
+      anyBizChanged = true;
+      updated = {
+        ...updated,
+        airlineState: {
+          ...biz.airlineState,
+          lastOpsTickAtMs: biz.airlineState.lastOpsTickAtMs + deltaMs,
+        },
+      };
+    }
+
     if (options?.shiftActiveTimers) {
       if (biz.gameStudioState) {
         anyBizChanged = true;

@@ -72,7 +72,7 @@ export const NON_DESTRUCTIVE_HOLDING_BLUEPRINTS: readonly HoldingBlueprintSpec[]
     creationCost: '3000000.00',
     minMembers: 2,
     minMemberLevel: 2,
-    compatibleSectors: ['ev_automaker', 'coffee_chain', 'saas_startup', 'auction_house'],
+    compatibleSectors: ['ev_automaker', 'coffee_chain', 'saas_startup', 'auction_house', 'global_airline'],
     tiers: [
       { tier: 1, upgradeCost: '0.00', expenseReductionRatio: 0.04, revenueBonusRatio: 0.03, maxMembers: 4 },
       { tier: 2, upgradeCost: '8000000.00', expenseReductionRatio: 0.07, revenueBonusRatio: 0.05, maxMembers: 5 },

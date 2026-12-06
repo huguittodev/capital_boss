@@ -7,6 +7,7 @@ import {
   Gamepad2,
   Gavel,
   Layers,
+  Plane,
   Trophy,
 } from 'lucide-react-native';
 
@@ -26,6 +27,8 @@ export function renderHeroSectorGlyph(sectorId: SectorId, size: number, color: s
       return <Trophy size={size} color={color} />;
     case 'auction_house':
       return <Gavel size={size} color={color} />;
+    case 'global_airline':
+      return <Plane size={size} color={color} />;
     case 'entertainment_holding':
     case 'tech_holding':
       return <Crown size={size} color={color} />;

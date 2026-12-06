@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 8 as const;
+export const SAVE_SCHEMA_VERSION = 9 as const;
 
 export type EmpireRankId =
   | 'entrepreneur'
@@ -50,6 +50,7 @@ export type SectorId =
   | 'ev_automaker'
   | 'esports_club'
   | 'auction_house'
+  | 'global_airline'
   | 'entertainment_holding'
   | 'tech_holding'
   | 'mobility_holding';
@@ -411,6 +412,59 @@ export interface MergerOperationsState {
   readonly lastOutcome: MergerOperationOutcome | null;
 }
 
+export type AirlineRegionId =
+  | 'europe'
+  | 'north_america'
+  | 'asia_pacific'
+  | 'latin_america'
+  | 'middle_east'
+  | 'oceania_africa';
+
+export type AirlineAirportId =
+  | 'MAD'
+  | 'LHR'
+  | 'FRA'
+  | 'JFK'
+  | 'LAX'
+  | 'YYZ'
+  | 'HND'
+  | 'SIN'
+  | 'ICN'
+  | 'GRU'
+  | 'MEX'
+  | 'EZE'
+  | 'DXB'
+  | 'DOH'
+  | 'IST'
+  | 'JNB'
+  | 'SYD'
+  | 'CAI';
+
+export type AirlineAircraftClassId = 'regional' | 'narrowbody' | 'widebody' | 'freighter';
+export type AirlineServiceModelId = 'low_cost' | 'executive' | 'cargo';
+export type AirlineDistanceTier = 'short' | 'medium' | 'long';
+
+export type AirlineFleetCounts = Readonly<Record<AirlineAircraftClassId, number>>;
+
+export interface AirlineActiveRoute {
+  readonly routeId: string;
+  readonly serviceModel: AirlineServiceModelId;
+  readonly assignedFleet: AirlineFleetCounts;
+  readonly openedAtMs: TimestampMs;
+}
+
+export interface GlobalAirlineState {
+  readonly hubLevel: number; // 1..10
+  readonly reputation: number; // 0..100
+  readonly fleetHealthPct: number; // 65..100 (safe offline floor >= 65)
+  readonly unlockedRegions: readonly AirlineRegionId[];
+  readonly ownedFleet: AirlineFleetCounts;
+  readonly activeRoutes: readonly AirlineActiveRoute[];
+  readonly opsDirectorHired: boolean;
+  readonly opsDirectorAutoMaintain: boolean;
+  readonly lastOpsTickAtMs: TimestampMs;
+}
+
 export interface BusinessEntity {
   readonly id: string;
   readonly name: string;
@@ -431,6 +485,7 @@ export interface BusinessEntity {
   readonly evState?: EvAutomakerState;
   readonly esportsState?: EsportsClubState;
   readonly auctionState?: AuctionHouseState;
+  readonly airlineState?: GlobalAirlineState;
   readonly mergerId?: string;
   readonly mergerStage?: number;
   readonly mergerOps?: MergerOperationsState;
@@ -524,6 +579,7 @@ export type TransactionType =
   | 'auction_inspect'
   | 'auction_restore'
   | 'auction_sale'
+  | 'airline_action'
   | 'item_purchase'
   | 'item_sale'
   | 'facility_purchase'

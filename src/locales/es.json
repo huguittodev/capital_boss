@@ -97,6 +97,11 @@
         "defaultName": "Sterling Hammer & Co.",
         "description": "Tasa lotes, negocia compras, restaura piezas de forma selectiva y revende o colecciona."
       },
+      "global_airline": {
+        "name": "Aerolínea Global",
+        "defaultName": "SkyLink Airways",
+        "description": "Desbloquea continentes, compra flotas por lotes, gestiona rutas y escala tus hubs."
+      },
       "entertainment_holding": {
         "name": "Holding de Entretenimiento",
         "defaultName": "Grupo Pixel & Roast",
@@ -135,6 +140,14 @@
       "auction_coffee_auto": {
         "name": "Salón Café de Coleccionistas",
         "description": "Casa de Subastas + Cafetería se potencian un +15%."
+      },
+      "airline_coffee_catering": {
+        "name": "Catering Premium a Bordo",
+        "description": "Aerolínea Global + Cafetería se potencian un +15%."
+      },
+      "airline_ev_ground": {
+        "name": "Flota Terrestre Cero Emisiones",
+        "description": "Aerolínea Global + Fábrica EV se potencian un +15%."
       }
     },
     "detail": {
@@ -475,6 +488,92 @@
       "cancel": "Cancelar",
       "confirmSell": "Vender",
       "auctionTag": "{{used}}/{{max}} bahías • {{sold}} ventas",
+      "airlineTag": "{{routes}} rutas • {{planes}} aviones",
+      "airlineRegions": {
+        "europe": "Europa",
+        "north_america": "Norteamérica",
+        "latin_america": "Latinoamérica",
+        "asia_pacific": "Asia-Pacífico",
+        "middle_east": "Oriente Medio",
+        "oceania_africa": "África y Oceanía"
+      },
+      "airlineCities": {
+        "MAD": "Madrid",
+        "LHR": "Londres",
+        "FRA": "Fráncfort",
+        "JFK": "Nueva York",
+        "YYZ": "Toronto",
+        "LAX": "Los Ángeles",
+        "MEX": "Ciudad de México",
+        "GRU": "São Paulo",
+        "EZE": "Buenos Aires",
+        "IST": "Estambul",
+        "DXB": "Dubái",
+        "DOH": "Doha",
+        "ICN": "Seúl",
+        "HND": "Tokio",
+        "SIN": "Singapur",
+        "CAI": "El Cairo",
+        "JNB": "Johannesburgo",
+        "SYD": "Sídney"
+      },
+      "airlineAircraft": {
+        "regional": "AirJet R90",
+        "narrowbody": "AeroStar 320X",
+        "widebody": "StratoLiner 787G",
+        "freighter": "Atlas Cargo 77F"
+      },
+      "airlineModels": {
+        "low_cost": {
+          "name": "Low-Cost",
+          "desc": "Costes operativos bajos y alta ocupación de plazas."
+        },
+        "executive": {
+          "name": "Ejecutivo",
+          "desc": "Tarifas más altas con servicio de cabina premium."
+        },
+        "cargo": {
+          "name": "Carga Aérea",
+          "desc": "Contratos logísticos con +25% extra en cargueros."
+        }
+      },
+      "airlineDistances": {
+        "short": "Corto Alcance",
+        "medium": "Medio Alcance",
+        "long": "Intercontinental"
+      },
+      "airline": {
+        "tabRoutes": "Rutas ({{count}})",
+        "tabFleet": "Flota ({{owned}}/{{cap}})",
+        "tabHubs": "Regiones ({{count}})",
+        "healthLabel": "Estado Flota",
+        "fleetFlyLabel": "En Vuelo",
+        "idleLabel": "En Hangar",
+        "maintainBtn": "Revisar Flota al 100% • {{cost}}",
+        "activeRoutesTitle": "Rutas Activas ({{count}})",
+        "assignedIdleHint": "{{assigned}} volando • {{idle}} libres en hangar",
+        "openRoutesTitle": "Ampliar Red de Rutas",
+        "filterAllRegions": "Todas",
+        "demandLabel": "demanda",
+        "maxPlanesMeta": "Máx {{max}} aviones",
+        "needsRegionsHint": "Requiere {{regions}}",
+        "openRouteBtn": "Abrir Ruta • {{cost}}",
+        "fleetCapacityTitle": "Capacidad de Flota ({{used}}/{{cap}} Aviones)",
+        "fleetCapacityHint": "Mejora tu Hub en Regiones para ampliar el hangar y desbloquear aviones intercontinentales.",
+        "opsDirectorTitle": "Director de Operaciones",
+        "opsActive": "Auto ON",
+        "opsPaused": "Pausado",
+        "opsDirectorActiveDesc": "Revisa la flota automáticamente cuando baja del {{threshold}}% (online y offline).",
+        "opsDirectorReadyDesc": "Contrata un Director de Operaciones para automatizar el mantenimiento bajo el {{threshold}}%.",
+        "hireOpsBtn": "Contratar Director • {{cost}}",
+        "opsDirectorLockedDesc": "Se desbloquea en Hub Nv {{level}}.",
+        "seatsLabel": "{{seats}} pax",
+        "idleShort": "libres",
+        "unlockAtHub": "Desbloquea Hub Nv {{level}}",
+        "upgradeHubBtn": "Ampliar Hub Central",
+        "regionsTitle": "Licencias Regionales ({{count}}/{{total}})",
+        "unlockRegionBtn": "Adquirir Licencia • {{cost}}"
+      },
       "mergerOps": {
         "runningCardTag": "Misión activa",
         "prestigeLabel": "Prestigio",
@@ -1086,6 +1185,7 @@
     "auction_inspect": "Peritaje / Renovación",
     "auction_restore": "Restauración Selectiva",
     "auction_sale": "Lote Vendido",
+    "airline_action": "Operaciones Aerolínea",
     "item_purchase": "Artículo Comprado",
     "item_sale": "Artículo Vendido",
     "facility_purchase": "Instalación Desbloqueada",

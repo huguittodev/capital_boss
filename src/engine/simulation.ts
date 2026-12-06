@@ -36,6 +36,10 @@ import {
   stepGameStudioAtBoundary,
 } from './sectors/gameStudio';
 import {
+  getNextAirlineBoundaryMs,
+  stepAirlineAtBoundary,
+} from './sectors/globalAirline';
+import {
   getNextSaasBoundaryMs,
   stepSaasAtBoundary,
 } from './sectors/saas';
@@ -101,6 +105,11 @@ function findNextBusinessBoundaryMs(
       earliest = pickEarlierBoundary(
         earliest,
         getNextAuctionHouseBoundaryMs(biz, curMs, endMs, ecosystemLinks),
+      );
+    } else if (biz.sectorId === 'global_airline' && biz.airlineState) {
+      earliest = pickEarlierBoundary(
+        earliest,
+        getNextAirlineBoundaryMs(biz.airlineState, curMs, endMs),
       );
     }
   }
@@ -450,6 +459,22 @@ export function advanceSimulationTo(
             balance = auctionStep.balance;
             totalEarnedLifetime = auctionStep.totalEarnedLifetime;
             nextTxSeq = auctionStep.nextTxSeq;
+          }
+        } else if (biz.sectorId === 'global_airline' && biz.airlineState) {
+          const airlineStep = stepAirlineAtBoundary(
+            {
+              business: biz,
+              balance,
+              nextTxSeq,
+            },
+            nextBoundary,
+          );
+          if (airlineStep.changed) {
+            advancedAnything = true;
+            businessesCacheDirty = true;
+            businesses[i] = airlineStep.business;
+            balance = airlineStep.balance;
+            nextTxSeq = airlineStep.nextTxSeq;
           }
         }
       }

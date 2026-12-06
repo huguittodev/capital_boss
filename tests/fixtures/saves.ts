@@ -386,3 +386,19 @@ export const RAW_V7_SAVE: Record<string, unknown> = (() => {
     },
   };
 })();
+
+/**
+ * Block 3C.2 v8 raw save payload (pre-3C.3 global_airline sector)
+ * used to verify lossless v8 -> v9 save migration.
+ */
+export const RAW_V8_SAVE: Record<string, unknown> = (() => {
+  const built = buildFullBaselineV3GameState();
+  return {
+    ...built,
+    schemaVersion: 8,
+    profile: {
+      ...built.profile,
+      balance: '5000000.00',
+    },
+  };
+})();

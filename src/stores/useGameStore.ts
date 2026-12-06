@@ -21,7 +21,9 @@ import {
   ZERO_MONEY,
   addBusinessToHolding as engineAddBusinessToHolding,
   applyStudioOfflineDigests,
+  assignAircraftToRoute as engineAssignAircraftToRoute,
   boostPublishedGame as engineBoostPublishedGame,
+  buyAirlineAircraftBatch as engineBuyAirlineAircraftBatch,
   buyAuctionOfferDirect as engineBuyAuctionOfferDirect,
   buyBusiness as engineBuyBusiness,
   buyCollectionItem as engineBuyCollectionItem,
@@ -47,12 +49,15 @@ import {
   expandVaultChamber as engineExpandVaultChamber,
   fireCoffeeBarista as engineFireCoffeeBarista,
   fireGameStudioStaff as engineFireGameStudioStaff,
+  hireAirlineOpsDirector as engineHireAirlineOpsDirector,
   hireCoffeeBarista as engineHireCoffeeBarista,
   hireGameStudioStaff as engineHireGameStudioStaff,
   hireSaasEngineer as engineHireSaasEngineer,
   hireSaasExecutive as engineHireSaasExecutive,
   inspectAuctionOffer as engineInspectAuctionOffer,
   listAuctionLotForSale as engineListAuctionLotForSale,
+  maintainAirlineFleet as engineMaintainAirlineFleet,
+  openAirlineRoute as engineOpenAirlineRoute,
   patchPublishedGame as enginePatchPublishedGame,
   performTap as enginePerformTap,
   refreshAuctionMarket as engineRefreshAuctionMarket,
@@ -77,6 +82,7 @@ import {
   sellStockShares as engineSellStockShares,
   sellVaultAsset as engineSellVaultAsset,
   sellVehicleItem as engineSellVehicleItem,
+  setAirlineRouteModel as engineSetAirlineRouteModel,
   setSaasCeoBudgetCap as engineSetSaasCeoBudgetCap,
   setSaasCeoStrategy as engineSetSaasCeoStrategy,
   setSaasPlanTier as engineSetSaasPlanTier,
@@ -89,6 +95,8 @@ import {
   startMergerOperation as engineStartMergerOperation,
   submitAuctionOfferBid as engineSubmitAuctionOfferBid,
   syncEmpireProgression,
+  toggleAirlineOpsDirectorAuto as engineToggleAirlineOpsDirectorAuto,
+  unlockAirlineRegion as engineUnlockAirlineRegion,
   unlockCoffeeMenuItem as engineUnlockCoffeeMenuItem,
   unlockEvModel as engineUnlockEvModel,
   unlockSaasModule as engineUnlockSaasModule,
@@ -99,6 +107,9 @@ import {
   upgradeResidenceSecurity as engineUpgradeResidenceSecurity,
   upgradeTapLevel as engineUpgradeTapLevel,
   gtMoney,
+  type AirlineAircraftClassId,
+  type AirlineRegionId,
+  type AirlineServiceModelId,
   type AuctionPartKey,
   type BankCardId,
   type CoffeeMenuItemId,
@@ -204,6 +215,31 @@ interface GameStoreState {
   claimAuctionListedLot: (businessId: string, lotId: string) => boolean;
   collectAuctionLotToGallery: (businessId: string, lotId: string) => boolean;
   configureAuctionAutoSeller: (businessId: string, enabled: boolean, minMarginPct: number) => boolean;
+  unlockAirlineRegion: (businessId: string, regionId: AirlineRegionId) => boolean;
+  buyAirlineAircraftBatch: (
+    businessId: string,
+    aircraftClass: AirlineAircraftClassId,
+    quantity: number,
+  ) => boolean;
+  openAirlineRoute: (
+    businessId: string,
+    routeId: string,
+    serviceModel: AirlineServiceModelId,
+  ) => boolean;
+  assignAircraftToRoute: (
+    businessId: string,
+    routeId: string,
+    aircraftClass: AirlineAircraftClassId,
+    delta: number,
+  ) => boolean;
+  setAirlineRouteModel: (
+    businessId: string,
+    routeId: string,
+    serviceModel: AirlineServiceModelId,
+  ) => boolean;
+  maintainAirlineFleet: (businessId: string) => boolean;
+  hireAirlineOpsDirector: (businessId: string) => boolean;
+  toggleAirlineOpsDirectorAuto: (businessId: string, enabled: boolean) => boolean;
   executeBusinessMerger: (blueprintId: string, customName?: string) => boolean;
   startMergerOperation: (businessId: string, operationId: string) => boolean;
   claimMergerOperation: (businessId: string) => boolean;
@@ -629,6 +665,66 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     configureAuctionAutoSeller: (businessId, enabled, minMarginPct) =>
       commitEngineAction(
         engineConfigureAuctionAutoSeller(get().gameState, businessId, enabled, minMarginPct),
+        'tap_money',
+      ),
+
+    unlockAirlineRegion: (businessId, regionId) =>
+      commitEngineAction(
+        engineUnlockAirlineRegion(get().gameState, businessId, regionId, sessionClock.nowMs()),
+        'buy_business',
+      ),
+
+    buyAirlineAircraftBatch: (businessId, aircraftClass, quantity) =>
+      commitEngineAction(
+        engineBuyAirlineAircraftBatch(
+          get().gameState,
+          businessId,
+          aircraftClass,
+          quantity,
+          sessionClock.nowMs(),
+        ),
+        'buy_business',
+      ),
+
+    openAirlineRoute: (businessId, routeId, serviceModel) =>
+      commitEngineAction(
+        engineOpenAirlineRoute(
+          get().gameState,
+          businessId,
+          routeId,
+          serviceModel,
+          sessionClock.nowMs(),
+        ),
+        'buy_business',
+      ),
+
+    assignAircraftToRoute: (businessId, routeId, aircraftClass, delta) =>
+      commitEngineAction(
+        engineAssignAircraftToRoute(get().gameState, businessId, routeId, aircraftClass, delta),
+        'tap_money',
+      ),
+
+    setAirlineRouteModel: (businessId, routeId, serviceModel) =>
+      commitEngineAction(
+        engineSetAirlineRouteModel(get().gameState, businessId, routeId, serviceModel),
+        'tap_money',
+      ),
+
+    maintainAirlineFleet: (businessId) =>
+      commitEngineAction(
+        engineMaintainAirlineFleet(get().gameState, businessId, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
+    hireAirlineOpsDirector: (businessId) =>
+      commitEngineAction(
+        engineHireAirlineOpsDirector(get().gameState, businessId, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
+    toggleAirlineOpsDirectorAuto: (businessId, enabled) =>
+      commitEngineAction(
+        engineToggleAirlineOpsDirectorAuto(get().gameState, businessId, enabled),
         'tap_money',
       ),
 

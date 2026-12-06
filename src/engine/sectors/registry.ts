@@ -4,6 +4,7 @@ import { coffeeSectorAdapter } from './coffee';
 import { esportsSectorAdapter } from './esports';
 import { evAutomakerSectorAdapter } from './evAutomaker';
 import { gameStudioSectorAdapter } from './gameStudio';
+import { globalAirlineSectorAdapter } from './globalAirline';
 import { holdingSectorAdapter } from './holdings';
 import { saasSectorAdapter } from './saas';
 import type { SectorEngineAdapter } from './types';
@@ -15,6 +16,7 @@ export const SECTOR_ENGINE_REGISTRY: Readonly<Record<SectorId, SectorEngineAdapt
   ev_automaker: evAutomakerSectorAdapter,
   esports_club: esportsSectorAdapter,
   auction_house: auctionHouseSectorAdapter,
+  global_airline: globalAirlineSectorAdapter,
   entertainment_holding: holdingSectorAdapter,
   tech_holding: holdingSectorAdapter,
   mobility_holding: holdingSectorAdapter,

@@ -1,4 +1,5 @@
 import { AUCTION_HOUSE_CONFIG } from '@/config/auctionHouse';
+import { GLOBAL_AIRLINE_CONFIG, createZeroFleetCounts } from '@/config/globalAirline';
 import {
   GAME_STUDIO_CONFIG,
   SAAS_STARTUP_CONFIG,
@@ -40,6 +41,7 @@ import {
   type EstateId,
   type GameState,
   type GameStudioState,
+  type GlobalAirlineState,
   type HoldingEntity,
   type LegacyVaultAssetId,
   type MarketState,
@@ -511,6 +513,52 @@ function migrateAuctionHouseState(
   };
 }
 
+function migrateGlobalAirlineState(
+  rawAirline: GlobalAirlineState,
+  safeNowMs: TimestampMs,
+): GlobalAirlineState {
+  const hubLevel =
+    typeof rawAirline.hubLevel === 'number' && Number.isFinite(rawAirline.hubLevel)
+      ? Math.max(1, Math.min(GLOBAL_AIRLINE_CONFIG.MAX_HUB_LEVEL, Math.floor(rawAirline.hubLevel)))
+      : 1;
+  const reputation =
+    typeof rawAirline.reputation === 'number' && Number.isFinite(rawAirline.reputation)
+      ? Math.max(0, Math.min(100, Math.round(rawAirline.reputation)))
+      : 55;
+  const fleetHealthPct =
+    typeof rawAirline.fleetHealthPct === 'number' && Number.isFinite(rawAirline.fleetHealthPct)
+      ? Math.max(
+          GLOBAL_AIRLINE_CONFIG.MIN_SAFE_FLEET_HEALTH_PCT,
+          Math.min(100, rawAirline.fleetHealthPct),
+        )
+      : 100;
+  const zeroFleet = createZeroFleetCounts();
+  const owned = rawAirline.ownedFleet ?? zeroFleet;
+
+  return {
+    hubLevel,
+    reputation,
+    fleetHealthPct,
+    unlockedRegions:
+      Array.isArray(rawAirline.unlockedRegions) && rawAirline.unlockedRegions.length > 0
+        ? rawAirline.unlockedRegions
+        : ['europe'],
+    ownedFleet: {
+      regional: Math.max(0, Math.floor(owned.regional ?? 0)),
+      narrowbody: Math.max(0, Math.floor(owned.narrowbody ?? 0)),
+      widebody: Math.max(0, Math.floor(owned.widebody ?? 0)),
+      freighter: Math.max(0, Math.floor(owned.freighter ?? 0)),
+    },
+    activeRoutes: Array.isArray(rawAirline.activeRoutes) ? rawAirline.activeRoutes : [],
+    opsDirectorHired: Boolean(rawAirline.opsDirectorHired),
+    opsDirectorAutoMaintain: Boolean(rawAirline.opsDirectorAutoMaintain),
+    lastOpsTickAtMs:
+      typeof rawAirline.lastOpsTickAtMs === 'number' && Number.isFinite(rawAirline.lastOpsTickAtMs)
+        ? rawAirline.lastOpsTickAtMs
+        : safeNowMs,
+  };
+}
+
 function normalizeBusinessForCurrentSchema(
   biz: BusinessEntity,
   safeNowMs: TimestampMs,
@@ -531,6 +579,12 @@ function normalizeBusinessForCurrentSchema(
     return {
       ...biz,
       auctionState: migrateAuctionHouseState(biz.auctionState, safeNowMs),
+    };
+  }
+  if (biz.sectorId === 'global_airline' && biz.airlineState) {
+    return {
+      ...biz,
+      airlineState: migrateGlobalAirlineState(biz.airlineState, safeNowMs),
     };
   }
   if (biz.mergerId && !biz.mergerOps) {
