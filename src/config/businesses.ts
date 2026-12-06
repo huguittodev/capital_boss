@@ -1,4 +1,9 @@
 import { AUCTION_HOUSE_CONFIG } from './auctionHouse';
+import {
+  AI_LAB_CONFIG,
+  FASHION_HOUSE_CONFIG,
+  PROPERTY_DEVELOPER_CONFIG,
+} from './block3dSectors';
 import { GLOBAL_AIRLINE_CONFIG } from './globalAirline';
 import { NEOBANK_CONFIG } from './neobank';
 import type { MoneyString } from '@/engine/money';
@@ -7,6 +12,7 @@ import type {
   EsportsPlayerTier,
   EsportsTournamentId,
   EvModelId,
+  EvPricingModeId,
   GameFocusId,
   GameGenreId,
   GameScopeId,
@@ -30,6 +36,9 @@ export type ActiveBusinessSectorId = Extract<
   | 'auction_house'
   | 'global_airline'
   | 'neobank'
+  | 'property_developer'
+  | 'fashion_house'
+  | 'ai_lab'
 >;
 
 export type MergedBusinessSectorId = Extract<
@@ -67,6 +76,11 @@ export const COFFEE_CHAIN_CONFIG = {
   BRANCH_UPGRADE_RATE: '1.58',
   BRANCH_REP_GAIN: 5,
   MENU_REP_GAIN: 10,
+  MAX_FRANCHISE_LEVEL: 5,
+  FRANCHISE_UNLOCK_BRANCHES: 4,
+  FRANCHISE_BASE_COST: '25000.00',
+  FRANCHISE_COST_RATE: '2.15',
+  FRANCHISE_BONUS_PER_LEVEL: '0.30',
   MENU_ITEMS: [
     {
       id: 'pastries',
@@ -501,6 +515,33 @@ export const EV_AUTOMAKER_CONFIG = {
   RD_COST_RATE: '1.60',
   RD_COST_REDUCTION_PER_LEVEL: 0.025,
   RD_PRICE_BOOST_PER_LEVEL: 0.03,
+  MAX_CHARGER_LEVEL: 5,
+  CHARGER_BASE_COST: '260000.00',
+  CHARGER_COST_RATE: '1.95',
+  CHARGER_PRICE_BONUS_PER_LEVEL: 0.12,
+  PRICING_MODES: [
+    {
+      id: 'volume' as EvPricingModeId,
+      shortKey: 'businesses.detail.evPricingModes.volume',
+      unitsMult: 1.25,
+      priceMult: 0.92,
+      accentColor: '#0284C7',
+    },
+    {
+      id: 'balanced' as EvPricingModeId,
+      shortKey: 'businesses.detail.evPricingModes.balanced',
+      unitsMult: 1.0,
+      priceMult: 1.0,
+      accentColor: '#059669',
+    },
+    {
+      id: 'luxury' as EvPricingModeId,
+      shortKey: 'businesses.detail.evPricingModes.luxury',
+      unitsMult: 0.85,
+      priceMult: 1.22,
+      accentColor: '#7C3AED',
+    },
+  ] as const,
   MODELS: [
     {
       id: 'ev_compact',
@@ -733,6 +774,27 @@ export const HOLDING_SYNERGIES: readonly HoldingSynergySpec[] = [
     sectors: ['neobank', 'global_airline'],
     bonusMultiplier: '0.15',
   },
+  {
+    id: 'developer_neobank_mortgages',
+    nameKey: 'businesses.synergies.developer_neobank_mortgages.name',
+    descriptionKey: 'businesses.synergies.developer_neobank_mortgages.description',
+    sectors: ['property_developer', 'neobank'],
+    bonusMultiplier: '0.15',
+  },
+  {
+    id: 'fashion_auction_luxury',
+    nameKey: 'businesses.synergies.fashion_auction_luxury.name',
+    descriptionKey: 'businesses.synergies.fashion_auction_luxury.description',
+    sectors: ['fashion_house', 'auction_house'],
+    bonusMultiplier: '0.15',
+  },
+  {
+    id: 'ai_saas_cloud',
+    nameKey: 'businesses.synergies.ai_saas_cloud.name',
+    descriptionKey: 'businesses.synergies.ai_saas_cloud.description',
+    sectors: ['ai_lab', 'saas_startup'],
+    bonusMultiplier: '0.15',
+  },
 ];
 
 export const BUSINESS_CATEGORIES: readonly BusinessCategoryMeta[] = [
@@ -799,6 +861,30 @@ export const BUSINESS_CATEGORIES: readonly BusinessCategoryMeta[] = [
     descriptionKey: 'businesses.sectors.neobank.description',
     fromCost: NEOBANK_CONFIG.OPENING_COST,
     accentColor: '#0F766E',
+  },
+  {
+    sectorId: 'property_developer',
+    nameKey: 'businesses.sectors.property_developer.name',
+    defaultBusinessNameKey: 'businesses.sectors.property_developer.defaultName',
+    descriptionKey: 'businesses.sectors.property_developer.description',
+    fromCost: PROPERTY_DEVELOPER_CONFIG.OPENING_COST,
+    accentColor: '#D97706',
+  },
+  {
+    sectorId: 'fashion_house',
+    nameKey: 'businesses.sectors.fashion_house.name',
+    defaultBusinessNameKey: 'businesses.sectors.fashion_house.defaultName',
+    descriptionKey: 'businesses.sectors.fashion_house.description',
+    fromCost: FASHION_HOUSE_CONFIG.OPENING_COST,
+    accentColor: '#DB2777',
+  },
+  {
+    sectorId: 'ai_lab',
+    nameKey: 'businesses.sectors.ai_lab.name',
+    defaultBusinessNameKey: 'businesses.sectors.ai_lab.defaultName',
+    descriptionKey: 'businesses.sectors.ai_lab.description',
+    fromCost: AI_LAB_CONFIG.OPENING_COST,
+    accentColor: '#4F46E5',
   },
 ];
 
@@ -1006,7 +1092,10 @@ export function isActiveBusinessSectorId(sectorId: string): sectorId is ActiveBu
     sectorId === 'esports_club' ||
     sectorId === 'auction_house' ||
     sectorId === 'global_airline' ||
-    sectorId === 'neobank'
+    sectorId === 'neobank' ||
+    sectorId === 'property_developer' ||
+    sectorId === 'fashion_house' ||
+    sectorId === 'ai_lab'
   );
 }
 
@@ -1019,6 +1108,9 @@ export const SECTOR_GRADIENTS: Readonly<Record<SectorId, readonly [string, strin
   auction_house: ['#D97706', '#78350F'],
   global_airline: ['#0284C7', '#1E3A8A'],
   neobank: ['#0F766E', '#134E4A'],
+  property_developer: ['#D97706', '#78350F'],
+  fashion_house: ['#DB2777', '#831843'],
+  ai_lab: ['#4F46E5', '#312E81'],
   entertainment_holding: ['#7C3AED', '#312E81'],
   tech_holding: ['#2563EB', '#1E3A8A'],
   mobility_holding: ['#059669', '#064E3B'],

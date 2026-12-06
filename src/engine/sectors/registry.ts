@@ -1,12 +1,15 @@
 import type { BusinessEntity, SectorId } from '../types';
+import { aiLabSectorAdapter } from './aiLab';
 import { auctionHouseSectorAdapter } from './auctionHouse';
 import { coffeeSectorAdapter } from './coffee';
 import { esportsSectorAdapter } from './esports';
 import { evAutomakerSectorAdapter } from './evAutomaker';
+import { fashionHouseSectorAdapter } from './fashionHouse';
 import { gameStudioSectorAdapter } from './gameStudio';
 import { globalAirlineSectorAdapter } from './globalAirline';
 import { holdingSectorAdapter } from './holdings';
 import { neobankSectorAdapter } from './neobank';
+import { propertyDeveloperSectorAdapter } from './propertyDeveloper';
 import { saasSectorAdapter } from './saas';
 import type { SectorEngineAdapter } from './types';
 
@@ -19,6 +22,9 @@ export const SECTOR_ENGINE_REGISTRY: Readonly<Record<SectorId, SectorEngineAdapt
   auction_house: auctionHouseSectorAdapter,
   global_airline: globalAirlineSectorAdapter,
   neobank: neobankSectorAdapter,
+  property_developer: propertyDeveloperSectorAdapter,
+  fashion_house: fashionHouseSectorAdapter,
+  ai_lab: aiLabSectorAdapter,
   entertainment_holding: holdingSectorAdapter,
   tech_holding: holdingSectorAdapter,
   mobility_holding: holdingSectorAdapter,

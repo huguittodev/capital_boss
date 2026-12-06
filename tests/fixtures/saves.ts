@@ -418,3 +418,19 @@ export const RAW_V9_SAVE: Record<string, unknown> = (() => {
     },
   };
 })();
+
+/**
+ * Block 3C.4 v10 raw save payload (pre-3D 12-sector expansion)
+ * used to verify lossless v10 -> v11 save migration.
+ */
+export const RAW_V10_SAVE: Record<string, unknown> = (() => {
+  const built = buildFullBaselineV3GameState();
+  return {
+    ...built,
+    schemaVersion: 10,
+    profile: {
+      ...built.profile,
+      balance: '45000000.00',
+    },
+  };
+})();

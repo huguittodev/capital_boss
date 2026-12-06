@@ -2,14 +2,17 @@ import type { ComponentType } from 'react';
 
 import type { SectorId } from '@/engine';
 
+import { AiLabSectorView } from './AiLabSectorView';
 import { AuctionHouseSectorView } from './AuctionHouseSectorView';
 import { CoffeeSectorView } from './CoffeeSectorView';
 import { EsportsSectorView } from './EsportsSectorView';
 import { EvAutomakerSectorView } from './EvAutomakerSectorView';
+import { FashionHouseSectorView } from './FashionHouseSectorView';
 import { GameStudioSectorView } from './GameStudioSectorView';
 import { GlobalAirlineSectorView } from './GlobalAirlineSectorView';
 import { HoldingSectorView } from './HoldingSectorView';
 import { NeobankSectorView } from './NeobankSectorView';
+import { PropertyDeveloperSectorView } from './PropertyDeveloperSectorView';
 import { SaasSectorView } from './SaasSectorView';
 import type { SectorDetailViewProps } from './types';
 
@@ -22,6 +25,9 @@ export const SECTOR_VIEW_REGISTRY: Readonly<Record<SectorId, ComponentType<Secto
   auction_house: AuctionHouseSectorView,
   global_airline: GlobalAirlineSectorView,
   neobank: NeobankSectorView,
+  property_developer: PropertyDeveloperSectorView,
+  fashion_house: FashionHouseSectorView,
+  ai_lab: AiLabSectorView,
   entertainment_holding: HoldingSectorView,
   tech_holding: HoldingSectorView,
   mobility_holding: HoldingSectorView,
@@ -50,6 +56,12 @@ export function SectorDetailRenderer(props: SectorDetailViewProps) {
       return <GlobalAirlineSectorView {...props} />;
     case 'neobank':
       return <NeobankSectorView {...props} />;
+    case 'property_developer':
+      return <PropertyDeveloperSectorView {...props} />;
+    case 'fashion_house':
+      return <FashionHouseSectorView {...props} />;
+    case 'ai_lab':
+      return <AiLabSectorView {...props} />;
     case 'entertainment_holding':
     case 'tech_holding':
     case 'mobility_holding':

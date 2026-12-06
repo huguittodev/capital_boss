@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 10 as const;
+export const SAVE_SCHEMA_VERSION = 11 as const;
 
 export type EmpireRankId =
   | 'entrepreneur'
@@ -52,6 +52,9 @@ export type SectorId =
   | 'auction_house'
   | 'global_airline'
   | 'neobank'
+  | 'property_developer'
+  | 'fashion_house'
+  | 'ai_lab'
   | 'entertainment_holding'
   | 'tech_holding'
   | 'mobility_holding';
@@ -68,6 +71,7 @@ export interface CoffeeChainState {
   readonly baristas: number;
   readonly unlockedMenuItems: readonly CoffeeMenuItemId[];
   readonly reputation: number; // 0..100
+  readonly franchiseLevel?: number; // 0..5
 }
 
 export type GameGenreId = 'rpg' | 'survival' | 'shooter' | 'city_builder' | 'racing';
@@ -238,6 +242,7 @@ export interface SaasStartupState {
 }
 
 export type EvModelId = 'ev_compact' | 'ev_suv' | 'ev_gt' | 'ev_hyper';
+export type EvPricingModeId = 'volume' | 'balanced' | 'luxury';
 
 export interface EvAutomakerState {
   readonly factoryLines: number;
@@ -245,6 +250,8 @@ export interface EvAutomakerState {
   readonly unlockedModels: readonly EvModelId[];
   readonly activeModelId: EvModelId;
   readonly totalUnitsProduced: number;
+  readonly pricingMode?: EvPricingModeId;
+  readonly chargerNetworkLevel?: number; // 0..5
 }
 
 export type EsportsPlayerTier = 'rookie' | 'star' | 'champion';
@@ -491,6 +498,59 @@ export interface NeobankState {
   readonly lastBankTickAtMs: TimestampMs;
 }
 
+export type PropertyBlueprintId =
+  | 'townhouses'
+  | 'midrise_apartments'
+  | 'commercial_plaza'
+  | 'iconic_skyscraper';
+
+export interface ActivePropertyProject {
+  readonly blueprintId: PropertyBlueprintId;
+  readonly startedAtMs: TimestampMs;
+  readonly completesAtMs: TimestampMs;
+}
+
+export interface PropertyDeveloperState {
+  readonly developerLevel: number; // 1..10
+  readonly heldUnitsCount: number;
+  readonly heldHourlyRent: MoneyString;
+  readonly completedProjects: number;
+  readonly activeProject: ActivePropertyProject | null;
+  readonly reputation: number; // 0..100
+}
+
+export type FashionPositioningId = 'streetwear' | 'pret_a_porter' | 'haute_couture';
+export type FashionDropId = 'capsule_drop' | 'seasonal_runway' | 'met_gala_couture';
+
+export interface FashionHouseState {
+  readonly boutiquesLevel: number; // 1..10
+  readonly positioning: FashionPositioningId;
+  readonly prestige: number; // 0..100
+  readonly collectionsLaunched: number;
+  readonly activeDropId: FashionDropId | null;
+  readonly activeDropEndsAtMs: TimestampMs;
+}
+
+export type AiComputeModeId = 'api_focus' | 'balanced' | 'research_focus';
+export type AiModelTierId = 'v1_assistant' | 'v2_multimodal' | 'v3_reasoning' | 'v4_frontier';
+
+export interface ActiveAiTraining {
+  readonly modelId: AiModelTierId;
+  readonly startedAtMs: TimestampMs;
+  readonly completesAtMs: TimestampMs;
+  readonly researchBonusApplied: boolean;
+}
+
+export interface AiLabState {
+  readonly clusterLevel: number; // 1..10
+  readonly computeMode: AiComputeModeId;
+  readonly activeModelId: AiModelTierId;
+  readonly unlockedModels: readonly AiModelTierId[];
+  readonly researchBonusPct: number; // 0..40
+  readonly activeTraining: ActiveAiTraining | null;
+  readonly reputation: number; // 0..100
+}
+
 export interface BusinessEntity {
   readonly id: string;
   readonly name: string;
@@ -513,6 +573,9 @@ export interface BusinessEntity {
   readonly auctionState?: AuctionHouseState;
   readonly airlineState?: GlobalAirlineState;
   readonly neobankState?: NeobankState;
+  readonly propertyDeveloperState?: PropertyDeveloperState;
+  readonly fashionState?: FashionHouseState;
+  readonly aiLabState?: AiLabState;
   readonly mergerId?: string;
   readonly mergerStage?: number;
   readonly mergerOps?: MergerOperationsState;
@@ -608,6 +671,9 @@ export type TransactionType =
   | 'auction_sale'
   | 'airline_action'
   | 'neobank_action'
+  | 'developer_action'
+  | 'fashion_action'
+  | 'ai_lab_action'
   | 'item_purchase'
   | 'item_sale'
   | 'facility_purchase'

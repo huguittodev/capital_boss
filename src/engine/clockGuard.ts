@@ -179,6 +179,46 @@ export function shiftLiveTimelineAnchors(
           },
         };
       }
+      if (biz.propertyDeveloperState?.activeProject) {
+        anyBizChanged = true;
+        const proj = biz.propertyDeveloperState.activeProject;
+        updated = {
+          ...updated,
+          propertyDeveloperState: {
+            ...biz.propertyDeveloperState,
+            activeProject: {
+              ...proj,
+              startedAtMs: proj.startedAtMs + deltaMs,
+              completesAtMs: proj.completesAtMs + deltaMs,
+            },
+          },
+        };
+      }
+      if (biz.fashionState && biz.fashionState.activeDropId !== null) {
+        anyBizChanged = true;
+        updated = {
+          ...updated,
+          fashionState: {
+            ...biz.fashionState,
+            activeDropEndsAtMs: biz.fashionState.activeDropEndsAtMs + deltaMs,
+          },
+        };
+      }
+      if (biz.aiLabState?.activeTraining) {
+        anyBizChanged = true;
+        const training = biz.aiLabState.activeTraining;
+        updated = {
+          ...updated,
+          aiLabState: {
+            ...biz.aiLabState,
+            activeTraining: {
+              ...training,
+              startedAtMs: training.startedAtMs + deltaMs,
+              completesAtMs: training.completesAtMs + deltaMs,
+            },
+          },
+        };
+      }
     }
     return updated;
   });

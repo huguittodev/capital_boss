@@ -107,6 +107,21 @@
         "defaultName": "VaultPay Bank",
         "description": "Gestiona tipos de depósito y crédito, controla el riesgo crediticio, lanza productos fintech y amplía tu capital."
       },
+      "property_developer": {
+        "name": "Promotora Inmobiliaria",
+        "defaultName": "Skyline Builders",
+        "description": "Construye promociones residenciales y torres comerciales para venderlas o cobrar rentas."
+      },
+      "fashion_house": {
+        "name": "Casa de Moda",
+        "defaultName": "Maison Aurelia",
+        "description": "Define el posicionamiento de tu marca y lanza desfiles que disparan las ventas."
+      },
+      "ai_lab": {
+        "name": "Laboratorio de IA",
+        "defaultName": "SynthMind Labs",
+        "description": "Reparte cómputo entre ingresos por API e I+D mientras entrenas modelos fundacionales."
+      },
       "entertainment_holding": {
         "name": "Holding de Entretenimiento",
         "defaultName": "Grupo Pixel & Roast",
@@ -161,6 +176,18 @@
       "neobank_airline_miles": {
         "name": "Tarjetas Viajeras Co-Branded",
         "description": "Neobanco Digital + Aerolínea Global se potencian un +15%."
+      },
+      "developer_neobank_mortgages": {
+        "name": "Hipotecas Integradas",
+        "description": "Promotora Inmobiliaria + Neobanco Digital se potencian un +15%."
+      },
+      "fashion_auction_luxury": {
+        "name": "Atelier de Lujo Clásico",
+        "description": "Casa de Moda + Casa de Subastas se potencian un +15%."
+      },
+      "ai_saas_cloud": {
+        "name": "Nube Autónoma de IA",
+        "description": "Laboratorio de IA + Cloud SaaS se potencian un +15%."
       }
     },
     "detail": {
@@ -662,6 +689,85 @@
       "neobankShieldOn": "Escudo Recesión: ON",
       "neobankShieldOff": "Escudo Recesión: OFF",
       "neobankHireRiskOfficer": "Contratar CRO • {{cost}}",
+      "coffeeFranchiseTitle": "Programa de Franquicias ({{level}}/{{max}})",
+      "coffeeFranchiseDesc": "Licencia cafeterías estandarizadas con +30% de ingresos por nivel.",
+      "coffeeFranchiseLocked": "Se desbloquea al alcanzar {{branches}} locales.",
+      "coffeeFranchiseBtn": "Ampliar Franquicia • {{cost}}",
+      "evPricingTitle": "Estrategia Comercial",
+      "evPricingModes": {
+        "volume": "Volumen",
+        "balanced": "Normal",
+        "luxury": "Lujo"
+      },
+      "evPricingDesc": "Ajusta tus líneas entre alta rotación asequible y acabados premium de mayor margen.",
+      "evChargerTitle": "Red Supercargadores ({{level}}/{{max}})",
+      "evChargerDesc": "Despliega carga rápida para elevar el precio de venta un +12% por nivel.",
+      "evChargerBtn": "Ampliar Red • {{cost}}",
+      "developerTag": "{{held}} en cartera • {{built}} obras",
+      "developerUpgradeAction": "Ampliar Constructora ({{level}}/{{max}})",
+      "developerPortfolioTitle": "Cartera en Renta",
+      "developerHeldRentLabel": "Renta/h Activa",
+      "developerCompletedLabel": "Entregadas",
+      "developerReadyTag": "Lista",
+      "developerSellBtn": "Vender Obra • {{amount}}",
+      "developerHoldBtn": "Retener en Renta (+{{rent}}/h)",
+      "developerBuildingHint": "Obra en ejecución. Al terminar podrás venderla al contado o sumar su renta.",
+      "developerBlueprintsTitle": "Proyectos Constructivos",
+      "developerBlueprintsDesc": "Ejecuta grandes promociones una obra a la vez.",
+      "developerRequiresLv": "Firma Nv {{level}}",
+      "developerBlueprintMeta": "Venta {{sell}} • Renta +{{rent}}/h",
+      "developerBuildBtn": "Iniciar Obra • {{cost}}",
+      "developerBlueprints": {
+        "townhouses": "Adosados Residenciales",
+        "midrise_apartments": "Edificio de Apartamentos",
+        "commercial_plaza": "Plaza Comercial",
+        "iconic_skyscraper": "Rascacielos Icónico"
+      },
+      "fashionTag": "Prestigio {{prestige}} • {{drops}} desfiles",
+      "fashionUpgradeAction": "Ampliar Boutiques ({{level}}/{{max}})",
+      "fashionHouseStatsTitle": "Prestigio del Atelier",
+      "fashionPrestigeLabel": "Prestigio",
+      "fashionCollectionsLabel": "Colecciones",
+      "fashionPositioningTitle": "Posicionamiento de Marca",
+      "fashionPositionings": {
+        "streetwear": "Urbano",
+        "pret_a_porter": "Prêt-à-Porter",
+        "haute_couture": "Alta Costura"
+      },
+      "fashionPositioningHint": "Equilibra costes contenidos o márgenes exclusivos de alta costura.",
+      "fashionDropsTitle": "Lanzamientos y Pasarela",
+      "fashionDropsDesc": "Lanza colecciones con venta directa y un impulso temporal de demanda.",
+      "fashionRequiresLv": "Boutique Nv {{level}}",
+      "fashionDropMeta": "Caja {{payout}} • +{{hype}}% demanda",
+      "fashionLaunchBtn": "Lanzar Colección • {{cost}}",
+      "fashionDrops": {
+        "capsule_drop": "Cápsula Urbana",
+        "seasonal_runway": "Desfile de Temporada",
+        "met_gala_couture": "Gran Gala de Alta Costura"
+      },
+      "aiTag": "{{models}} modelos • +{{bonus}}% I+D",
+      "aiUpgradeAction": "Escalar Clúster GPU ({{level}}/{{max}})",
+      "aiModelsCountLabel": "Modelos Entrenados",
+      "aiResearchBonusLabel": "Bono I+D",
+      "aiReadyTag": "Listo",
+      "aiDeployBtn": "Desplegar Modelo",
+      "aiTrainingHint": "Entrenamiento en curso sobre tu clúster de GPUs.",
+      "aiComputeModeTitle": "Uso del Cómputo",
+      "aiModes": {
+        "api_focus": "Ventas API",
+        "balanced": "Equilibrado",
+        "research_focus": "Enfoque I+D"
+      },
+      "aiComputeModeHint": "Prioriza ingresos API inmediatos o entrenamientos más rápidos con bono I+D permanente.",
+      "aiFoundationModelsTitle": "Modelos Fundacionales",
+      "aiRequiresLv": "Clúster Nv {{level}}",
+      "aiTrainBtn": "Entrenar Modelo • {{cost}}",
+      "aiModels": {
+        "v1_assistant": "Asistente Core-1",
+        "v2_multimodal": "Vision-2 Multimodal",
+        "v3_reasoning": "Reasoner-3 Pro",
+        "v4_frontier": "Frontier-4 Soberano"
+      },
       "mergerOps": {
         "runningCardTag": "Misión activa",
         "prestigeLabel": "Prestigio",
@@ -1275,6 +1381,9 @@
     "auction_sale": "Lote Vendido",
     "airline_action": "Operaciones Aerolínea",
     "neobank_action": "Operaciones Neobanco",
+    "developer_action": "Promoción Inmobiliaria",
+    "fashion_action": "Pasarela de Moda",
+    "ai_lab_action": "Entrenamiento IA",
     "item_purchase": "Artículo Comprado",
     "item_sale": "Artículo Vendido",
     "facility_purchase": "Instalación Desbloqueada",

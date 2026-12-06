@@ -27,12 +27,13 @@ export function CoffeeSectorView({
   const hireCoffeeBarista = useGameStore((s) => s.hireCoffeeBarista);
   const fireCoffeeBarista = useGameStore((s) => s.fireCoffeeBarista);
   const unlockCoffeeMenuItem = useGameStore((s) => s.unlockCoffeeMenuItem);
+  const upgradeCoffeeFranchise = useGameStore((s) => s.upgradeCoffeeFranchise);
 
   const coffee = business.coffeeState;
   if (!coffee) return null;
+  const metrics = getCoffeeChainMetrics(coffee);
 
   if (activeTab === 'overview') {
-    const metrics = getCoffeeChainMetrics(coffee);
     const servicePct = Math.round(metrics.serviceQualityRatio * 100);
     const canHireBarista = gteMoney(balance, COFFEE_CHAIN_CONFIG.BARISTA_HIRE_COST);
 
@@ -125,37 +126,82 @@ export function CoffeeSectorView({
     );
   }
 
+  const franchiseUnlocked = coffee.branches >= COFFEE_CHAIN_CONFIG.FRANCHISE_UNLOCK_BRANCHES;
+  const canUpgradeFranchise =
+    franchiseUnlocked &&
+    metrics.nextFranchiseCost !== null &&
+    gteMoney(balance, metrics.nextFranchiseCost);
+
   return (
-    <View style={styles.elevatedCard}>
-      <Text style={styles.cardTitle}>{t('businesses.detail.menuTitle')}</Text>
-      {COFFEE_CHAIN_CONFIG.MENU_ITEMS.map((item) => {
-        const owned = coffee.unlockedMenuItems.includes(item.id);
-        const canBuy = !owned && gteMoney(balance, item.unlockCost);
-        return (
-          <View key={item.id} style={styles.projectRow}>
-            <View style={styles.listItemMeta}>
-              <Text style={styles.listItemTitle}>{t(item.nameKey)}</Text>
-            </View>
-            {owned ? (
-              <View style={styles.unlockedPill}>
-                <Text style={styles.unlockedPillText} numberOfLines={1}>
-                  {t('businesses.detail.unlockedBadge')}
-                </Text>
+    <>
+      <View style={styles.elevatedCard}>
+        <Text style={styles.cardTitle}>{t('businesses.detail.menuTitle')}</Text>
+        {COFFEE_CHAIN_CONFIG.MENU_ITEMS.map((item) => {
+          const owned = coffee.unlockedMenuItems.includes(item.id);
+          const canBuy = !owned && gteMoney(balance, item.unlockCost);
+          return (
+            <View key={item.id} style={styles.projectRow}>
+              <View style={styles.listItemMeta}>
+                <Text style={styles.listItemTitle}>{t(item.nameKey)}</Text>
               </View>
-            ) : (
-              <Pressable
-                onPress={() => unlockCoffeeMenuItem(business.id, item.id)}
-                disabled={!canBuy}
-                style={[styles.smallActionBtn, !canBuy && styles.disabledBtn]}
-              >
-                <Text style={styles.smallActionText}>
-                  {formatMoney(item.unlockCost, i18n.language, { compact: true })}
-                </Text>
-              </Pressable>
-            )}
-          </View>
-        );
-      })}
-    </View>
+              {owned ? (
+                <View style={styles.unlockedPill}>
+                  <Text style={styles.unlockedPillText} numberOfLines={1}>
+                    {t('businesses.detail.unlockedBadge')}
+                  </Text>
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => unlockCoffeeMenuItem(business.id, item.id)}
+                  disabled={!canBuy}
+                  style={[styles.smallActionBtn, !canBuy && styles.disabledBtn]}
+                >
+                  <Text style={styles.smallActionText}>
+                    {formatMoney(item.unlockCost, i18n.language, { compact: true })}
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          );
+        })}
+      </View>
+
+      <View style={styles.elevatedCard}>
+        <View style={styles.rowBetween}>
+          <Text style={[styles.cardTitle, styles.flexTitle]}>
+            {t('businesses.detail.coffeeFranchiseTitle', {
+              level: metrics.franchiseLevel,
+              max: COFFEE_CHAIN_CONFIG.MAX_FRANCHISE_LEVEL,
+            })}
+          </Text>
+          <Text style={[styles.emeraldCaption, styles.noShrink]}>
+            +{metrics.franchiseLevel * 30}%
+          </Text>
+        </View>
+        <Text style={styles.mutedText}>
+          {franchiseUnlocked
+            ? t('businesses.detail.coffeeFranchiseDesc')
+            : t('businesses.detail.coffeeFranchiseLocked', {
+                branches: COFFEE_CHAIN_CONFIG.FRANCHISE_UNLOCK_BRANCHES,
+              })}
+        </Text>
+        <Pressable
+          onPress={() => upgradeCoffeeFranchise(business.id)}
+          disabled={!canUpgradeFranchise}
+          style={[
+            styles.primaryBtn,
+            canUpgradeFranchise ? { backgroundColor: accentColor } : styles.disabledBtn,
+          ]}
+        >
+          <Text style={styles.primaryBtnText}>
+            {metrics.nextFranchiseCost === null
+              ? t('common.maxLevel')
+              : t('businesses.detail.coffeeFranchiseBtn', {
+                  cost: formatMoney(metrics.nextFranchiseCost, i18n.language, { compact: true }),
+                })}
+          </Text>
+        </Pressable>
+      </View>
+    </>
   );
 }

@@ -1,0 +1,269 @@
+import { Lock, Shirt, Sparkles } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { FASHION_HOUSE_CONFIG } from '@/config/block3dSectors';
+import { getFashionHouseMetrics, gteMoney } from '@/engine';
+import { useGameStore } from '@/stores/useGameStore';
+import { colors, radii, spacing, typography } from '@/theme';
+import { formatMoney } from '@/utils/format';
+
+import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
+import { businessDetailStyles as styles } from '../components/businessDetailStyles';
+import type { SectorDetailViewProps } from './types';
+
+function formatCountdown(remainingMs: number): string {
+  const totalSec = Math.max(0, Math.ceil(remainingMs / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+export function FashionHouseSectorView({
+  business,
+  balance,
+  activeTab,
+  nowMs,
+  accentColor,
+  upgradeCost,
+  expectedGrowth,
+  canUpgrade,
+  showPositiveGrowth,
+  onUpgrade,
+}: SectorDetailViewProps) {
+  const { t, i18n } = useTranslation();
+
+  const setFashionPositioning = useGameStore((s) => s.setFashionPositioning);
+  const launchFashionCollection = useGameStore((s) => s.launchFashionCollection);
+
+  const fashion = business.fashionState;
+  if (!fashion) return null;
+
+  const metrics = getFashionHouseMetrics(fashion, nowMs);
+  const hypeRemainingMs = metrics.isHypeActive
+    ? Math.max(0, fashion.activeDropEndsAtMs - nowMs)
+    : 0;
+
+  if (activeTab === 'overview') {
+    return (
+      <>
+        <PrimaryExpansionCard
+          sectorId={business.sectorId}
+          accentColor={accentColor}
+          actionTitle={t('businesses.detail.fashionUpgradeAction', {
+            level: fashion.boutiquesLevel,
+            max: FASHION_HOUSE_CONFIG.MAX_LEVEL,
+          })}
+          upgradeCost={upgradeCost}
+          expectedGrowth={expectedGrowth}
+          canUpgrade={canUpgrade}
+          showPositiveGrowth={showPositiveGrowth}
+          onUpgrade={onUpgrade}
+        />
+
+        <View style={styles.elevatedCard}>
+          <View style={styles.rowBetween}>
+            <View style={[localStyles.titleRow, styles.flexTitle]}>
+              <Shirt size={18} color={accentColor} />
+              <Text style={[styles.cardTitle, styles.flexTitle]} numberOfLines={2}>
+                {t('businesses.detail.fashionHouseStatsTitle')}
+              </Text>
+            </View>
+            {metrics.isHypeActive ? (
+              <View style={[localStyles.hypeBadge, styles.noShrink]}>
+                <Sparkles size={13} color={colors.emeraldDark} />
+                <Text style={localStyles.hypeBadgeText}>
+                  +{metrics.hypeBonusPct}% ({formatCountdown(hypeRemainingMs)})
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
+          <View style={styles.statsStrip}>
+            <View style={styles.statCell}>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                {t('businesses.detail.fashionPrestigeLabel')}
+              </Text>
+              <Text style={styles.statValue} numberOfLines={1}>
+                {fashion.prestige}/100
+              </Text>
+            </View>
+            <View style={styles.statCell}>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                {t('businesses.detail.fashionCollectionsLabel')}
+              </Text>
+              <Text style={styles.statValue} numberOfLines={1}>
+                {fashion.collectionsLaunched}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <View style={styles.elevatedCard}>
+        <Text style={styles.cardTitle}>
+          {t('businesses.detail.fashionPositioningTitle')}
+        </Text>
+        <View style={localStyles.equalRow}>
+          {FASHION_HOUSE_CONFIG.POSITIONINGS.map((pos) => {
+            const selected = fashion.positioning === pos.id;
+            return (
+              <Pressable
+                key={pos.id}
+                onPress={() => setFashionPositioning(business.id, pos.id)}
+                style={[
+                  localStyles.equalPill,
+                  selected && {
+                    backgroundColor: pos.accentColor,
+                    borderColor: pos.accentColor,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    localStyles.equalPillText,
+                    selected && localStyles.equalPillTextActive,
+                  ]}
+                >
+                  {t(pos.shortKey)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={styles.mutedText}>
+          {t('businesses.detail.fashionPositioningHint')}
+        </Text>
+      </View>
+
+      <View style={styles.elevatedCard}>
+        <Text style={styles.cardTitle}>
+          {t('businesses.detail.fashionDropsTitle')}
+        </Text>
+        <Text style={styles.mutedText}>
+          {t('businesses.detail.fashionDropsDesc')}
+        </Text>
+
+        {FASHION_HOUSE_CONFIG.DROPS.map((drop) => {
+          const unlocked = fashion.boutiquesLevel >= drop.minLevel;
+          const canLaunch = unlocked && gteMoney(balance, drop.launchCost);
+          const hypePct = Math.round(drop.hypeBonusRatio * 100);
+
+          return (
+            <View key={drop.id} style={styles.stackedListItem}>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.subTitle, styles.flexTitle]} numberOfLines={2}>
+                  {t(drop.nameKey)}
+                </Text>
+                {!unlocked ? (
+                  <View style={[localStyles.lockedBadge, styles.noShrink]}>
+                    <Lock size={13} color={colors.textMuted} />
+                    <Text style={localStyles.lockedBadgeText}>
+                      {t('businesses.detail.fashionRequiresLv', { level: drop.minLevel })}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={[styles.emeraldCaption, styles.noShrink]}>
+                    +{hypePct}%
+                  </Text>
+                )}
+              </View>
+
+              <Text style={styles.emeraldCaption}>
+                {t('businesses.detail.fashionDropMeta', {
+                  payout: formatMoney(drop.instantPayout, i18n.language),
+                  hype: hypePct,
+                })}
+              </Text>
+
+              {unlocked ? (
+                <Pressable
+                  onPress={() => launchFashionCollection(business.id, drop.id)}
+                  disabled={!canLaunch}
+                  style={[
+                    styles.primaryBtn,
+                    canLaunch ? { backgroundColor: accentColor } : styles.disabledBtn,
+                  ]}
+                >
+                  <Text style={styles.primaryBtnText}>
+                    {t('businesses.detail.fashionLaunchBtn', {
+                      cost: formatMoney(drop.launchCost, i18n.language),
+                    })}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
+    </>
+  );
+}
+
+const localStyles = StyleSheet.create({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minWidth: 0,
+  },
+  hypeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.emeraldSoft,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+  },
+  hypeBadgeText: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  equalRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  equalPill: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  equalPillText: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    width: '100%',
+    textAlign: 'center',
+  },
+  equalPillTextActive: {
+    color: '#FFFFFF',
+  },
+  lockedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#F1F5F9',
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+  },
+  lockedBadgeText: {
+    ...typography.caption,
+    color: colors.textMuted,
+    fontWeight: '600',
+  },
+});

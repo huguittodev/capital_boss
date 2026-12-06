@@ -38,7 +38,7 @@ export const NON_DESTRUCTIVE_HOLDING_BLUEPRINTS: readonly HoldingBlueprintSpec[]
     creationCost: '150000.00',
     minMembers: 2,
     minMemberLevel: 2,
-    compatibleSectors: ['coffee_chain', 'game_studio', 'esports_club', 'auction_house'],
+    compatibleSectors: ['coffee_chain', 'game_studio', 'esports_club', 'auction_house', 'fashion_house'],
     tiers: [
       { tier: 1, upgradeCost: '0.00', expenseReductionRatio: 0.04, revenueBonusRatio: 0.03, maxMembers: 4 },
       { tier: 2, upgradeCost: '650000.00', expenseReductionRatio: 0.07, revenueBonusRatio: 0.05, maxMembers: 5 },
@@ -55,7 +55,7 @@ export const NON_DESTRUCTIVE_HOLDING_BLUEPRINTS: readonly HoldingBlueprintSpec[]
     creationCost: '850000.00',
     minMembers: 2,
     minMemberLevel: 2,
-    compatibleSectors: ['saas_startup', 'game_studio', 'ev_automaker', 'neobank'],
+    compatibleSectors: ['saas_startup', 'game_studio', 'ev_automaker', 'neobank', 'ai_lab'],
     tiers: [
       { tier: 1, upgradeCost: '0.00', expenseReductionRatio: 0.04, revenueBonusRatio: 0.03, maxMembers: 4 },
       { tier: 2, upgradeCost: '2500000.00', expenseReductionRatio: 0.07, revenueBonusRatio: 0.05, maxMembers: 5 },
@@ -72,7 +72,7 @@ export const NON_DESTRUCTIVE_HOLDING_BLUEPRINTS: readonly HoldingBlueprintSpec[]
     creationCost: '3000000.00',
     minMembers: 2,
     minMemberLevel: 2,
-    compatibleSectors: ['ev_automaker', 'coffee_chain', 'saas_startup', 'auction_house', 'global_airline'],
+    compatibleSectors: ['ev_automaker', 'coffee_chain', 'saas_startup', 'auction_house', 'global_airline', 'property_developer'],
     tiers: [
       { tier: 1, upgradeCost: '0.00', expenseReductionRatio: 0.04, revenueBonusRatio: 0.03, maxMembers: 4 },
       { tier: 2, upgradeCost: '8000000.00', expenseReductionRatio: 0.07, revenueBonusRatio: 0.05, maxMembers: 5 },

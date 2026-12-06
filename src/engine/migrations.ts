@@ -1,4 +1,9 @@
 import { AUCTION_HOUSE_CONFIG } from '@/config/auctionHouse';
+import {
+  AI_LAB_CONFIG,
+  FASHION_HOUSE_CONFIG,
+  PROPERTY_DEVELOPER_CONFIG,
+} from '@/config/block3dSectors';
 import { GLOBAL_AIRLINE_CONFIG, createZeroFleetCounts } from '@/config/globalAirline';
 import { NEOBANK_CONFIG } from '@/config/neobank';
 import {
@@ -33,6 +38,7 @@ import { createInitialSaasExecutivesState } from './sectors/saas';
 import { getNetWorth, getTapReward } from './selectors';
 import {
   SAVE_SCHEMA_VERSION,
+  type AiLabState,
   type AuctionHouseState,
   type BusinessEntity,
   type EconomicCyclePhase,
@@ -40,6 +46,7 @@ import {
   type EmpireProgressionState,
   type EmpireRankId,
   type EstateId,
+  type FashionHouseState,
   type GameState,
   type GameStudioState,
   type GlobalAirlineState,
@@ -47,6 +54,7 @@ import {
   type LegacyVaultAssetId,
   type MarketState,
   type NeobankState,
+  type PropertyDeveloperState,
   type PublishedGame,
   type ResidenceState,
   type SaasStartupState,
@@ -601,10 +609,116 @@ function migrateNeobankState(
   };
 }
 
+function migratePropertyDeveloperState(
+  raw: PropertyDeveloperState,
+): PropertyDeveloperState {
+  const developerLevel =
+    typeof raw.developerLevel === 'number' && Number.isFinite(raw.developerLevel)
+      ? Math.max(1, Math.min(PROPERTY_DEVELOPER_CONFIG.MAX_LEVEL, Math.floor(raw.developerLevel)))
+      : 1;
+  return {
+    developerLevel,
+    heldUnitsCount:
+      typeof raw.heldUnitsCount === 'number' && Number.isFinite(raw.heldUnitsCount)
+        ? Math.max(0, Math.floor(raw.heldUnitsCount))
+        : 0,
+    heldHourlyRent: isFiniteDecimalString(raw.heldHourlyRent) ? raw.heldHourlyRent : ZERO_MONEY,
+    completedProjects:
+      typeof raw.completedProjects === 'number' && Number.isFinite(raw.completedProjects)
+        ? Math.max(0, Math.floor(raw.completedProjects))
+        : 0,
+    activeProject: raw.activeProject ?? null,
+    reputation:
+      typeof raw.reputation === 'number' && Number.isFinite(raw.reputation)
+        ? Math.max(0, Math.min(100, Math.round(raw.reputation)))
+        : 45,
+  };
+}
+
+function migrateFashionHouseState(raw: FashionHouseState): FashionHouseState {
+  const boutiquesLevel =
+    typeof raw.boutiquesLevel === 'number' && Number.isFinite(raw.boutiquesLevel)
+      ? Math.max(1, Math.min(FASHION_HOUSE_CONFIG.MAX_LEVEL, Math.floor(raw.boutiquesLevel)))
+      : 1;
+  return {
+    boutiquesLevel,
+    positioning: raw.positioning ?? 'pret_a_porter',
+    prestige:
+      typeof raw.prestige === 'number' && Number.isFinite(raw.prestige)
+        ? Math.max(0, Math.min(100, Math.round(raw.prestige)))
+        : 42,
+    collectionsLaunched:
+      typeof raw.collectionsLaunched === 'number' && Number.isFinite(raw.collectionsLaunched)
+        ? Math.max(0, Math.floor(raw.collectionsLaunched))
+        : 0,
+    activeDropId: raw.activeDropId ?? null,
+    activeDropEndsAtMs:
+      typeof raw.activeDropEndsAtMs === 'number' && Number.isFinite(raw.activeDropEndsAtMs)
+        ? raw.activeDropEndsAtMs
+        : 0,
+  };
+}
+
+function migrateAiLabState(raw: AiLabState): AiLabState {
+  const clusterLevel =
+    typeof raw.clusterLevel === 'number' && Number.isFinite(raw.clusterLevel)
+      ? Math.max(1, Math.min(AI_LAB_CONFIG.MAX_LEVEL, Math.floor(raw.clusterLevel)))
+      : 1;
+  const unlockedModels = Array.isArray(raw.unlockedModels) && raw.unlockedModels.length > 0
+    ? raw.unlockedModels
+    : ['v1_assistant' as const];
+  return {
+    clusterLevel,
+    computeMode: raw.computeMode ?? 'balanced',
+    activeModelId: raw.activeModelId ?? 'v1_assistant',
+    unlockedModels,
+    researchBonusPct:
+      typeof raw.researchBonusPct === 'number' && Number.isFinite(raw.researchBonusPct)
+        ? Math.max(0, Math.min(40, Math.round(raw.researchBonusPct)))
+        : 0,
+    activeTraining: raw.activeTraining ?? null,
+    reputation:
+      typeof raw.reputation === 'number' && Number.isFinite(raw.reputation)
+        ? Math.max(0, Math.min(100, Math.round(raw.reputation)))
+        : 60,
+  };
+}
+
 function normalizeBusinessForCurrentSchema(
   biz: BusinessEntity,
   safeNowMs: TimestampMs,
 ): BusinessEntity {
+  if (biz.sectorId === 'coffee_chain' && biz.coffeeState && biz.coffeeState.franchiseLevel !== undefined) {
+    return {
+      ...biz,
+      coffeeState: {
+        ...biz.coffeeState,
+        franchiseLevel: Number.isFinite(biz.coffeeState.franchiseLevel)
+          ? Math.max(0, Math.min(5, Math.floor(biz.coffeeState.franchiseLevel)))
+          : 0,
+      },
+    };
+  }
+  if (
+    biz.sectorId === 'ev_automaker' &&
+    biz.evState &&
+    (biz.evState.pricingMode !== undefined || biz.evState.chargerNetworkLevel !== undefined)
+  ) {
+    return {
+      ...biz,
+      evState: {
+        ...biz.evState,
+        ...(biz.evState.pricingMode !== undefined ? { pricingMode: biz.evState.pricingMode } : {}),
+        ...(biz.evState.chargerNetworkLevel !== undefined
+          ? {
+              chargerNetworkLevel: Number.isFinite(biz.evState.chargerNetworkLevel)
+                ? Math.max(0, Math.min(5, Math.floor(biz.evState.chargerNetworkLevel)))
+                : 0,
+            }
+          : {}),
+      },
+    };
+  }
   if (biz.sectorId === 'game_studio' && biz.gameStudioState) {
     return {
       ...biz,
@@ -633,6 +747,24 @@ function normalizeBusinessForCurrentSchema(
     return {
       ...biz,
       neobankState: migrateNeobankState(biz.neobankState, biz.valuation, safeNowMs),
+    };
+  }
+  if (biz.sectorId === 'property_developer' && biz.propertyDeveloperState) {
+    return {
+      ...biz,
+      propertyDeveloperState: migratePropertyDeveloperState(biz.propertyDeveloperState),
+    };
+  }
+  if (biz.sectorId === 'fashion_house' && biz.fashionState) {
+    return {
+      ...biz,
+      fashionState: migrateFashionHouseState(biz.fashionState),
+    };
+  }
+  if (biz.sectorId === 'ai_lab' && biz.aiLabState) {
+    return {
+      ...biz,
+      aiLabState: migrateAiLabState(biz.aiLabState),
     };
   }
   if (biz.mergerId && !biz.mergerOps) {

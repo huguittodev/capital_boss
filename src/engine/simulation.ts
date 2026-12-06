@@ -40,6 +40,9 @@ import {
   stepAirlineAtBoundary,
 } from './sectors/globalAirline';
 import {
+  getNextFashionBoundaryMs,
+} from './sectors/fashionHouse';
+import {
   getNextNeobankBoundaryMs,
   stepNeobankAtBoundary,
 } from './sectors/neobank';
@@ -119,6 +122,11 @@ function findNextBusinessBoundaryMs(
       earliest = pickEarlierBoundary(
         earliest,
         getNextNeobankBoundaryMs(biz.neobankState, curMs, endMs),
+      );
+    } else if (biz.sectorId === 'fashion_house' && biz.fashionState) {
+      earliest = pickEarlierBoundary(
+        earliest,
+        getNextFashionBoundaryMs(biz.fashionState, curMs, endMs),
       );
     }
   }
@@ -498,6 +506,22 @@ export function advanceSimulationTo(
             businessesCacheDirty = true;
             businesses[i] = bankStep.business;
           }
+        } else if (
+          biz.sectorId === 'fashion_house' &&
+          biz.fashionState &&
+          biz.fashionState.activeDropId !== null &&
+          biz.fashionState.activeDropEndsAtMs <= nextBoundary
+        ) {
+          advancedAnything = true;
+          businessesCacheDirty = true;
+          businesses[i] = {
+            ...biz,
+            fashionState: {
+              ...biz.fashionState,
+              activeDropId: null,
+              activeDropEndsAtMs: 0,
+            },
+          };
         }
       }
     }

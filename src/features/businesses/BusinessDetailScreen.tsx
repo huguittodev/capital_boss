@@ -90,6 +90,11 @@ export function BusinessDetailScreen() {
         (business.auctionState && nowMs - business.auctionState.lastMarketRefreshAtMs < 35_000),
     );
   const hasActiveMergerOperation = Boolean(business?.mergerOps?.activeOperation);
+  const hasLiveDeveloperActivity = Boolean(business?.propertyDeveloperState?.activeProject);
+  const hasLiveFashionHype = Boolean(
+    business?.fashionState?.activeDropId && business.fashionState.activeDropEndsAtMs > nowMs,
+  );
+  const hasLiveAiTraining = Boolean(business?.aiLabState?.activeTraining);
 
   useEffect(() => {
     if (
@@ -97,7 +102,10 @@ export function BusinessDetailScreen() {
       !hasLiveSaasActivity &&
       !hasActiveTournament &&
       !hasLiveAuctionActivity &&
-      !hasActiveMergerOperation
+      !hasActiveMergerOperation &&
+      !hasLiveDeveloperActivity &&
+      !hasLiveFashionHype &&
+      !hasLiveAiTraining
     ) {
       return;
     }
@@ -109,6 +117,9 @@ export function BusinessDetailScreen() {
     hasActiveTournament,
     hasLiveAuctionActivity,
     hasActiveMergerOperation,
+    hasLiveDeveloperActivity,
+    hasLiveFashionHype,
+    hasLiveAiTraining,
   ]);
 
   const synergyBonusPct = useMemo(() => {

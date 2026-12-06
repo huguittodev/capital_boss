@@ -1,4 +1,5 @@
 import {
+  Brain,
   Building2,
   CarFront,
   Cloud,
@@ -6,9 +7,11 @@ import {
   Crown,
   Gamepad2,
   Gavel,
+  HardHat,
   Landmark,
   Layers,
   Plane,
+  Shirt,
   Trophy,
 } from 'lucide-react-native';
 
@@ -32,6 +35,12 @@ export function renderHeroSectorGlyph(sectorId: SectorId, size: number, color: s
       return <Plane size={size} color={color} />;
     case 'neobank':
       return <Landmark size={size} color={color} />;
+    case 'property_developer':
+      return <HardHat size={size} color={color} />;
+    case 'fashion_house':
+      return <Shirt size={size} color={color} />;
+    case 'ai_lab':
+      return <Brain size={size} color={color} />;
     case 'entertainment_holding':
     case 'tech_holding':
       return <Crown size={size} color={color} />;

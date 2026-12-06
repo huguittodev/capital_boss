@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
+  Brain,
   Building2,
   CarFront,
   ChevronRight,
@@ -9,10 +10,12 @@ import {
   Crown,
   Gamepad2,
   Gavel,
+  HardHat,
   Landmark,
   Layers,
   Newspaper,
   Plane,
+  Shirt,
   Sparkles,
   Trophy,
   Wallet,
@@ -73,6 +76,12 @@ export function SectorBadgeIcon({
         return <Plane size={size} color="#FFFFFF" />;
       case 'neobank':
         return <Landmark size={size} color="#FFFFFF" />;
+      case 'property_developer':
+        return <HardHat size={size} color="#FFFFFF" />;
+      case 'fashion_house':
+        return <Shirt size={size} color="#FFFFFF" />;
+      case 'ai_lab':
+        return <Brain size={size} color="#FFFFFF" />;
       case 'entertainment_holding':
       case 'tech_holding':
         return <Crown size={size} color="#FFFFFF" />;
@@ -410,6 +419,30 @@ export function BusinessesScreen() {
                       {t('businesses.detail.neobankTag', {
                         deposits: formatMoney(biz.neobankState.customerDeposits, i18n.language),
                         spread: getNeobankMetrics(biz.neobankState).netSpreadPct.toFixed(1),
+                      })}
+                    </Text>
+                  ) : null}
+                  {biz.sectorId === 'property_developer' && biz.propertyDeveloperState ? (
+                    <Text style={styles.subMetric} numberOfLines={1}>
+                      {t('businesses.detail.developerTag', {
+                        held: biz.propertyDeveloperState.heldUnitsCount,
+                        built: biz.propertyDeveloperState.completedProjects,
+                      })}
+                    </Text>
+                  ) : null}
+                  {biz.sectorId === 'fashion_house' && biz.fashionState ? (
+                    <Text style={styles.subMetric} numberOfLines={1}>
+                      {t('businesses.detail.fashionTag', {
+                        prestige: biz.fashionState.prestige,
+                        drops: biz.fashionState.collectionsLaunched,
+                      })}
+                    </Text>
+                  ) : null}
+                  {biz.sectorId === 'ai_lab' && biz.aiLabState ? (
+                    <Text style={styles.subMetric} numberOfLines={1}>
+                      {t('businesses.detail.aiTag', {
+                        models: biz.aiLabState.unlockedModels.length,
+                        bonus: biz.aiLabState.researchBonusPct,
                       })}
                     </Text>
                   ) : null}

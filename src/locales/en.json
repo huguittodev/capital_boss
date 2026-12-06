@@ -107,6 +107,21 @@
         "defaultName": "VaultPay Bank",
         "description": "Manage deposit & loan rates, balance credit underwriting tiers, unlock fintech products, and scale charter capital."
       },
+      "property_developer": {
+        "name": "Property Developer",
+        "defaultName": "Skyline Builders",
+        "description": "Construct residential & commercial developments, then flip for cash or hold for recurring rent."
+      },
+      "fashion_house": {
+        "name": "Fashion House",
+        "defaultName": "Maison Aurelia",
+        "description": "Choose your brand positioning and launch runway drops that spark luxury revenue surges."
+      },
+      "ai_lab": {
+        "name": "AI Lab",
+        "defaultName": "SynthMind Labs",
+        "description": "Allocate compute between API revenue & R&D while training frontier foundation models."
+      },
       "entertainment_holding": {
         "name": "Entertainment Holding",
         "defaultName": "Pixel & Roast Group",
@@ -161,6 +176,18 @@
       "neobank_airline_miles": {
         "name": "Co-Branded Travel Cards",
         "description": "Digital Neobank + Global Airline boost each other by +15%."
+      },
+      "developer_neobank_mortgages": {
+        "name": "Integrated Mortgage Pipeline",
+        "description": "Property Developer + Digital Neobank boost each other by +15%."
+      },
+      "fashion_auction_luxury": {
+        "name": "Haute Heritage Atelier",
+        "description": "Fashion House + Auction House boost each other by +15%."
+      },
+      "ai_saas_cloud": {
+        "name": "Autonomous Cloud Stack",
+        "description": "AI Lab + Cloud SaaS boost each other by +15%."
       }
     },
     "detail": {
@@ -662,6 +689,85 @@
       "neobankShieldOn": "Recession Auto-Shield: ON",
       "neobankShieldOff": "Recession Auto-Shield: OFF",
       "neobankHireRiskOfficer": "Hire Chief Risk Officer • {{cost}}",
+      "coffeeFranchiseTitle": "Franchise Program ({{level}}/{{max}})",
+      "coffeeFranchiseDesc": "License standardized cafe kits worldwide for +30% revenue per tier.",
+      "coffeeFranchiseLocked": "Unlocks once you operate {{branches}} cafe branches.",
+      "coffeeFranchiseBtn": "Expand Franchise • {{cost}}",
+      "evPricingTitle": "Market Strategy",
+      "evPricingModes": {
+        "volume": "Volume",
+        "balanced": "Balanced",
+        "luxury": "Luxury"
+      },
+      "evPricingDesc": "Shift assembly lines between high-volume affordability and high-margin flagship trims.",
+      "evChargerTitle": "Supercharger Network ({{level}}/{{max}})",
+      "evChargerDesc": "Expand fast-charging hubs to lift EV selling prices by +12% per level.",
+      "evChargerBtn": "Build Network • {{cost}}",
+      "developerTag": "{{held}} held • {{built}} built",
+      "developerUpgradeAction": "Expand Firm ({{level}}/{{max}})",
+      "developerPortfolioTitle": "Rental Portfolio",
+      "developerHeldRentLabel": "Held Rent/h",
+      "developerCompletedLabel": "Delivered",
+      "developerReadyTag": "Ready",
+      "developerSellBtn": "Flip Project • {{amount}}",
+      "developerHoldBtn": "Hold Portfolio (+{{rent}}/h)",
+      "developerBuildingHint": "Construction underway. Once finished, flip for cash or hold for passive rent.",
+      "developerBlueprintsTitle": "Development Blueprints",
+      "developerBlueprintsDesc": "Build flagship developments one project at a time.",
+      "developerRequiresLv": "Firm Lv {{level}}",
+      "developerBlueprintMeta": "Flip {{sell}} • Hold +{{rent}}/h",
+      "developerBuildBtn": "Start Build • {{cost}}",
+      "developerBlueprints": {
+        "townhouses": "Garden Townhouses",
+        "midrise_apartments": "Midrise Apartments",
+        "commercial_plaza": "Commercial Plaza",
+        "iconic_skyscraper": "Iconic Skyscraper"
+      },
+      "fashionTag": "Prestige {{prestige}} • {{drops}} drops",
+      "fashionUpgradeAction": "Open Boutiques ({{level}}/{{max}})",
+      "fashionHouseStatsTitle": "Atelier Prestige",
+      "fashionPrestigeLabel": "Prestige",
+      "fashionCollectionsLabel": "Collections",
+      "fashionPositioningTitle": "Brand Positioning",
+      "fashionPositionings": {
+        "streetwear": "Streetwear",
+        "pret_a_porter": "Ready-to-Wear",
+        "haute_couture": "Couture"
+      },
+      "fashionPositioningHint": "Balance lower boutique costs against premium haute couture pricing.",
+      "fashionDropsTitle": "Runway Collections",
+      "fashionDropsDesc": "Launch flagship drops for instant sales plus a temporary boutique hype surge.",
+      "fashionRequiresLv": "Boutique Lv {{level}}",
+      "fashionDropMeta": "Instant {{payout}} • +{{hype}}% hype",
+      "fashionLaunchBtn": "Launch Drop • {{cost}}",
+      "fashionDrops": {
+        "capsule_drop": "Urban Capsule Drop",
+        "seasonal_runway": "Seasonal Runway Show",
+        "met_gala_couture": "Grand Couture Gala"
+      },
+      "aiTag": "{{models}} models • +{{bonus}}% R&D",
+      "aiUpgradeAction": "Scale GPU Cluster ({{level}}/{{max}})",
+      "aiModelsCountLabel": "Models Trained",
+      "aiResearchBonusLabel": "R&D Multiplier",
+      "aiReadyTag": "Ready",
+      "aiDeployBtn": "Deploy Model",
+      "aiTrainingHint": "Training run in progress on your GPU cluster.",
+      "aiComputeModeTitle": "Compute Allocation",
+      "aiModes": {
+        "api_focus": "API Sales",
+        "balanced": "Balanced",
+        "research_focus": "R&D Focus"
+      },
+      "aiComputeModeHint": "Prioritize immediate API revenue or faster training with permanent R&D gains.",
+      "aiFoundationModelsTitle": "Foundation Models",
+      "aiRequiresLv": "Cluster Lv {{level}}",
+      "aiTrainBtn": "Train Model • {{cost}}",
+      "aiModels": {
+        "v1_assistant": "Core-1 Assistant",
+        "v2_multimodal": "Vision-2 Multimodal",
+        "v3_reasoning": "Reasoner-3 Pro",
+        "v4_frontier": "Frontier-4 Sovereign"
+      },
       "mergerOps": {
         "runningCardTag": "Mission live",
         "prestigeLabel": "Prestige",
@@ -1275,6 +1381,9 @@
     "auction_sale": "Auction Lot Sold",
     "airline_action": "Airline Operations",
     "neobank_action": "Neobank Operations",
+    "developer_action": "Property Development",
+    "fashion_action": "Fashion Runway",
+    "ai_lab_action": "AI Model Training",
     "item_purchase": "Item Purchased",
     "item_sale": "Item Sold",
     "facility_purchase": "Facility Unlocked",

@@ -24,16 +24,19 @@ import type { SectorEngineAdapter } from './types';
 export interface CoffeeChainMetrics {
   readonly recommendedBaristas: number;
   readonly serviceQualityRatio: number;
+  readonly franchiseLevel: number;
   readonly hourlyRevenue: MoneyString;
   readonly hourlyExpense: MoneyString;
   readonly hourlyNetProfit: MoneyString;
   readonly nextBranchCost: MoneyString | null;
+  readonly nextFranchiseCost: MoneyString | null;
 }
 
 export function getCoffeeChainMetrics(coffee: CoffeeChainState): CoffeeChainMetrics {
   const recommendedBaristas = coffee.branches * COFFEE_CHAIN_CONFIG.BARISTAS_PER_BRANCH;
   const staffingRatio = Math.min(1, coffee.baristas / Math.max(1, recommendedBaristas));
   const serviceQualityRatio = 0.55 + 0.45 * staffingRatio;
+  const franchiseLevel = Math.max(0, Math.min(COFFEE_CHAIN_CONFIG.MAX_FRANCHISE_LEVEL, coffee.franchiseLevel ?? 0));
 
   let menuBonus = toDecimal(1);
   for (const id of coffee.unlockedMenuItems) {
@@ -43,11 +46,15 @@ export function getCoffeeChainMetrics(coffee: CoffeeChainState): CoffeeChainMetr
     }
   }
 
+  const franchiseMult = toDecimal(1).plus(
+    toDecimal(COFFEE_CHAIN_CONFIG.FRANCHISE_BONUS_PER_LEVEL).times(franchiseLevel),
+  );
   const repMult = toDecimal(1).plus(toDecimal(coffee.reputation).dividedBy(200));
 
   const revDec = toDecimal(COFFEE_CHAIN_CONFIG.BASE_HOURLY_REVENUE_PER_BRANCH)
     .times(coffee.branches)
     .times(menuBonus)
+    .times(franchiseMult)
     .times(repMult)
     .times(toDecimal(serviceQualityRatio));
 
@@ -65,13 +72,24 @@ export function getCoffeeChainMetrics(coffee: CoffeeChainState): CoffeeChainMetr
           ),
         );
 
+  const nextFranchiseCost =
+    franchiseLevel >= COFFEE_CHAIN_CONFIG.MAX_FRANCHISE_LEVEL
+      ? null
+      : toMoneyString(
+          toDecimal(COFFEE_CHAIN_CONFIG.FRANCHISE_BASE_COST).times(
+            toDecimal(COFFEE_CHAIN_CONFIG.FRANCHISE_COST_RATE).pow(franchiseLevel),
+          ),
+        );
+
   return {
     recommendedBaristas,
     serviceQualityRatio,
+    franchiseLevel,
     hourlyRevenue: toMoneyString(revDec),
     hourlyExpense: toMoneyString(expDec),
     hourlyNetProfit: toMoneyString(netDec),
     nextBranchCost,
+    nextFranchiseCost,
   };
 }
 
@@ -269,6 +287,62 @@ export function unlockCoffeeMenuItem(
     nextBalance,
     nowMs,
     `${businessId}-${itemId}`,
+  );
+
+  return {
+    ok: true,
+    transaction,
+    state: {
+      ...state,
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
+      businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+    },
+  };
+}
+
+export function upgradeCoffeeFranchise(
+  state: GameState,
+  businessId: string,
+  nowMs: TimestampMs,
+): EngineResult<{ readonly transaction: TransactionRecord }> {
+  const current = state.businesses.find((b) => b.id === businessId);
+  if (!current || current.sectorId !== 'coffee_chain' || !current.coffeeState) {
+    return { ok: false, reason: 'business_not_found', state };
+  }
+
+  const coffee = current.coffeeState;
+  if (coffee.branches < COFFEE_CHAIN_CONFIG.FRANCHISE_UNLOCK_BRANCHES) {
+    return { ok: false, reason: 'requirement_not_met', state };
+  }
+
+  const metrics = getCoffeeChainMetrics(coffee);
+  if (metrics.nextFranchiseCost === null) {
+    return { ok: false, reason: 'max_level_reached', state };
+  }
+  if (!gteMoney(state.profile.balance, metrics.nextFranchiseCost)) {
+    return { ok: false, reason: 'insufficient_funds', state };
+  }
+
+  const nextFranchiseLevel = metrics.franchiseLevel + 1;
+  const valGain = toMoneyString(toDecimal(metrics.nextFranchiseCost).times('0.85'));
+  const updated: BusinessEntity = {
+    ...current,
+    valuation: addMoney(current.valuation, valGain),
+    coffeeState: {
+      ...coffee,
+      franchiseLevel: nextFranchiseLevel,
+    },
+  };
+
+  const nextBalance = subMoney(state.profile.balance, metrics.nextFranchiseCost);
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
+    'coffee_action',
+    subMoney(ZERO_MONEY, metrics.nextFranchiseCost),
+    nextBalance,
+    nowMs,
+    `${businessId}-franchise-${nextFranchiseLevel}`,
   );
 
   return {

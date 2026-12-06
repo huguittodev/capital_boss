@@ -15,6 +15,7 @@ import type {
   EngineResult,
   EvAutomakerState,
   EvModelId,
+  EvPricingModeId,
   GameState,
   TimestampMs,
   TransactionRecord,
@@ -23,6 +24,8 @@ import type { SectorEngineAdapter } from './types';
 
 export interface EvAutomakerMetrics {
   readonly activeModel: EvModelSpec;
+  readonly pricingMode: EvPricingModeId;
+  readonly chargerNetworkLevel: number;
   readonly unitSalePrice: MoneyString;
   readonly unitMfgCost: MoneyString;
   readonly unitProfit: MoneyString;
@@ -32,23 +35,41 @@ export interface EvAutomakerMetrics {
   readonly hourlyNetProfit: MoneyString;
   readonly nextLineCost: MoneyString | null;
   readonly nextRdCost: MoneyString | null;
+  readonly nextChargerCost: MoneyString | null;
 }
 
 export function getEvAutomakerMetrics(ev: EvAutomakerState): EvAutomakerMetrics {
   const activeModel =
     EV_AUTOMAKER_CONFIG.MODELS.find((m) => m.id === ev.activeModelId) ??
     EV_AUTOMAKER_CONFIG.MODELS[0]!;
+  const pricingMode: EvPricingModeId = ev.pricingMode ?? 'balanced';
+  const pricingSpec =
+    EV_AUTOMAKER_CONFIG.PRICING_MODES.find((p) => p.id === pricingMode) ??
+    EV_AUTOMAKER_CONFIG.PRICING_MODES[1]!;
+  const chargerNetworkLevel = Math.max(
+    0,
+    Math.min(EV_AUTOMAKER_CONFIG.MAX_CHARGER_LEVEL, ev.chargerNetworkLevel ?? 0),
+  );
+
   const rdStep = Math.max(0, ev.batteryRdLevel - 1);
   const rdCostMult = Math.max(
     0.65,
     1 - rdStep * EV_AUTOMAKER_CONFIG.RD_COST_REDUCTION_PER_LEVEL,
   );
   const rdPriceMult = 1 + rdStep * EV_AUTOMAKER_CONFIG.RD_PRICE_BOOST_PER_LEVEL;
+  const chargerPriceMult =
+    1 + chargerNetworkLevel * EV_AUTOMAKER_CONFIG.CHARGER_PRICE_BONUS_PER_LEVEL;
 
-  const unitSaleDec = toDecimal(activeModel.salePrice).times(toDecimal(rdPriceMult));
+  const unitSaleDec = toDecimal(activeModel.salePrice)
+    .times(toDecimal(rdPriceMult))
+    .times(toDecimal(pricingSpec.priceMult))
+    .times(toDecimal(chargerPriceMult));
   const unitMfgDec = toDecimal(activeModel.mfgCost).times(toDecimal(rdCostMult));
   const unitProfitDec = unitSaleDec.minus(unitMfgDec);
-  const unitsPerHour = ev.factoryLines * activeModel.unitsPerHourPerLine;
+  const unitsPerHour = Math.max(
+    1,
+    Math.round(ev.factoryLines * activeModel.unitsPerHourPerLine * pricingSpec.unitsMult),
+  );
 
   const revDec = unitSaleDec.times(unitsPerHour);
   const expDec = unitMfgDec
@@ -73,8 +94,19 @@ export function getEvAutomakerMetrics(ev: EvAutomakerState): EvAutomakerMetrics 
           ),
         );
 
+  const nextChargerCost =
+    chargerNetworkLevel >= EV_AUTOMAKER_CONFIG.MAX_CHARGER_LEVEL
+      ? null
+      : toMoneyString(
+          toDecimal(EV_AUTOMAKER_CONFIG.CHARGER_BASE_COST).times(
+            toDecimal(EV_AUTOMAKER_CONFIG.CHARGER_COST_RATE).pow(chargerNetworkLevel),
+          ),
+        );
+
   return {
     activeModel,
+    pricingMode,
+    chargerNetworkLevel,
     unitSalePrice: toMoneyString(unitSaleDec),
     unitMfgCost: toMoneyString(unitMfgDec),
     unitProfit: toMoneyString(unitProfitDec),
@@ -84,6 +116,7 @@ export function getEvAutomakerMetrics(ev: EvAutomakerState): EvAutomakerMetrics 
     hourlyNetProfit: toMoneyString(revDec.minus(expDec)),
     nextLineCost,
     nextRdCost,
+    nextChargerCost,
   };
 }
 
@@ -291,6 +324,87 @@ export function selectEvModel(
     state: {
       ...state,
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
+    },
+  };
+}
+
+export function setEvPricingMode(
+  state: GameState,
+  businessId: string,
+  pricingMode: EvPricingModeId,
+): EngineResult<{ readonly business: BusinessEntity }> {
+  const current = state.businesses.find((b) => b.id === businessId);
+  if (!current || current.sectorId !== 'ev_automaker' || !current.evState) {
+    return { ok: false, reason: 'business_not_found', state };
+  }
+
+  const updated: BusinessEntity = {
+    ...current,
+    evState: {
+      ...current.evState,
+      pricingMode,
+    },
+  };
+
+  return {
+    ok: true,
+    business: updated,
+    state: {
+      ...state,
+      businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
+    },
+  };
+}
+
+export function upgradeEvChargerNetwork(
+  state: GameState,
+  businessId: string,
+  nowMs: TimestampMs,
+): EngineResult<{ readonly transaction: TransactionRecord }> {
+  const current = state.businesses.find((b) => b.id === businessId);
+  if (!current || current.sectorId !== 'ev_automaker' || !current.evState) {
+    return { ok: false, reason: 'business_not_found', state };
+  }
+
+  const metrics = getEvAutomakerMetrics(current.evState);
+  if (metrics.nextChargerCost === null) {
+    return { ok: false, reason: 'max_level_reached', state };
+  }
+  if (!gteMoney(state.profile.balance, metrics.nextChargerCost)) {
+    return { ok: false, reason: 'insufficient_funds', state };
+  }
+
+  const nextChargerLevel = metrics.chargerNetworkLevel + 1;
+  const updated: BusinessEntity = {
+    ...current,
+    valuation: addMoney(
+      current.valuation,
+      toMoneyString(toDecimal(metrics.nextChargerCost).times('0.85')),
+    ),
+    evState: {
+      ...current.evState,
+      chargerNetworkLevel: nextChargerLevel,
+    },
+  };
+
+  const nextBalance = subMoney(state.profile.balance, metrics.nextChargerCost);
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
+    'ev_action',
+    subMoney(ZERO_MONEY, metrics.nextChargerCost),
+    nextBalance,
+    nowMs,
+    `${businessId}-charger-${nextChargerLevel}`,
+  );
+
+  return {
+    ok: true,
+    transaction,
+    state: {
+      ...state,
+      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
+      businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
 }

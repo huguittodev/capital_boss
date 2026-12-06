@@ -7,5 +7,8 @@ export * from './esports';
 export * from './auctionHouse';
 export * from './globalAirline';
 export * from './neobank';
+export * from './propertyDeveloper';
+export * from './fashionHouse';
+export * from './aiLab';
 export * from './holdings';
 export * from './registry';

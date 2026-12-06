@@ -214,7 +214,7 @@ describe('engine/block3c4 (Digital Neobank)', () => {
     expect(migrated.ok).toBe(true);
     if (!migrated.ok) return;
     expect(migrated.state.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
-    expect(SAVE_SCHEMA_VERSION).toBe(10);
+    expect(SAVE_SCHEMA_VERSION).toBeGreaterThanOrEqual(10);
     expect(migrated.state.profile.balance).toBe('20000000.00');
   });
 });

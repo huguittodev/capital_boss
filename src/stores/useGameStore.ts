@@ -36,8 +36,10 @@ import {
   buyVaultAsset as engineBuyVaultAsset,
   buyVehicleItem as engineBuyVehicleItem,
   claimAuctionListedLot as engineClaimAuctionListedLot,
+  claimAiModelTraining as engineClaimAiModelTraining,
   claimEsportsTournament as engineClaimEsportsTournament,
   claimMergerOperation as engineClaimMergerOperation,
+  claimPropertyDevelopment as engineClaimPropertyDevelopment,
   collectAuctionLotToGallery as engineCollectAuctionLotToGallery,
   configureAuctionAutoSeller as engineConfigureAuctionAutoSeller,
   createHolding as engineCreateHolding,
@@ -57,6 +59,7 @@ import {
   hireSaasExecutive as engineHireSaasExecutive,
   injectNeobankCapital as engineInjectNeobankCapital,
   inspectAuctionOffer as engineInspectAuctionOffer,
+  launchFashionCollection as engineLaunchFashionCollection,
   listAuctionLotForSale as engineListAuctionLotForSale,
   maintainAirlineFleet as engineMaintainAirlineFleet,
   openAirlineRoute as engineOpenAirlineRoute,
@@ -85,6 +88,9 @@ import {
   sellVaultAsset as engineSellVaultAsset,
   sellVehicleItem as engineSellVehicleItem,
   setAirlineRouteModel as engineSetAirlineRouteModel,
+  setAiComputeMode as engineSetAiComputeMode,
+  setEvPricingMode as engineSetEvPricingMode,
+  setFashionPositioning as engineSetFashionPositioning,
   setNeobankCreditTier as engineSetNeobankCreditTier,
   setNeobankRates as engineSetNeobankRates,
   setSaasCeoBudgetCap as engineSetSaasCeoBudgetCap,
@@ -95,8 +101,10 @@ import {
   signEsportsPlayer as engineSignEsportsPlayer,
   signSaasB2bContract as engineSignSaasB2bContract,
   startEsportsTournament as engineStartEsportsTournament,
+  startAiModelTraining as engineStartAiModelTraining,
   startGameProject as engineStartGameProject,
   startMergerOperation as engineStartMergerOperation,
+  startPropertyDevelopment as engineStartPropertyDevelopment,
   submitAuctionOfferBid as engineSubmitAuctionOfferBid,
   syncEmpireProgression,
   toggleAirlineOpsDirectorAuto as engineToggleAirlineOpsDirectorAuto,
@@ -107,12 +115,16 @@ import {
   unlockNeobankProduct as engineUnlockNeobankProduct,
   unlockSaasModule as engineUnlockSaasModule,
   upgradeBusiness as engineUpgradeBusiness,
+  upgradeCoffeeFranchise as engineUpgradeCoffeeFranchise,
   upgradeEvBatteryRd as engineUpgradeEvBatteryRd,
+  upgradeEvChargerNetwork as engineUpgradeEvChargerNetwork,
   upgradeHoldingTier as engineUpgradeHoldingTier,
   upgradeRealEstateProperty as engineUpgradeRealEstateProperty,
   upgradeResidenceSecurity as engineUpgradeResidenceSecurity,
   upgradeTapLevel as engineUpgradeTapLevel,
   gtMoney,
+  type AiComputeModeId,
+  type AiModelTierId,
   type AirlineAircraftClassId,
   type AirlineRegionId,
   type AirlineServiceModelId,
@@ -126,7 +138,10 @@ import {
   type EsportsTournamentId,
   type EstateId,
   type EvModelId,
+  type EvPricingModeId,
   type FacilityId,
+  type FashionDropId,
+  type FashionPositioningId,
   type GameFocusId,
   type GameGenreId,
   type GameScopeId,
@@ -136,6 +151,7 @@ import {
   type NeobankCreditTierId,
   type NeobankProductId,
   type OfflineSettlementSummary,
+  type PropertyBlueprintId,
   type SaasB2bContractId,
   type SaasCeoStrategyId,
   type SaasExecutiveRole,
@@ -176,6 +192,7 @@ interface GameStoreState {
   hireCoffeeBarista: (businessId: string) => boolean;
   fireCoffeeBarista: (businessId: string) => boolean;
   unlockCoffeeMenuItem: (businessId: string, itemId: CoffeeMenuItemId) => boolean;
+  upgradeCoffeeFranchise: (businessId: string) => boolean;
   hireGameStudioStaff: (businessId: string, role: GameStudioStaffRole) => boolean;
   fireGameStudioStaff: (businessId: string, role: GameStudioStaffRole) => boolean;
   startGameProject: (
@@ -205,6 +222,8 @@ interface GameStoreState {
   upgradeEvBatteryRd: (businessId: string) => boolean;
   unlockEvModel: (businessId: string, modelId: EvModelId) => boolean;
   selectEvModel: (businessId: string, modelId: EvModelId) => boolean;
+  setEvPricingMode: (businessId: string, pricingMode: EvPricingModeId) => boolean;
+  upgradeEvChargerNetwork: (businessId: string) => boolean;
   signEsportsPlayer: (businessId: string, tier: EsportsPlayerTier) => boolean;
   releaseEsportsPlayer: (businessId: string, playerId: string) => boolean;
   startEsportsTournament: (businessId: string, tournamentId: EsportsTournamentId) => boolean;
@@ -254,6 +273,13 @@ interface GameStoreState {
   injectNeobankCapital: (businessId: string, amount: MoneyString) => boolean;
   hireNeobankRiskOfficer: (businessId: string) => boolean;
   toggleNeobankRiskShield: (businessId: string, enabled: boolean) => boolean;
+  startPropertyDevelopment: (businessId: string, blueprintId: PropertyBlueprintId) => boolean;
+  claimPropertyDevelopment: (businessId: string, disposition: 'sell' | 'hold') => boolean;
+  setFashionPositioning: (businessId: string, positioning: FashionPositioningId) => boolean;
+  launchFashionCollection: (businessId: string, dropId: FashionDropId) => boolean;
+  setAiComputeMode: (businessId: string, computeMode: AiComputeModeId) => boolean;
+  startAiModelTraining: (businessId: string, modelId: AiModelTierId) => boolean;
+  claimAiModelTraining: (businessId: string) => boolean;
   executeBusinessMerger: (blueprintId: string, customName?: string) => boolean;
   startMergerOperation: (businessId: string, operationId: string) => boolean;
   claimMergerOperation: (businessId: string) => boolean;
@@ -471,6 +497,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         'buy_business',
       ),
 
+    upgradeCoffeeFranchise: (businessId) =>
+      commitEngineAction(
+        engineUpgradeCoffeeFranchise(get().gameState, businessId, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
     hireGameStudioStaff: (businessId, role) =>
       commitEngineAction(
         engineHireGameStudioStaff(get().gameState, businessId, role, sessionClock.nowMs()),
@@ -584,6 +616,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     selectEvModel: (businessId, modelId) =>
       commitEngineAction(engineSelectEvModel(get().gameState, businessId, modelId), 'tap_money'),
+
+    setEvPricingMode: (businessId, pricingMode) =>
+      commitEngineAction(engineSetEvPricingMode(get().gameState, businessId, pricingMode), 'tap_money'),
+
+    upgradeEvChargerNetwork: (businessId) =>
+      commitEngineAction(
+        engineUpgradeEvChargerNetwork(get().gameState, businessId, sessionClock.nowMs()),
+        'upgrade',
+      ),
 
     signEsportsPlayer: (businessId, tier) =>
       commitEngineAction(
@@ -776,6 +817,45 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       commitEngineAction(
         engineToggleNeobankRiskShield(get().gameState, businessId, enabled),
         'tap_money',
+      ),
+
+    startPropertyDevelopment: (businessId, blueprintId) =>
+      commitEngineAction(
+        engineStartPropertyDevelopment(get().gameState, businessId, blueprintId, sessionClock.nowMs()),
+        'buy_business',
+      ),
+
+    claimPropertyDevelopment: (businessId, disposition) =>
+      commitEngineAction(
+        engineClaimPropertyDevelopment(get().gameState, businessId, disposition, sessionClock.nowMs()),
+        disposition === 'sell' ? 'offline_claim' : 'upgrade',
+      ),
+
+    setFashionPositioning: (businessId, positioning) =>
+      commitEngineAction(
+        engineSetFashionPositioning(get().gameState, businessId, positioning),
+        'tap_money',
+      ),
+
+    launchFashionCollection: (businessId, dropId) =>
+      commitEngineAction(
+        engineLaunchFashionCollection(get().gameState, businessId, dropId, sessionClock.nowMs()),
+        'buy_business',
+      ),
+
+    setAiComputeMode: (businessId, computeMode) =>
+      commitEngineAction(engineSetAiComputeMode(get().gameState, businessId, computeMode), 'tap_money'),
+
+    startAiModelTraining: (businessId, modelId) =>
+      commitEngineAction(
+        engineStartAiModelTraining(get().gameState, businessId, modelId, sessionClock.nowMs()),
+        'buy_business',
+      ),
+
+    claimAiModelTraining: (businessId) =>
+      commitEngineAction(
+        engineClaimAiModelTraining(get().gameState, businessId, sessionClock.nowMs()),
+        'offline_claim',
       ),
 
     executeBusinessMerger: (blueprintId, customName) =>

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { StableImage } from '@/components/StableImage';
 
@@ -7,6 +7,7 @@ import { EV_AUTOMAKER_CONFIG } from '@/config/businesses';
 import { getEvAutomakerMetrics, gteMoney } from '@/engine';
 import { getEvModelPhoto } from '@/features/items/itemPhotos';
 import { useGameStore } from '@/stores/useGameStore';
+import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
@@ -28,6 +29,8 @@ export function EvAutomakerSectorView({
   const upgradeEvBatteryRd = useGameStore((s) => s.upgradeEvBatteryRd);
   const unlockEvModel = useGameStore((s) => s.unlockEvModel);
   const selectEvModel = useGameStore((s) => s.selectEvModel);
+  const setEvPricingMode = useGameStore((s) => s.setEvPricingMode);
+  const upgradeEvChargerNetwork = useGameStore((s) => s.upgradeEvChargerNetwork);
 
   const ev = business.evState;
   if (!ev) return null;
@@ -92,9 +95,74 @@ export function EvAutomakerSectorView({
   }
 
   const canUpgradeRd = metrics.nextRdCost !== null && gteMoney(balance, metrics.nextRdCost);
+  const canUpgradeCharger =
+    metrics.nextChargerCost !== null && gteMoney(balance, metrics.nextChargerCost);
 
   return (
     <>
+      <View style={styles.elevatedCard}>
+        <Text style={styles.cardTitle}>{t('businesses.detail.evPricingTitle')}</Text>
+        <View style={localStyles.equalRow}>
+          {EV_AUTOMAKER_CONFIG.PRICING_MODES.map((mode) => {
+            const selected = metrics.pricingMode === mode.id;
+            return (
+              <Pressable
+                key={mode.id}
+                onPress={() => setEvPricingMode(business.id, mode.id)}
+                style={[
+                  localStyles.equalPill,
+                  selected && {
+                    backgroundColor: mode.accentColor,
+                    borderColor: mode.accentColor,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    localStyles.equalPillText,
+                    selected && localStyles.equalPillTextActive,
+                  ]}
+                >
+                  {t(mode.shortKey)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={styles.mutedText}>{t('businesses.detail.evPricingDesc')}</Text>
+      </View>
+
+      <View style={styles.elevatedCard}>
+        <View style={styles.rowBetween}>
+          <Text style={[styles.cardTitle, styles.flexTitle]}>
+            {t('businesses.detail.evChargerTitle', {
+              level: metrics.chargerNetworkLevel,
+              max: EV_AUTOMAKER_CONFIG.MAX_CHARGER_LEVEL,
+            })}
+          </Text>
+          <Text style={[styles.emeraldCaption, styles.noShrink]}>
+            +{metrics.chargerNetworkLevel * 12}%
+          </Text>
+        </View>
+        <Text style={styles.mutedText}>{t('businesses.detail.evChargerDesc')}</Text>
+        <Pressable
+          onPress={() => upgradeEvChargerNetwork(business.id)}
+          disabled={!canUpgradeCharger}
+          style={[
+            styles.primaryBtn,
+            canUpgradeCharger ? { backgroundColor: accentColor } : styles.disabledBtn,
+          ]}
+        >
+          <Text style={styles.primaryBtnText}>
+            {metrics.nextChargerCost === null
+              ? t('common.maxLevel')
+              : t('businesses.detail.evChargerBtn', {
+                  cost: formatMoney(metrics.nextChargerCost, i18n.language, { compact: true }),
+                })}
+          </Text>
+        </Pressable>
+      </View>
+
       <View style={styles.elevatedCard}>
         <Text style={styles.cardTitle}>
           {t('businesses.detail.batteryRdTitle', {
@@ -192,3 +260,32 @@ export function EvAutomakerSectorView({
     </>
   );
 }
+
+const localStyles = StyleSheet.create({
+  equalRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  equalPill: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  equalPillText: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    width: '100%',
+    textAlign: 'center',
+  },
+  equalPillTextActive: {
+    color: '#FFFFFF',
+  },
+});

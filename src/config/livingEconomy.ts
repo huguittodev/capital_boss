@@ -194,6 +194,9 @@ const ALL_ACTIVE_SECTORS: readonly SectorId[] = [
   'auction_house',
   'global_airline',
   'neobank',
+  'property_developer',
+  'fashion_house',
+  'ai_lab',
 ];
 
 export const EXECUTIVE_CRISIS_TEMPLATES: readonly ExecutiveCrisisTemplate[] = [
