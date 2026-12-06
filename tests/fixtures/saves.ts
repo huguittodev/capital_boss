@@ -402,3 +402,19 @@ export const RAW_V8_SAVE: Record<string, unknown> = (() => {
     },
   };
 })();
+
+/**
+ * Block 3C.3 v9 raw save payload (pre-3C.4 neobank sector)
+ * used to verify lossless v9 -> v10 save migration.
+ */
+export const RAW_V9_SAVE: Record<string, unknown> = (() => {
+  const built = buildFullBaselineV3GameState();
+  return {
+    ...built,
+    schemaVersion: 9,
+    profile: {
+      ...built.profile,
+      balance: '20000000.00',
+    },
+  };
+})();

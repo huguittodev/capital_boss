@@ -102,6 +102,11 @@
         "defaultName": "SkyLink Airways",
         "description": "Unlock world regions, buy fleet batches, optimize passenger & cargo routes, and scale hubs."
       },
+      "neobank": {
+        "name": "Digital Neobank",
+        "defaultName": "VaultPay Bank",
+        "description": "Manage deposit & loan rates, balance credit underwriting tiers, unlock fintech products, and scale charter capital."
+      },
       "entertainment_holding": {
         "name": "Entertainment Holding",
         "defaultName": "Pixel & Roast Group",
@@ -148,6 +153,14 @@
       "airline_ev_ground": {
         "name": "Zero-Emission Ground Fleet",
         "description": "Global Airline + EV Automaker boost each other by +15%."
+      },
+      "neobank_saas_fintech": {
+        "name": "Embedded Fintech Cloud",
+        "description": "Digital Neobank + Cloud SaaS boost each other by +15%."
+      },
+      "neobank_airline_miles": {
+        "name": "Co-Branded Travel Cards",
+        "description": "Digital Neobank + Global Airline boost each other by +15%."
       }
     },
     "detail": {
@@ -574,6 +587,81 @@
         "regionsTitle": "Global Region Licenses ({{count}}/{{total}})",
         "unlockRegionBtn": "Acquire License • {{cost}}"
       },
+      "neobankTag": "Deposits {{deposits}} • {{spread}}% spread",
+      "neobankTabs": {
+        "rates": "Spread",
+        "products": "Products",
+        "charter": "Capital"
+      },
+      "neobankBalanceSheetTitle": "Balance Sheet",
+      "neobankReserveBadge": "{{pct}}% Reserve",
+      "neobankAssetsLabel": "Assets",
+      "neobankActiveLoans": "Active Loans",
+      "neobankLiquidityReserve": "Liquidity Reserve",
+      "neobankLiabilitiesEquityLabel": "Liabilities + Equity",
+      "neobankCustomerDeposits": "Customer Deposits",
+      "neobankBankEquity": "Bank Equity",
+      "neobankDepositCapProgress": "Deposit Cap Utilization",
+      "neobankBalanceSheetHint": "Assets = Loans + Reserve = Deposits + Equity. Customer deposits are bank liabilities and do not count as personal cash.",
+      "neobankSimpleHint": "Customer deposits fund loans, stay on the bank balance sheet, and never inflate your personal cash.",
+      "neobankRatesTitle": "Net Interest Spread",
+      "neobankGrossRevenueLabel": "Gross Rev/h",
+      "neobankTotalExpenseLabel": "Cost & Loss/h",
+      "neobankDefaultLossLabel": "Default Risk",
+      "neobankDepositRateLabel": "Customer Deposit APY",
+      "neobankLoanRateLabel": "Borrower Loan APR",
+      "neobankCreditTierLabel": "Credit Underwriting Policy",
+      "neobankTiers": {
+        "prime": {
+          "name": "Prime Borrowers",
+          "shortName": "Safe",
+          "desc": "Conservative 72% utilization with ultra-low default losses."
+        },
+        "balanced": {
+          "name": "Balanced Credit",
+          "shortName": "Balanced",
+          "desc": "Standard 80% loan deployment balancing growth and safety."
+        },
+        "subprime": {
+          "name": "Aggressive Subprime",
+          "shortName": "High",
+          "desc": "88% loan utilization with elevated credit default exposure."
+        }
+      },
+      "neobankRiskSummary": "Loan usage {{usage}}% • Default risk {{default}}%",
+      "neobankNegativeSpreadWarning": "Spread is below operating cost and credit losses. Raise loan APR or trim deposit APY.",
+      "neobankProductsTitle": "Banking Services",
+      "neobankProductsHint": "Unlock fee-generating services that monetize customer deposits and expand deposit capacity.",
+      "neobankProducts": {
+        "debit_cards": {
+          "name": "Metal Debit Cards",
+          "desc": "Interchange fee revenue across retail card transactions."
+        },
+        "business_accounts": {
+          "name": "SME Treasury Accounts",
+          "desc": "Commercial banking fees and higher recurring deposits."
+        },
+        "wealth_cards": {
+          "name": "Private Wealth Cards",
+          "desc": "High-net-worth card programs with premium FX spreads."
+        },
+        "institutional_desk": {
+          "name": "Institutional Liquidity Desk",
+          "desc": "Corporate credit syndication and institutional treasury fees."
+        }
+      },
+      "neobankProductActive": "Active",
+      "neobankRequiresCharter": "Charter Lv {{level}}",
+      "neobankProductPerks": "+{{fee}}% fee yield • +{{cap}}% deposit cap",
+      "neobankUnlockProductBtn": "Unlock • {{cost}}",
+      "neobankCharterAction": "Upgrade Charter ({{level}}/{{max}})",
+      "neobankEquityInjectionTitle": "Paid-In Equity Injection",
+      "neobankEquityInjectionDesc": "Inject personal cash into bank equity to raise your {{leverage}}x regulatory leverage ceiling and loan book.",
+      "neobankRiskOfficerTitle": "Chief Risk Officer",
+      "neobankRiskOfficerDesc": "Automatically shifts aggressive subprime underwriting to balanced mode during economic contractions.",
+      "neobankShieldOn": "Recession Auto-Shield: ON",
+      "neobankShieldOff": "Recession Auto-Shield: OFF",
+      "neobankHireRiskOfficer": "Hire Chief Risk Officer • {{cost}}",
       "mergerOps": {
         "runningCardTag": "Mission live",
         "prestigeLabel": "Prestige",
@@ -1186,6 +1274,7 @@
     "auction_restore": "Selective Lot Restoration",
     "auction_sale": "Auction Lot Sold",
     "airline_action": "Airline Operations",
+    "neobank_action": "Neobank Operations",
     "item_purchase": "Item Purchased",
     "item_sale": "Item Sold",
     "facility_purchase": "Facility Unlocked",

@@ -1,5 +1,6 @@
 import { AUCTION_HOUSE_CONFIG } from './auctionHouse';
 import { GLOBAL_AIRLINE_CONFIG } from './globalAirline';
+import { NEOBANK_CONFIG } from './neobank';
 import type { MoneyString } from '@/engine/money';
 import type {
   CoffeeMenuItemId,
@@ -28,6 +29,7 @@ export type ActiveBusinessSectorId = Extract<
   | 'esports_club'
   | 'auction_house'
   | 'global_airline'
+  | 'neobank'
 >;
 
 export type MergedBusinessSectorId = Extract<
@@ -717,6 +719,20 @@ export const HOLDING_SYNERGIES: readonly HoldingSynergySpec[] = [
     sectors: ['global_airline', 'ev_automaker'],
     bonusMultiplier: '0.15',
   },
+  {
+    id: 'neobank_saas_fintech',
+    nameKey: 'businesses.synergies.neobank_saas_fintech.name',
+    descriptionKey: 'businesses.synergies.neobank_saas_fintech.description',
+    sectors: ['neobank', 'saas_startup'],
+    bonusMultiplier: '0.15',
+  },
+  {
+    id: 'neobank_airline_miles',
+    nameKey: 'businesses.synergies.neobank_airline_miles.name',
+    descriptionKey: 'businesses.synergies.neobank_airline_miles.description',
+    sectors: ['neobank', 'global_airline'],
+    bonusMultiplier: '0.15',
+  },
 ];
 
 export const BUSINESS_CATEGORIES: readonly BusinessCategoryMeta[] = [
@@ -775,6 +791,14 @@ export const BUSINESS_CATEGORIES: readonly BusinessCategoryMeta[] = [
     descriptionKey: 'businesses.sectors.global_airline.description',
     fromCost: GLOBAL_AIRLINE_CONFIG.OPENING_COST,
     accentColor: '#0284C7',
+  },
+  {
+    sectorId: 'neobank',
+    nameKey: 'businesses.sectors.neobank.name',
+    defaultBusinessNameKey: 'businesses.sectors.neobank.defaultName',
+    descriptionKey: 'businesses.sectors.neobank.description',
+    fromCost: NEOBANK_CONFIG.OPENING_COST,
+    accentColor: '#0F766E',
   },
 ];
 
@@ -981,7 +1005,8 @@ export function isActiveBusinessSectorId(sectorId: string): sectorId is ActiveBu
     sectorId === 'ev_automaker' ||
     sectorId === 'esports_club' ||
     sectorId === 'auction_house' ||
-    sectorId === 'global_airline'
+    sectorId === 'global_airline' ||
+    sectorId === 'neobank'
   );
 }
 
@@ -993,6 +1018,7 @@ export const SECTOR_GRADIENTS: Readonly<Record<SectorId, readonly [string, strin
   esports_club: ['#F43F5E', '#BE123C'],
   auction_house: ['#D97706', '#78350F'],
   global_airline: ['#0284C7', '#1E3A8A'],
+  neobank: ['#0F766E', '#134E4A'],
   entertainment_holding: ['#7C3AED', '#312E81'],
   tech_holding: ['#2563EB', '#1E3A8A'],
   mobility_holding: ['#059669', '#064E3B'],

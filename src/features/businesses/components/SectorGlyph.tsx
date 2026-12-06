@@ -6,6 +6,7 @@ import {
   Crown,
   Gamepad2,
   Gavel,
+  Landmark,
   Layers,
   Plane,
   Trophy,
@@ -29,6 +30,8 @@ export function renderHeroSectorGlyph(sectorId: SectorId, size: number, color: s
       return <Gavel size={size} color={color} />;
     case 'global_airline':
       return <Plane size={size} color={color} />;
+    case 'neobank':
+      return <Landmark size={size} color={color} />;
     case 'entertainment_holding':
     case 'tech_holding':
       return <Crown size={size} color={color} />;

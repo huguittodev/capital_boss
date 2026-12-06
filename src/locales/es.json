@@ -102,6 +102,11 @@
         "defaultName": "SkyLink Airways",
         "description": "Desbloquea continentes, compra flotas por lotes, gestiona rutas y escala tus hubs."
       },
+      "neobank": {
+        "name": "Neobanco Digital",
+        "defaultName": "VaultPay Bank",
+        "description": "Gestiona tipos de depósito y crédito, controla el riesgo crediticio, lanza productos fintech y amplía tu capital."
+      },
       "entertainment_holding": {
         "name": "Holding de Entretenimiento",
         "defaultName": "Grupo Pixel & Roast",
@@ -148,6 +153,14 @@
       "airline_ev_ground": {
         "name": "Flota Terrestre Cero Emisiones",
         "description": "Aerolínea Global + Fábrica EV se potencian un +15%."
+      },
+      "neobank_saas_fintech": {
+        "name": "Cloud Fintech Integrado",
+        "description": "Neobanco Digital + Cloud SaaS se potencian un +15%."
+      },
+      "neobank_airline_miles": {
+        "name": "Tarjetas Viajeras Co-Branded",
+        "description": "Neobanco Digital + Aerolínea Global se potencian un +15%."
       }
     },
     "detail": {
@@ -574,6 +587,81 @@
         "regionsTitle": "Licencias Regionales ({{count}}/{{total}})",
         "unlockRegionBtn": "Adquirir Licencia • {{cost}}"
       },
+      "neobankTag": "Depósitos {{deposits}} • {{spread}}% margen",
+      "neobankTabs": {
+        "rates": "Margen",
+        "products": "Productos",
+        "charter": "Capital"
+      },
+      "neobankBalanceSheetTitle": "Balance Contable",
+      "neobankReserveBadge": "{{pct}}% Reserva",
+      "neobankAssetsLabel": "Activo",
+      "neobankActiveLoans": "Préstamos Activos",
+      "neobankLiquidityReserve": "Reserva Liquidez",
+      "neobankLiabilitiesEquityLabel": "Pasivo + Patrimonio",
+      "neobankCustomerDeposits": "Depósitos Clientes",
+      "neobankBankEquity": "Capital del Banco",
+      "neobankDepositCapProgress": "Uso del Techo de Depósitos",
+      "neobankBalanceSheetHint": "Activo = Préstamos + Reserva = Depósitos + Capital. Los depósitos de clientes son pasivo y no suman a tu saldo personal.",
+      "neobankSimpleHint": "Los depósitos financian préstamos dentro del banco y nunca suman a tu saldo personal.",
+      "neobankRatesTitle": "Margen de Interés Neto",
+      "neobankGrossRevenueLabel": "Ingresos/h",
+      "neobankTotalExpenseLabel": "Coste y Mora/h",
+      "neobankDefaultLossLabel": "Morosidad",
+      "neobankDepositRateLabel": "Interés Depósitos (TAE)",
+      "neobankLoanRateLabel": "Interés Préstamos (TIN)",
+      "neobankCreditTierLabel": "Política de Riesgo Crediticio",
+      "neobankTiers": {
+        "prime": {
+          "name": "Clientes Prime",
+          "shortName": "Seguro",
+          "desc": "Uso prudente del 72% con morosidad mínima."
+        },
+        "balanced": {
+          "name": "Crédito Equilibrado",
+          "shortName": "Normal",
+          "desc": "Colocación del 80% equilibrando crecimiento y solvencia."
+        },
+        "subprime": {
+          "name": "Subprime Agresivo",
+          "shortName": "Alto",
+          "desc": "88% de uso en préstamos con mayor riesgo de impago."
+        }
+      },
+      "neobankRiskSummary": "Uso en préstamos {{usage}}% • Mora {{default}}%",
+      "neobankNegativeSpreadWarning": "El margen neto no cubre costes y mora. Sube el interés de préstamos o ajusta depósitos.",
+      "neobankProductsTitle": "Servicios Bancarios",
+      "neobankProductsHint": "Desbloquea servicios de comisiones que monetizan los depósitos y amplían el límite de captación.",
+      "neobankProducts": {
+        "debit_cards": {
+          "name": "Tarjetas Metálicas Débito",
+          "desc": "Ingresos por tasas de intercambio en pagos diarios."
+        },
+        "business_accounts": {
+          "name": "Cuentas Tesorería PYME",
+          "desc": "Comisiones de banca empresarial y depósitos recurrentes."
+        },
+        "wealth_cards": {
+          "name": "Tarjetas Banca Privada",
+          "desc": "Programas exclusivos con altos márgenes en divisas."
+        },
+        "institutional_desk": {
+          "name": "Mesa Institucional",
+          "desc": "Créditos sindicados y tesorería corporativa de alto volumen."
+        }
+      },
+      "neobankProductActive": "Activo",
+      "neobankRequiresCharter": "Licencia Nv {{level}}",
+      "neobankProductPerks": "+{{fee}}% comisiones • +{{cap}}% límite dep.",
+      "neobankUnlockProductBtn": "Desbloquear • {{cost}}",
+      "neobankCharterAction": "Ampliar Licencia ({{level}}/{{max}})",
+      "neobankEquityInjectionTitle": "Inyección de Capital Propio",
+      "neobankEquityInjectionDesc": "Aporta saldo personal al capital del banco para ampliar tu límite regulatorio ({{leverage}}x) y tu cartera crediticia.",
+      "neobankRiskOfficerTitle": "Director de Riesgos (CRO)",
+      "neobankRiskOfficerDesc": "Cambia automáticamente la política subprime agresiva a equilibrada durante contracciones económicas.",
+      "neobankShieldOn": "Escudo Recesión: ON",
+      "neobankShieldOff": "Escudo Recesión: OFF",
+      "neobankHireRiskOfficer": "Contratar CRO • {{cost}}",
       "mergerOps": {
         "runningCardTag": "Misión activa",
         "prestigeLabel": "Prestigio",
@@ -1186,6 +1274,7 @@
     "auction_restore": "Restauración Selectiva",
     "auction_sale": "Lote Vendido",
     "airline_action": "Operaciones Aerolínea",
+    "neobank_action": "Operaciones Neobanco",
     "item_purchase": "Artículo Comprado",
     "item_sale": "Artículo Vendido",
     "facility_purchase": "Instalación Desbloqueada",

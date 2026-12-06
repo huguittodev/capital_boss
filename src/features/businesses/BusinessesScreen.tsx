@@ -9,6 +9,7 @@ import {
   Crown,
   Gamepad2,
   Gavel,
+  Landmark,
   Layers,
   Newspaper,
   Plane,
@@ -33,6 +34,7 @@ import {
   getBusinessHourlyNumbers,
   getBusinessesHourlyNetProfit,
   getEmpireRankProgress,
+  getNeobankMetrics,
   getSaasMetrics,
   getTotalFleetCount,
   isNegative,
@@ -69,6 +71,8 @@ export function SectorBadgeIcon({
         return <Gavel size={size} color="#FFFFFF" />;
       case 'global_airline':
         return <Plane size={size} color="#FFFFFF" />;
+      case 'neobank':
+        return <Landmark size={size} color="#FFFFFF" />;
       case 'entertainment_holding':
       case 'tech_holding':
         return <Crown size={size} color="#FFFFFF" />;
@@ -398,6 +402,14 @@ export function BusinessesScreen() {
                       {t('businesses.detail.airlineTag', {
                         routes: biz.airlineState.activeRoutes.length,
                         planes: getTotalFleetCount(biz.airlineState.ownedFleet),
+                      })}
+                    </Text>
+                  ) : null}
+                  {biz.sectorId === 'neobank' && biz.neobankState ? (
+                    <Text style={styles.subMetric} numberOfLines={1}>
+                      {t('businesses.detail.neobankTag', {
+                        deposits: formatMoney(biz.neobankState.customerDeposits, i18n.language),
+                        spread: getNeobankMetrics(biz.neobankState).netSpreadPct.toFixed(1),
                       })}
                     </Text>
                   ) : null}

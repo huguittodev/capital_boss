@@ -1,5 +1,6 @@
 import { AUCTION_HOUSE_CONFIG } from '@/config/auctionHouse';
 import { GLOBAL_AIRLINE_CONFIG, createZeroFleetCounts } from '@/config/globalAirline';
+import { NEOBANK_CONFIG } from '@/config/neobank';
 import {
   GAME_STUDIO_CONFIG,
   SAAS_STARTUP_CONFIG,
@@ -15,7 +16,7 @@ import { EMPIRE_RANKS_CATALOG } from '@/config/ranks';
 import { createInitialClockMeta } from './clockGuard';
 import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState, ensureCatalogMarketEntries } from './markets';
-import { ZERO_MONEY, addMoney, toDecimal, toMoneyString } from './money';
+import { ZERO_MONEY, addMoney, toDecimal, toMoneyString, type MoneyString } from './money';
 import {
   deriveDomainRngStreamsFromLegacy,
   type DomainRngStreams,
@@ -45,6 +46,7 @@ import {
   type HoldingEntity,
   type LegacyVaultAssetId,
   type MarketState,
+  type NeobankState,
   type PublishedGame,
   type ResidenceState,
   type SaasStartupState,
@@ -559,6 +561,46 @@ function migrateGlobalAirlineState(
   };
 }
 
+function migrateNeobankState(
+  rawBank: NeobankState,
+  fallbackEquity: MoneyString,
+  safeNowMs: TimestampMs,
+): NeobankState {
+  const charterLevel =
+    typeof rawBank.charterLevel === 'number' && Number.isFinite(rawBank.charterLevel)
+      ? Math.max(1, Math.min(NEOBANK_CONFIG.MAX_CHARTER_LEVEL, Math.floor(rawBank.charterLevel)))
+      : 1;
+  const reputation =
+    typeof rawBank.reputation === 'number' && Number.isFinite(rawBank.reputation)
+      ? Math.max(0, Math.min(100, Math.round(rawBank.reputation)))
+      : 58;
+  return {
+    charterLevel,
+    reputation,
+    bankEquity: isFiniteDecimalString(rawBank.bankEquity) ? rawBank.bankEquity : fallbackEquity,
+    customerDeposits: isFiniteDecimalString(rawBank.customerDeposits)
+      ? rawBank.customerDeposits
+      : ZERO_MONEY,
+    activeLoans: isFiniteDecimalString(rawBank.activeLoans) ? rawBank.activeLoans : ZERO_MONEY,
+    depositRatePct:
+      typeof rawBank.depositRatePct === 'number' && Number.isFinite(rawBank.depositRatePct)
+        ? rawBank.depositRatePct
+        : 6.0,
+    loanRatePct:
+      typeof rawBank.loanRatePct === 'number' && Number.isFinite(rawBank.loanRatePct)
+        ? rawBank.loanRatePct
+        : 10.5,
+    creditRiskTier: rawBank.creditRiskTier ?? 'balanced',
+    unlockedProducts: Array.isArray(rawBank.unlockedProducts) ? rawBank.unlockedProducts : [],
+    riskOfficerHired: Boolean(rawBank.riskOfficerHired),
+    riskOfficerAutoShield: Boolean(rawBank.riskOfficerAutoShield),
+    lastBankTickAtMs:
+      typeof rawBank.lastBankTickAtMs === 'number' && Number.isFinite(rawBank.lastBankTickAtMs)
+        ? rawBank.lastBankTickAtMs
+        : safeNowMs,
+  };
+}
+
 function normalizeBusinessForCurrentSchema(
   biz: BusinessEntity,
   safeNowMs: TimestampMs,
@@ -585,6 +627,12 @@ function normalizeBusinessForCurrentSchema(
     return {
       ...biz,
       airlineState: migrateGlobalAirlineState(biz.airlineState, safeNowMs),
+    };
+  }
+  if (biz.sectorId === 'neobank' && biz.neobankState) {
+    return {
+      ...biz,
+      neobankState: migrateNeobankState(biz.neobankState, biz.valuation, safeNowMs),
     };
   }
   if (biz.mergerId && !biz.mergerOps) {

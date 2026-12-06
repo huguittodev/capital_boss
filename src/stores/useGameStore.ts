@@ -52,8 +52,10 @@ import {
   hireAirlineOpsDirector as engineHireAirlineOpsDirector,
   hireCoffeeBarista as engineHireCoffeeBarista,
   hireGameStudioStaff as engineHireGameStudioStaff,
+  hireNeobankRiskOfficer as engineHireNeobankRiskOfficer,
   hireSaasEngineer as engineHireSaasEngineer,
   hireSaasExecutive as engineHireSaasExecutive,
+  injectNeobankCapital as engineInjectNeobankCapital,
   inspectAuctionOffer as engineInspectAuctionOffer,
   listAuctionLotForSale as engineListAuctionLotForSale,
   maintainAirlineFleet as engineMaintainAirlineFleet,
@@ -83,6 +85,8 @@ import {
   sellVaultAsset as engineSellVaultAsset,
   sellVehicleItem as engineSellVehicleItem,
   setAirlineRouteModel as engineSetAirlineRouteModel,
+  setNeobankCreditTier as engineSetNeobankCreditTier,
+  setNeobankRates as engineSetNeobankRates,
   setSaasCeoBudgetCap as engineSetSaasCeoBudgetCap,
   setSaasCeoStrategy as engineSetSaasCeoStrategy,
   setSaasPlanTier as engineSetSaasPlanTier,
@@ -96,9 +100,11 @@ import {
   submitAuctionOfferBid as engineSubmitAuctionOfferBid,
   syncEmpireProgression,
   toggleAirlineOpsDirectorAuto as engineToggleAirlineOpsDirectorAuto,
+  toggleNeobankRiskShield as engineToggleNeobankRiskShield,
   unlockAirlineRegion as engineUnlockAirlineRegion,
   unlockCoffeeMenuItem as engineUnlockCoffeeMenuItem,
   unlockEvModel as engineUnlockEvModel,
+  unlockNeobankProduct as engineUnlockNeobankProduct,
   unlockSaasModule as engineUnlockSaasModule,
   upgradeBusiness as engineUpgradeBusiness,
   upgradeEvBatteryRd as engineUpgradeEvBatteryRd,
@@ -127,6 +133,8 @@ import {
   type GameState,
   type HoldingFocusId,
   type MoneyString,
+  type NeobankCreditTierId,
+  type NeobankProductId,
   type OfflineSettlementSummary,
   type SaasB2bContractId,
   type SaasCeoStrategyId,
@@ -240,6 +248,12 @@ interface GameStoreState {
   maintainAirlineFleet: (businessId: string) => boolean;
   hireAirlineOpsDirector: (businessId: string) => boolean;
   toggleAirlineOpsDirectorAuto: (businessId: string, enabled: boolean) => boolean;
+  setNeobankRates: (businessId: string, depositRatePct: number, loanRatePct: number) => boolean;
+  setNeobankCreditTier: (businessId: string, creditRiskTier: NeobankCreditTierId) => boolean;
+  unlockNeobankProduct: (businessId: string, productId: NeobankProductId) => boolean;
+  injectNeobankCapital: (businessId: string, amount: MoneyString) => boolean;
+  hireNeobankRiskOfficer: (businessId: string) => boolean;
+  toggleNeobankRiskShield: (businessId: string, enabled: boolean) => boolean;
   executeBusinessMerger: (blueprintId: string, customName?: string) => boolean;
   startMergerOperation: (businessId: string, operationId: string) => boolean;
   claimMergerOperation: (businessId: string) => boolean;
@@ -725,6 +739,42 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     toggleAirlineOpsDirectorAuto: (businessId, enabled) =>
       commitEngineAction(
         engineToggleAirlineOpsDirectorAuto(get().gameState, businessId, enabled),
+        'tap_money',
+      ),
+
+    setNeobankRates: (businessId, depositRatePct, loanRatePct) =>
+      commitEngineAction(
+        engineSetNeobankRates(get().gameState, businessId, depositRatePct, loanRatePct),
+        'tap_money',
+      ),
+
+    setNeobankCreditTier: (businessId, creditRiskTier) =>
+      commitEngineAction(
+        engineSetNeobankCreditTier(get().gameState, businessId, creditRiskTier),
+        'tap_money',
+      ),
+
+    unlockNeobankProduct: (businessId, productId) =>
+      commitEngineAction(
+        engineUnlockNeobankProduct(get().gameState, businessId, productId, sessionClock.nowMs()),
+        'buy_business',
+      ),
+
+    injectNeobankCapital: (businessId, amount) =>
+      commitEngineAction(
+        engineInjectNeobankCapital(get().gameState, businessId, amount, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
+    hireNeobankRiskOfficer: (businessId) =>
+      commitEngineAction(
+        engineHireNeobankRiskOfficer(get().gameState, businessId, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
+    toggleNeobankRiskShield: (businessId, enabled) =>
+      commitEngineAction(
+        engineToggleNeobankRiskShield(get().gameState, businessId, enabled),
         'tap_money',
       ),
 

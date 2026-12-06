@@ -193,6 +193,7 @@ const ALL_ACTIVE_SECTORS: readonly SectorId[] = [
   'esports_club',
   'auction_house',
   'global_airline',
+  'neobank',
 ];
 
 export const EXECUTIVE_CRISIS_TEMPLATES: readonly ExecutiveCrisisTemplate[] = [

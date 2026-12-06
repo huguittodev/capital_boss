@@ -40,6 +40,10 @@ import {
   stepAirlineAtBoundary,
 } from './sectors/globalAirline';
 import {
+  getNextNeobankBoundaryMs,
+  stepNeobankAtBoundary,
+} from './sectors/neobank';
+import {
   getNextSaasBoundaryMs,
   stepSaasAtBoundary,
 } from './sectors/saas';
@@ -110,6 +114,11 @@ function findNextBusinessBoundaryMs(
       earliest = pickEarlierBoundary(
         earliest,
         getNextAirlineBoundaryMs(biz.airlineState, curMs, endMs),
+      );
+    } else if (biz.sectorId === 'neobank' && biz.neobankState) {
+      earliest = pickEarlierBoundary(
+        earliest,
+        getNextNeobankBoundaryMs(biz.neobankState, curMs, endMs),
       );
     }
   }
@@ -475,6 +484,19 @@ export function advanceSimulationTo(
             businesses[i] = airlineStep.business;
             balance = airlineStep.balance;
             nextTxSeq = airlineStep.nextTxSeq;
+          }
+        } else if (biz.sectorId === 'neobank' && biz.neobankState) {
+          const bankStep = stepNeobankAtBoundary(
+            {
+              business: biz,
+              cyclePhase: economy.cyclePhase,
+            },
+            nextBoundary,
+          );
+          if (bankStep.changed) {
+            advancedAnything = true;
+            businessesCacheDirty = true;
+            businesses[i] = bankStep.business;
           }
         }
       }

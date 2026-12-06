@@ -88,6 +88,17 @@ export function shiftLiveTimelineAnchors(
       };
     }
 
+    if (biz.neobankState) {
+      anyBizChanged = true;
+      updated = {
+        ...updated,
+        neobankState: {
+          ...biz.neobankState,
+          lastBankTickAtMs: biz.neobankState.lastBankTickAtMs + deltaMs,
+        },
+      };
+    }
+
     if (options?.shiftActiveTimers) {
       if (biz.gameStudioState) {
         anyBizChanged = true;

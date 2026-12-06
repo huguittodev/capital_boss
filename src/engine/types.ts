@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 9 as const;
+export const SAVE_SCHEMA_VERSION = 10 as const;
 
 export type EmpireRankId =
   | 'entrepreneur'
@@ -51,6 +51,7 @@ export type SectorId =
   | 'esports_club'
   | 'auction_house'
   | 'global_airline'
+  | 'neobank'
   | 'entertainment_holding'
   | 'tech_holding'
   | 'mobility_holding';
@@ -465,6 +466,31 @@ export interface GlobalAirlineState {
   readonly lastOpsTickAtMs: TimestampMs;
 }
 
+export type NeobankCreditTierId = 'prime' | 'balanced' | 'subprime';
+
+export type NeobankProductId =
+  | 'debit_cards'
+  | 'business_accounts'
+  | 'wealth_cards'
+  | 'institutional_desk';
+
+export interface NeobankState {
+  readonly charterLevel: number; // 1..10
+  readonly reputation: number; // 0..100
+  /** Bank paid-in equity (never customer deposits!). */
+  readonly bankEquity: MoneyString;
+  /** Customer deposits liability (never counted as player personal wealth). */
+  readonly customerDeposits: MoneyString;
+  readonly activeLoans: MoneyString;
+  readonly depositRatePct: number;
+  readonly loanRatePct: number;
+  readonly creditRiskTier: NeobankCreditTierId;
+  readonly unlockedProducts: readonly NeobankProductId[];
+  readonly riskOfficerHired: boolean;
+  readonly riskOfficerAutoShield: boolean;
+  readonly lastBankTickAtMs: TimestampMs;
+}
+
 export interface BusinessEntity {
   readonly id: string;
   readonly name: string;
@@ -486,6 +512,7 @@ export interface BusinessEntity {
   readonly esportsState?: EsportsClubState;
   readonly auctionState?: AuctionHouseState;
   readonly airlineState?: GlobalAirlineState;
+  readonly neobankState?: NeobankState;
   readonly mergerId?: string;
   readonly mergerStage?: number;
   readonly mergerOps?: MergerOperationsState;
@@ -580,6 +607,7 @@ export type TransactionType =
   | 'auction_restore'
   | 'auction_sale'
   | 'airline_action'
+  | 'neobank_action'
   | 'item_purchase'
   | 'item_sale'
   | 'facility_purchase'
