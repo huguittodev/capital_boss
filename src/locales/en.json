@@ -50,7 +50,7 @@
     "title": "Business",
     "totalIncomePerHour": "Total income per hour",
     "startBusiness": "Start a business",
-    "mergersBtn": "Holdings & Links",
+    "mergersBtn": "Business Mergers",
     "myCompanies": "My companies",
     "emptyCompanies": "You don't own any businesses.",
     "chooseCategory": "Choose a new business category",
@@ -92,6 +92,11 @@
         "defaultName": "Apex Titans",
         "description": "Sign pro rosters, expand arenas, and compete in global championships for trophies."
       },
+      "auction_house": {
+        "name": "Auction & Restoration House",
+        "defaultName": "Sterling Hammer & Co.",
+        "description": "Appraise lots, negotiate deals, restore selectively, and flip or collect rare pieces."
+      },
       "entertainment_holding": {
         "name": "Entertainment Holding",
         "defaultName": "Pixel & Roast Group",
@@ -122,6 +127,14 @@
       "smart_mobility": {
         "name": "Connected Mobility",
         "description": "Cloud SaaS + EV Automaker boost each other by +15%."
+      },
+      "auction_ev_auto": {
+        "name": "Heritage Restoration Network",
+        "description": "Auction House + EV Automaker boost each other by +15%."
+      },
+      "auction_coffee_auto": {
+        "name": "Collectors Cafe Lounge",
+        "description": "Auction House + Coffee Roastery boost each other by +15%."
       }
     },
     "detail": {
@@ -460,27 +473,214 @@
       "sellCompanyTitle": "Sell Company?",
       "sellCompanyConfirm": "Liquidate {{name}} at 70% valuation for {{value}}? This frees 1 business slot.",
       "cancel": "Cancel",
-      "confirmSell": "Sell"
+      "confirmSell": "Sell",
+      "auctionTag": "{{used}}/{{max}} bays • {{sold}} flips",
+      "mergerOps": {
+        "runningCardTag": "Mission live",
+        "prestigeLabel": "Prestige",
+        "bonusLabel": "Permanent Boost",
+        "completedLabel": "Completed",
+        "activeTitle": "Executive Mission Active",
+        "claimBtn": "Collect Results",
+        "lastOutcomeBanner": "Grade {{grade}} • {{title}}: +{{payout}} (+{{bonus}}% hourly output)",
+        "sectionTitle": "Exclusive Conglomerate Operations",
+        "sectionSubtitle": "Execute flagship productions and mega-projects unique to your merged empire for cash payouts and permanent output boosts.",
+        "rewardMeta": "Base payout: {{reward}}",
+        "permBonusMeta": "+{{pct}}% perm. rev",
+        "launchBtn": "Launch Operation • {{cost}}",
+        "lockedStageBtn": "Requires Stage {{stage}}",
+        "ops": {
+          "indie_festival": {
+            "title": "Global Creators Festival",
+            "desc": "Host live game showcases paired with flagship roastery tasting lounges."
+          },
+          "streaming_original": {
+            "title": "Streaming Original Series",
+            "desc": "Produce an interactive flagship series adapting your top gaming IPs."
+          },
+          "global_blockbuster": {
+            "title": "Cross-Media World Tour",
+            "desc": "Launch a synchronized global franchise blockbuster & live event series."
+          },
+          "neural_engine": {
+            "title": "Neural Dev Core Licensing",
+            "desc": "Commercialize cloud AI simulation tools born from your studio & SaaS R&D."
+          },
+          "global_supercluster": {
+            "title": "Orbital Data Supercluster",
+            "desc": "Deploy hyper-low-latency cloud regions for next-gen interactive worlds."
+          },
+          "quantum_patent": {
+            "title": "Foundational DeepTech Patent",
+            "desc": "Register industry-standard compute & graphics compression patents worldwide."
+          },
+          "urban_robotaxis": {
+            "title": "Autonomous Arena Shuttles",
+            "desc": "Operate flagship EV shuttle fleets connecting city hubs to global arenas."
+          },
+          "ev_grand_prix": {
+            "title": "Electric World Championship",
+            "desc": "Run a televised zero-emission racing league starring your prototype EVs."
+          },
+          "continental_corridor": {
+            "title": "Continental Supergrid Corridor",
+            "desc": "Build high-speed charging & motorsport entertainment boulevards across continents."
+          }
+        }
+      },
+      "auctionCategories": {
+        "electronics": "Vintage Tech",
+        "mobility": "Bikes & Scooters",
+        "vehicles": "Collector Vehicles",
+        "watches_jewelry": "Watches & Jewelry",
+        "fine_art": "Fine Art",
+        "classic_luxury": "Concours Classics"
+      },
+      "auctionParts": {
+        "structure": "Structure / Mechanics",
+        "cosmetics": "Exterior & Finish",
+        "provenance": "Papers & Authenticity"
+      },
+      "auctionItems": {
+        "retro_console": "BitBox 1988 Dev Console",
+        "tube_amp": "Marantix Vacuum Tube Amp",
+        "rangefinder_camera": "Leikmann M4 Brass Camera",
+        "carbon_road_bike": "Velopro Corsa Carbon Bike",
+        "cafe_racer_moto": "Briton 750 Cafe Racer",
+        "vespa_gran_lusso": "Piaggia 1964 Gran Lusso",
+        "turbo_hot_hatch": "Golfino Rallye Turbo",
+        "executive_sedan": "Bavaria 740i Executive",
+        "twin_cam_roadster": "Stingray Twin-Cam Roadster",
+        "steel_chronograph": "Chronos Yachtmaster Steel",
+        "rose_tourbillon": "Geneve Rose Gold Tourbillon",
+        "royal_sapphire_set": "Imperial Sapphire Parure",
+        "cubist_canvas": "Early Modernist Oil Canvas",
+        "modernist_bronze": "Cast Bronze Gallery Sculpture",
+        "illuminated_folio": "16th-Century Folio Manuscript",
+        "gullwing_coupe": "1956 Gullwing Touring Coupe",
+        "lemans_prototype": "Le Mans Endurance Prototype",
+        "observatory_chronometer": "Astronomer Pocket Chronometer"
+      },
+      "auctionClues": {
+        "estate_rush": "Clue: Urgent estate liquidation — seller may accept lower bids.",
+        "barn_find": "Clue: Unsorted storage find — cheap asking price, wide risk/reward.",
+        "missing_papers": "Clue: Missing certificate — restoring provenance can unlock real value.",
+        "collector_gem": "Clue: Collector gem — high demand from private buyers.",
+        "cosmetic_wear": "Clue: Solid core mechanics, worn exterior finish.",
+        "structural_fault": "Clue: Structural fatigue reported — inspect carefully before overbidding."
+      },
+      "auctionRarities": {
+        "common": "Common",
+        "uncommon": "Uncommon",
+        "rare": "Rare",
+        "legendary": "Legendary"
+      },
+      "auctionDemand": {
+        "low": "Cool Demand",
+        "normal": "Steady Demand",
+        "hot": "Hot Demand"
+      },
+      "auction": {
+        "cardSummaryTag": "{{lots}} bays • {{sold}} flips",
+        "tabMarket": "Auctions ({{count}})",
+        "tabWorkshop": "Workshop ({{count}})",
+        "tabGallery": "Showroom ({{count}})",
+        "baysLabel": "Workshop Bays",
+        "reputationLabel": "Reputation",
+        "profitLabel": "Realized Profit",
+        "askingLabel": "Asking Price",
+        "counterLabel": "Counter-Offer",
+        "estimateRange": "Est. Value: {{min}} – {{max}}",
+        "inspectedValue": "Inspected Value: {{min}} – {{max}}",
+        "collectibleTag": "Collectible",
+        "walkedAwayTag": "Seller Walked Away",
+        "inspectBtn": "Inspect • {{cost}}",
+        "inspectedTag": "Inspected",
+        "negotiateBtn": "Make Offer",
+        "buyDirectBtn": "Buy • {{price}}",
+        "refreshFreeBtn": "Refresh Market (Free)",
+        "refreshCooldownBtn": "Express Refresh • {{cost}} ({{duration}})",
+        "negotiateTitle": "Negotiate Lot",
+        "attemptsStatus": "Attempts: {{used}}/{{max}}",
+        "bidPresetLabel": "Select offer discount:",
+        "bidCustomInputLabel": "Or enter custom offer ($):",
+        "submitCustomBidBtn": "Send Offer",
+        "acceptCounterBtn": "Accept Counter • {{price}}",
+        "counterNotice": "Seller countered at {{price}}. Take it or try one final bid.",
+        "walkedAwayNotice": "Seller walked away from negotiations on this lot.",
+        "autoSellerTitle": "Auto-Liquidator Specialist",
+        "autoSellerLocked": "Unlocks at Showroom Lv {{level}} to auto-list and settle profitable workshop lots.",
+        "autoSellerDesc": "Automatically lists & settles workshop lots meeting your minimum profit margin (offline too).",
+        "autoSellerOn": "Active",
+        "autoSellerOff": "Paused",
+        "autoSellerMarginLabel": "Minimum margin floor:",
+        "emptyWorkshop": "Your workshop is empty. Inspect & acquire lots in the Auctions tab.",
+        "investedLabel": "Invested",
+        "marketValueLabel": "Current Value",
+        "projectedNetLabel": "Projected Net",
+        "selectiveHint": "Repair selectively: over-polishing >85% parts can cost more than it adds.",
+        "restoredTag": "100% Done",
+        "gainHint": "+{{gain}} val",
+        "lowRoiTag": "Low ROI",
+        "restoreBtn": "Fix • {{cost}}",
+        "listAuctionBtn": "Auction ({{price}} • {{duration}})",
+        "instantSellBtn": "Quick Sell ({{price}})",
+        "collectGalleryBtn": "Keep in Gallery",
+        "listedCountdown": "Live auction closes in {{duration}}",
+        "claimSaleBtn": "Collect Sale • {{price}}",
+        "upgradeShowroomBtn": "Expand Showroom",
+        "categoriesTitle": "Unlocked Categories",
+        "categoryLockedAt": "Unlocks Lv {{level}}",
+        "galleryTitle": "Private Curated Gallery",
+        "galleryDesc": "Rare & legendary pieces permanently displayed here build showroom prestige without duplicate counting.",
+        "galleryPieces": "{{count}} Pieces",
+        "historyTitle": "Recent Operations",
+        "emptyHistory": "No completed sales or curated acquisitions yet.",
+        "outcomeSold": "Sold",
+        "outcomeCollected": "Curated",
+        "baysFullHint": "Workshop bays are full. Sell, auction, or store a lot to free space.",
+        "refreshFreeLabel": "Daily offers rotation ready",
+        "refreshCooldownLabel": "Next free rotation in {{duration}}",
+        "bidPlaceholder": "Custom bid...",
+        "sendBidBtn": "Offer",
+        "acceptCounterBtn": "Accept Counter • {{price}}",
+        "goToMarketBtn": "Browse Auctions",
+        "conditionSummary": "Condition {{pct}}%",
+        "historyMeta": "Cost {{cost}} • Return {{sale}}",
+        "galleryValueLabel": "Gallery Value",
+        "lotsSoldLabel": "Flips Completed"
+      }
     },
     "mergers": {
-      "title": "Holding Mergers",
-      "subtitle": "Combine original Capital Boss companies into multi-stage global holdings.",
-      "investment": "Opening investment",
+      "title": "Business Mergers",
+      "subtitle": "Combine specialized companies into unique mega-corporations.",
+      "investment": "Investments for opening",
       "potentialIncome": "Potential income",
-      "mergeBtn": "Merge Companies • {{cost}}",
+      "potentialEffectBtn": "Potential effect",
+      "potentialEffectTitle": "Potential effect",
+      "incomePerHour": "Income per hour",
+      "uniqueGameplayLabel": "Unique Operations",
+      "reqProgressStage": "Stage {{current}}/{{target}}",
+      "reqProgressCount": "{{current}}/{{target}} companies (Lv.{{level}}+)",
+      "launchModalTitle": "Name Merged Corporation",
+      "launchConfirmBtn": "Launch Corporation",
+      "mergeBtn": "Merge & Launch • {{cost}}",
       "requirementsPending": "Requirements Pending",
       "stageTag": "Stage {{stage}}",
       "entertainment_holding": {
         "name": "Entertainment Holding",
-        "description": "Unite Coffee Roastery chains with a Game Studio into an entertainment powerhouse."
+        "description": "Unite Coffee Roastery chains with a Game Studio into an entertainment powerhouse.",
+        "uniquePerk": "Unlocks Festivals, Original Series & Cross-Media World Tours"
       },
       "tech_holding": {
         "name": "DeepTech Holding",
-        "description": "Unite Cloud SaaS platforms with your Game Studio into a digital giant."
+        "description": "Unite Cloud SaaS platforms with your Game Studio into a digital giant.",
+        "uniquePerk": "Unlocks Neural Licensing, Superclusters & DeepTech Patents"
       },
       "mobility_holding": {
         "name": "Global Mobility Holding",
-        "description": "Unite EV Automaker factories with an Esports Franchise on the world stage."
+        "description": "Unite EV Automaker factories with an Esports Franchise on the world stage.",
+        "uniquePerk": "Unlocks Robotaxi Fleets, EV Grand Prix & Continental Corridors"
       }
     },
     "holdings": {
@@ -593,6 +793,18 @@
           "description": "Co-locates EV fast chargers with your specialty coffee lounges.",
           "effectSource": "Coffee Roastery: -20% branch costs & +20% branch revenue",
           "effectTarget": "EV Automaker: +10% showroom demand & revenue"
+        },
+        "auction_ev_heritage": {
+          "name": "Heritage EV Conversions",
+          "description": "EV engineers refurbish & electrify classic collector vehicles from your Auction House.",
+          "effectSource": "Auction House: +14% lot resale multipliers & -12% workshop overhead",
+          "effectTarget": "EV Automaker: +8% showroom revenue"
+        },
+        "auction_coffee_lounge": {
+          "name": "VIP Preview Coffee Lounge",
+          "description": "Hosts high-net-worth collectors in a specialty coffee lounge before live bidding.",
+          "effectSource": "Auction House: +8% lot sale bonus & +10% showroom commission",
+          "effectTarget": "Coffee Roastery: +14% specialty revenue"
         }
       }
     }
@@ -865,10 +1077,15 @@
     "business_upgrade": "Business Expansion",
     "it_project_payout": "IT Project Payout",
     "business_sale": "Business Sold",
-    "business_merger": "Legacy Holding Merger",
+    "business_merger": "Business Merged",
+    "merger_operation": "Conglomerate Operation",
     "holding_create": "Holding Incorporated",
     "holding_upgrade": "Holding Upgraded",
     "ecosystem_link": "Ecosystem Link Activated",
+    "auction_buy": "Auction Lot Acquired",
+    "auction_inspect": "Lot Appraisal / Refresh",
+    "auction_restore": "Selective Lot Restoration",
+    "auction_sale": "Auction Lot Sold",
     "item_purchase": "Item Purchased",
     "item_sale": "Item Sold",
     "facility_purchase": "Facility Unlocked",

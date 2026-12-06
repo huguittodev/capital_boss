@@ -123,6 +123,40 @@ export function shiftLiveTimelineAnchors(
           },
         };
       }
+      if (biz.auctionState) {
+        anyBizChanged = true;
+        const auction = biz.auctionState;
+        updated = {
+          ...updated,
+          auctionState: {
+            ...auction,
+            lastMarketRefreshAtMs: auction.lastMarketRefreshAtMs + deltaMs,
+            inventory: auction.inventory.map((lot) => ({
+              ...lot,
+              acquiredAtMs: lot.acquiredAtMs + deltaMs,
+              listingStartedAtMs:
+                lot.listingStartedAtMs !== undefined ? lot.listingStartedAtMs + deltaMs : undefined,
+              listingEndsAtMs:
+                lot.listingEndsAtMs !== undefined ? lot.listingEndsAtMs + deltaMs : undefined,
+            })),
+          },
+        };
+      }
+      if (biz.mergerOps?.activeOperation) {
+        anyBizChanged = true;
+        const op = biz.mergerOps.activeOperation;
+        updated = {
+          ...updated,
+          mergerOps: {
+            ...biz.mergerOps,
+            activeOperation: {
+              ...op,
+              startedAtMs: op.startedAtMs + deltaMs,
+              endsAtMs: op.endsAtMs + deltaMs,
+            },
+          },
+        };
+      }
     }
     return updated;
   });

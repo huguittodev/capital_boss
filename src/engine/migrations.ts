@@ -1,3 +1,4 @@
+import { AUCTION_HOUSE_CONFIG } from '@/config/auctionHouse';
 import {
   GAME_STUDIO_CONFIG,
   SAAS_STARTUP_CONFIG,
@@ -25,10 +26,12 @@ import {
   getDefaultPreV7PreservedSlots,
 } from './progression';
 import { evaluateGameRoyaltyAt, toGameHistorySummary } from './sectors/gameStudio';
+import { createInitialMergerOpsState } from './sectors/holdings';
 import { createInitialSaasExecutivesState } from './sectors/saas';
 import { getNetWorth, getTapReward } from './selectors';
 import {
   SAVE_SCHEMA_VERSION,
+  type AuctionHouseState,
   type BusinessEntity,
   type EconomicCyclePhase,
   type EcosystemLinkInstance,
@@ -459,6 +462,55 @@ function migrateSaasState(
   };
 }
 
+function migrateAuctionHouseState(
+  rawAuction: AuctionHouseState,
+  safeNowMs: TimestampMs,
+): AuctionHouseState {
+  const showroomLevel =
+    typeof rawAuction.showroomLevel === 'number' && Number.isFinite(rawAuction.showroomLevel)
+      ? Math.max(1, Math.min(AUCTION_HOUSE_CONFIG.MAX_SHOWROOM_LEVEL, Math.floor(rawAuction.showroomLevel)))
+      : 1;
+  const reputation =
+    typeof rawAuction.reputation === 'number' && Number.isFinite(rawAuction.reputation)
+      ? Math.max(0, Math.min(100, Math.round(rawAuction.reputation)))
+      : 50;
+  const allowedMargins: readonly number[] = AUCTION_HOUSE_CONFIG.AUTO_SELLER_MARGIN_OPTIONS;
+  const minMargin = allowedMargins.includes(rawAuction.autoSellerMinMarginPct)
+    ? rawAuction.autoSellerMinMarginPct
+    : 15;
+
+  return {
+    showroomLevel,
+    reputation,
+    marketLots: Array.isArray(rawAuction.marketLots) ? rawAuction.marketLots : [],
+    lastMarketRefreshAtMs:
+      typeof rawAuction.lastMarketRefreshAtMs === 'number' &&
+      Number.isFinite(rawAuction.lastMarketRefreshAtMs)
+        ? rawAuction.lastMarketRefreshAtMs
+        : safeNowMs,
+    inventory: Array.isArray(rawAuction.inventory) ? rawAuction.inventory : [],
+    collectedCount:
+      typeof rawAuction.collectedCount === 'number' && Number.isFinite(rawAuction.collectedCount)
+        ? Math.max(0, Math.floor(rawAuction.collectedCount))
+        : 0,
+    curatedGalleryValue: isFiniteDecimalString(rawAuction.curatedGalleryValue)
+      ? rawAuction.curatedGalleryValue
+      : ZERO_MONEY,
+    autoSellerEnabled: Boolean(rawAuction.autoSellerEnabled) && showroomLevel >= 2,
+    autoSellerMinMarginPct: minMargin,
+    lotsSold:
+      typeof rawAuction.lotsSold === 'number' && Number.isFinite(rawAuction.lotsSold)
+        ? Math.max(0, Math.floor(rawAuction.lotsSold))
+        : 0,
+    totalRealizedProfit: isFiniteDecimalString(rawAuction.totalRealizedProfit)
+      ? rawAuction.totalRealizedProfit
+      : ZERO_MONEY,
+    recentHistory: Array.isArray(rawAuction.recentHistory)
+      ? rawAuction.recentHistory.slice(0, AUCTION_HOUSE_CONFIG.MAX_RECENT_HISTORY)
+      : [],
+  };
+}
+
 function normalizeBusinessForCurrentSchema(
   biz: BusinessEntity,
   safeNowMs: TimestampMs,
@@ -473,6 +525,18 @@ function normalizeBusinessForCurrentSchema(
     return {
       ...biz,
       saasState: migrateSaasState(biz.saasState, safeNowMs),
+    };
+  }
+  if (biz.sectorId === 'auction_house' && biz.auctionState) {
+    return {
+      ...biz,
+      auctionState: migrateAuctionHouseState(biz.auctionState, safeNowMs),
+    };
+  }
+  if (biz.mergerId && !biz.mergerOps) {
+    return {
+      ...biz,
+      mergerOps: createInitialMergerOpsState(),
     };
   }
   return biz;
@@ -499,9 +563,17 @@ function normalizeHoldingsState(
       : undefined;
     if (!blueprint) continue;
 
+    const tier =
+      typeof raw.tier === 'number' && Number.isFinite(raw.tier)
+        ? Math.max(1, Math.min(blueprint.tiers.length, Math.floor(raw.tier)))
+        : 1;
+    const maxMembers =
+      blueprint.tiers[tier - 1]?.maxMembers ?? blueprint.tiers[0]!.maxMembers;
+
     const rawMembers = Array.isArray(raw.memberBusinessIds) ? raw.memberBusinessIds : [];
     const members: string[] = [];
     for (const memberId of rawMembers) {
+      if (members.length >= maxMembers) break;
       if (typeof memberId !== 'string') continue;
       if (claimedBusinessIds.has(memberId)) continue;
       const biz = businessById.get(memberId);
@@ -517,11 +589,6 @@ function normalizeHoldingsState(
     }
 
     if (members.length < blueprint.minMembers) continue;
-
-    const tier =
-      typeof raw.tier === 'number' && Number.isFinite(raw.tier)
-        ? Math.max(1, Math.min(blueprint.tiers.length, Math.floor(raw.tier)))
-        : 1;
 
     normalized.push({
       id: raw.id,

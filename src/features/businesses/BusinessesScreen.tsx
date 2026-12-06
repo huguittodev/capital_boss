@@ -8,8 +8,8 @@ import {
   Coffee,
   Crown,
   Gamepad2,
+  Gavel,
   Layers,
-  Link2,
   Newspaper,
   Sparkles,
   Trophy,
@@ -22,14 +22,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExecutiveCrisisModal } from '@/components/ExecutiveCrisisModal';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { getAuctionBayCapacity } from '@/config/auctionHouse';
 import {
   BUSINESS_CATEGORIES,
   MERGER_BLUEPRINTS,
 } from '@/config/businesses';
 import {
-  findHoldingForBusiness,
   getActiveHoldingSynergies,
-  getBusinessEcosystemModifiers,
   getBusinessHourlyNumbers,
   getBusinessesHourlyNetProfit,
   getEmpireRankProgress,
@@ -64,6 +63,8 @@ export function SectorBadgeIcon({
         return <CarFront size={size} color="#FFFFFF" />;
       case 'esports_club':
         return <Trophy size={size} color="#FFFFFF" />;
+      case 'auction_house':
+        return <Gavel size={size} color="#FFFFFF" />;
       case 'entertainment_holding':
       case 'tech_holding':
         return <Crown size={size} color="#FFFFFF" />;
@@ -274,7 +275,7 @@ export function BusinessesScreen() {
         </Pressable>
       ) : null}
 
-      {/* Active Vertical Holding Synergies */}
+      {/* Active Vertical Synergies */}
       {activeSynergies.length > 0 ? (
         <View style={styles.synergyBanner}>
           <View style={styles.synergyBannerHeader}>
@@ -290,44 +291,6 @@ export function BusinessesScreen() {
           </View>
         </View>
       ) : null}
-
-      {/* Empire Rank & Progressive Slots Card */}
-      <View style={styles.rankCard}>
-        <View style={styles.rankTopRow}>
-          <View style={styles.rankBadgeWrap}>
-            <Crown size={15} color={rankProgress.currentRank.accentColor} />
-            <Text style={styles.rankTitle}>{t(rankProgress.currentRank.nameKey)}</Text>
-          </View>
-          <Text style={styles.rankSlotsPill}>
-            {t('ranks.slotsCounter', {
-              used: rankProgress.usedBusinessSlots,
-              max: rankProgress.maxBusinessSlots,
-            })}
-          </Text>
-        </View>
-        <View style={styles.rankTrack}>
-          <View
-            style={[
-              styles.rankFill,
-              {
-                width: `${Math.round(rankProgress.progressToNextRatio * 100)}%`,
-                backgroundColor: rankProgress.currentRank.accentColor,
-              },
-            ]}
-          />
-        </View>
-        <Text style={styles.rankSub}>
-          {rankProgress.nextRank
-            ? t('ranks.nextTarget', {
-                rank: t(rankProgress.nextRank.nameKey),
-                fortune: formatMoney(rankProgress.nextRank.requiredFortune, i18n.language, {
-                  compact: true,
-                }),
-                slots: rankProgress.nextRank.maxBusinessSlots,
-              })
-            : t('ranks.maxReached', { slots: rankProgress.maxBusinessSlots })}
-        </Text>
-      </View>
 
       {/* My Companies Header */}
       <View style={styles.companiesHeader}>
@@ -351,12 +314,6 @@ export function BusinessesScreen() {
               holdings,
               ecosystemLinks,
             );
-            const memberHolding = findHoldingForBusiness(holdings, biz.id);
-            const ecoLinksCount = getBusinessEcosystemModifiers(
-              biz.id,
-              biz.sectorId,
-              ecosystemLinks,
-            ).activeLinks.length;
             const neg = isNegative(hourly.hourlyNetProfit);
             const saasOverloaded =
               biz.sectorId === 'saas_startup' && biz.saasState
@@ -423,27 +380,21 @@ export function BusinessesScreen() {
                       {t('businesses.detail.competingTag')}
                     </Text>
                   ) : null}
+                  {biz.sectorId === 'auction_house' && biz.auctionState ? (
+                    <Text style={styles.subMetric} numberOfLines={1}>
+                      {t('businesses.detail.auctionTag', {
+                        used: biz.auctionState.inventory.length,
+                        max: getAuctionBayCapacity(biz.auctionState.showroomLevel),
+                        sold: biz.auctionState.lotsSold,
+                      })}
+                    </Text>
+                  ) : null}
+                  {biz.mergerId && biz.mergerOps?.activeOperation ? (
+                    <Text style={styles.activeProjectTag} numberOfLines={1}>
+                      {t('businesses.detail.mergerOps.runningCardTag')}
+                    </Text>
+                  ) : null}
                 </View>
-                {memberHolding || ecoLinksCount > 0 ? (
-                  <View style={styles.companyTagsRow}>
-                    {memberHolding ? (
-                      <View style={styles.holdingTagPill}>
-                        <Crown size={11} color={colors.primary} />
-                        <Text style={styles.holdingTagText} numberOfLines={1}>
-                          {t('businesses.detail.holdingTag', { name: memberHolding.name })}
-                        </Text>
-                      </View>
-                    ) : null}
-                    {ecoLinksCount > 0 ? (
-                      <View style={styles.ecoTagPill}>
-                        <Link2 size={11} color={colors.emeraldDark} />
-                        <Text style={styles.ecoTagText}>
-                          {t('businesses.detail.ecosystemTag', { count: ecoLinksCount })}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                ) : null}
               </Pressable>
             );
           })}
@@ -577,87 +528,6 @@ const styles = StyleSheet.create({
   },
   disabledBtn: {
     backgroundColor: colors.borderAccent,
-  },
-  rankCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
-    padding: spacing.md,
-    gap: spacing.xs,
-  },
-  rankTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  rankBadgeWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flex: 1,
-    minWidth: 0,
-  },
-  rankTitle: {
-    ...typography.body,
-    color: colors.textPrimary,
-    fontWeight: '700',
-  },
-  rankSlotsPill: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    flexShrink: 0,
-  },
-  rankTrack: {
-    height: 6,
-    borderRadius: radii.full,
-    backgroundColor: colors.border,
-    overflow: 'hidden',
-  },
-  rankFill: {
-    height: '100%',
-    borderRadius: radii.full,
-  },
-  rankSub: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  companyTagsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-    marginTop: 2,
-  },
-  holdingTagPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.primarySoft,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-  },
-  holdingTagText: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '700',
-    fontSize: 11.5,
-  },
-  ecoTagPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.emeraldSoft,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-  },
-  ecoTagText: {
-    ...typography.caption,
-    color: colors.emeraldDark,
-    fontWeight: '700',
-    fontSize: 11.5,
   },
   companiesHeader: {
     flexDirection: 'row',

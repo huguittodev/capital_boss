@@ -1,4 +1,5 @@
 import type { BusinessEntity, SectorId } from '../types';
+import { auctionHouseSectorAdapter } from './auctionHouse';
 import { coffeeSectorAdapter } from './coffee';
 import { esportsSectorAdapter } from './esports';
 import { evAutomakerSectorAdapter } from './evAutomaker';
@@ -13,6 +14,7 @@ export const SECTOR_ENGINE_REGISTRY: Readonly<Record<SectorId, SectorEngineAdapt
   saas_startup: saasSectorAdapter,
   ev_automaker: evAutomakerSectorAdapter,
   esports_club: esportsSectorAdapter,
+  auction_house: auctionHouseSectorAdapter,
   entertainment_holding: holdingSectorAdapter,
   tech_holding: holdingSectorAdapter,
   mobility_holding: holdingSectorAdapter,

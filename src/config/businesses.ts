@@ -1,3 +1,4 @@
+import { AUCTION_HOUSE_CONFIG } from './auctionHouse';
 import type { MoneyString } from '@/engine/money';
 import type {
   CoffeeMenuItemId,
@@ -19,7 +20,12 @@ import type {
 
 export type ActiveBusinessSectorId = Extract<
   SectorId,
-  'coffee_chain' | 'game_studio' | 'saas_startup' | 'ev_automaker' | 'esports_club'
+  | 'coffee_chain'
+  | 'game_studio'
+  | 'saas_startup'
+  | 'ev_automaker'
+  | 'esports_club'
+  | 'auction_house'
 >;
 
 export type MergedBusinessSectorId = Extract<
@@ -681,6 +687,20 @@ export const HOLDING_SYNERGIES: readonly HoldingSynergySpec[] = [
     sectors: ['saas_startup', 'ev_automaker'],
     bonusMultiplier: '0.15',
   },
+  {
+    id: 'auction_ev_auto',
+    nameKey: 'businesses.synergies.auction_ev_auto.name',
+    descriptionKey: 'businesses.synergies.auction_ev_auto.description',
+    sectors: ['auction_house', 'ev_automaker'],
+    bonusMultiplier: '0.15',
+  },
+  {
+    id: 'auction_coffee_auto',
+    nameKey: 'businesses.synergies.auction_coffee_auto.name',
+    descriptionKey: 'businesses.synergies.auction_coffee_auto.description',
+    sectors: ['auction_house', 'coffee_chain'],
+    bonusMultiplier: '0.15',
+  },
 ];
 
 export const BUSINESS_CATEGORIES: readonly BusinessCategoryMeta[] = [
@@ -724,12 +744,143 @@ export const BUSINESS_CATEGORIES: readonly BusinessCategoryMeta[] = [
     fromCost: ESPORTS_CLUB_CONFIG.OPENING_COST,
     accentColor: '#E11D48',
   },
+  {
+    sectorId: 'auction_house',
+    nameKey: 'businesses.sectors.auction_house.name',
+    defaultBusinessNameKey: 'businesses.sectors.auction_house.defaultName',
+    descriptionKey: 'businesses.sectors.auction_house.description',
+    fromCost: AUCTION_HOUSE_CONFIG.OPENING_COST,
+    accentColor: '#B45309',
+  },
 ];
+
+export interface MergerOperationSpec {
+  readonly id: string;
+  readonly titleKey: string;
+  readonly descriptionKey: string;
+  readonly minStage: number;
+  readonly cost: MoneyString;
+  readonly durationSeconds: number;
+  readonly baseReward: MoneyString;
+  readonly permanentBonusPct: number;
+  readonly prestigeGain: number;
+}
+
+export const MERGER_OPERATIONS_CATALOG: Readonly<
+  Record<MergedBusinessSectorId, readonly MergerOperationSpec[]>
+> = {
+  entertainment_holding: [
+    {
+      id: 'indie_festival',
+      titleKey: 'businesses.detail.mergerOps.ops.indie_festival.title',
+      descriptionKey: 'businesses.detail.mergerOps.ops.indie_festival.desc',
+      minStage: 1,
+      cost: '450000.00',
+      durationSeconds: 90,
+      baseReward: '1250000.00',
+      permanentBonusPct: 6,
+      prestigeGain: 25,
+    },
+    {
+      id: 'streaming_original',
+      titleKey: 'businesses.detail.mergerOps.ops.streaming_original.title',
+      descriptionKey: 'businesses.detail.mergerOps.ops.streaming_original.desc',
+      minStage: 2,
+      cost: '1800000.00',
+      durationSeconds: 180,
+      baseReward: '5200000.00',
+      permanentBonusPct: 10,
+      prestigeGain: 60,
+    },
+    {
+      id: 'global_blockbuster',
+      titleKey: 'businesses.detail.mergerOps.ops.global_blockbuster.title',
+      descriptionKey: 'businesses.detail.mergerOps.ops.global_blockbuster.desc',
+      minStage: 3,
+      cost: '6500000.00',
+      durationSeconds: 300,
+      baseReward: '19500000.00',
+      permanentBonusPct: 15,
+      prestigeGain: 140,
+    },
+  ],
+  tech_holding: [
+    {
+      id: 'neural_engine',
+      titleKey: 'businesses.detail.mergerOps.ops.neural_engine.title',
+      descriptionKey: 'businesses.detail.mergerOps.ops.neural_engine.desc',
+      minStage: 1,
+      cost: '3200000.00',
+      durationSeconds: 90,
+      baseReward: '8800000.00',
+      permanentBonusPct: 6,
+      prestigeGain: 30,
+    },
+    {
+      id: 'global_supercluster',
+      titleKey: 'businesses.detail.mergerOps.ops.global_supercluster.title',
+      descriptionKey: 'businesses.detail.mergerOps.ops.global_supercluster.desc',
+      minStage: 2,
+      cost: '12000000.00',
+      durationSeconds: 180,
+      baseReward: '34000000.00',
+      permanentBonusPct: 10,
+      prestigeGain: 75,
+    },
+    {
+      id: 'quantum_patent',
+      titleKey: 'businesses.detail.mergerOps.ops.quantum_patent.title',
+      descriptionKey: 'businesses.detail.mergerOps.ops.quantum_patent.desc',
+      minStage: 3,
+      cost: '42000000.00',
+      durationSeconds: 300,
+      baseReward: '125000000.00',
+      permanentBonusPct: 15,
+      prestigeGain: 180,
+    },
+  ],
+  mobility_holding: [
+    {
+      id: 'urban_robotaxis',
+      titleKey: 'businesses.detail.mergerOps.ops.urban_robotaxis.title',
+      descriptionKey: 'businesses.detail.mergerOps.ops.urban_robotaxis.desc',
+      minStage: 1,
+      cost: '14000000.00',
+      durationSeconds: 90,
+      baseReward: '38000000.00',
+      permanentBonusPct: 6,
+      prestigeGain: 35,
+    },
+    {
+      id: 'ev_grand_prix',
+      titleKey: 'businesses.detail.mergerOps.ops.ev_grand_prix.title',
+      descriptionKey: 'businesses.detail.mergerOps.ops.ev_grand_prix.desc',
+      minStage: 2,
+      cost: '48000000.00',
+      durationSeconds: 180,
+      baseReward: '135000000.00',
+      permanentBonusPct: 10,
+      prestigeGain: 90,
+    },
+    {
+      id: 'continental_corridor',
+      titleKey: 'businesses.detail.mergerOps.ops.continental_corridor.title',
+      descriptionKey: 'businesses.detail.mergerOps.ops.continental_corridor.desc',
+      minStage: 3,
+      cost: '160000000.00',
+      durationSeconds: 300,
+      baseReward: '460000000.00',
+      permanentBonusPct: 15,
+      prestigeGain: 220,
+    },
+  ],
+};
 
 export interface MergerBlueprint {
   readonly id: string;
   readonly nameKey: string;
   readonly descriptionKey: string;
+  readonly uniquePerkKey: string;
   readonly resultSectorId: MergedBusinessSectorId;
   readonly defaultMergedNameKey: string;
   readonly accentColor: string;
@@ -749,6 +900,7 @@ export const MERGER_BLUEPRINTS: readonly MergerBlueprint[] = [
     id: 'entertainment_holding',
     nameKey: 'businesses.mergers.entertainment_holding.name',
     descriptionKey: 'businesses.mergers.entertainment_holding.description',
+    uniquePerkKey: 'businesses.mergers.entertainment_holding.uniquePerk',
     resultSectorId: 'entertainment_holding',
     defaultMergedNameKey: 'businesses.mergers.entertainment_holding.name',
     accentColor: '#8B5CF6',
@@ -765,6 +917,7 @@ export const MERGER_BLUEPRINTS: readonly MergerBlueprint[] = [
     id: 'tech_holding',
     nameKey: 'businesses.mergers.tech_holding.name',
     descriptionKey: 'businesses.mergers.tech_holding.description',
+    uniquePerkKey: 'businesses.mergers.tech_holding.uniquePerk',
     resultSectorId: 'tech_holding',
     defaultMergedNameKey: 'businesses.mergers.tech_holding.name',
     accentColor: '#2563EB',
@@ -781,6 +934,7 @@ export const MERGER_BLUEPRINTS: readonly MergerBlueprint[] = [
     id: 'mobility_holding',
     nameKey: 'businesses.mergers.mobility_holding.name',
     descriptionKey: 'businesses.mergers.mobility_holding.description',
+    uniquePerkKey: 'businesses.mergers.mobility_holding.uniquePerk',
     resultSectorId: 'mobility_holding',
     defaultMergedNameKey: 'businesses.mergers.mobility_holding.name',
     accentColor: '#059669',
@@ -801,7 +955,8 @@ export function isActiveBusinessSectorId(sectorId: string): sectorId is ActiveBu
     sectorId === 'game_studio' ||
     sectorId === 'saas_startup' ||
     sectorId === 'ev_automaker' ||
-    sectorId === 'esports_club'
+    sectorId === 'esports_club' ||
+    sectorId === 'auction_house'
   );
 }
 
@@ -811,6 +966,7 @@ export const SECTOR_GRADIENTS: Readonly<Record<SectorId, readonly [string, strin
   saas_startup: ['#3B82F6', '#1D4ED8'],
   ev_automaker: ['#10B981', '#047857'],
   esports_club: ['#F43F5E', '#BE123C'],
+  auction_house: ['#D97706', '#78350F'],
   entertainment_holding: ['#7C3AED', '#312E81'],
   tech_holding: ['#2563EB', '#1E3A8A'],
   mobility_holding: ['#059669', '#064E3B'],

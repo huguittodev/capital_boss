@@ -1,638 +1,264 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import {
-  ArrowLeftRight,
-  CheckCircle2,
-  ChevronRight,
-  Crown,
-  Link2,
-  Plus,
-  Sparkles,
-  Unlink,
-  X,
-} from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { Check, ChevronDown, ChevronUp, Info, Sparkles } from 'lucide-react-native';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { LiveStickyBalanceFooter } from '@/components/LiveBalance';
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import {
-  ECOSYSTEM_LINK_BLUEPRINTS,
-  NON_DESTRUCTIVE_HOLDING_BLUEPRINTS,
-  findNonDestructiveHoldingBlueprint,
-} from '@/config/holdings';
-import {
-  findHoldingForBusiness,
-  getHoldingConsolidatedSummary,
-  gteMoney,
-  isBusinessCompatibleWithHolding,
-  isNegative,
-  type HoldingFocusId,
-} from '@/engine';
+  BUSINESS_CATEGORIES,
+  MERGER_BLUEPRINTS,
+  type MergerBlueprint,
+} from '@/config/businesses';
+import { gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
-import { SectorBadgeIcon } from './BusinessesScreen';
-
-type HubTab = 'holdings' | 'ecosystem';
+import { SectorBadgeIcon, StickyBalanceFooter } from './BusinessesScreen';
 
 export function MergersScreen() {
-  const { tab } = useLocalSearchParams<{ tab?: string }>();
-  const router = useRouter();
   const { t, i18n } = useTranslation();
+  const router = useRouter();
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const businesses = useGameStore((s) => s.gameState.businesses);
+  const executeBusinessMerger = useGameStore((s) => s.executeBusinessMerger);
 
-  const gameState = useGameStore((s) => s.gameState);
-  const createHolding = useGameStore((s) => s.createHolding);
-  const establishEcosystemLink = useGameStore((s) => s.establishEcosystemLink);
-  const removeEcosystemLink = useGameStore((s) => s.removeEcosystemLink);
+  const [expandedIds, setExpandedIds] = useState<Readonly<Record<string, boolean>>>({});
+  const [selectedBlueprint, setSelectedBlueprint] = useState<MergerBlueprint | null>(null);
+  const [customName, setCustomName] = useState('');
 
-  const [activeTab, setActiveTab] = useState<HubTab>(
-    tab === 'ecosystem' ? 'ecosystem' : 'holdings',
-  );
-
-  // Create Holding Modal State
-  const [createVisible, setCreateVisible] = useState(false);
-  const [selectedBlueprintId, setSelectedBlueprintId] =
-    useState<HoldingFocusId>('entertainment_group');
-  const [customHoldingName, setCustomHoldingName] = useState('');
-  const [selectedMemberIds, setSelectedMemberIds] = useState<readonly string[]>([]);
-
-  // Per-blueprint business pickers for Ecosystem Links when player owns multiple businesses in a sector
-  const [selectedSources, setSelectedSources] = useState<Record<string, string>>({});
-  const [selectedTargets, setSelectedTargets] = useState<Record<string, string>>({});
-
-  const selectedBlueprint = useMemo(
-    () =>
-      findNonDestructiveHoldingBlueprint(selectedBlueprintId) ??
-      NON_DESTRUCTIVE_HOLDING_BLUEPRINTS[0]!,
-    [selectedBlueprintId],
-  );
-
-  const legacyHoldings = useMemo(
-    () => gameState.businesses.filter((b) => Boolean(b.mergerId)),
-    [gameState.businesses],
-  );
-
-  const openCreateModal = () => {
-    const initialBp = NON_DESTRUCTIVE_HOLDING_BLUEPRINTS[0]!;
-    setSelectedBlueprintId(initialBp.id);
-    setCustomHoldingName(t(initialBp.defaultNameKey));
-    setSelectedMemberIds([]);
-    setCreateVisible(true);
+  const toggleExpand = (id: string) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handleSelectBlueprint = (blueprintId: HoldingFocusId) => {
-    const bp = findNonDestructiveHoldingBlueprint(blueprintId);
-    setSelectedBlueprintId(blueprintId);
-    setSelectedMemberIds([]);
-    if (bp) {
-      setCustomHoldingName(t(bp.defaultNameKey));
-    }
+  const openMergeModal = (bp: MergerBlueprint) => {
+    setSelectedBlueprint(bp);
+    setCustomName(t(bp.defaultMergedNameKey));
   };
 
-  const toggleMember = (businessId: string, maxMembers: number) => {
-    setSelectedMemberIds((prev) => {
-      if (prev.includes(businessId)) {
-        return prev.filter((id) => id !== businessId);
-      }
-      if (prev.length >= maxMembers) {
-        return prev;
-      }
-      return [...prev, businessId];
-    });
-  };
-
-  const handleConfirmCreateHolding = () => {
-    const ok = createHolding(selectedBlueprintId, customHoldingName, selectedMemberIds);
+  const handleConfirmMerge = () => {
+    if (!selectedBlueprint) return;
+    const ok = executeBusinessMerger(selectedBlueprint.id, customName);
     if (ok) {
-      setCreateVisible(false);
+      setSelectedBlueprint(null);
+      router.replace('/businesses');
     }
   };
 
-  const minMembers = selectedBlueprint.minMembers;
-  const maxMembers = selectedBlueprint.tiers[0]?.maxMembers ?? 4;
-  const canCreateSelectedHolding =
-    selectedMemberIds.length >= minMembers &&
-    selectedMemberIds.length <= maxMembers &&
-    gteMoney(gameState.profile.balance, selectedBlueprint.creationCost);
+  const resolveCategoryName = (sectorId: string) => {
+    const cat = BUSINESS_CATEGORIES.find((c) => c.sectorId === sectorId);
+    return cat ? t(cat.nameKey) : sectorId;
+  };
 
   return (
     <View style={styles.screenRoot}>
       <ScreenContainer>
-        <PageHeader title={t('businesses.holdings.title')} />
-        <Text style={styles.subtitle}>{t('businesses.holdings.subtitle')}</Text>
+        <PageHeader title={t('businesses.mergers.title')} />
 
-        {/* 2-Tab Switcher */}
-        <View style={styles.tabsRow}>
-          <Pressable
-            onPress={() => setActiveTab('holdings')}
-            style={[styles.tabPill, activeTab === 'holdings' && styles.tabPillActive]}
-          >
-            <Text
-              style={[styles.tabText, activeTab === 'holdings' && styles.tabTextActive]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.78}
-            >
-              {t('businesses.holdings.tabHoldings')} ({gameState.holdings.length})
-            </Text>
-          </Pressable>
+        <View style={styles.list}>
+          {MERGER_BLUEPRINTS.map((bp) => {
+            const expanded = Boolean(expandedIds[bp.id]);
+            const canAfford = gteMoney(balance, bp.openingInvestment);
 
-          <Pressable
-            onPress={() => setActiveTab('ecosystem')}
-            style={[styles.tabPill, activeTab === 'ecosystem' && styles.tabPillActive]}
-          >
-            <Text
-              style={[styles.tabText, activeTab === 'ecosystem' && styles.tabTextActive]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.78}
-            >
-              {t('businesses.holdings.tabEcosystem')} ({gameState.ecosystemLinks.length})
-            </Text>
-          </Pressable>
-        </View>
+            let allReqsMet = true;
+            const reqRows = bp.requirements.map((req) => {
+              const allSectorOwned = businesses.filter(
+                (b) => !b.mergerId && b.sectorId === req.sectorId,
+              );
+              const qualifiedCount = allSectorOwned.filter((b) => b.level >= req.minLevel).length;
+              const bestLevel = allSectorOwned.reduce((max, b) => Math.max(max, b.level), 0);
+              const met = qualifiedCount >= req.count;
+              if (!met) {
+                allReqsMet = false;
+              }
 
-        {activeTab === 'holdings' ? (
-          <View style={styles.sectionList}>
-            <View style={styles.infoNote}>
-              <Crown size={16} color={colors.primary} />
-              <Text style={styles.infoNoteText}>{t('businesses.holdings.noSlotCostNote')}</Text>
-            </View>
+              const ratio =
+                req.count > 1
+                  ? Math.min(1, qualifiedCount / req.count)
+                  : Math.min(1, bestLevel / req.minLevel);
 
-            <Pressable
-              onPress={openCreateModal}
-              style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
-            >
-              <Plus size={18} color="#FFFFFF" />
-              <Text style={styles.primaryBtnText}>{t('businesses.holdings.createBtn')}</Text>
-            </Pressable>
+              return {
+                key: `${bp.id}-${req.sectorId}`,
+                req,
+                qualifiedCount,
+                bestLevel,
+                met,
+                ratio,
+              };
+            });
 
-            {gameState.holdings.length === 0 ? (
-              <View style={styles.emptyCard}>
-                <Text style={styles.emptyText}>{t('businesses.holdings.emptyHoldings')}</Text>
-              </View>
-            ) : (
-              gameState.holdings.map((holding) => {
-                const summary = getHoldingConsolidatedSummary(
-                  holding,
-                  gameState,
-                  gameState.lastTickAtMs,
-                );
-                if (!summary) return null;
-                const neg = isNegative(summary.consolidatedHourlyNetProfit);
+            const readyToMerge = allReqsMet && canAfford;
 
-                return (
-                  <Pressable
-                    key={holding.id}
-                    onPress={() => router.push(`/business/holding/${holding.id}`)}
-                    style={({ pressed }) => [styles.holdingCard, pressed && styles.pressed]}
-                  >
-                    <View style={styles.cardTop}>
-                      <View
-                        style={[
-                          styles.holdingIconCircle,
-                          { backgroundColor: summary.blueprint.accentColor },
-                        ]}
-                      >
-                        <Crown size={20} color="#FFFFFF" />
-                      </View>
-                      <View style={styles.cardMeta}>
-                        <Text style={styles.cardTitle} numberOfLines={1}>
-                          {holding.name}
-                        </Text>
-                        <Text style={styles.cardSub}>
-                          {t(summary.blueprint.nameKey)} •{' '}
-                          {t('businesses.holdings.membersCount', {
-                            count: summary.memberBusinesses.length,
-                          })}
-                        </Text>
-                      </View>
-                      <ChevronRight size={20} color={colors.textMuted} />
-                    </View>
-
-                    <View style={styles.holdingMetricsStrip}>
-                      <View style={styles.metricCell}>
-                        <Text style={styles.metricLabel}>
-                          {t('businesses.holdings.consolidatedNetLabel')}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.metricValue,
-                            neg ? styles.dangerText : styles.emeraldText,
-                          ]}
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                          minimumFontScale={0.75}
-                        >
-                          {formatMoney(summary.consolidatedHourlyNetProfit, i18n.language, {
-                            compact: true,
-                          })}
-                          {t('common.perHour')}
-                        </Text>
-                      </View>
-                      <View style={styles.metricCell}>
-                        <Text style={styles.metricLabel}>
-                          {t('businesses.holdings.consolidatedValLabel')}
-                        </Text>
-                        <Text
-                          style={styles.metricValue}
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                          minimumFontScale={0.75}
-                        >
-                          {formatMoney(summary.consolidatedValuation, i18n.language, {
-                            compact: true,
-                          })}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.perkFooter}>
-                      <Sparkles size={14} color={colors.emeraldDark} />
-                      <Text style={styles.perkFooterText}>
-                        {t('businesses.holdings.tierLabel', {
-                          tier: summary.currentTierSpec.tier,
-                          max: summary.blueprint.tiers.length,
-                        })}{' '}
-                        • +
-                        {formatMoney(summary.perkHourlyBonusSavings, i18n.language, {
-                          compact: true,
-                        })}
-                        {t('common.perHour')}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })
-            )}
-
-            {legacyHoldings.length > 0 ? (
-              <View style={styles.legacyBox}>
-                <Text style={styles.legacyTitle}>
-                  {t('businesses.holdings.legacySectionTitle')}
-                </Text>
-                <Text style={styles.mutedText}>
-                  {t('businesses.holdings.legacySectionHint')}
-                </Text>
-                {legacyHoldings.map((legacy) => (
-                  <Pressable
-                    key={legacy.id}
-                    onPress={() => router.push(`/business/${legacy.id}`)}
-                    style={styles.legacyRow}
-                  >
-                    <SectorBadgeIcon sectorId={legacy.sectorId} size={16} />
-                    <Text style={styles.legacyRowName} numberOfLines={1}>
-                      {legacy.name}
+            return (
+              <View key={bp.id} style={styles.card}>
+                <View style={styles.cardInner}>
+                  {/* Header: Sector Badge + Bold Title */}
+                  <View style={styles.cardHeader}>
+                    <SectorBadgeIcon sectorId={bp.resultSectorId} size={24} />
+                    <Text style={[styles.cardTitle, styles.flexTitle]} numberOfLines={2}>
+                      {t(bp.nameKey)}
                     </Text>
-                    <ChevronRight size={16} color={colors.textMuted} />
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-          </View>
-        ) : (
-          <View style={styles.sectionList}>
-            <Text style={styles.mutedText}>{t('businesses.ecosystem.subtitle')}</Text>
-
-            {ECOSYSTEM_LINK_BLUEPRINTS.map((bp) => {
-              const activeLink = gameState.ecosystemLinks.find((l) => l.blueprintId === bp.id);
-
-              const sourceCandidates = gameState.businesses.filter(
-                (b) => !b.mergerId && b.sectorId === bp.sourceSector && b.level >= bp.sourceMinLevel,
-              );
-              const targetCandidates = gameState.businesses.filter(
-                (b) => !b.mergerId && b.sectorId === bp.targetSector && b.level >= bp.targetMinLevel,
-              );
-
-              const pickedSourceId =
-                selectedSources[bp.id] && sourceCandidates.some((b) => b.id === selectedSources[bp.id])
-                  ? selectedSources[bp.id]!
-                  : sourceCandidates[0]?.id;
-              const pickedTargetId =
-                selectedTargets[bp.id] && targetCandidates.some((b) => b.id === selectedTargets[bp.id])
-                  ? selectedTargets[bp.id]!
-                  : targetCandidates[0]?.id;
-
-              const sourceMet = sourceCandidates.length > 0;
-              const targetMet = targetCandidates.length > 0;
-              const canActivate =
-                !activeLink &&
-                sourceMet &&
-                targetMet &&
-                pickedSourceId !== undefined &&
-                pickedTargetId !== undefined &&
-                gteMoney(gameState.profile.balance, bp.activationCost);
-
-              const linkedSource = activeLink
-                ? gameState.businesses.find((b) => b.id === activeLink.sourceBusinessId)
-                : undefined;
-              const linkedTarget = activeLink
-                ? gameState.businesses.find((b) => b.id === activeLink.targetBusinessId)
-                : undefined;
-
-              return (
-                <View key={bp.id} style={styles.ecoCard}>
-                  <View style={styles.ecoHeader}>
-                    <View style={styles.ecoPairIcons}>
-                      <SectorBadgeIcon sectorId={bp.sourceSector} size={16} />
-                      <ArrowLeftRight size={15} color={colors.textMuted} />
-                      <SectorBadgeIcon sectorId={bp.targetSector} size={16} />
-                    </View>
-                    <View style={styles.cardMeta}>
-                      <Text style={styles.cardTitle}>{t(bp.nameKey)}</Text>
-                      <Text style={styles.mutedText}>{t(bp.descriptionKey)}</Text>
-                    </View>
                   </View>
 
-                  <View style={styles.reqChipsRow}>
-                    <View style={[styles.reqChip, sourceMet ? styles.reqChipOk : styles.reqChipMiss]}>
-                      <Text style={sourceMet ? styles.reqChipOkText : styles.reqChipMissText}>
-                        {sourceMet ? '✓ ' : ''}
-                        {t('businesses.ecosystem.reqNeed', {
-                          sector: t(`businesses.sectors.${bp.sourceSector}.name`),
-                          level: bp.sourceMinLevel,
-                        })}
-                      </Text>
-                    </View>
-                    <View style={[styles.reqChip, targetMet ? styles.reqChipOk : styles.reqChipMiss]}>
-                      <Text style={targetMet ? styles.reqChipOkText : styles.reqChipMissText}>
-                        {targetMet ? '✓ ' : ''}
-                        {t('businesses.ecosystem.reqNeed', {
-                          sector: t(`businesses.sectors.${bp.targetSector}.name`),
-                          level: bp.targetMinLevel,
-                        })}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.effectsBox}>
-                    {bp.effectsSummary.map((line) => (
-                      <Text key={`${bp.id}-${line.summaryKey}`} style={styles.effectBullet}>
-                        • {t(line.summaryKey)}
-                      </Text>
+                  {/* Requirement Rows with Progress Bars & Checkboxes */}
+                  <View style={styles.reqsList}>
+                    {reqRows.map(({ key, req, qualifiedCount, bestLevel, met, ratio }) => (
+                      <View key={key} style={styles.reqRow}>
+                        <SectorBadgeIcon sectorId={req.sectorId} size={16} />
+                        <View style={styles.reqBody}>
+                          <Text style={styles.reqName} numberOfLines={1}>
+                            {resolveCategoryName(req.sectorId)}
+                          </Text>
+                          <View style={styles.reqMetaRow}>
+                            <Text style={styles.reqMetaLabel}>
+                              {req.count > 1
+                                ? t('businesses.mergers.reqProgressCount', {
+                                    current: Math.min(qualifiedCount, req.count),
+                                    target: req.count,
+                                    level: req.minLevel,
+                                  })
+                                : t('businesses.mergers.reqProgressStage', {
+                                    current: Math.min(bestLevel, req.minLevel),
+                                    target: req.minLevel,
+                                  })}
+                            </Text>
+                          </View>
+                          <View style={styles.progressTrack}>
+                            <View
+                              style={[
+                                styles.progressFill,
+                                {
+                                  width: `${Math.round(ratio * 100)}%`,
+                                  backgroundColor: met ? colors.emerald : colors.primary,
+                                },
+                              ]}
+                            />
+                          </View>
+                        </View>
+                        <View style={[styles.checkbox, met && styles.checkboxChecked]}>
+                          {met ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+                        </View>
+                      </View>
                     ))}
                   </View>
 
-                  {activeLink ? (
-                    <View style={styles.activeLinkRow}>
-                      <View style={styles.activeLinkBadge}>
-                        <CheckCircle2 size={15} color={colors.emeraldDark} />
-                        <Text style={styles.activeLinkText}>
-                          {linkedSource && linkedTarget
-                            ? t('businesses.ecosystem.linkedPairText', {
-                                source: linkedSource.name,
-                                target: linkedTarget.name,
-                              })
-                            : t('businesses.ecosystem.activeBadge')}
-                        </Text>
-                      </View>
-                      <Pressable
-                        onPress={() => removeEcosystemLink(activeLink.id)}
-                        style={({ pressed }) => [styles.severBtn, pressed && styles.pressed]}
-                      >
-                        <Unlink size={14} color={colors.danger} />
-                        <Text style={styles.severBtnText}>{t('businesses.ecosystem.severBtn')}</Text>
-                      </Pressable>
+                  <View style={styles.divider} />
+
+                  {/* Opening Investment Row + Checkbox */}
+                  <View style={styles.investmentRow}>
+                    <View style={styles.flexTitle}>
+                      <Text style={styles.investLabel}>{t('businesses.mergers.investment')}</Text>
+                      <Text style={styles.investAmount}>
+                        {formatMoney(bp.openingInvestment, i18n.language, { compact: false })}
+                      </Text>
                     </View>
-                  ) : (
-                    <>
-                      {sourceCandidates.length > 1 ? (
-                        <View style={styles.pickerGroup}>
-                          <Text style={styles.pickerLabel}>
-                            {t('businesses.ecosystem.selectSourceLabel', {
-                              sector: t(`businesses.sectors.${bp.sourceSector}.name`),
-                            })}
-                          </Text>
-                          <View style={styles.pickerRow}>
-                            {sourceCandidates.map((cand) => (
-                              <Pressable
-                                key={cand.id}
-                                onPress={() =>
-                                  setSelectedSources((prev) => ({ ...prev, [bp.id]: cand.id }))
-                                }
-                                style={[
-                                  styles.pickerChip,
-                                  pickedSourceId === cand.id && styles.pickerChipActive,
-                                ]}
-                              >
-                                <Text
-                                  style={[
-                                    styles.pickerChipText,
-                                    pickedSourceId === cand.id && styles.pickerChipTextActive,
-                                  ]}
-                                >
-                                  {cand.name}
-                                </Text>
-                              </Pressable>
-                            ))}
-                          </View>
-                        </View>
-                      ) : null}
+                    <View style={[styles.checkbox, canAfford && styles.checkboxChecked]}>
+                      {canAfford ? <Check size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+                    </View>
+                  </View>
 
-                      {targetCandidates.length > 1 ? (
-                        <View style={styles.pickerGroup}>
-                          <Text style={styles.pickerLabel}>
-                            {t('businesses.ecosystem.selectTargetLabel', {
-                              sector: t(`businesses.sectors.${bp.targetSector}.name`),
-                            })}
-                          </Text>
-                          <View style={styles.pickerRow}>
-                            {targetCandidates.map((cand) => (
-                              <Pressable
-                                key={cand.id}
-                                onPress={() =>
-                                  setSelectedTargets((prev) => ({ ...prev, [bp.id]: cand.id }))
-                                }
-                                style={[
-                                  styles.pickerChip,
-                                  pickedTargetId === cand.id && styles.pickerChipActive,
-                                ]}
-                              >
-                                <Text
-                                  style={[
-                                    styles.pickerChipText,
-                                    pickedTargetId === cand.id && styles.pickerChipTextActive,
-                                  ]}
-                                >
-                                  {cand.name}
-                                </Text>
-                              </Pressable>
-                            ))}
-                          </View>
-                        </View>
-                      ) : null}
-
-                      <Pressable
-                        onPress={() => {
-                          if (pickedSourceId && pickedTargetId) {
-                            establishEcosystemLink(bp.id, pickedSourceId, pickedTargetId);
-                          }
-                        }}
-                        disabled={!canActivate}
-                        style={({ pressed }) => [
-                          styles.linkBtn,
-                          !canActivate && styles.disabledBtn,
-                          pressed && canActivate && styles.pressed,
-                        ]}
-                      >
-                        <Link2 size={16} color="#FFFFFF" />
-                        <Text style={styles.linkBtnText}>
-                          {t('businesses.ecosystem.establishBtn', {
-                            cost: formatMoney(bp.activationCost, i18n.language, { compact: true }),
-                          })}
-                        </Text>
-                      </Pressable>
-                    </>
-                  )}
-                </View>
-              );
-            })}
-          </View>
-        )}
-      </ScreenContainer>
-
-      <LiveStickyBalanceFooter />
-
-      {/* Incorporate New Holding Modal */}
-      <Modal
-        visible={createVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setCreateVisible(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{t('businesses.holdings.createModalTitle')}</Text>
-              <Pressable onPress={() => setCreateVisible(false)} hitSlop={8}>
-                <X size={20} color={colors.textSecondary} />
-              </Pressable>
-            </View>
-
-            <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent}>
-              <Text style={styles.fieldLabel}>{t('businesses.holdings.blueprintLabel')}</Text>
-              <View style={styles.blueprintList}>
-                {NON_DESTRUCTIVE_HOLDING_BLUEPRINTS.map((bp) => {
-                  const selected = bp.id === selectedBlueprintId;
-                  return (
+                  {/* Merge CTA shown cleanly when ready */}
+                  {readyToMerge ? (
                     <Pressable
-                      key={bp.id}
-                      onPress={() => handleSelectBlueprint(bp.id)}
-                      style={[styles.blueprintCard, selected && styles.blueprintCardSelected]}
-                    >
-                      <View style={styles.blueprintTop}>
-                        <Text style={styles.blueprintName}>{t(bp.nameKey)}</Text>
-                        <Text style={styles.blueprintCost}>
-                          {formatMoney(bp.creationCost, i18n.language, { compact: true })}
-                        </Text>
-                      </View>
-                      <Text style={styles.mutedText}>{t(bp.descriptionKey)}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <Text style={styles.fieldLabel}>{t('businesses.holdings.holdingNameLabel')}</Text>
-              <TextInput
-                value={customHoldingName}
-                onChangeText={setCustomHoldingName}
-                placeholder={t('businesses.holdings.holdingNamePlaceholder')}
-                placeholderTextColor={colors.textMuted}
-                maxLength={36}
-                style={styles.textInput}
-              />
-
-              <Text style={styles.fieldLabel}>
-                {t('businesses.holdings.selectMembersLabel', { min: minMembers, max: maxMembers })}
-              </Text>
-
-              {gameState.businesses
-                .filter((b) => !b.mergerId)
-                .map((biz) => {
-                  const existingHolding = findHoldingForBusiness(gameState.holdings, biz.id);
-                  const sectorOk =
-                    selectedBlueprint.compatibleSectors.length === 0 ||
-                    selectedBlueprint.compatibleSectors.includes(biz.sectorId);
-                  const levelOk = biz.level >= selectedBlueprint.minMemberLevel;
-                  const eligible =
-                    existingHolding === null &&
-                    isBusinessCompatibleWithHolding(biz, selectedBlueprint);
-                  const isPicked = selectedMemberIds.includes(biz.id);
-
-                  return (
-                    <Pressable
-                      key={biz.id}
-                      onPress={() => eligible && toggleMember(biz.id, maxMembers)}
-                      disabled={!eligible}
-                      style={[
-                        styles.memberPickRow,
-                        isPicked && styles.memberPickRowActive,
-                        !eligible && styles.memberPickRowDisabled,
+                      onPress={() => openMergeModal(bp)}
+                      style={({ pressed }) => [
+                        styles.mergeBtn,
+                        { backgroundColor: bp.accentColor },
+                        pressed && styles.pressed,
                       ]}
                     >
-                      <SectorBadgeIcon sectorId={biz.sectorId} size={16} />
-                      <View style={styles.cardMeta}>
-                        <Text style={styles.memberPickName} numberOfLines={1}>
-                          {biz.name}
-                        </Text>
-                        <Text style={styles.mutedText}>
-                          {t(`businesses.sectors.${biz.sectorId}.name`)} •{' '}
-                          {t('common.levelShort', { level: biz.level })}
-                        </Text>
-                      </View>
-                      {existingHolding ? (
-                        <Text style={styles.ineligibleTag}>
-                          {t('businesses.holdings.alreadyInHoldingTag', {
-                            name: existingHolding.name,
-                          })}
-                        </Text>
-                      ) : !sectorOk ? (
-                        <Text style={styles.ineligibleTag}>
-                          {t('businesses.holdings.incompatibleTag')}
-                        </Text>
-                      ) : !levelOk ? (
-                        <Text style={styles.ineligibleTag}>
-                          {t('businesses.holdings.levelTooLowTag', {
-                            min: selectedBlueprint.minMemberLevel,
-                          })}
-                        </Text>
-                      ) : isPicked ? (
-                        <CheckCircle2 size={20} color={colors.primary} />
-                      ) : null}
+                      <Sparkles size={16} color="#FFFFFF" />
+                      <Text style={styles.mergeBtnText}>
+                        {t('businesses.mergers.mergeBtn', {
+                          cost: formatMoney(bp.openingInvestment, i18n.language, { compact: true }),
+                        })}
+                      </Text>
                     </Pressable>
-                  );
-                })}
-            </ScrollView>
+                  ) : null}
+                </View>
 
-            <Pressable
-              onPress={handleConfirmCreateHolding}
-              disabled={!canCreateSelectedHolding}
-              style={[styles.confirmBtn, !canCreateSelectedHolding && styles.disabledBtn]}
-            >
-              <Text
-                style={styles.confirmBtnText}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.78}
+                {/* Collapsible Potential Effect Panel (matches reference Screenshots 2 & 3) */}
+                {expanded ? (
+                  <View style={styles.expandedPanel}>
+                    <Text style={styles.expandedHeading}>
+                      {t('businesses.mergers.potentialEffectTitle')}
+                    </Text>
+                    <View style={styles.expandedIncomeRow}>
+                      <Text style={styles.expandedTriangle}>▲</Text>
+                      <Text style={styles.expandedIncomeVal}>
+                        {formatMoney(bp.potentialHourlyIncome, i18n.language, { compact: false })}
+                      </Text>
+                    </View>
+                    <Text style={styles.expandedSub}>
+                      {t('businesses.mergers.incomePerHour')}
+                    </Text>
+                    <Text style={styles.expandedPerk}>{t(bp.uniquePerkKey)}</Text>
+                  </View>
+                ) : null}
+
+                <Pressable
+                  onPress={() => toggleExpand(bp.id)}
+                  style={({ pressed }) => [styles.potentialBar, pressed && styles.pressed]}
+                >
+                  <Info size={16} color={colors.primary} />
+                  <Text style={styles.potentialBarText}>
+                    {t('businesses.mergers.potentialEffectBtn')}
+                  </Text>
+                  {expanded ? (
+                    <ChevronUp size={16} color={colors.primary} style={styles.potentialChevron} />
+                  ) : (
+                    <ChevronDown size={16} color={colors.primary} style={styles.potentialChevron} />
+                  )}
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      </ScreenContainer>
+
+      <StickyBalanceFooter balance={balance} />
+
+      {/* Simple Name & Confirm Modal */}
+      <Modal
+        visible={selectedBlueprint !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelectedBlueprint(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{t('businesses.mergers.launchModalTitle')}</Text>
+            <Text style={styles.modalDesc}>
+              {selectedBlueprint ? t(selectedBlueprint.descriptionKey) : ''}
+            </Text>
+
+            <TextInput
+              value={customName}
+              onChangeText={setCustomName}
+              placeholder={t('businesses.namePlaceholder')}
+              placeholderTextColor={colors.textMuted}
+              maxLength={32}
+              style={styles.textInput}
+            />
+
+            <View style={styles.modalActions}>
+              <Pressable onPress={() => setSelectedBlueprint(null)} style={styles.cancelBtn}>
+                <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
+              </Pressable>
+              <Pressable
+                onPress={handleConfirmMerge}
+                style={[
+                  styles.confirmBtn,
+                  selectedBlueprint ? { backgroundColor: selectedBlueprint.accentColor } : null,
+                ]}
               >
-                {t('businesses.holdings.createConfirmBtn', {
-                  cost: formatMoney(selectedBlueprint.creationCost, i18n.language, {
-                    compact: true,
-                  }),
-                })}
-              </Text>
-            </Pressable>
+                <Text style={styles.confirmBtnText}>
+                  {t('businesses.mergers.launchConfirmBtn')}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </Modal>
@@ -645,446 +271,234 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  subtitle: {
-    ...typography.body,
-    color: colors.textSecondary,
-    fontSize: 14,
-  },
-  tabsRow: {
-    flexDirection: 'row',
-    backgroundColor: '#E2E8F0',
-    borderRadius: radii.lg,
-    padding: 4,
-    gap: 4,
-  },
-  tabPill: {
-    flex: 1,
-    minWidth: 0,
-    borderRadius: radii.md,
-    paddingVertical: 9,
-    paddingHorizontal: spacing.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabPillActive: {
-    backgroundColor: '#FFFFFF',
-  },
-  tabText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontWeight: '700',
-    width: '100%',
-    textAlign: 'center',
-  },
-  tabTextActive: {
-    color: colors.textPrimary,
-  },
-  sectionList: {
+  list: {
     gap: spacing.md,
   },
-  infoNote: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.primarySoft,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-  },
-  infoNoteText: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '600',
-    flex: 1,
-  },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    backgroundColor: colors.primary,
-    borderRadius: radii.lg,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.md,
-  },
-  primaryBtnText: {
-    ...typography.body,
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  emptyCard: {
+  card: {
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
-    padding: spacing.xl,
-    alignItems: 'center',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  emptyText: {
-    ...typography.body,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-  holdingCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
+  cardInner: {
     padding: spacing.lg,
     gap: spacing.md,
   },
-  cardTop: {
+  cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
   },
-  holdingIconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: radii.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardMeta: {
+  flexTitle: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
   },
   cardTitle: {
     ...typography.h2,
     color: colors.textPrimary,
   },
-  cardSub: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  holdingMetricsStrip: {
-    flexDirection: 'row',
+  reqsList: {
     gap: spacing.md,
-    backgroundColor: colors.background,
-    borderRadius: radii.lg,
-    padding: spacing.md,
   },
-  metricCell: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  metricLabel: {
-    ...typography.caption,
-    color: colors.textMuted,
-  },
-  metricValue: {
-    ...typography.body,
-    color: colors.textPrimary,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  perkFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  perkFooterText: {
-    ...typography.caption,
-    color: colors.emeraldDark,
-    fontWeight: '700',
-  },
-  legacyBox: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
-    padding: spacing.lg,
-    gap: spacing.xs,
-  },
-  legacyTitle: {
-    ...typography.body,
-    color: colors.textPrimary,
-    fontWeight: '700',
-  },
-  legacyRow: {
+  reqRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.xs,
   },
-  legacyRowName: {
-    ...typography.body,
-    color: colors.textPrimary,
+  reqBody: {
     flex: 1,
     minWidth: 0,
-  },
-  ecoCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.xl,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  ecoHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-  },
-  ecoPairIcons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingTop: 2,
-  },
-  reqChipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  reqChip: {
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-  },
-  reqChipOk: {
-    backgroundColor: colors.emeraldSoft,
-  },
-  reqChipMiss: {
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  reqChipOkText: {
-    ...typography.caption,
-    color: colors.emeraldDark,
-    fontWeight: '700',
-  },
-  reqChipMissText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  effectsBox: {
-    backgroundColor: colors.background,
-    borderRadius: radii.md,
-    padding: spacing.md,
     gap: 4,
   },
-  effectBullet: {
-    ...typography.caption,
+  reqName: {
+    ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
   },
-  activeLinkRow: {
+  reqMetaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  reqMetaLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: radii.full,
+    backgroundColor: '#E2E8F0',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: radii.full,
+  },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  checkboxChecked: {
+    backgroundColor: colors.emerald,
+    borderColor: colors.emerald,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+  },
+  investmentRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
-  activeLinkBadge: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.emeraldSoft,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 8,
-  },
-  activeLinkText: {
-    ...typography.caption,
-    color: colors.emeraldDark,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  severBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.dangerSoft,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 8,
-    flexShrink: 0,
-  },
-  severBtnText: {
-    ...typography.caption,
-    color: colors.danger,
-    fontWeight: '700',
-  },
-  pickerGroup: {
-    gap: 4,
-  },
-  pickerLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  pickerRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  pickerChip: {
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 5,
-  },
-  pickerChipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  pickerChipText: {
-    ...typography.caption,
+  investLabel: {
+    ...typography.body,
     color: colors.textPrimary,
     fontWeight: '600',
   },
-  pickerChipTextActive: {
-    color: '#FFFFFF',
+  investAmount: {
+    ...typography.h2,
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+    marginTop: 2,
   },
-  linkBtn: {
+  mergeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingVertical: 12,
     paddingHorizontal: spacing.md,
   },
-  linkBtnText: {
+  mergeBtnText: {
     ...typography.body,
     color: '#FFFFFF',
     fontWeight: '700',
+  },
+  expandedPanel: {
+    backgroundColor: '#F8FAFC',
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    gap: 4,
+  },
+  expandedHeading: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  expandedIncomeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  expandedTriangle: {
+    color: colors.emerald,
+    fontSize: 13,
+  },
+  expandedIncomeVal: {
+    ...typography.h1,
+    color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
-  disabledBtn: {
-    backgroundColor: colors.borderAccent,
-    opacity: 0.7,
-  },
-  emeraldText: {
-    color: colors.emeraldDark,
-  },
-  dangerText: {
-    color: colors.danger,
-  },
-  mutedText: {
+  expandedSub: {
     ...typography.caption,
     color: colors.textSecondary,
+  },
+  expandedPerk: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  potentialBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.primarySoft,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
+  potentialBarText: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  potentialChevron: {
+    position: 'absolute',
+    right: spacing.md,
   },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalSheet: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
+    justifyContent: 'center',
     padding: spacing.lg,
-    maxHeight: '88%',
-    gap: spacing.md,
   },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    gap: spacing.md,
   },
   modalTitle: {
     ...typography.h2,
     color: colors.textPrimary,
   },
-  modalScroll: {
-    flexGrow: 0,
-  },
-  modalScrollContent: {
-    gap: spacing.sm,
-    paddingBottom: spacing.md,
-  },
-  fieldLabel: {
+  modalDesc: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '700',
-    marginTop: spacing.xs,
-  },
-  blueprintList: {
-    gap: spacing.xs,
-  },
-  blueprintCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    gap: 4,
-  },
-  blueprintCardSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  blueprintTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  blueprintName: {
-    ...typography.body,
-    color: colors.textPrimary,
-    fontWeight: '700',
-    flex: 1,
-  },
-  blueprintCost: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
   textInput: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
-    color: colors.textPrimary,
     ...typography.body,
+    color: colors.textPrimary,
   },
-  memberPickRow: {
+  modalActions: {
     flexDirection: 'row',
-    alignItems: 'center',
     gap: spacing.sm,
+  },
+  cancelBtn: {
+    flex: 1,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radii.md,
-    padding: spacing.sm,
+    paddingVertical: 12,
+    alignItems: 'center',
   },
-  memberPickRowActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  memberPickRowDisabled: {
-    opacity: 0.55,
-  },
-  memberPickName: {
+  cancelBtnText: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: colors.textSecondary,
     fontWeight: '600',
-  },
-  ineligibleTag: {
-    ...typography.caption,
-    color: colors.textMuted,
-    fontWeight: '600',
-    flexShrink: 0,
   },
   confirmBtn: {
+    flex: 1,
     backgroundColor: colors.primary,
-    borderRadius: radii.lg,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    paddingVertical: 12,
     alignItems: 'center',
   },
   confirmBtnText: {
     ...typography.body,
     color: '#FFFFFF',
     fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    width: '100%',
-    textAlign: 'center',
   },
   pressed: {
     opacity: 0.85,

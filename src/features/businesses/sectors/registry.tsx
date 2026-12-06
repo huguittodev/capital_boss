@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 
 import type { SectorId } from '@/engine';
 
+import { AuctionHouseSectorView } from './AuctionHouseSectorView';
 import { CoffeeSectorView } from './CoffeeSectorView';
 import { EsportsSectorView } from './EsportsSectorView';
 import { EvAutomakerSectorView } from './EvAutomakerSectorView';
@@ -16,6 +17,7 @@ export const SECTOR_VIEW_REGISTRY: Readonly<Record<SectorId, ComponentType<Secto
   saas_startup: SaasSectorView,
   ev_automaker: EvAutomakerSectorView,
   esports_club: EsportsSectorView,
+  auction_house: AuctionHouseSectorView,
   entertainment_holding: HoldingSectorView,
   tech_holding: HoldingSectorView,
   mobility_holding: HoldingSectorView,
@@ -38,6 +40,8 @@ export function SectorDetailRenderer(props: SectorDetailViewProps) {
       return <EvAutomakerSectorView {...props} />;
     case 'esports_club':
       return <EsportsSectorView {...props} />;
+    case 'auction_house':
+      return <AuctionHouseSectorView {...props} />;
     case 'entertainment_holding':
     case 'tech_holding':
     case 'mobility_holding':

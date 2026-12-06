@@ -50,7 +50,7 @@
     "title": "Negocio",
     "totalIncomePerHour": "Ingresos totales por hora",
     "startBusiness": "Abrir un negocio",
-    "mergersBtn": "Holdings y Vínculos",
+    "mergersBtn": "Fusiones de Negocio",
     "myCompanies": "Mis empresas",
     "emptyCompanies": "Aún no tienes ningún negocio.",
     "chooseCategory": "Elige una categoría de negocio",
@@ -92,6 +92,11 @@
         "defaultName": "Apex Titans",
         "description": "Ficha jugadores pro, amplía estadios y compite en torneos mundiales por trofeos."
       },
+      "auction_house": {
+        "name": "Casa de Subastas y Restauración",
+        "defaultName": "Sterling Hammer & Co.",
+        "description": "Tasa lotes, negocia compras, restaura piezas de forma selectiva y revende o colecciona."
+      },
       "entertainment_holding": {
         "name": "Holding de Entretenimiento",
         "defaultName": "Grupo Pixel & Roast",
@@ -122,6 +127,14 @@
       "smart_mobility": {
         "name": "Movilidad Conectada",
         "description": "Cloud SaaS + Fábrica EV se potencian un +15%."
+      },
+      "auction_ev_auto": {
+        "name": "Red de Restauración Clásica",
+        "description": "Casa de Subastas + Fábrica EV se potencian un +15%."
+      },
+      "auction_coffee_auto": {
+        "name": "Salón Café de Coleccionistas",
+        "description": "Casa de Subastas + Cafetería se potencian un +15%."
       }
     },
     "detail": {
@@ -460,27 +473,214 @@
       "sellCompanyTitle": "¿Vender empresa?",
       "sellCompanyConfirm": "¿Liquidar {{name}} al 70% de su valoración por {{value}}? Liberará 1 hueco de negocio.",
       "cancel": "Cancelar",
-      "confirmSell": "Vender"
+      "confirmSell": "Vender",
+      "auctionTag": "{{used}}/{{max}} bahías • {{sold}} ventas",
+      "mergerOps": {
+        "runningCardTag": "Misión activa",
+        "prestigeLabel": "Prestigio",
+        "bonusLabel": "Mejora Permanente",
+        "completedLabel": "Completadas",
+        "activeTitle": "Operación Ejecutiva Activa",
+        "claimBtn": "Recoger Resultados",
+        "lastOutcomeBanner": "Nota {{grade}} • {{title}}: +{{payout}} (+{{bonus}}% ingresos/h)",
+        "sectionTitle": "Operaciones Exclusivas del Grupo",
+        "sectionSubtitle": "Lanza producciones y megaproyectos únicos de tu empresa fusionada para cobrar premios y sumar mejoras permanentes por hora.",
+        "rewardMeta": "Premio base: {{reward}}",
+        "permBonusMeta": "+{{pct}}% ingr. perm.",
+        "launchBtn": "Lanzar Operación • {{cost}}",
+        "lockedStageBtn": "Requiere Fase {{stage}}",
+        "ops": {
+          "indie_festival": {
+            "title": "Festival Mundial de Creadores",
+            "desc": "Organiza presentaciones de videojuegos junto a salones exclusivos de café."
+          },
+          "streaming_original": {
+            "title": "Serie Original en Streaming",
+            "desc": "Produce una serie insignia interactiva basada en tus franquicias de videojuegos."
+          },
+          "global_blockbuster": {
+            "title": "Gira Mundial Transmedia",
+            "desc": "Lanza una gran superproducción simultánea con gira de eventos en vivo."
+          },
+          "neural_engine": {
+            "title": "Licencias de Núcleo Neuronal",
+            "desc": "Comercializa herramientas cloud e IA nacidas del I+D de tu estudio y SaaS."
+          },
+          "global_supercluster": {
+            "title": "Superclúster Cloud Orbital",
+            "desc": "Despliega regiones de latencia ultrabaja para mundos virtuales masivos."
+          },
+          "quantum_patent": {
+            "title": "Patente DeepTech Global",
+            "desc": "Registra estándares mundiales de computación y compresión gráfica."
+          },
+          "urban_robotaxis": {
+            "title": "Flota de Lanzaderas Autónomas",
+            "desc": "Opera flotas EV autónomas que conectan las ciudades con grandes estadios."
+          },
+          "ev_grand_prix": {
+            "title": "Gran Premio Eléctrico Mundial",
+            "desc": "Crea un campeonato televisado de automovilismo eléctrico con tus prototipos EV."
+          },
+          "continental_corridor": {
+            "title": "Corredor Continental EV",
+            "desc": "Construye grandes bulevares de carga ultrarrápida y entretenimiento motor."
+          }
+        }
+      },
+      "auctionCategories": {
+        "electronics": "Tecnología Vintage",
+        "mobility": "Bicis y Motos",
+        "vehicles": "Vehículos de Colección",
+        "watches_jewelry": "Relojes y Joyería",
+        "fine_art": "Arte y Antigüedades",
+        "classic_luxury": "Clásicos de Concurso"
+      },
+      "auctionParts": {
+        "structure": "Estructura / Mecánica",
+        "cosmetics": "Estética y Acabado",
+        "provenance": "Certificados / Historia"
+      },
+      "auctionItems": {
+        "retro_console": "Consola Dev BitBox 1988",
+        "tube_amp": "Amplificador Válvulas Marantix",
+        "rangefinder_camera": "Cámara Telemétrica Leikmann M4",
+        "carbon_road_bike": "Bici Carbono Velopro Corsa",
+        "cafe_racer_moto": "Moto Briton 750 Cafe Racer",
+        "vespa_gran_lusso": "Piaggia 1964 Gran Lusso",
+        "turbo_hot_hatch": "Golfino Rallye Turbo",
+        "executive_sedan": "Bavaria 740i Ejecutivo",
+        "twin_cam_roadster": "Roadster Stingray Twin-Cam",
+        "steel_chronograph": "Cronógrafo Acero Chronos",
+        "rose_tourbillon": "Tourbillon Oro Rosa Ginebra",
+        "royal_sapphire_set": "Aderezo Imperial de Zafiros",
+        "cubist_canvas": "Óleo Vanguardia Temprana",
+        "modernist_bronze": "Escultura Moderna en Bronce",
+        "illuminated_folio": "Folio Manuscrito Siglo XVI",
+        "gullwing_coupe": "Coupé Alas de Gaviota 1956",
+        "lemans_prototype": "Prototipo Resistencia Le Mans",
+        "observatory_chronometer": "Cronómetro Astronómico de Bolsillo"
+      },
+      "auctionClues": {
+        "estate_rush": "Pista: Liquidación urgente de herencia — el vendedor aceptará ofertas menores.",
+        "barn_find": "Pista: Hallazgo de almacén sin revisar — precio bajo y horquilla amplia.",
+        "missing_papers": "Pista: Faltan papeles oficiales — certificar la procedencia aporta gran valor.",
+        "collector_gem": "Pista: Pieza muy buscada — alta demanda entre coleccionistas.",
+        "cosmetic_wear": "Pista: Base mecánica sólida con desgaste estético.",
+        "structural_fault": "Pista: Posible daño estructural — inspecciona antes de pujar alto."
+      },
+      "auctionRarities": {
+        "common": "Común",
+        "uncommon": "Poco común",
+        "rare": "Rara",
+        "legendary": "Legendaria"
+      },
+      "auctionDemand": {
+        "low": "Demanda baja",
+        "normal": "Demanda normal",
+        "hot": "Demanda alta"
+      },
+      "auction": {
+        "cardSummaryTag": "{{lots}} bahías • {{sold}} ventas",
+        "tabMarket": "Subastas ({{count}})",
+        "tabWorkshop": "Taller ({{count}})",
+        "tabGallery": "Sala ({{count}})",
+        "baysLabel": "Bahías de Taller",
+        "reputationLabel": "Reputación",
+        "profitLabel": "Beneficio Realizado",
+        "askingLabel": "Precio Directo",
+        "counterLabel": "Contraoferta",
+        "estimateRange": "Tasación: {{min}} – {{max}}",
+        "inspectedValue": "Valor Peritado: {{min}} – {{max}}",
+        "collectibleTag": "Coleccionable",
+        "walkedAwayTag": "Vendedor retirado",
+        "inspectBtn": "Inspeccionar • {{cost}}",
+        "inspectedTag": "Peritado",
+        "negotiateBtn": "Negociar",
+        "buyDirectBtn": "Comprar • {{price}}",
+        "refreshFreeBtn": "Renovar Mercado (Gratis)",
+        "refreshCooldownBtn": "Renovación Exprés • {{cost}} ({{duration}})",
+        "negotiateTitle": "Negociar Lote",
+        "attemptsStatus": "Intentos: {{used}}/{{max}}",
+        "bidPresetLabel": "Elige tu oferta respecto al precio actual:",
+        "bidCustomInputLabel": "O introduce tu oferta ($):",
+        "submitCustomBidBtn": "Enviar Oferta",
+        "acceptCounterBtn": "Aceptar • {{price}}",
+        "counterNotice": "El vendedor contraofertó {{price}}. Acéptala o lanza un último intento.",
+        "walkedAwayNotice": "El vendedor ha cerrado la negociación de este lote.",
+        "autoSellerTitle": "Vendedor Automatizado",
+        "autoSellerLocked": "Se desbloquea en Sala Nv {{level}} para listar y liquidar lotes rentables.",
+        "autoSellerDesc": "Lista y liquida lotes del taller automáticamente si superan tu margen mínimo (incluso offline).",
+        "autoSellerOn": "Activo",
+        "autoSellerOff": "Pausado",
+        "autoSellerMarginLabel": "Margen mínimo objetivo:",
+        "emptyWorkshop": "Tu taller está vacío. Inspecciona y adquiere lotes en la pestaña Subastas.",
+        "investedLabel": "Invertido",
+        "marketValueLabel": "Valor Actual",
+        "projectedNetLabel": "Margen Est.",
+        "selectiveHint": "Restauración selectiva: pulir zonas >85% puede costar más de lo que revaloriza.",
+        "restoredTag": "Al 100%",
+        "gainHint": "+{{gain}} val",
+        "lowRoiTag": "Bajo ROI",
+        "restoreBtn": "Reparar • {{cost}}",
+        "listAuctionBtn": "Subastar ({{price}} • {{duration}})",
+        "instantSellBtn": "Venta Rápida ({{price}})",
+        "collectGalleryBtn": "Guardar en Galería",
+        "listedCountdown": "Subasta en curso cierra en {{duration}}",
+        "claimSaleBtn": "Cobrar Venta • {{price}}",
+        "upgradeShowroomBtn": "Ampliar Sala",
+        "categoriesTitle": "Categorías Desbloqueadas",
+        "categoryLockedAt": "Nivel {{level}}",
+        "galleryTitle": "Galería Privada",
+        "galleryDesc": "Las piezas raras y legendarias conservadas aquí suman prestigio sin duplicar patrimonio.",
+        "galleryPieces": "{{count}} Piezas",
+        "historyTitle": "Historial Reciente",
+        "emptyHistory": "Todavía no hay ventas cerradas ni piezas guardadas en galería.",
+        "outcomeSold": "Vendida",
+        "outcomeCollected": "Colección",
+        "baysFullHint": "Bahías de taller llenas. Vende, subasta o guarda una pieza para liberar hueco.",
+        "refreshFreeLabel": "Nueva rotación gratuita lista",
+        "refreshCooldownLabel": "Próxima rotación gratis en {{duration}}",
+        "bidPlaceholder": "Puja manual...",
+        "sendBidBtn": "Ofertar",
+        "acceptCounterBtn": "Aceptar Contraoferta • {{price}}",
+        "goToMarketBtn": "Ver Subastas",
+        "conditionSummary": "Estado {{pct}}%",
+        "historyMeta": "Coste {{cost}} • Retorno {{sale}}",
+        "galleryValueLabel": "Valor Galería",
+        "lotsSoldLabel": "Ventas Cerradas"
+      }
     },
     "mergers": {
-      "title": "Fusiones de Holding",
-      "subtitle": "Combina empresas originales de Capital Boss en holdings globales multietapa.",
+      "title": "Fusiones de Negocio",
+      "subtitle": "Combina empresas especializadas en megacorporaciones únicas.",
       "investment": "Inversión de apertura",
       "potentialIncome": "Ingresos potenciales",
-      "mergeBtn": "Fusionar Empresas • {{cost}}",
+      "potentialEffectBtn": "Efecto potencial",
+      "potentialEffectTitle": "Efecto potencial",
+      "incomePerHour": "Ingresos por hora",
+      "uniqueGameplayLabel": "Operaciones Únicas",
+      "reqProgressStage": "Fase {{current}}/{{target}}",
+      "reqProgressCount": "{{current}}/{{target}} empresas (Nv.{{level}}+)",
+      "launchModalTitle": "Nombra tu Corporación",
+      "launchConfirmBtn": "Lanzar Corporación",
+      "mergeBtn": "Fusionar y Lanzar • {{cost}}",
       "requirementsPending": "Requisitos Pendientes",
       "stageTag": "Fase {{stage}}",
       "entertainment_holding": {
         "name": "Holding de Entretenimiento",
-        "description": "Une cadenas de cafeterías con un Estudio de Videojuegos."
+        "description": "Une cadenas de cafeterías con un Estudio de Videojuegos.",
+        "uniquePerk": "Desbloquea Festivales, Series Originales y Giras Transmedia"
       },
       "tech_holding": {
         "name": "Holding DeepTech",
-        "description": "Une plataformas Cloud SaaS con tu Estudio de Videojuegos."
+        "description": "Une plataformas Cloud SaaS con tu Estudio de Videojuegos.",
+        "uniquePerk": "Desbloquea Licencias IA, Superclústeres y Patentes DeepTech"
       },
       "mobility_holding": {
         "name": "Holding Movilidad Global",
-        "description": "Une fábricas EV con un Club de Esports de alcance mundial."
+        "description": "Une fábricas EV con un Club de Esports de alcance mundial.",
+        "uniquePerk": "Desbloquea Robotaxis, Gran Premio EV y Corredores Continentales"
       }
     },
     "holdings": {
@@ -593,6 +793,18 @@
           "description": "Combina supercargadores EV con cafeterías de especialidad.",
           "effectSource": "Cafetería: -20% gastos por local y +20% ingresos",
           "effectTarget": "Fábrica EV: +10% demanda y ventas"
+        },
+        "auction_ev_heritage": {
+          "name": "Conversiones Clásicas EV",
+          "description": "Tus ingenieros EV restauran y electrifican vehículos clásicos de tu Casa de Subastas.",
+          "effectSource": "Casa de Subastas: +14% multiplicador de venta y -12% gasto de taller",
+          "effectTarget": "Fábrica EV: +8% ingresos de catálogo"
+        },
+        "auction_coffee_lounge": {
+          "name": "Salón VIP de Subastas",
+          "description": "Recibe a coleccionistas de alto nivel en una cafetería boutique antes de cada puja.",
+          "effectSource": "Casa de Subastas: +8% prima de venta y +10% comisión de sala",
+          "effectTarget": "Cafetería: +14% ingresos de especialidad"
         }
       }
     }
@@ -865,10 +1077,15 @@
     "business_upgrade": "Expansión de Negocio",
     "it_project_payout": "Pago de Proyecto IT",
     "business_sale": "Negocio Vendido",
-    "business_merger": "Fusión Holding Legacy",
+    "business_merger": "Empresa Fusionada",
+    "merger_operation": "Operación Corporativa",
     "holding_create": "Holding Constituido",
     "holding_upgrade": "Holding Mejorado",
     "ecosystem_link": "Vínculo de Ecosistema",
+    "auction_buy": "Lote Adquirido en Subasta",
+    "auction_inspect": "Peritaje / Renovación",
+    "auction_restore": "Restauración Selectiva",
+    "auction_sale": "Lote Vendido",
     "item_purchase": "Artículo Comprado",
     "item_sale": "Artículo Vendido",
     "facility_purchase": "Instalación Desbloqueada",

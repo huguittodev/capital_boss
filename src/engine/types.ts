@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 7 as const;
+export const SAVE_SCHEMA_VERSION = 8 as const;
 
 export type EmpireRankId =
   | 'entrepreneur'
@@ -49,6 +49,7 @@ export type SectorId =
   | 'saas_startup'
   | 'ev_automaker'
   | 'esports_club'
+  | 'auction_house'
   | 'entertainment_holding'
   | 'tech_holding'
   | 'mobility_holding';
@@ -282,6 +283,134 @@ export interface EsportsClubState {
   readonly lastResult: EsportsTournamentResult | null;
 }
 
+export type AuctionCategoryId =
+  | 'electronics'
+  | 'mobility'
+  | 'vehicles'
+  | 'watches_jewelry'
+  | 'fine_art'
+  | 'classic_luxury';
+
+export type AuctionRarityId = 'common' | 'uncommon' | 'rare' | 'legendary';
+export type AuctionDemandLevel = 'low' | 'normal' | 'hot';
+export type AuctionPartKey = 'structure' | 'cosmetics' | 'provenance';
+export type AuctionClueId =
+  | 'estate_rush'
+  | 'barn_find'
+  | 'missing_papers'
+  | 'collector_gem'
+  | 'cosmetic_wear'
+  | 'structural_fault';
+
+export interface AuctionPartState {
+  readonly key: AuctionPartKey;
+  readonly condition: number; // 0..100
+  readonly impactWeight: number;
+  readonly restored: boolean;
+}
+
+export interface AuctionLotOffer {
+  readonly id: string;
+  readonly templateId: string;
+  readonly nameKey: string;
+  readonly category: AuctionCategoryId;
+  readonly rarity: AuctionRarityId;
+  readonly estimatedMin: MoneyString;
+  readonly estimatedMax: MoneyString;
+  readonly trueBaseValue: MoneyString;
+  readonly askingPrice: MoneyString;
+  readonly minAcceptablePrice: MoneyString;
+  readonly inspectionCost: MoneyString;
+  readonly inspected: boolean;
+  readonly clueId: AuctionClueId;
+  readonly demandLevel: AuctionDemandLevel;
+  readonly parts: readonly AuctionPartState[];
+  readonly negotiationStatus: 'open' | 'countered' | 'walked_away';
+  readonly attemptsUsed: number;
+  readonly maxAttempts: number;
+  readonly lastBidPrice?: MoneyString;
+  readonly counterPrice?: MoneyString;
+  readonly canCollect: boolean;
+}
+
+export interface AuctionOwnedLot {
+  readonly id: string;
+  readonly templateId: string;
+  readonly nameKey: string;
+  readonly category: AuctionCategoryId;
+  readonly rarity: AuctionRarityId;
+  readonly purchasePrice: MoneyString;
+  readonly restorationSpent: MoneyString;
+  readonly trueBaseValue: MoneyString;
+  readonly demandLevel: AuctionDemandLevel;
+  readonly clueId: AuctionClueId;
+  readonly inspected: boolean;
+  readonly parts: readonly AuctionPartState[];
+  readonly canCollect: boolean;
+  readonly status: 'workshop' | 'listed';
+  readonly listingStartedAtMs?: TimestampMs;
+  readonly listingEndsAtMs?: TimestampMs;
+  readonly listedEstimatePrice?: MoneyString;
+  readonly acquiredAtMs: TimestampMs;
+}
+
+export interface AuctionHistoryEntry {
+  readonly id: string;
+  readonly nameKey: string;
+  readonly category: AuctionCategoryId;
+  readonly rarity: AuctionRarityId;
+  readonly outcome: 'sold' | 'collected';
+  readonly totalCost: MoneyString;
+  readonly salePrice: MoneyString;
+  readonly netProfit: MoneyString;
+  readonly resolvedAtMs: TimestampMs;
+}
+
+export interface AuctionHouseState {
+  readonly showroomLevel: number;
+  readonly reputation: number; // 0..100
+  readonly marketLots: readonly AuctionLotOffer[];
+  readonly lastMarketRefreshAtMs: TimestampMs;
+  readonly inventory: readonly AuctionOwnedLot[];
+  readonly collectedCount: number;
+  readonly curatedGalleryValue: MoneyString;
+  readonly autoSellerEnabled: boolean;
+  readonly autoSellerMinMarginPct: number;
+  readonly lotsSold: number;
+  readonly totalRealizedProfit: MoneyString;
+  readonly recentHistory: readonly AuctionHistoryEntry[];
+}
+
+export type MergerOperationQuality = 'B' | 'A' | 'S';
+
+export interface ActiveMergerOperation {
+  readonly id: string;
+  readonly operationId: string;
+  readonly titleKey: string;
+  readonly cost: MoneyString;
+  readonly startedAtMs: TimestampMs;
+  readonly endsAtMs: TimestampMs;
+  readonly baseReward: MoneyString;
+  readonly permanentBonusPct: number;
+}
+
+export interface MergerOperationOutcome {
+  readonly operationId: string;
+  readonly titleKey: string;
+  readonly payout: MoneyString;
+  readonly bonusPctGained: number;
+  readonly qualityGrade: MergerOperationQuality;
+  readonly completedAtMs: TimestampMs;
+}
+
+export interface MergerOperationsState {
+  readonly completedOpsCount: number;
+  readonly prestigePoints: number;
+  readonly permanentOutputBonusPct: number; // capped at 150 (+150% max)
+  readonly activeOperation: ActiveMergerOperation | null;
+  readonly lastOutcome: MergerOperationOutcome | null;
+}
+
 export interface BusinessEntity {
   readonly id: string;
   readonly name: string;
@@ -301,8 +430,10 @@ export interface BusinessEntity {
   readonly saasState?: SaasStartupState;
   readonly evState?: EvAutomakerState;
   readonly esportsState?: EsportsClubState;
+  readonly auctionState?: AuctionHouseState;
   readonly mergerId?: string;
   readonly mergerStage?: number;
+  readonly mergerOps?: MergerOperationsState;
   readonly createdAtMs: TimestampMs;
 }
 
@@ -378,6 +509,7 @@ export type TransactionType =
   | 'business_upgrade'
   | 'business_sale'
   | 'business_merger'
+  | 'merger_operation'
   | 'holding_create'
   | 'holding_upgrade'
   | 'ecosystem_link'
@@ -388,6 +520,10 @@ export type TransactionType =
   | 'ev_action'
   | 'esports_action'
   | 'esports_prize'
+  | 'auction_buy'
+  | 'auction_inspect'
+  | 'auction_restore'
+  | 'auction_sale'
   | 'item_purchase'
   | 'item_sale'
   | 'facility_purchase'

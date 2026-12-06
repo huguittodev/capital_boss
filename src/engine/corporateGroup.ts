@@ -1,6 +1,5 @@
 import {
   ECOSYSTEM_ECONOMIC_CAPS,
-  ECOSYSTEM_LINK_BLUEPRINTS,
   findEcosystemLinkBlueprint,
   findNonDestructiveHoldingBlueprint,
   type HoldingBlueprintSpec,
@@ -50,6 +49,7 @@ export interface BusinessEcosystemModifiers {
   readonly gameScoreBonus: number;
   readonly saasGrowthMult: number;
   readonly esportsTournamentFanMult: number;
+  readonly auctionHouseSaleMult: number;
 }
 
 export function getHoldingTierSpec(
@@ -146,6 +146,7 @@ export function getBusinessEcosystemModifiers(
       gameScoreBonus: 0,
       saasGrowthMult: 1,
       esportsTournamentFanMult: 1,
+      auctionHouseSaleMult: 1,
     };
   }
 
@@ -158,6 +159,7 @@ export function getBusinessEcosystemModifiers(
   let gameScoreBonus = 0;
   let saasGrowthBonus = 0;
   let esportsTournamentFanBonus = 0;
+  let auctionSaleBonus = 0;
 
   for (const link of ecosystemLinks) {
     if (link.sourceBusinessId !== businessId && link.targetBusinessId !== businessId) {
@@ -184,6 +186,7 @@ export function getBusinessEcosystemModifiers(
     gameScoreBonus += mod.gameScoreBonus ?? 0;
     saasGrowthBonus += mod.saasGrowthMultBonus ?? 0;
     esportsTournamentFanBonus += mod.esportsTournamentFanBonus ?? 0;
+    auctionSaleBonus += mod.auctionHouseSaleBonus ?? 0;
   }
 
   const clampedRev = Math.min(ECOSYSTEM_ECONOMIC_CAPS.MAX_TOTAL_REVENUE_BONUS, Math.max(0, revenueBonus));
@@ -202,6 +205,12 @@ export function getBusinessEcosystemModifiers(
       Math.min(
         ECOSYSTEM_ECONOMIC_CAPS.MAX_ESPORTS_TOURNAMENT_FAN_BONUS,
         Math.max(0, esportsTournamentFanBonus),
+      ),
+    auctionHouseSaleMult:
+      1 +
+      Math.min(
+        ECOSYSTEM_ECONOMIC_CAPS.MAX_AUCTION_SALE_BONUS,
+        Math.max(0, auctionSaleBonus),
       ),
   };
 }
@@ -596,11 +605,3 @@ export function detachBusinessFromCorporateStructures(
     ecosystemLinks: nextLinks,
   };
 }
-
-/**
- * Convenience helper exposing active Blueprint specs cleanly for UI & tests.
- */
-export const HOLDING_AND_ECOSYSTEM_SPEC_COUNTS = {
-  holdingBlueprints: 4,
-  ecosystemLinks: ECOSYSTEM_LINK_BLUEPRINTS.length,
-} as const;

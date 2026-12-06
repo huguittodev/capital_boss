@@ -38,7 +38,7 @@ export const NON_DESTRUCTIVE_HOLDING_BLUEPRINTS: readonly HoldingBlueprintSpec[]
     creationCost: '150000.00',
     minMembers: 2,
     minMemberLevel: 2,
-    compatibleSectors: ['coffee_chain', 'game_studio', 'esports_club'],
+    compatibleSectors: ['coffee_chain', 'game_studio', 'esports_club', 'auction_house'],
     tiers: [
       { tier: 1, upgradeCost: '0.00', expenseReductionRatio: 0.04, revenueBonusRatio: 0.03, maxMembers: 4 },
       { tier: 2, upgradeCost: '650000.00', expenseReductionRatio: 0.07, revenueBonusRatio: 0.05, maxMembers: 5 },
@@ -72,7 +72,7 @@ export const NON_DESTRUCTIVE_HOLDING_BLUEPRINTS: readonly HoldingBlueprintSpec[]
     creationCost: '3000000.00',
     minMembers: 2,
     minMemberLevel: 2,
-    compatibleSectors: ['ev_automaker', 'coffee_chain', 'saas_startup'],
+    compatibleSectors: ['ev_automaker', 'coffee_chain', 'saas_startup', 'auction_house'],
     tiers: [
       { tier: 1, upgradeCost: '0.00', expenseReductionRatio: 0.04, revenueBonusRatio: 0.03, maxMembers: 4 },
       { tier: 2, upgradeCost: '8000000.00', expenseReductionRatio: 0.07, revenueBonusRatio: 0.05, maxMembers: 5 },
@@ -112,6 +112,7 @@ export interface EcosystemSectorModifierSpec {
   readonly gameScoreBonus?: number;
   readonly saasGrowthMultBonus?: number;
   readonly esportsTournamentFanBonus?: number;
+  readonly auctionHouseSaleBonus?: number;
 }
 
 export interface EcosystemLinkBlueprintSpec {
@@ -140,6 +141,7 @@ export const ECOSYSTEM_ECONOMIC_CAPS = {
   MAX_GAME_SCORE_BONUS: 0.5,
   MAX_SAAS_GROWTH_BONUS: 0.45,
   MAX_ESPORTS_TOURNAMENT_FAN_BONUS: 0.50,
+  MAX_AUCTION_SALE_BONUS: 0.25,
 } as const;
 
 /**
@@ -296,6 +298,66 @@ export const ECOSYSTEM_LINK_BLUEPRINTS: readonly EcosystemLinkBlueprintSpec[] = 
       },
       ev_automaker: {
         revenueBonusRatio: 0.10,
+      },
+    },
+  },
+  {
+    id: 'auction_ev_heritage',
+    nameKey: 'businesses.ecosystem.links.auction_ev_heritage.name',
+    descriptionKey: 'businesses.ecosystem.links.auction_ev_heritage.description',
+    accentColor: '#B45309',
+    sourceSector: 'auction_house',
+    targetSector: 'ev_automaker',
+    sourceMinLevel: 2,
+    targetMinLevel: 2,
+    activationCost: '75000.00',
+    effectsSummary: [
+      {
+        sectorId: 'auction_house',
+        summaryKey: 'businesses.ecosystem.links.auction_ev_heritage.effectSource',
+      },
+      {
+        sectorId: 'ev_automaker',
+        summaryKey: 'businesses.ecosystem.links.auction_ev_heritage.effectTarget',
+      },
+    ],
+    sectorModifiers: {
+      auction_house: {
+        auctionHouseSaleBonus: 0.14,
+        expenseReductionRatio: 0.12,
+      },
+      ev_automaker: {
+        revenueBonusRatio: 0.08,
+      },
+    },
+  },
+  {
+    id: 'auction_coffee_lounge',
+    nameKey: 'businesses.ecosystem.links.auction_coffee_lounge.name',
+    descriptionKey: 'businesses.ecosystem.links.auction_coffee_lounge.description',
+    accentColor: '#92400E',
+    sourceSector: 'auction_house',
+    targetSector: 'coffee_chain',
+    sourceMinLevel: 1,
+    targetMinLevel: 2,
+    activationCost: '15000.00',
+    effectsSummary: [
+      {
+        sectorId: 'auction_house',
+        summaryKey: 'businesses.ecosystem.links.auction_coffee_lounge.effectSource',
+      },
+      {
+        sectorId: 'coffee_chain',
+        summaryKey: 'businesses.ecosystem.links.auction_coffee_lounge.effectTarget',
+      },
+    ],
+    sectorModifiers: {
+      auction_house: {
+        auctionHouseSaleBonus: 0.08,
+        revenueBonusRatio: 0.10,
+      },
+      coffee_chain: {
+        revenueBonusRatio: 0.14,
       },
     },
   },

@@ -27,6 +27,10 @@ import {
   toMoneyString,
 } from './money';
 import {
+  getNextAuctionHouseBoundaryMs,
+  stepAuctionHouseAtBoundary,
+} from './sectors/auctionHouse';
+import {
   advanceGameStudioSegment,
   getNextGameStudioBoundaryMs,
   stepGameStudioAtBoundary,
@@ -46,6 +50,7 @@ import {
 } from './txHelpers';
 import type {
   BusinessEntity,
+  EcosystemLinkInstance,
   GameState,
   OfflineSettlementSummary,
   TimestampMs,
@@ -77,6 +82,7 @@ function findNextBusinessBoundaryMs(
   businesses: readonly BusinessEntity[],
   curMs: TimestampMs,
   endMs: TimestampMs,
+  ecosystemLinks: readonly EcosystemLinkInstance[],
 ): TimestampMs | null {
   let earliest: TimestampMs | null = null;
   for (let i = 0; i < businesses.length; i += 1) {
@@ -90,6 +96,11 @@ function findNextBusinessBoundaryMs(
       earliest = pickEarlierBoundary(
         earliest,
         getNextSaasBoundaryMs(biz.saasState, curMs, endMs),
+      );
+    } else if (biz.sectorId === 'auction_house' && biz.auctionState) {
+      earliest = pickEarlierBoundary(
+        earliest,
+        getNextAuctionHouseBoundaryMs(biz, curMs, endMs, ecosystemLinks),
       );
     }
   }
@@ -327,7 +338,12 @@ export function advanceSimulationTo(
       endMs,
     );
 
-    const businessCandidate = findNextBusinessBoundaryMs(businesses, curMs, endMs);
+    const businessCandidate = findNextBusinessBoundaryMs(
+      businesses,
+      curMs,
+      endMs,
+      effectiveState.ecosystemLinks,
+    );
 
     const nextBoundary = pickEarlierBoundary(
       pickEarlierBoundary(marketCandidate, livingCandidate),
@@ -415,6 +431,25 @@ export function advanceSimulationTo(
             balance = saasStep.balance;
             nextTxSeq = saasStep.nextTxSeq;
             gameplayRng = saasStep.gameplayRng;
+          }
+        } else if (biz.sectorId === 'auction_house' && biz.auctionState) {
+          const auctionStep = stepAuctionHouseAtBoundary(
+            {
+              business: biz,
+              balance,
+              totalEarnedLifetime,
+              nextTxSeq,
+              ecosystemLinks: effectiveState.ecosystemLinks,
+            },
+            nextBoundary,
+          );
+          if (auctionStep.changed) {
+            advancedAnything = true;
+            businessesCacheDirty = true;
+            businesses[i] = auctionStep.business;
+            balance = auctionStep.balance;
+            totalEarnedLifetime = auctionStep.totalEarnedLifetime;
+            nextTxSeq = auctionStep.nextTxSeq;
           }
         }
       }

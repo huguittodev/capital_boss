@@ -370,3 +370,19 @@ export const RAW_V6_SAVE: Record<string, unknown> = (() => {
     },
   };
 })();
+
+/**
+ * Block 3C.1 v7 raw save payload (pre-3C.2 auction_house sector)
+ * used to verify lossless v7 -> v8 save migration.
+ */
+export const RAW_V7_SAVE: Record<string, unknown> = (() => {
+  const built = buildFullBaselineV3GameState();
+  return {
+    ...built,
+    schemaVersion: 7,
+    profile: {
+      ...built.profile,
+      balance: '25000.00',
+    },
+  };
+})();

@@ -3,9 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
   BarChart3,
-  Crown,
   LayoutGrid,
-  Link2,
   Sparkles,
   Trash2,
 } from 'lucide-react-native';
@@ -24,9 +22,7 @@ import {
 } from '@/config/businesses';
 import {
   ZERO_MONEY,
-  findHoldingForBusiness,
   getActiveHoldingSynergies,
-  getBusinessEcosystemModifiers,
   getBusinessHourlyNumbers,
   getBusinessResaleValue,
   getBusinessUpgradeCost,
@@ -45,7 +41,7 @@ import { businessDetailStyles as styles } from './components/businessDetailStyle
 import { renderHeroSectorGlyph } from './components/SectorGlyph';
 import { SectorDetailRenderer } from './sectors/registry';
 
-const CUSTOM_TAB_SECTORS = new Set<SectorId>(['game_studio', 'saas_startup']);
+const CUSTOM_TAB_SECTORS = new Set<SectorId>(['game_studio', 'saas_startup', 'auction_house']);
 
 export function BusinessDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -82,14 +78,33 @@ export function BusinessDetailScreen() {
     );
   const hasActiveTournament =
     business?.sectorId === 'esports_club' && Boolean(business.esportsState?.activeTournament);
+  const hasLiveAuctionActivity =
+    business?.sectorId === 'auction_house' &&
+    Boolean(
+      business.auctionState?.inventory.some((l) => l.status === 'listed') ||
+        (business.auctionState && nowMs - business.auctionState.lastMarketRefreshAtMs < 35_000),
+    );
+  const hasActiveMergerOperation = Boolean(business?.mergerOps?.activeOperation);
 
   useEffect(() => {
-    if (!hasLiveStudioActivity && !hasLiveSaasActivity && !hasActiveTournament) {
+    if (
+      !hasLiveStudioActivity &&
+      !hasLiveSaasActivity &&
+      !hasActiveTournament &&
+      !hasLiveAuctionActivity &&
+      !hasActiveMergerOperation
+    ) {
       return;
     }
     const timer = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [hasLiveStudioActivity, hasLiveSaasActivity, hasActiveTournament]);
+  }, [
+    hasLiveStudioActivity,
+    hasLiveSaasActivity,
+    hasActiveTournament,
+    hasLiveAuctionActivity,
+    hasActiveMergerOperation,
+  ]);
 
   const synergyBonusPct = useMemo(() => {
     if (!business || business.mergerId) return 0;
@@ -120,12 +135,6 @@ export function BusinessDetailScreen() {
     holdings,
     ecosystemLinks,
   );
-  const memberHolding = findHoldingForBusiness(holdings, business.id);
-  const ecoLinksCount = getBusinessEcosystemModifiers(
-    business.id,
-    business.sectorId,
-    ecosystemLinks,
-  ).activeLinks.length;
   const negNet = isNegative(hourly.hourlyNetProfit);
   const gradientColors = SECTOR_GRADIENTS[business.sectorId] ?? ['#2563EB', '#1D4ED8'];
   const categoryMeta = BUSINESS_CATEGORIES.find((c) => c.sectorId === business.sectorId);
@@ -240,32 +249,6 @@ export function BusinessDetailScreen() {
                 {t('businesses.detail.synergyActive', { pct: synergyBonusPct })}
               </Text>
             </View>
-          ) : null}
-
-          {memberHolding ? (
-            <Pressable
-              onPress={() => router.push(`/business/holding/${memberHolding.id}`)}
-              style={styles.holdingFooter}
-            >
-              <Crown size={14} color={colors.primary} />
-              <Text style={styles.holdingFooterText}>
-                {t('businesses.detail.holdingChip', { name: memberHolding.name })}
-              </Text>
-            </Pressable>
-          ) : null}
-
-          {ecoLinksCount > 0 ? (
-            <Pressable
-              onPress={() =>
-                router.push({ pathname: '/business/mergers', params: { tab: 'ecosystem' } })
-              }
-              style={styles.holdingFooter}
-            >
-              <Link2 size={14} color={colors.emeraldDark} />
-              <Text style={styles.synergyFooterText}>
-                {t('businesses.detail.ecosystemChip', { count: ecoLinksCount })}
-              </Text>
-            </Pressable>
           ) : null}
         </View>
 

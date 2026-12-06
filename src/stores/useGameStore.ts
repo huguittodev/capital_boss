@@ -22,6 +22,7 @@ import {
   addBusinessToHolding as engineAddBusinessToHolding,
   applyStudioOfflineDigests,
   boostPublishedGame as engineBoostPublishedGame,
+  buyAuctionOfferDirect as engineBuyAuctionOfferDirect,
   buyBusiness as engineBuyBusiness,
   buyCollectionItem as engineBuyCollectionItem,
   buyCryptoQuantity as engineBuyCryptoQuantity,
@@ -32,7 +33,11 @@ import {
   buyStockShares as engineBuyStockShares,
   buyVaultAsset as engineBuyVaultAsset,
   buyVehicleItem as engineBuyVehicleItem,
+  claimAuctionListedLot as engineClaimAuctionListedLot,
   claimEsportsTournament as engineClaimEsportsTournament,
+  claimMergerOperation as engineClaimMergerOperation,
+  collectAuctionLotToGallery as engineCollectAuctionLotToGallery,
+  configureAuctionAutoSeller as engineConfigureAuctionAutoSeller,
   createHolding as engineCreateHolding,
   createInitialGameState,
   dismissGameStudioDigest as engineDismissGameStudioDigest,
@@ -46,8 +51,11 @@ import {
   hireGameStudioStaff as engineHireGameStudioStaff,
   hireSaasEngineer as engineHireSaasEngineer,
   hireSaasExecutive as engineHireSaasExecutive,
+  inspectAuctionOffer as engineInspectAuctionOffer,
+  listAuctionLotForSale as engineListAuctionLotForSale,
   patchPublishedGame as enginePatchPublishedGame,
   performTap as enginePerformTap,
+  refreshAuctionMarket as engineRefreshAuctionMarket,
   releaseEsportsPlayer as engineReleaseEsportsPlayer,
   releaseGameDlc as engineReleaseGameDlc,
   releaseGameProject as engineReleaseGameProject,
@@ -56,10 +64,12 @@ import {
   renameHolding as engineRenameHolding,
   resolveExecutiveCrisis as engineResolveExecutiveCrisis,
   resolveSaasSprint as engineResolveSaasSprint,
+  restoreAuctionPart as engineRestoreAuctionPart,
   retirePublishedGame as engineRetirePublishedGame,
   runSaasGrowthCampaign as engineRunSaasGrowthCampaign,
   selectBankCard as engineSelectBankCard,
   selectEvModel as engineSelectEvModel,
+  sellAuctionLotInstant as engineSellAuctionLotInstant,
   sellBusiness as engineSellBusiness,
   sellCryptoFraction as engineSellCryptoFraction,
   sellCryptoQuantity as engineSellCryptoQuantity,
@@ -76,6 +86,8 @@ import {
   signSaasB2bContract as engineSignSaasB2bContract,
   startEsportsTournament as engineStartEsportsTournament,
   startGameProject as engineStartGameProject,
+  startMergerOperation as engineStartMergerOperation,
+  submitAuctionOfferBid as engineSubmitAuctionOfferBid,
   syncEmpireProgression,
   unlockCoffeeMenuItem as engineUnlockCoffeeMenuItem,
   unlockEvModel as engineUnlockEvModel,
@@ -87,6 +99,7 @@ import {
   upgradeResidenceSecurity as engineUpgradeResidenceSecurity,
   upgradeTapLevel as engineUpgradeTapLevel,
   gtMoney,
+  type AuctionPartKey,
   type BankCardId,
   type CoffeeMenuItemId,
   type CrisisOptionId,
@@ -177,7 +190,23 @@ interface GameStoreState {
   releaseEsportsPlayer: (businessId: string, playerId: string) => boolean;
   startEsportsTournament: (businessId: string, tournamentId: EsportsTournamentId) => boolean;
   claimEsportsTournament: (businessId: string) => boolean;
+  refreshAuctionMarket: (businessId: string, expressPaid?: boolean) => boolean;
+  inspectAuctionOffer: (businessId: string, offerId: string) => boolean;
+  buyAuctionOfferDirect: (businessId: string, offerId: string) => boolean;
+  submitAuctionOfferBid: (
+    businessId: string,
+    offerId: string,
+    bidPrice: MoneyString,
+  ) => 'accepted' | 'countered' | 'walked_away' | null;
+  restoreAuctionPart: (businessId: string, lotId: string, partKey: AuctionPartKey) => boolean;
+  sellAuctionLotInstant: (businessId: string, lotId: string) => boolean;
+  listAuctionLotForSale: (businessId: string, lotId: string) => boolean;
+  claimAuctionListedLot: (businessId: string, lotId: string) => boolean;
+  collectAuctionLotToGallery: (businessId: string, lotId: string) => boolean;
+  configureAuctionAutoSeller: (businessId: string, enabled: boolean, minMarginPct: number) => boolean;
   executeBusinessMerger: (blueprintId: string, customName?: string) => boolean;
+  startMergerOperation: (businessId: string, operationId: string) => boolean;
+  claimMergerOperation: (businessId: string) => boolean;
   createHolding: (
     blueprintId: HoldingFocusId,
     customName: string | undefined,
@@ -530,10 +559,95 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         'offline_claim',
       ),
 
+    refreshAuctionMarket: (businessId, expressPaid = false) =>
+      commitEngineAction(
+        engineRefreshAuctionMarket(get().gameState, businessId, sessionClock.nowMs(), expressPaid),
+        expressPaid ? 'buy_business' : 'tap_money',
+      ),
+
+    inspectAuctionOffer: (businessId, offerId) =>
+      commitEngineAction(
+        engineInspectAuctionOffer(get().gameState, businessId, offerId, sessionClock.nowMs()),
+        'tap_money',
+      ),
+
+    buyAuctionOfferDirect: (businessId, offerId) =>
+      commitEngineAction(
+        engineBuyAuctionOfferDirect(get().gameState, businessId, offerId, sessionClock.nowMs()),
+        'buy_business',
+      ),
+
+    submitAuctionOfferBid: (businessId, offerId, bidPrice) => {
+      const res = engineSubmitAuctionOfferBid(
+        get().gameState,
+        businessId,
+        offerId,
+        bidPrice,
+        sessionClock.nowMs(),
+      );
+      const ok = commitEngineAction(
+        res,
+        res.ok && res.outcome === 'accepted'
+          ? 'buy_business'
+          : res.ok && res.outcome === 'walked_away'
+            ? 'error'
+            : 'tap_money',
+      );
+      return ok && res.ok ? res.outcome : null;
+    },
+
+    restoreAuctionPart: (businessId, lotId, partKey) =>
+      commitEngineAction(
+        engineRestoreAuctionPart(get().gameState, businessId, lotId, partKey, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
+    sellAuctionLotInstant: (businessId, lotId) =>
+      commitEngineAction(
+        engineSellAuctionLotInstant(get().gameState, businessId, lotId, sessionClock.nowMs()),
+        'offline_claim',
+      ),
+
+    listAuctionLotForSale: (businessId, lotId) =>
+      commitEngineAction(
+        engineListAuctionLotForSale(get().gameState, businessId, lotId, sessionClock.nowMs()),
+        'tap_money',
+      ),
+
+    claimAuctionListedLot: (businessId, lotId) =>
+      commitEngineAction(
+        engineClaimAuctionListedLot(get().gameState, businessId, lotId, sessionClock.nowMs()),
+        'offline_claim',
+      ),
+
+    collectAuctionLotToGallery: (businessId, lotId) =>
+      commitEngineAction(
+        engineCollectAuctionLotToGallery(get().gameState, businessId, lotId, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
+    configureAuctionAutoSeller: (businessId, enabled, minMarginPct) =>
+      commitEngineAction(
+        engineConfigureAuctionAutoSeller(get().gameState, businessId, enabled, minMarginPct),
+        'tap_money',
+      ),
+
     executeBusinessMerger: (blueprintId, customName) =>
       commitEngineAction(
         engineExecuteBusinessMerger(get().gameState, blueprintId, customName, sessionClock.nowMs()),
         'buy_business',
+      ),
+
+    startMergerOperation: (businessId, operationId) =>
+      commitEngineAction(
+        engineStartMergerOperation(get().gameState, businessId, operationId, sessionClock.nowMs()),
+        'upgrade',
+      ),
+
+    claimMergerOperation: (businessId) =>
+      commitEngineAction(
+        engineClaimMergerOperation(get().gameState, businessId, sessionClock.nowMs()),
+        'offline_claim',
       ),
 
     createHolding: (blueprintId, customName, initialMemberIds) =>
