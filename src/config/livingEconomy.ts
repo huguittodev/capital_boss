@@ -485,9 +485,9 @@ export const VAULT_COMMODITY_CATALOG: readonly VaultCommoditySpec[] = [
       peak: -0.0015,
       contraction: 0.006,
     },
-    accentColor: '#D97706',
-    gradientColors: ['#B45309', '#F59E0B'],
-    cardBgTint: '#FEF3C7',
+    accentColor: '#D4AF37',
+    gradientColors: ['#29200A', '#6B4E12'],
+    cardBgTint: 'rgba(212, 175, 55, 0.14)',
   },
   {
     id: 'silver',
@@ -504,9 +504,9 @@ export const VAULT_COMMODITY_CATALOG: readonly VaultCommoditySpec[] = [
       peak: -0.001,
       contraction: 0.0055,
     },
-    accentColor: '#64748B',
-    gradientColors: ['#475569', '#94A3B8'],
-    cardBgTint: '#F1F5F9',
+    accentColor: '#CBD5E1',
+    gradientColors: ['#1C1C21', '#334155'],
+    cardBgTint: 'rgba(148, 163, 184, 0.14)',
   },
   {
     id: 'diamond',
@@ -523,9 +523,9 @@ export const VAULT_COMMODITY_CATALOG: readonly VaultCommoditySpec[] = [
       peak: 0.007,
       contraction: -0.0035,
     },
-    accentColor: '#0284C7',
-    gradientColors: ['#0369A1', '#38BDF8'],
-    cardBgTint: '#E0F2FE',
+    accentColor: '#38BDF8',
+    gradientColors: ['#0C1D2E', '#075985'],
+    cardBgTint: 'rgba(56, 189, 248, 0.14)',
   },
 ];
 

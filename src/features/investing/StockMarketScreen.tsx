@@ -9,7 +9,7 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { STOCK_CATALOG, type StockSpec } from '@/config/markets';
 import { toDecimal, type MoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { formatIntegerCount, getPriceDeltaInfo } from './marketFormatters';
@@ -69,7 +69,7 @@ const StockRow = memo(function StockRow({
         <Text
           style={[
             styles.delta,
-            { color: delta.isUp ? colors.emeraldDark : colors.danger },
+            { color: delta.isUp ? colors.successAccent : colors.dangerAccent },
           ]}
           numberOfLines={1}
           adjustsFontSizeToFit
@@ -256,22 +256,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   pill: {
-    backgroundColor: '#E5E7EB',
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.full,
     paddingHorizontal: 16,
     paddingVertical: 9,
   },
   pillActive: {
-    backgroundColor: '#2B7FFF',
+    backgroundColor: colors.primarySubtle,
+    borderColor: colors.primaryBorder,
   },
   pillText: {
     ...typography.caption,
-    color: colors.textPrimary,
+    color: colors.textSecondary,
     fontWeight: '600',
     fontSize: 13.5,
   },
   pillTextActive: {
-    color: '#FFFFFF',
+    color: colors.primaryAccent,
   },
   listContent: {
     paddingHorizontal: spacing.lg,

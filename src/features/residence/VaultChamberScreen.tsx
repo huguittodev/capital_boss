@@ -31,7 +31,7 @@ import {
 } from '@/engine';
 import { StickyBalanceFooter } from '@/features/businesses/BusinessesScreen';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { VaultBlockGrid } from './components/VaultBlockGrid';
@@ -259,6 +259,7 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
                   keyboardType="number-pad"
                   style={styles.qtyInput}
                   placeholder="0"
+                  placeholderTextColor={colors.textMuted}
                 />
                 <View style={styles.presetRow}>
                   {tradeMode === 'buy' ? (
@@ -308,7 +309,7 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
                 disabled={!canExecuteTrade}
                 style={[
                   styles.tradeCta,
-                  { backgroundColor: tradeMode === 'buy' ? spec.accentColor : '#1E293B' },
+                  { backgroundColor: tradeMode === 'buy' ? spec.accentColor : colors.primary },
                   !canExecuteTrade && styles.disabledBtn,
                 ]}
               >
@@ -335,7 +336,7 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
                   <Text style={styles.cardTitle}>{t('residence.chamber.expansionTitle')}</Text>
                 </View>
                 <View style={styles.tierBadge}>
-                  <Shield size={13} color={colors.primary} />
+                  <Shield size={13} color={colors.primaryAccent} />
                   <Text style={styles.tierBadgeText}>Lv.{summary.expansionTier}</Text>
                 </View>
               </View>
@@ -358,7 +359,7 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
                         {t(`residence.chamber.package.${pkg.id}`)}
                       </Text>
                     </View>
-                    <View style={[styles.expansionCostPill, { backgroundColor: spec.cardBgTint }]}>
+                    <View style={styles.expansionCostPill}>
                       <Text style={[styles.expansionCostText, { color: spec.accentColor }]}>
                         {formatMoney(pkg.cost, i18n.language, { compact: true })}
                       </Text>
@@ -470,7 +471,9 @@ const styles = StyleSheet.create({
   },
   heroPriceStrip: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(15, 23, 42, 0.22)',
+    backgroundColor: colors.glassSurface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderSubtle,
     borderRadius: radii.lg,
     padding: spacing.sm,
     gap: spacing.sm,
@@ -497,6 +500,8 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.md,
     gap: spacing.sm,
@@ -520,7 +525,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radii.full,
@@ -528,7 +535,7 @@ const styles = StyleSheet.create({
   tierBadgeText: {
     ...typography.caption,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryAccent,
   },
   modeToggleRow: {
     flexDirection: 'row',
@@ -539,10 +546,13 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: radii.lg,
     backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     alignItems: 'center',
   },
   modePillDarkActive: {
-    backgroundColor: '#1E293B',
+    backgroundColor: colors.primary,
+    borderColor: colors.primaryBorder,
   },
   modePillText: {
     ...typography.body,
@@ -638,6 +648,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   expansionCostPill: {
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radii.full,

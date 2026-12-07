@@ -15,7 +15,7 @@ import {
   type OwnedProperty,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { getPropertyPhoto } from './propertyPhotos';
@@ -78,7 +78,7 @@ const OwnedPropertyCard = memo(function OwnedPropertyCard({
         <View style={styles.meta}>
           <Text style={styles.propName}>{t(spec.nameKey)}</Text>
           <View style={styles.cityRow}>
-            <MapPin size={14} color="#2B7FFF" />
+            <MapPin size={14} color={colors.primaryAccent} />
             <Text style={styles.cityText}>
               {t(spec.cityKey)} •{' '}
               {t('investing.propertyDetail.upgradeLevel', {
@@ -173,6 +173,8 @@ export function MyPropertiesScreen() {
 const styles = StyleSheet.create({
   emptyCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.xl,
     alignItems: 'center',
@@ -191,7 +193,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     ...typography.body,
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontWeight: '700',
   },
   list: {
@@ -199,13 +201,15 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     overflow: 'hidden',
   },
   cardPhoto: {
     width: '100%',
     height: 150,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: colors.surfaceElevated,
   },
   cardBody: {
     padding: spacing.lg,
@@ -231,7 +235,7 @@ const styles = StyleSheet.create({
   },
   rentHero: {
     ...typography.h2,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontVariant: ['tabular-nums'],
   },
   actionsRow: {
@@ -246,16 +250,16 @@ const styles = StyleSheet.create({
   },
   upgradeBtnText: {
     ...typography.body,
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     width: '100%',
     textAlign: 'center',
   },
   sellBtn: {
-    backgroundColor: colors.background,
-    borderColor: colors.borderAccent,
-    borderWidth: 1,
+    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.borderStrong,
+    borderWidth: borderWidths.hairline,
     borderRadius: radii.md,
     paddingVertical: 11,
     paddingHorizontal: spacing.md,
@@ -270,7 +274,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   disabledBtn: {
-    backgroundColor: colors.borderAccent,
-    opacity: 0.65,
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    opacity: 0.68,
   },
 });

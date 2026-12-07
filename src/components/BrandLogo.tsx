@@ -49,11 +49,11 @@ function renderStockGraphic(id: string, fallbackColor: string, fallbackLabel: st
     case 'hendaji':
       return (
         <>
-          <Ellipse cx="32" cy="30" rx="25" ry="15" fill="none" stroke="#1E3A8A" strokeWidth="4" />
+          <Ellipse cx="32" cy="30" rx="25" ry="15" fill="#172554" stroke="#60A5FA" strokeWidth="3.5" />
           <Path
             d="M21 40 L26 20 M43 20 L38 40 M23 31 C29 29 35 31 41 29"
-            stroke="#1E3A8A"
-            strokeWidth="4"
+            stroke="#E0F2FE"
+            strokeWidth="3.5"
             strokeLinecap="round"
             fill="none"
           />
@@ -61,7 +61,7 @@ function renderStockGraphic(id: string, fallbackColor: string, fallbackLabel: st
             x="32"
             y="55"
             textAnchor="middle"
-            fill="#1E3A8A"
+            fill="#93C5FD"
             fontSize="8.5"
             fontWeight="800"
             letterSpacing="0.8"

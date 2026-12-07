@@ -256,7 +256,7 @@ const localStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.surfaceInteractive,
     borderRadius: radii.full,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,

@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   progressTrack: {
     height: 6,
     borderRadius: radii.full,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: colors.surfaceInteractive,
     overflow: 'hidden',
   },
   progressFill: {
@@ -341,15 +341,15 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
   checkboxChecked: {
-    backgroundColor: colors.emerald,
-    borderColor: colors.emerald,
+    backgroundColor: colors.success,
+    borderColor: colors.success,
   },
   divider: {
     height: 1,
@@ -387,9 +387,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   expandedPanel: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.surfaceElevated,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: colors.borderSubtle,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     alignItems: 'center',
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
   },
   expandedHeading: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     fontWeight: '700',
   },
   expandedIncomeRow: {
@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   expandedTriangle: {
-    color: colors.emerald,
+    color: colors.successAccent,
     fontSize: 13,
   },
   expandedIncomeVal: {
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   },
   expandedPerk: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     fontWeight: '600',
     textAlign: 'center',
     marginTop: 4,
@@ -430,13 +430,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.primarySubtle,
+    borderTopWidth: 1,
+    borderTopColor: colors.primaryBorder,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
   },
   potentialBarText: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     fontWeight: '700',
   },
   potentialChevron: {
@@ -445,13 +447,15 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: colors.scrim,
     justifyContent: 'center',
     padding: spacing.lg,
   },
   modalCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: radii.xl,
+    backgroundColor: colors.glassElevated,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.xxl,
     padding: spacing.lg,
     gap: spacing.md,
   },
@@ -464,11 +468,12 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   textInput: {
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 10,
+    paddingVertical: 11,
     ...typography.body,
     color: colors.textPrimary,
   },
@@ -478,7 +483,11 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     flex: 1,
-    backgroundColor: colors.surface,
+    minHeight: 46,
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radii.md,
     paddingVertical: 12,
     alignItems: 'center',

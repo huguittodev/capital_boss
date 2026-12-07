@@ -8,7 +8,7 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { BANK_CARDS } from '@/config/cards';
 import { getNetWorth, gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 export function MyCardsScreen() {
@@ -38,7 +38,7 @@ export function MyCardsScreen() {
                 </View>
                 {isEquipped ? (
                   <View style={styles.equippedPill}>
-                    <CheckCircle2 size={14} color={colors.emeraldDark} />
+                    <CheckCircle2 size={14} color={colors.successAccent} />
                     <Text style={styles.equippedText}>{t('cards.equipped')}</Text>
                   </View>
                 ) : unlocked ? (
@@ -115,6 +115,8 @@ const styles = StyleSheet.create({
   },
   cardGroup: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.md,
     gap: spacing.sm,
@@ -143,24 +145,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexShrink: 0,
     gap: 4,
-    backgroundColor: colors.emeraldSoft,
+    backgroundColor: colors.successSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
     borderRadius: radii.full,
   },
   equippedText: {
     ...typography.caption,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontWeight: '700',
   },
   equipHint: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     fontWeight: '600',
     flexShrink: 0,
   },
   visualCard: {
     borderRadius: radii.lg,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
     padding: spacing.xl,
     gap: spacing.lg,
   },
@@ -181,7 +187,9 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   lockedCard: {
-    backgroundColor: '#CBD5E1',
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     padding: spacing.xl,
     flexDirection: 'row',
@@ -195,11 +203,11 @@ const styles = StyleSheet.create({
   },
   lockedLabel: {
     ...typography.caption,
-    color: '#475569',
+    color: colors.textSecondary,
   },
   lockedValue: {
     ...typography.h1,
-    color: '#1E293B',
+    color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   pressed: {

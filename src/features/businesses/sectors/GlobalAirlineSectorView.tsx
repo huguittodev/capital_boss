@@ -483,8 +483,8 @@ export function GlobalAirlineSectorView({
                   style={[
                     localStyles.togglePill,
                     airline.opsDirectorAutoMaintain
-                      ? { backgroundColor: colors.emeraldDark }
-                      : { backgroundColor: '#CBD5E1' },
+                      ? { backgroundColor: colors.success }
+                      : { backgroundColor: colors.surfaceInteractive },
                   ]}
                 >
                   <Text style={localStyles.togglePillText}>
@@ -804,11 +804,11 @@ const localStyles = StyleSheet.create({
   },
   optionPill: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surfaceElevated,
   },
   optionPillText: {
     ...typography.caption,

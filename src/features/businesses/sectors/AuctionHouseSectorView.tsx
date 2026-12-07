@@ -436,8 +436,8 @@ export function AuctionHouseSectorView({
                   style={[
                     localStyles.togglePill,
                     auction.autoSellerEnabled
-                      ? { backgroundColor: colors.emeraldDark }
-                      : { backgroundColor: '#CBD5E1' },
+                      ? { backgroundColor: colors.success }
+                      : { backgroundColor: colors.surfaceInteractive },
                   ]}
                 >
                   <Text style={localStyles.togglePillText}>
@@ -990,13 +990,13 @@ const localStyles = StyleSheet.create({
     paddingVertical: 4,
   },
   demandHot: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: colors.warningSubtle,
   },
   demandNormal: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.surfaceElevated,
   },
   demandLow: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.surfaceInteractive,
   },
   demandText: {
     ...typography.caption,
@@ -1010,7 +1010,9 @@ const localStyles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   partMiniChip: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
     borderRadius: radii.md,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
@@ -1073,11 +1075,11 @@ const localStyles = StyleSheet.create({
   },
   marginPill: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surfaceElevated,
   },
   marginPillText: {
     ...typography.caption,
@@ -1110,7 +1112,7 @@ const localStyles = StyleSheet.create({
   },
   progressTrack: {
     height: 6,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: colors.surfaceInteractive,
     borderRadius: radii.full,
     overflow: 'hidden',
   },
@@ -1147,19 +1149,22 @@ const localStyles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: colors.scrim,
     justifyContent: 'center',
     padding: spacing.lg,
   },
   modalCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: radii.xl,
+    backgroundColor: colors.glassElevated,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.xxl,
     padding: spacing.lg,
     gap: spacing.md,
   },
   inputBox: {
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,

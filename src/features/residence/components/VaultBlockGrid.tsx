@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { borderWidths, colors } from '@/theme';
+
 interface VaultBlockGridProps {
   readonly fillRatio: number;
   readonly ownedUnits: number;
@@ -62,6 +64,8 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   emptyBlock: {
-    backgroundColor: '#EEF2F6',
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
   },
 });

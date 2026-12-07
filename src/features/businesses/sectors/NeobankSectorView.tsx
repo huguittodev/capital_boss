@@ -390,7 +390,7 @@ const localStyles = StyleSheet.create({
   progressTrack: {
     height: 8,
     borderRadius: radii.full,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: colors.surfaceInteractive,
     overflow: 'hidden',
   },
   progressFill: {
@@ -450,7 +450,7 @@ const localStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.surfaceInteractive,
     borderRadius: radii.full,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,

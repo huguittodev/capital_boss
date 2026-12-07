@@ -34,7 +34,7 @@ export const AirlineRouteMap = memo(function AirlineRouteMap({
     <View style={styles.container}>
       <Svg width="100%" height={186} viewBox="0 0 100 90">
         {/* Stylized radar grid */}
-        <Rect x={0} y={0} width={100} height={90} rx={4} fill="#0F172A" />
+        <Rect x={0} y={0} width={100} height={90} rx={4} fill="#0B0B0F" />
         {[22, 45, 68].map((y) => (
           <Line
             key={`lat-${y}`}
@@ -42,7 +42,7 @@ export const AirlineRouteMap = memo(function AirlineRouteMap({
             y1={y}
             x2={98}
             y2={y}
-            stroke="rgba(148, 163, 184, 0.14)"
+            stroke="rgba(255, 255, 255, 0.06)"
             strokeWidth={0.3}
           />
         ))}
@@ -53,7 +53,7 @@ export const AirlineRouteMap = memo(function AirlineRouteMap({
             y1={4}
             x2={x}
             y2={86}
-            stroke="rgba(148, 163, 184, 0.14)"
+            stroke="rgba(255, 255, 255, 0.06)"
             strokeWidth={0.3}
           />
         ))}
@@ -61,27 +61,27 @@ export const AirlineRouteMap = memo(function AirlineRouteMap({
         {/* Stylized landmass silhouettes */}
         <Path
           d="M 8 18 L 32 16 L 34 38 L 22 44 L 10 38 Z"
-          fill="rgba(51, 65, 85, 0.55)"
+          fill="#1B1B22"
         />
         <Path
           d="M 18 46 L 30 48 L 38 64 L 31 82 L 24 72 Z"
-          fill="rgba(51, 65, 85, 0.55)"
+          fill="#1B1B22"
         />
         <Path
           d="M 43 18 L 57 18 L 56 36 L 43 37 Z"
-          fill="rgba(51, 65, 85, 0.55)"
+          fill="#1B1B22"
         />
         <Path
           d="M 46 39 L 61 40 L 63 58 L 56 77 L 48 64 Z"
-          fill="rgba(51, 65, 85, 0.55)"
+          fill="#1B1B22"
         />
         <Path
           d="M 58 22 L 91 22 L 92 48 L 76 60 L 60 44 Z"
-          fill="rgba(51, 65, 85, 0.55)"
+          fill="#1B1B22"
         />
         <Path
           d="M 83 68 L 95 69 L 94 82 L 84 80 Z"
-          fill="rgba(51, 65, 85, 0.55)"
+          fill="#1B1B22"
         />
 
         {/* Active Flight Arcs */}

@@ -12,7 +12,7 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { findStockSpec } from '@/config/markets';
 import { ZERO_MONEY, gteMoney, toDecimal, toMoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { AssetTradeView } from './AssetTradeView';
@@ -180,7 +180,7 @@ export function StockDetailScreen() {
             <Text
               style={[
                 styles.holdingPillDelta,
-                { color: positionDelta.isUp ? colors.emeraldDark : colors.danger },
+                { color: positionDelta.isUp ? colors.successAccent : colors.dangerAccent },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -336,7 +336,9 @@ const styles = StyleSheet.create({
   },
   holdingPill: {
     maxWidth: '100%',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
@@ -360,8 +362,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   primaryFullBtn: {
-    backgroundColor: '#2E7CF6',
-    borderRadius: 12,
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
     paddingVertical: 15,
     alignItems: 'center',
     justifyContent: 'center',
@@ -374,27 +376,29 @@ const styles = StyleSheet.create({
   },
   primarySplitBtn: {
     flex: 1,
-    backgroundColor: '#2E7CF6',
-    borderRadius: 12,
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
     paddingVertical: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
   softSplitBtn: {
     flex: 1,
-    backgroundColor: '#F1F5F9',
-    borderRadius: 12,
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.md,
     paddingVertical: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryBtnText: {
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontWeight: '600',
     fontSize: 16,
   },
   softSplitBtnText: {
-    color: '#2E7CF6',
+    color: colors.primaryAccent,
     fontWeight: '600',
     fontSize: 16,
   },

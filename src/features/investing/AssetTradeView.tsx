@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandLogo, type BrandAssetKind } from '@/components/BrandLogo';
 import type { MoneyString } from '@/engine';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { getPriceDeltaInfo } from './marketFormatters';
@@ -142,7 +142,7 @@ export function AssetTradeView({
             <Text
               style={[
                 styles.assetDelta,
-                { color: delta.isUp ? colors.emeraldDark : colors.danger },
+                { color: delta.isUp ? colors.successAccent : colors.dangerAccent },
               ]}
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 2,
-    borderBottomColor: '#2B7FFF',
+    borderBottomColor: colors.primary,
     paddingBottom: spacing.xs,
     gap: spacing.sm,
   },
@@ -332,13 +332,15 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   maxBtn: {
-    backgroundColor: '#2B7FFF',
+    backgroundColor: colors.primarySubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     paddingHorizontal: spacing.md,
     paddingVertical: 7,
     borderRadius: radii.sm,
   },
   maxBtnText: {
-    color: '#FFFFFF',
+    color: colors.primaryAccent,
     fontWeight: '700',
     fontSize: 14,
   },
@@ -375,7 +377,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   submitBtn: {
-    backgroundColor: '#2B7FFF',
+    backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingVertical: 14,
     paddingHorizontal: spacing.md,
@@ -383,16 +385,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   submitBtnDisabled: {
-    backgroundColor: '#4D95FF',
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     opacity: 0.72,
   },
   submitBtnText: {
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontWeight: '700',
     fontSize: 16,
   },
   submitBtnTextDisabled: {
-    color: '#1E3A8A',
+    color: colors.textDisabled,
   },
   pressed: {
     opacity: 0.85,

@@ -133,7 +133,7 @@ export function HoldingDetailScreen() {
       >
         {/* Executive Header */}
         <LinearGradient
-          colors={[blueprint.accentColor, '#0F172A']}
+          colors={[colors.surfaceElevated, colors.background]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}
@@ -470,10 +470,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   heroIconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: radii.full,
-    backgroundColor: 'rgba(15, 23, 42, 0.25)',
+    width: 40,
+    height: 40,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -486,15 +488,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(15, 23, 42, 0.28)',
-    borderRadius: radii.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 7,
+    paddingVertical: 8,
   },
   heroDangerPill: {
-    backgroundColor: 'rgba(220, 38, 38, 0.72)',
-    borderRadius: radii.full,
-    padding: 8,
+    backgroundColor: colors.dangerSubtle,
+    borderWidth: 1,
+    borderColor: colors.dangerBorder,
+    borderRadius: radii.md,
+    padding: 9,
   },
   heroActionText: {
     ...typography.caption,
@@ -526,16 +532,13 @@ const styles = StyleSheet.create({
   floatingCard: {
     marginHorizontal: spacing.lg,
     marginTop: -36,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
     borderRadius: radii.xl,
     padding: spacing.lg,
     alignItems: 'center',
     gap: spacing.xs,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
   },
   metricCaption: {
     ...typography.caption,
@@ -751,13 +754,15 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: colors.scrim,
     justifyContent: 'center',
     padding: spacing.lg,
   },
   modalCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: radii.xl,
+    backgroundColor: colors.glassElevated,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.xxl,
     padding: spacing.lg,
     gap: spacing.md,
   },

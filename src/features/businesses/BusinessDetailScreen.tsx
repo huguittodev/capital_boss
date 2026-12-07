@@ -415,8 +415,8 @@ export function BusinessDetailScreen() {
 const upgradeStyles = StyleSheet.create({
   card: {
     marginHorizontal: spacing.lg,
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
+    backgroundColor: colors.primarySubtle,
+    borderColor: colors.primaryBorder,
     borderWidth: 1,
     borderRadius: radii.xl,
     padding: spacing.md,
@@ -443,15 +443,15 @@ const upgradeStyles = StyleSheet.create({
   },
   timerText: {
     ...typography.body,
-    color: colors.primary,
-    fontWeight: '800',
+    color: colors.primaryAccent,
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
     flexShrink: 0,
   },
   track: {
     height: 8,
     borderRadius: radii.full,
-    backgroundColor: '#DBEAFE',
+    backgroundColor: colors.surfaceInteractive,
     overflow: 'hidden',
   },
   fill: {
@@ -460,17 +460,18 @@ const upgradeStyles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   adBtn: {
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.emerald,
+    backgroundColor: colors.success,
     borderRadius: radii.md,
     paddingVertical: 11,
   },
   adBtnText: {
-    ...typography.body,
-    color: '#FFFFFF',
+    ...typography.bodyMedium,
+    color: colors.textOnPrimary,
     fontWeight: '700',
   },
   waitHintRow: {

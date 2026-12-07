@@ -30,7 +30,7 @@ import {
   type VehicleCategory,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import {
@@ -62,7 +62,7 @@ type CategoryRowItem =
       readonly isOwned: boolean;
     };
 
-const GRADIENT_OVERLAY_COLORS = ['rgba(15, 23, 42, 0.28)', 'rgba(15, 23, 42, 0.72)'] as const;
+const GRADIENT_OVERLAY_COLORS = ['rgba(3, 3, 3, 0.25)', 'rgba(3, 3, 3, 0.85)'] as const;
 
 const keyExtractor = (item: CategoryRowItem) => item.key;
 
@@ -80,7 +80,7 @@ const FacilityUnlockCard = memo(function FacilityUnlockCard({
 
   return (
     <View style={styles.lockCard}>
-      <Lock size={26} color={isFacilityRouteView ? colors.textSecondary : colors.gold} />
+      <Lock size={26} color={isFacilityRouteView ? colors.textSecondary : colors.prestige} />
       <Text style={styles.lockTitle}>
         {t('items.detail.unlockFirst', {
           facility: t(spec.nameKey),
@@ -343,7 +343,7 @@ const CollectionItemCard = memo(function CollectionItemCard({
 
         {isOwned ? (
           <View style={styles.ownedPill}>
-            <CheckCircle2 size={14} color={colors.emeraldDark} />
+            <CheckCircle2 size={14} color={colors.successAccent} />
             <Text style={styles.ownedPillText}>{t('common.owned')}</Text>
           </View>
         ) : (
@@ -671,7 +671,9 @@ const styles = StyleSheet.create({
   collectionTabPill: {
     flex: 1,
     minWidth: 0,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
@@ -679,18 +681,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   collectionTabPillActive: {
-    backgroundColor: '#2B7FFF',
+    backgroundColor: colors.primarySubtle,
+    borderColor: colors.primaryBorder,
   },
   collectionTabText: {
     ...typography.caption,
-    color: colors.textPrimary,
+    color: colors.textSecondary,
     fontWeight: '700',
     fontSize: 13.5,
     width: '100%',
     textAlign: 'center',
   },
   collectionTabTextActive: {
-    color: '#FFFFFF',
+    color: colors.primaryAccent,
   },
   subtitle: {
     ...typography.body,
@@ -703,6 +706,8 @@ const styles = StyleSheet.create({
   },
   lockCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.xl,
     alignItems: 'center',
@@ -710,6 +715,8 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.xl,
     alignItems: 'center',
@@ -737,13 +744,15 @@ const styles = StyleSheet.create({
   },
   photoCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     overflow: 'hidden',
   },
   cardPhoto: {
     width: '100%',
     height: 185,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: colors.surfaceElevated,
   },
   photoCardFooter: {
     flexDirection: 'row',
@@ -774,7 +783,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   buyBtn: {
-    backgroundColor: '#2B7FFF',
+    backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: 11,
@@ -784,16 +793,16 @@ const styles = StyleSheet.create({
   },
   buyBtnText: {
     ...typography.body,
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontWeight: '700',
     fontSize: 14,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
   },
   sellBtn: {
-    backgroundColor: colors.emeraldSoft,
-    borderColor: colors.emerald,
-    borderWidth: 1,
+    backgroundColor: colors.successSubtle,
+    borderColor: colors.successBorder,
+    borderWidth: borderWidths.hairline,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
@@ -806,14 +815,14 @@ const styles = StyleSheet.create({
   sellBtnLabel: {
     ...typography.caption,
     fontSize: 11.5,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontWeight: '600',
     textAlign: 'center',
   },
   sellBtnPrice: {
     ...typography.body,
     fontSize: 14,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
@@ -823,18 +832,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexShrink: 0,
     gap: 4,
-    backgroundColor: colors.emeraldSoft,
+    backgroundColor: colors.successSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
   },
   ownedPillText: {
     ...typography.caption,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontWeight: '700',
   },
   disabledBtn: {
-    backgroundColor: '#CBD5E1',
-    opacity: 0.72,
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    opacity: 0.56,
   },
 });

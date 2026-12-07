@@ -9,7 +9,7 @@ import Svg, {
 } from 'react-native-svg';
 
 import type { MoneyString } from '@/engine';
-import { typography } from '@/theme/tokens';
+import { chartTheme, colors, typography } from '@/theme';
 
 interface DetailedPriceChartProps {
   readonly history: readonly MoneyString[];
@@ -84,7 +84,7 @@ function DetailedPriceChartBase({
   lastUpdatedAtMs,
   tickIntervalMs = CHART_TIME_STEP_MS,
   height = 250,
-  accentColor = '#3D7BE0',
+  accentColor = colors.primaryAccent,
   locale,
 }: DetailedPriceChartProps) {
   const rawUid = useId();
@@ -184,8 +184,8 @@ function DetailedPriceChartBase({
         <Svg width={plotWidth} height={TOP_PADDING + plotHeight + 4}>
           <Defs>
             <SvgLinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#5B8DEF" stopOpacity="0.12" />
-              <Stop offset="1" stopColor="#5B8DEF" stopOpacity="0.06" />
+              <Stop offset="0" stopColor={accentColor} stopOpacity="0.22" />
+              <Stop offset="1" stopColor={accentColor} stopOpacity="0.01" />
             </SvgLinearGradient>
           </Defs>
 
@@ -196,7 +196,7 @@ function DetailedPriceChartBase({
               y1={tick.y}
               x2={plotWidth}
               y2={tick.y}
-              stroke={index === 3 ? '#D5DCE6' : '#E6EAF0'}
+              stroke={index === 3 ? colors.borderStrong : chartTheme.gridLine}
               strokeWidth={index === 3 ? 1.1 : 0.9}
             />
           ))}
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   yTickLabel: {
     position: 'absolute',
     right: 8,
-    color: '#8A94A6',
+    color: colors.textMuted,
     fontSize: 12,
     fontWeight: '400',
     fontVariant: ['tabular-nums'],
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
   },
   xTickLabel: {
     ...typography.caption,
-    color: '#8A94A6',
+    color: colors.textMuted,
     fontSize: 12,
     fontWeight: '400',
     fontVariant: ['tabular-nums'],

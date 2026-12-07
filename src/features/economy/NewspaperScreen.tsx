@@ -14,7 +14,7 @@ import { ExecutiveCrisisModal } from '@/components/ExecutiveCrisisModal';
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 import { formatDuration } from '@/utils/format';
 
 function formatMultiplierPct(mult: number): string {
@@ -54,7 +54,7 @@ export function NewspaperScreen() {
           style={({ pressed }) => [styles.crisisBanner, pressed && styles.pressed]}
         >
           <View style={styles.crisisBannerLeft}>
-            <AlertTriangle size={20} color={colors.gold} />
+            <AlertTriangle size={20} color={colors.prestige} />
             <View style={styles.flex1}>
               <Text style={styles.crisisBannerTitle}>{t('newspaper.crisisBannerTitle')}</Text>
               <Text style={styles.crisisBannerSub} numberOfLines={1}>
@@ -69,7 +69,7 @@ export function NewspaperScreen() {
       {/* Macroeconomic Climate Card */}
       <View style={styles.macroCard}>
         <View style={styles.cardHeader}>
-          <Activity size={18} color={colors.primary} />
+          <Activity size={18} color={colors.primaryAccent} />
           <Text style={styles.cardTitle}>{t('newspaper.macroTitle')}</Text>
         </View>
 
@@ -120,7 +120,7 @@ export function NewspaperScreen() {
         return (
           <View style={styles.macroCard}>
             <View style={styles.cardHeader}>
-              <Gamepad2 size={18} color={colors.emeraldDark} />
+              <Gamepad2 size={18} color={colors.successAccent} />
               <Text style={styles.cardTitle}>{t('newspaper.gamingTrendTitle')}</Text>
               <View style={[styles.effectPill, styles.effectPositive]}>
                 <Text style={[styles.effectPillText, styles.emeraldText]}>
@@ -151,9 +151,9 @@ export function NewspaperScreen() {
               <View key={ev.id} style={styles.eventCard}>
                 <View style={styles.eventTop}>
                   {positiveRev ? (
-                    <TrendingUp size={18} color={colors.emeraldDark} />
+                    <TrendingUp size={18} color={colors.successAccent} />
                   ) : (
-                    <TrendingDown size={18} color={colors.danger} />
+                    <TrendingDown size={18} color={colors.dangerAccent} />
                   )}
                   <Text style={styles.eventTitle}>{t(ev.titleKey)}</Text>
                 </View>
@@ -260,9 +260,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    backgroundColor: colors.goldSoft,
-    borderWidth: 1,
-    borderColor: colors.gold,
+    backgroundColor: colors.prestigeSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.prestigeBorder,
     borderRadius: radii.xl,
     padding: spacing.md,
   },
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   },
   crisisBannerCta: {
     ...typography.caption,
-    color: colors.gold,
+    color: colors.prestige,
     fontWeight: '700',
     flexShrink: 0,
   },
@@ -294,6 +294,8 @@ const styles = StyleSheet.create({
   },
   macroCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.md,
@@ -316,11 +318,11 @@ const styles = StyleSheet.create({
   },
   cycleName: {
     ...typography.h1,
-    color: colors.primary,
+    color: colors.primaryAccent,
   },
   cycleImpact: {
     ...typography.caption,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontWeight: '700',
   },
   macroStatsRow: {
@@ -330,7 +332,9 @@ const styles = StyleSheet.create({
   macroStatBox: {
     flex: 1,
     minWidth: 0,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderSubtle,
     borderRadius: radii.md,
     padding: spacing.md,
     gap: 2,
@@ -355,11 +359,15 @@ const styles = StyleSheet.create({
   },
   emptyCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     padding: spacing.md,
   },
   eventCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.sm,
@@ -382,7 +390,9 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   sectorPill: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.full,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
@@ -394,14 +404,17 @@ const styles = StyleSheet.create({
   },
   effectPill: {
     borderRadius: radii.full,
+    borderWidth: borderWidths.hairline,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
   },
   effectPositive: {
-    backgroundColor: colors.emeraldSoft,
+    backgroundColor: colors.successSubtle,
+    borderColor: colors.successBorder,
   },
   effectNegative: {
-    backgroundColor: colors.dangerSoft,
+    backgroundColor: colors.dangerSubtle,
+    borderColor: colors.dangerBorder,
   },
   effectPillText: {
     ...typography.caption,
@@ -409,19 +422,21 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   emeraldText: {
-    color: colors.emeraldDark,
+    color: colors.successAccent,
   },
   dangerText: {
-    color: colors.danger,
+    color: colors.dangerAccent,
   },
   countdownText: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   newsCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     padding: spacing.md,
     gap: 4,
@@ -437,13 +452,13 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
   },
   dotPositive: {
-    backgroundColor: colors.emerald,
+    backgroundColor: colors.successAccent,
   },
   dotNegative: {
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerAccent,
   },
   dotNeutral: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryAccent,
   },
   newsTitle: {
     ...typography.body,

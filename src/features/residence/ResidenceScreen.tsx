@@ -21,12 +21,12 @@ import {
   type MoneyString,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { getEstatePhoto } from './residencePhotos';
 
-const HERO_OVERLAY_COLORS = ['rgba(15, 23, 42, 0.15)', 'rgba(15, 23, 42, 0.78)'] as const;
+const HERO_OVERLAY_COLORS = ['rgba(3, 3, 3, 0.20)', 'rgba(3, 3, 3, 0.86)'] as const;
 
 const EstateHeroCard = memo(function EstateHeroCard({
   estateId,
@@ -148,7 +148,7 @@ export function ResidenceScreen() {
         <EstateHeroCard estateId={residence.estateId} totalValue={summary.totalValue} />
 
         {/* Vault Chambers Card ("In the vault") */}
-        <LinearGradient colors={['#0F766E', '#155E75', '#1E293B']} style={styles.vaultCard}>
+        <LinearGradient colors={['#121216', '#1C1C21', '#242429']} style={styles.vaultCard}>
           <View style={styles.vaultHeaderRow}>
             <View style={styles.flex1}>
               <Text style={styles.vaultCaption}>{t('residence.inTheVault')}</Text>
@@ -223,7 +223,7 @@ export function ResidenceScreen() {
         {currentEstateSpec ? (
           <View style={styles.card}>
             <View style={styles.cardTop}>
-              <Shield size={20} color={colors.primary} />
+              <Shield size={20} color={colors.primaryAccent} />
               <View style={styles.flex1}>
                 <Text style={styles.cardTitle}>
                   {t('residence.securityCardTitle')} (Lv. {residence.securityLevel}/
@@ -261,7 +261,7 @@ export function ResidenceScreen() {
             return (
               <View key={spec.id} style={styles.card}>
                 <View style={styles.cardTop}>
-                  <Crown size={20} color={isOwned ? colors.gold : colors.primary} />
+                  <Crown size={20} color={isOwned ? colors.prestige : colors.primaryAccent} />
                   <View style={styles.flex1}>
                     <Text style={styles.cardTitle}>{t(spec.nameKey)}</Text>
                     <Text style={styles.mutedText}>{t(spec.descriptionKey)}</Text>
@@ -279,7 +279,7 @@ export function ResidenceScreen() {
 
                   {isOwned ? (
                     <View style={styles.ownedPill}>
-                      <CheckCircle2 size={14} color={colors.emeraldDark} />
+                      <CheckCircle2 size={14} color={colors.successAccent} />
                       <Text style={styles.ownedPillText}>{t('residence.ownedBadge')}</Text>
                     </View>
                   ) : isLowerTier ? (
@@ -312,8 +312,10 @@ const styles = StyleSheet.create({
   estatePhotoHero: {
     height: 168,
     borderRadius: radii.xl,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
     overflow: 'hidden',
-    backgroundColor: '#1E293B',
+    backgroundColor: colors.surfaceElevated,
   },
   heroOverlay: {
     flex: 1,
@@ -332,6 +334,8 @@ const styles = StyleSheet.create({
   },
   vaultCard: {
     borderRadius: radii.xl,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     padding: spacing.lg,
     gap: spacing.sm,
   },
@@ -343,27 +347,31 @@ const styles = StyleSheet.create({
   },
   vaultCaption: {
     ...typography.caption,
-    color: 'rgba(255, 255, 255, 0.78)',
+    color: colors.textSecondary,
   },
   vaultTotal: {
     ...typography.h1,
-    color: '#FFFFFF',
+    color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   vaultStatsPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    backgroundColor: colors.primarySubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     paddingHorizontal: spacing.md,
     paddingVertical: 5,
     borderRadius: radii.full,
   },
   vaultStatsText: {
     ...typography.caption,
-    color: '#FFFFFF',
+    color: colors.primaryAccent,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   chamberTile: {
-    backgroundColor: 'rgba(15, 23, 42, 0.28)',
+    backgroundColor: colors.glassSurface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderSubtle,
     borderRadius: radii.lg,
     padding: spacing.md,
     gap: spacing.xs,
@@ -429,6 +437,8 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.md,
@@ -460,7 +470,7 @@ const styles = StyleSheet.create({
   },
   slotsBadge: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     fontWeight: '700',
     flexShrink: 1,
   },
@@ -469,14 +479,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexShrink: 0,
     gap: 4,
-    backgroundColor: colors.emeraldSoft,
+    backgroundColor: colors.successSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
     paddingVertical: 5,
   },
   ownedPillText: {
     ...typography.caption,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontWeight: '700',
   },
   primaryBtn: {
@@ -488,7 +500,7 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     ...typography.body,
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     width: '100%',
@@ -505,17 +517,21 @@ const styles = StyleSheet.create({
   },
   smallPrimaryText: {
     ...typography.caption,
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
   },
   disabledBtn: {
-    backgroundColor: colors.borderAccent,
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     opacity: 0.65,
   },
   emptyNoticeCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     padding: spacing.md,
   },

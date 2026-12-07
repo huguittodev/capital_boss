@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop, Line } from 'react-native-svg';
 
 import type { MoneyString } from '@/engine';
-import { colors, radii, spacing, typography } from '@/theme';
+import { chartTheme, colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 interface GameSalesCurveChartProps {
@@ -83,7 +83,7 @@ function GameSalesCurveChartBase({
             y1={PAD_TOP}
             x2={CHART_W}
             y2={PAD_TOP}
-            stroke="#E2E8F0"
+            stroke={chartTheme.gridLine}
             strokeDasharray="3,3"
             strokeWidth="1"
           />
@@ -92,7 +92,7 @@ function GameSalesCurveChartBase({
             y1={CHART_H - PAD_BOTTOM}
             x2={CHART_W}
             y2={CHART_H - PAD_BOTTOM}
-            stroke="#E2E8F0"
+            stroke={chartTheme.gridLine}
             strokeDasharray="3,3"
             strokeWidth="1"
           />

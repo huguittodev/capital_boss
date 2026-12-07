@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { getForbsLeaderboard } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 export function ForbsScreen() {
@@ -22,7 +22,7 @@ export function ForbsScreen() {
       <PageHeader title={t('forbs.title')} />
 
       {/* Top 3 Podium Banner */}
-      <LinearGradient colors={[...colors.heroGradient]} style={styles.podiumCard}>
+      <LinearGradient colors={['#121216', '#1C1C21']} style={styles.podiumCard}>
         <View style={styles.podiumRow}>
           {topThree.map((entry) => (
             <View
@@ -34,9 +34,11 @@ export function ForbsScreen() {
             >
               <Trophy
                 size={entry.rank === 1 ? 26 : 20}
-                color={entry.rank === 1 ? '#FBBF24' : '#E2E8F0'}
+                color={entry.rank === 1 ? colors.prestige : colors.textSecondary}
               />
-              <Text style={styles.podiumRank}>{entry.rank}°</Text>
+              <Text style={[styles.podiumRank, entry.rank === 1 && styles.podiumRankFirst]}>
+                {entry.rank}°
+              </Text>
               <Text style={styles.podiumName} numberOfLines={1}>
                 {entry.name}
               </Text>
@@ -94,6 +96,8 @@ export function ForbsScreen() {
 const styles = StyleSheet.create({
   podiumCard: {
     borderRadius: radii.xl,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
     padding: spacing.lg,
   },
   podiumRow: {
@@ -105,28 +109,34 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     padding: spacing.md,
     gap: 4,
   },
   podiumFirst: {
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    backgroundColor: colors.prestigeSubtle,
+    borderColor: colors.prestigeBorder,
     paddingVertical: spacing.lg,
   },
   podiumRank: {
     ...typography.caption,
-    color: '#FBBF24',
+    color: colors.textSecondary,
     fontWeight: '700',
+  },
+  podiumRankFirst: {
+    color: colors.prestige,
   },
   podiumName: {
     ...typography.caption,
-    color: '#FFFFFF',
+    color: colors.textPrimary,
     fontWeight: '700',
   },
   podiumFortune: {
     ...typography.caption,
-    color: '#CBD5E1',
+    color: colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   list: {
@@ -137,13 +147,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     padding: spacing.md,
   },
   playerRowCard: {
-    backgroundColor: colors.emeraldSoft,
-    borderColor: colors.emerald,
-    borderWidth: 1,
+    backgroundColor: colors.primarySubtle,
+    borderColor: colors.primaryBorder,
+    borderWidth: borderWidths.hairline,
   },
   rankNum: {
     width: 34,
@@ -153,7 +165,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   playerRankText: {
-    color: colors.emeraldDark,
+    color: colors.primaryAccent,
   },
   rowMeta: {
     flex: 1,
@@ -174,14 +186,14 @@ const styles = StyleSheet.create({
   },
   youPill: {
     flexShrink: 0,
-    backgroundColor: colors.emerald,
+    backgroundColor: colors.primary,
     borderRadius: radii.full,
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
   youPillText: {
     fontSize: 10,
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontWeight: '700',
   },
   industryText: {

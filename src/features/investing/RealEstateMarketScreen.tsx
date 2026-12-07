@@ -10,7 +10,7 @@ import { StableImage } from '@/components/StableImage';
 import { REAL_ESTATE_CATALOG, type RealEstateSpec } from '@/config/markets';
 import { toDecimal, type MoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 import { formatInteger, formatMoney } from '@/utils/format';
 
 import { getPropertyPhoto } from './propertyPhotos';
@@ -76,7 +76,7 @@ const PropertyMarketCard = memo(function PropertyMarketCard({
         <View style={styles.cardLeft}>
           <Text style={styles.price}>{formatPropertyPrice(spec.price, i18n.language)}</Text>
           <View style={styles.locationRow}>
-            <MapPin size={15} color="#2B7FFF" />
+            <MapPin size={15} color={colors.primaryAccent} />
             <Text style={styles.locationText} numberOfLines={2}>
               {t(spec.cityKey)}
             </Text>
@@ -211,23 +211,26 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   pill: {
-    backgroundColor: '#E5E7EB',
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.full,
     paddingHorizontal: 16,
     paddingVertical: 9,
   },
   pillActive: {
-    backgroundColor: '#2B7FFF',
+    backgroundColor: colors.primarySubtle,
+    borderColor: colors.primaryBorder,
   },
   pillText: {
     ...typography.caption,
-    color: colors.textPrimary,
+    color: colors.textSecondary,
     fontWeight: '600',
     fontSize: 13.5,
     textAlign: 'center',
   },
   pillTextActive: {
-    color: '#FFFFFF',
+    color: colors.primaryAccent,
   },
   listContent: {
     paddingHorizontal: spacing.lg,
@@ -236,14 +239,16 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
   },
   card: {
-    backgroundColor: '#F3F6FA',
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     overflow: 'hidden',
   },
   photo: {
     width: '100%',
     height: 205,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: colors.surfaceElevated,
   },
   cardBody: {
     flexDirection: 'row',
@@ -276,12 +281,12 @@ const styles = StyleSheet.create({
   },
   rentBadge: {
     ...typography.caption,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontWeight: '600',
     marginTop: 2,
   },
   buyBtn: {
-    backgroundColor: '#2B7FFF',
+    backgroundColor: colors.primary,
     borderRadius: radii.md,
     minWidth: 108,
     flexShrink: 0,
@@ -291,19 +296,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buyBtnDisabled: {
-    backgroundColor: '#E5E7EB',
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
   },
   buyBtnText: {
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontWeight: '700',
     fontSize: 15,
     textAlign: 'center',
   },
   buyBtnTextDisabled: {
-    color: '#9CA3AF',
+    color: colors.textDisabled,
   },
   ownedBadge: {
-    backgroundColor: colors.emeraldSoft,
+    backgroundColor: colors.successSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
     borderRadius: radii.md,
     minWidth: 108,
     flexShrink: 0,
@@ -312,7 +321,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ownedBadgeText: {
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontWeight: '700',
     fontSize: 14,
     textAlign: 'center',

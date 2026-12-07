@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import type { MoneyString, SectorId } from '@/engine';
+import { colors } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { businessDetailStyles as styles } from './businessDetailStyles';
@@ -61,7 +62,7 @@ export function PrimaryExpansionCard({
           {showPositiveGrowth && expectedGrowth ? (
             <View style={styles.expansionMetricBlock}>
               <View style={styles.growthRow}>
-                <TrendingUp size={15} color="#047857" />
+                <TrendingUp size={15} color={colors.successAccent} />
                 <Text
                   style={styles.growthAmount}
                   numberOfLines={1}
@@ -85,7 +86,7 @@ export function PrimaryExpansionCard({
         disabled={!canUpgrade}
         style={[
           styles.primaryBtn,
-          canUpgrade ? { backgroundColor: accentColor } : styles.disabledBtn,
+          canUpgrade ? { backgroundColor: colors.primary } : styles.disabledBtn,
         ]}
       >
         <Text

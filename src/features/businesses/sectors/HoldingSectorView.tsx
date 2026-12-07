@@ -193,7 +193,7 @@ export function HoldingSectorView({
                 onPress={() => startMergerOperation(business.id, spec.id)}
                 style={[
                   localStyles.launchBtn,
-                  { backgroundColor: canLaunch ? accentColor : '#CBD5E1' },
+                  { backgroundColor: canLaunch ? colors.primary : colors.surfaceInteractive },
                 ]}
               >
                 {unlocked ? (
@@ -237,7 +237,9 @@ const localStyles = StyleSheet.create({
   opMetricPill: {
     ...typography.caption,
     color: colors.textSecondary,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
     borderRadius: radii.full,
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
