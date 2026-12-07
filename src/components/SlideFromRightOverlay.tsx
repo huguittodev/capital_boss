@@ -1,25 +1,36 @@
 import type { ComponentType, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, FadeIn, SlideInRight } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeIn,
+  SlideInRight,
+  useReducedMotion,
+} from 'react-native-reanimated';
 
-import { colors } from '@/theme';
+import { colors, durations } from '@/theme';
 
-const SLIDE_DURATION_MS = 165;
+const SLIDE_DURATION_MS = durations.normal;
 
 interface SlideFromRightOverlayProps {
   readonly children: ReactNode;
 }
 
 export function SlideFromRightOverlay({ children }: SlideFromRightOverlayProps) {
+  const reducedMotion = useReducedMotion();
+
   return (
     <View style={styles.root}>
       <Animated.View
         pointerEvents="none"
-        entering={FadeIn.duration(120)}
+        entering={reducedMotion ? undefined : FadeIn.duration(durations.immediate)}
         style={styles.scrim}
       />
       <Animated.View
-        entering={SlideInRight.duration(SLIDE_DURATION_MS).easing(Easing.out(Easing.cubic))}
+        entering={
+          reducedMotion
+            ? undefined
+            : SlideInRight.duration(SLIDE_DURATION_MS).easing(Easing.out(Easing.cubic))
+        }
         style={styles.sheet}
       >
         {children}
