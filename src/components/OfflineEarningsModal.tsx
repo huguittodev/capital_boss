@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, shadows, spacing, typography } from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
 
 export function OfflineEarningsModal() {
@@ -30,7 +30,7 @@ export function OfflineEarningsModal() {
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <View style={styles.badge}>
-            <Clock size={14} color={colors.emeraldDark} />
+            <Clock size={14} color={colors.successAccent} />
             <Text style={styles.badgeText}>{t('offlineModal.badge')}</Text>
           </View>
 
@@ -40,7 +40,7 @@ export function OfflineEarningsModal() {
           </Text>
 
           <View style={styles.amountBox}>
-            <Coins size={26} color={colors.emeraldDark} />
+            <Coins size={26} color={colors.successAccent} />
             <Text style={styles.amountText}>{formattedEarned}</Text>
           </View>
 
@@ -56,7 +56,7 @@ export function OfflineEarningsModal() {
               disabled={adWatchingPlacement !== null}
               style={({ pressed }) => [styles.adDoubleButton, pressed && styles.claimButtonPressed]}
             >
-              <PlaySquare size={18} color="#FFFFFF" />
+              <PlaySquare size={18} color={colors.textOnPrimary} />
               <Text style={styles.claimButtonText}>
                 {isWatchingAd ? t('ads.loadingAd') : t('offlineModal.doubleAdCta')}
               </Text>
@@ -79,7 +79,7 @@ export function OfflineEarningsModal() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.52)',
+    backgroundColor: colors.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.xl,
@@ -87,31 +87,29 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 380,
-    backgroundColor: colors.background,
-    borderColor: colors.border,
-    borderWidth: 1,
+    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.borderStrong,
+    borderWidth: borderWidths.hairline,
     borderRadius: radii.xl,
     padding: spacing.xl,
     gap: spacing.md,
     alignItems: 'center',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.16,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 8,
+    ...shadows.elevated,
   },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.emeraldSoft,
+    backgroundColor: colors.successSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
   badgeText: {
     ...typography.caption,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontWeight: '700',
     letterSpacing: 0.8,
   },
@@ -131,9 +129,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.emeraldSoft,
-    borderColor: colors.emerald,
-    borderWidth: 1,
+    backgroundColor: colors.successSubtle,
+    borderColor: colors.successBorder,
+    borderWidth: borderWidths.hairline,
     borderRadius: radii.lg,
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.md,
@@ -141,7 +139,7 @@ const styles = StyleSheet.create({
   },
   amountText: {
     ...typography.display,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontVariant: ['tabular-nums'],
   },
   cappedNote: {
@@ -156,9 +154,10 @@ const styles = StyleSheet.create({
   },
   adDoubleButton: {
     width: '100%',
+    minHeight: 48,
     flexDirection: 'row',
     gap: spacing.xs,
-    backgroundColor: colors.emerald,
+    backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingVertical: 14,
     alignItems: 'center',
@@ -166,17 +165,21 @@ const styles = StyleSheet.create({
   },
   claimButton: {
     width: '100%',
-    backgroundColor: colors.primary,
+    minHeight: 48,
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
     borderRadius: radii.md,
     paddingVertical: 14,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   claimButtonPressed: {
     opacity: 0.85,
   },
   claimButtonText: {
     ...typography.h2,
-    color: colors.textOnDark,
+    color: colors.textPrimary,
     fontWeight: '700',
   },
 });

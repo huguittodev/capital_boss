@@ -5,7 +5,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { EXECUTIVE_CRISIS_TEMPLATES } from '@/config/livingEconomy';
 import { ZERO_MONEY, gtMoney, gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, shadows, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 interface ExecutiveCrisisModalProps {
@@ -51,7 +51,7 @@ export function ExecutiveCrisisModal({ visible, onClose }: ExecutiveCrisisModalP
           >
             <View style={styles.topRow}>
               <View style={styles.badge}>
-                <AlertTriangle size={14} color={colors.gold} />
+                <AlertTriangle size={14} color={colors.prestige} />
                 <Text style={styles.badgeText} numberOfLines={1}>
                   {t('crisis.badge')}
                 </Text>
@@ -115,7 +115,7 @@ export function ExecutiveCrisisModal({ visible, onClose }: ExecutiveCrisisModalP
 
             <View style={styles.balanceRow}>
               <View style={styles.balanceLeft}>
-                <Wallet size={15} color={colors.emeraldDark} />
+                <Wallet size={15} color={colors.successAccent} />
                 <Text style={styles.balanceLabel} numberOfLines={1}>
                   {t('crisis.balanceLabel')}:
                 </Text>
@@ -139,15 +139,18 @@ export function ExecutiveCrisisModal({ visible, onClose }: ExecutiveCrisisModalP
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.58)',
+    backgroundColor: colors.scrim,
     justifyContent: 'center',
     padding: spacing.lg,
   },
   card: {
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
     borderRadius: radii.xl,
     maxHeight: '88%',
     overflow: 'hidden',
+    ...shadows.elevated,
   },
   cardScrollContent: {
     padding: spacing.xl,
@@ -162,14 +165,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.goldSoft,
+    backgroundColor: colors.prestigeSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.prestigeBorder,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
     paddingVertical: 4,
   },
   badgeText: {
     ...typography.caption,
-    color: colors.gold,
+    color: colors.prestige,
     fontWeight: '700',
   },
   closeBtn: {
@@ -181,6 +186,8 @@ const styles = StyleSheet.create({
   },
   dilemmaBox: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     padding: spacing.md,
     gap: 4,
@@ -200,14 +207,16 @@ const styles = StyleSheet.create({
   },
   optionPrimary: {
     backgroundColor: colors.primary,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryGlow,
   },
   optionSecondary: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderAccent,
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
   },
   optionDisabled: {
-    opacity: 0.55,
+    opacity: 0.52,
   },
   optionHeader: {
     flexDirection: 'row',
@@ -217,21 +226,21 @@ const styles = StyleSheet.create({
   },
   optionTitlePrimary: {
     ...typography.body,
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontWeight: '700',
     flex: 1,
     minWidth: 0,
   },
   optionCostPrimary: {
     ...typography.caption,
-    color: '#DBEAFE',
+    color: '#F3E8FF',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     flexShrink: 0,
   },
   optionEffectPrimary: {
     ...typography.caption,
-    color: '#EFF6FF',
+    color: '#EDE9FE',
   },
   optionTitleSecondary: {
     ...typography.body,
@@ -242,7 +251,7 @@ const styles = StyleSheet.create({
   },
   optionCostSecondary: {
     ...typography.caption,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     flexShrink: 0,
@@ -253,7 +262,7 @@ const styles = StyleSheet.create({
   },
   insufficientHint: {
     ...typography.caption,
-    color: '#FEE2E2',
+    color: colors.dangerAccent,
     fontWeight: '700',
   },
   balanceRow: {
@@ -262,7 +271,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
     paddingTop: spacing.xs,
-    borderTopWidth: 1,
+    borderTopWidth: borderWidths.hairline,
     borderTopColor: colors.border,
   },
   balanceLeft: {
@@ -278,7 +287,7 @@ const styles = StyleSheet.create({
   },
   balanceValue: {
     ...typography.body,
-    color: colors.emeraldDark,
+    color: colors.successAccent,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     flexShrink: 1,

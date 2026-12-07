@@ -170,7 +170,7 @@ export function BusinessDetailScreen() {
   }
 
   const negNet = isNegative(hourly.hourlyNetProfit);
-  const gradientColors = SECTOR_GRADIENTS[business.sectorId] ?? ['#2563EB', '#1D4ED8'];
+  const gradientColors = SECTOR_GRADIENTS[business.sectorId] ?? ['#1E1B4B', '#312E81'];
   const categoryMeta = BUSINESS_CATEGORIES.find((c) => c.sectorId === business.sectorId);
   const mergerMeta = MERGER_BLUEPRINTS.find((m) => m.resultSectorId === business.sectorId);
   const accentColor = categoryMeta?.accentColor ?? mergerMeta?.accentColor ?? colors.primary;

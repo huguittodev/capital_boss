@@ -150,7 +150,7 @@ export function NeobankSectorView({
               styles.noShrink,
               {
                 backgroundColor:
-                  metrics.netSpreadPct >= 0 ? colors.emeraldSoft : '#FEE2E2',
+                  metrics.netSpreadPct >= 0 ? colors.successSubtle : colors.dangerSubtle,
               },
             ]}
           >

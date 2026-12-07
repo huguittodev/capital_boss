@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, shadows, spacing, typography } from '@/theme';
 
 const STEPS = [
-  { key: 'step1', Icon: Coins, color: '#059669' },
-  { key: 'step2', Icon: Building2, color: '#2563EB' },
-  { key: 'step3', Icon: PlayCircle, color: '#7C3AED' },
-  { key: 'step4', Icon: TrendingUp, color: '#D97706' },
+  { key: 'step1', Icon: Coins, color: colors.successAccent },
+  { key: 'step2', Icon: Building2, color: colors.information },
+  { key: 'step3', Icon: PlayCircle, color: colors.primaryAccent },
+  { key: 'step4', Icon: TrendingUp, color: colors.prestige },
 ] as const;
 
 export function OnboardingTutorialModal() {
@@ -43,13 +43,13 @@ export function OnboardingTutorialModal() {
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <View style={styles.badge}>
-            <Sparkles size={14} color={colors.primary} />
+            <Sparkles size={14} color={colors.primaryAccent} />
             <Text style={styles.badgeText}>
               {t('tutorial.stepCounter', { current: stepIdx + 1, total: STEPS.length })}
             </Text>
           </View>
 
-          <View style={[styles.iconCircle, { backgroundColor: `${step.color}1A` }]}>
+          <View style={[styles.iconCircle, { backgroundColor: `${step.color}1F`, borderColor: `${step.color}40` }]}>
             <Icon size={32} color={step.color} />
           </View>
 
@@ -97,7 +97,7 @@ export function OnboardingTutorialModal() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.56)',
+    backgroundColor: colors.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.xl,
@@ -105,37 +105,36 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 380,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceElevated,
     borderRadius: radii.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
     padding: spacing.xl,
     gap: spacing.md,
     alignItems: 'center',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.18,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 8,
+    ...shadows.elevated,
   },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
     paddingVertical: 5,
   },
   badgeText: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     fontWeight: '700',
   },
   iconCircle: {
     width: 68,
     height: 68,
     borderRadius: radii.full,
+    borderWidth: borderWidths.hairline,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.xs,
@@ -160,11 +159,11 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: radii.full,
-    backgroundColor: colors.borderAccent,
+    backgroundColor: colors.surfaceInteractive,
   },
   dotActive: {
     width: 20,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryAccent,
   },
   btnRow: {
     width: '100%',
@@ -174,12 +173,14 @@ const styles = StyleSheet.create({
   },
   skipBtn: {
     flex: 1,
+    minHeight: 46,
     paddingVertical: 13,
     borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
     borderColor: colors.border,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   skipBtnText: {
     ...typography.body,
@@ -188,14 +189,16 @@ const styles = StyleSheet.create({
   },
   nextBtn: {
     flex: 2,
+    minHeight: 46,
     paddingVertical: 13,
     borderRadius: radii.lg,
     backgroundColor: colors.primary,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   nextBtnText: {
     ...typography.body,
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontWeight: '700',
   },
   pressed: {
