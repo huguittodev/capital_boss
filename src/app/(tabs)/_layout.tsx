@@ -6,7 +6,7 @@ import {
   TrendingUp,
   UserCircle2,
 } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ColorValue, StyleSheet, Text, View } from 'react-native';
 
@@ -16,9 +16,32 @@ import {
   hasAffordableNewBusiness,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors } from '@/theme';
+import { borderWidths, colors, navTheme, radii, typography } from '@/theme';
 
-function BusinessesTabIcon({ color, size }: { readonly color: ColorValue; readonly size: number }) {
+function ObsidianTabIcon({
+  focused,
+  children,
+}: {
+  readonly focused: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <View style={styles.iconWrap}>
+      {focused ? <View style={styles.activeIndicator} /> : null}
+      {children}
+    </View>
+  );
+}
+
+function BusinessesTabIcon({
+  color,
+  size,
+  focused,
+}: {
+  readonly color: ColorValue;
+  readonly size: number;
+  readonly focused: boolean;
+}) {
   const { t } = useTranslation();
   const businesses = useGameStore((s) => s.gameState.businesses);
   const balance = useGameStore((s) => s.gameState.profile.balance);
@@ -43,8 +66,8 @@ function BusinessesTabIcon({ color, size }: { readonly color: ColorValue; readon
   }, [businesses, balance, empireProgression, lastTickAtMs]);
 
   return (
-    <View style={styles.iconWrap}>
-      <Building2 color={color} size={size} />
+    <ObsidianTabIcon focused={focused}>
+      <Building2 color={color} size={size} strokeWidth={focused ? 2.1 : 1.8} />
       {showNew ? (
         <View style={styles.newBadgePill}>
           <Text style={styles.newBadgeText} numberOfLines={1}>
@@ -56,7 +79,7 @@ function BusinessesTabIcon({ color, size }: { readonly color: ColorValue; readon
           <Text style={styles.countBadgeText}>{actionableTotal}</Text>
         </View>
       ) : null}
-    </View>
+    </ObsidianTabIcon>
   );
 }
 
@@ -69,7 +92,11 @@ function EarningsTabIcon({ focused }: { readonly focused: boolean }) {
           focused ? styles.centerBadgeActive : styles.centerBadgeInactive,
         ]}
       >
-        <DollarSign color="#FFFFFF" size={18} strokeWidth={2.5} />
+        <DollarSign
+          color={focused ? colors.textOnPrimary : colors.textSecondary}
+          size={17}
+          strokeWidth={2.4}
+        />
       </View>
     </View>
   );
@@ -87,17 +114,18 @@ export default function TabsLayout() {
         freezeOnBlur: true,
         animation: 'none',
         tabBarAllowFontScaling: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarActiveTintColor: navTheme.active,
+        tabBarInactiveTintColor: navTheme.inactive,
         tabBarStyle: {
-          backgroundColor: colors.background,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: 60,
+          backgroundColor: colors.backgroundDeep,
+          borderTopColor: navTheme.border,
+          borderTopWidth: borderWidths.hairline,
+          height: 62,
           paddingBottom: 8,
           paddingTop: 6,
         },
         tabBarLabelStyle: {
+          fontFamily: typography.micro.fontFamily,
           fontSize: 11,
           fontWeight: '600',
         },
@@ -107,14 +135,20 @@ export default function TabsLayout() {
         name="investing"
         options={{
           title: t('tabs.investing'),
-          tabBarIcon: ({ color, size }) => <TrendingUp color={color} size={size} />,
+          tabBarIcon: ({ color, size, focused }) => (
+            <ObsidianTabIcon focused={focused}>
+              <TrendingUp color={color} size={size} strokeWidth={focused ? 2.1 : 1.8} />
+            </ObsidianTabIcon>
+          ),
         }}
       />
       <Tabs.Screen
         name="businesses"
         options={{
           title: t('tabs.business'),
-          tabBarIcon: ({ color, size }) => <BusinessesTabIcon color={color} size={size} />,
+          tabBarIcon: ({ color, size, focused }) => (
+            <BusinessesTabIcon color={color} size={size} focused={focused} />
+          ),
         }}
       />
       <Tabs.Screen
@@ -128,14 +162,22 @@ export default function TabsLayout() {
         name="items"
         options={{
           title: t('tabs.items'),
-          tabBarIcon: ({ color, size }) => <LayoutGrid color={color} size={size} />,
+          tabBarIcon: ({ color, size, focused }) => (
+            <ObsidianTabIcon focused={focused}>
+              <LayoutGrid color={color} size={size} strokeWidth={focused ? 2.1 : 1.8} />
+            </ObsidianTabIcon>
+          ),
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: t('tabs.profile'),
-          tabBarIcon: ({ color, size }) => <UserCircle2 color={color} size={size} />,
+          tabBarIcon: ({ color, size, focused }) => (
+            <ObsidianTabIcon focused={focused}>
+              <UserCircle2 color={color} size={size} strokeWidth={focused ? 2.1 : 1.8} />
+            </ObsidianTabIcon>
+          ),
         }}
       />
     </Tabs>
@@ -150,54 +192,65 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  activeIndicator: {
+    position: 'absolute',
+    top: -7,
+    width: 18,
+    height: 2,
+    borderRadius: radii.full,
+    backgroundColor: colors.primaryGlow,
+  },
   centerBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 32,
+    height: 32,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: borderWidths.hairline,
   },
   centerBadgeActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: navTheme.centerEmblemActive,
+    borderColor: colors.primaryBorder,
   },
   centerBadgeInactive: {
-    backgroundColor: colors.textMuted,
+    backgroundColor: navTheme.centerEmblemInactive,
+    borderColor: colors.borderStrong,
   },
   newBadgePill: {
     position: 'absolute',
     top: -6,
     right: -2,
-    backgroundColor: '#7C3AED',
-    borderRadius: 6,
+    backgroundColor: colors.primary,
+    borderRadius: radii.xs,
     paddingHorizontal: 5,
     paddingVertical: 1.5,
     borderWidth: 1,
-    borderColor: '#FFFFFF',
+    borderColor: colors.backgroundDeep,
   },
   newBadgeText: {
-    color: '#FFFFFF',
+    color: colors.textPrimary,
     fontSize: 9,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 11,
   },
   countBadge: {
     position: 'absolute',
     top: -4,
-    right: -10,
+    right: 4,
     minWidth: 17,
     height: 17,
-    borderRadius: 9,
-    backgroundColor: '#E11D48',
+    borderRadius: radii.full,
+    backgroundColor: colors.danger,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: colors.backgroundDeep,
   },
   countBadgeText: {
-    color: '#FFFFFF',
+    color: colors.textPrimary,
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 12,
   },
 });

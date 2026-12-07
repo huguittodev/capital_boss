@@ -1,24 +1,26 @@
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { borderWidths, colors, iconSizes, opacities, radii, spacing, typography } from '@/theme';
 
 interface PageHeaderProps {
   readonly title: string;
+  readonly rightSlot?: ReactNode;
 }
 
-export function PageHeader({ title }: PageHeaderProps) {
+export function PageHeader({ title, rightSlot }: PageHeaderProps) {
   const router = useRouter();
 
   return (
     <View style={styles.row}>
       <Pressable
         onPress={() => router.back()}
-        hitSlop={12}
+        hitSlop={10}
         style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
       >
-        <ArrowLeft size={24} color={colors.textPrimary} />
+        <ArrowLeft size={iconSizes.md} color={colors.textPrimary} />
       </Pressable>
       <Text
         style={styles.title}
@@ -28,10 +30,12 @@ export function PageHeader({ title }: PageHeaderProps) {
       >
         {title}
       </Text>
-      <View style={styles.spacer} />
+      <View style={styles.rightWrap}>{rightSlot}</View>
     </View>
   );
 }
+
+export const AppHeader = PageHeader;
 
 const styles = StyleSheet.create({
   row: {
@@ -42,8 +46,12 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -54,10 +62,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
     textAlign: 'center',
   },
-  spacer: {
-    width: 36,
+  rightWrap: {
+    minWidth: 40,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
   },
   pressed: {
-    opacity: 0.6,
+    backgroundColor: colors.surfaceInteractive,
+    opacity: opacities.pressed,
   },
 });

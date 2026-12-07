@@ -5,12 +5,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getBannerAdUnitId, getNativeBannerModule } from '@/services/ads';
-import { colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 
 /**
- * Persistent bottom monetization banner anchored below app navigation,
- * matching Business Empire's always-visible banner slot. Uses Google AdMob
- * native BannerAd in Dev/Release builds and a clean AdMob test-slot in Expo Go.
+ * Persistent bottom Obsidian banner slot anchored below navigation.
+ * Uses Google AdMob native BannerAd in Dev/Release builds and a subtle
+ * dark AdMob test indicator in Expo Go.
  */
 export function AdBannerSlot() {
   const { t } = useTranslation();
@@ -34,7 +34,7 @@ export function AdBannerSlot() {
       ) : (
         <View style={styles.fallbackSlot}>
           <View style={styles.adPill}>
-            <Tv size={12} color={colors.textPrimary} />
+            <Tv size={11} color={colors.textSecondary} />
             <Text style={styles.adPillText}>{t('ads.adLabel')}</Text>
           </View>
           <Text style={styles.fallbackText} numberOfLines={1}>
@@ -49,9 +49,9 @@ export function AdBannerSlot() {
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    backgroundColor: '#F8FAFC',
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    backgroundColor: colors.backgroundDeep,
+    borderTopWidth: borderWidths.hairline,
+    borderTopColor: colors.borderSubtle,
     paddingTop: 6,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
@@ -60,8 +60,8 @@ const styles = StyleSheet.create({
   fallbackSlot: {
     width: '100%',
     height: 44,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
     borderColor: colors.border,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
@@ -73,20 +73,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#E2E8F0',
-    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.xs,
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
   adPillText: {
-    ...typography.caption,
+    ...typography.micro,
     fontSize: 10,
-    fontWeight: '800',
-    color: colors.textPrimary,
+    color: colors.textSecondary,
   },
   fallbackText: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: colors.textMuted,
     flex: 1,
   },
 });

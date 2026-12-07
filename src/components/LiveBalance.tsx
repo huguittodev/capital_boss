@@ -47,7 +47,7 @@ export const LiveStickyBalanceFooter = memo(function LiveStickyBalanceFooter() {
   return (
     <View style={[styles.stickyBalanceBar, { paddingBottom: Math.max(spacing.md, insets.bottom) }]}>
       <View style={styles.stickyBalanceLeft}>
-        <Wallet size={16} color={colors.emeraldDark} />
+        <Wallet size={16} color={colors.successAccent} />
         <Text style={styles.stickyBalanceLabel} numberOfLines={1}>
           {t('businesses.balanceLabel')}:
         </Text>
@@ -70,9 +70,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.background,
+    backgroundColor: colors.glassSurface,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: colors.borderSubtle,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
@@ -88,8 +88,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   stickyBalanceValue: {
-    ...typography.body,
-    color: colors.emeraldDark,
+    ...typography.bodyMedium,
+    color: colors.successAccent,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     flexShrink: 1,

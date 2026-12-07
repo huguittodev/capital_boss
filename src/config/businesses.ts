@@ -1100,20 +1100,20 @@ export function isActiveBusinessSectorId(sectorId: string): sectorId is ActiveBu
 }
 
 export const SECTOR_GRADIENTS: Readonly<Record<SectorId, readonly [string, string]>> = {
-  coffee_chain: ['#D97706', '#92400E'],
-  game_studio: ['#8B5CF6', '#5B21B6'],
-  saas_startup: ['#3B82F6', '#1D4ED8'],
-  ev_automaker: ['#10B981', '#047857'],
-  esports_club: ['#F43F5E', '#BE123C'],
-  auction_house: ['#D97706', '#78350F'],
-  global_airline: ['#0284C7', '#1E3A8A'],
-  neobank: ['#0F766E', '#134E4A'],
-  property_developer: ['#D97706', '#78350F'],
-  fashion_house: ['#DB2777', '#831843'],
-  ai_lab: ['#4F46E5', '#312E81'],
-  entertainment_holding: ['#7C3AED', '#312E81'],
-  tech_holding: ['#2563EB', '#1E3A8A'],
-  mobility_holding: ['#059669', '#064E3B'],
+  coffee_chain: ['#261C14', '#141418'],
+  game_studio: ['#24173B', '#13131A'],
+  saas_startup: ['#142038', '#121319'],
+  ev_automaker: ['#122820', '#121417'],
+  esports_club: ['#2E1520', '#141216'],
+  auction_house: ['#282012', '#141316'],
+  global_airline: ['#112433', '#121318'],
+  neobank: ['#102624', '#121317'],
+  property_developer: ['#261E14', '#141317'],
+  fashion_house: ['#2B1526', '#141217'],
+  ai_lab: ['#1D1A3B', '#121218'],
+  entertainment_holding: ['#26163E', '#121218'],
+  tech_holding: ['#162140', '#121218'],
+  mobility_holding: ['#122B22', '#121218'],
 };
 
 export function isSupportedBusinessSectorId(sectorId: string): sectorId is SectorId {

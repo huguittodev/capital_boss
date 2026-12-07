@@ -8,18 +8,21 @@ interface ScreenContainerProps {
   readonly children: ReactNode;
   readonly noPadding?: boolean;
   readonly scrollable?: boolean;
+  readonly deepBackground?: boolean;
 }
 
 export function ScreenContainer({
   children,
   noPadding = false,
   scrollable = true,
+  deepBackground = false,
 }: ScreenContainerProps) {
   const insets = useSafeAreaInsets();
+  const bgStyle = deepBackground ? styles.deepBg : styles.baseBg;
 
   if (!scrollable) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={[styles.safeArea, bgStyle]} edges={['top', 'left', 'right']}>
         <View
           style={[
             styles.inner,
@@ -34,7 +37,7 @@ export function ScreenContainer({
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[styles.safeArea, bgStyle]} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
@@ -49,10 +52,17 @@ export function ScreenContainer({
   );
 }
 
+export const AppScreen = ScreenContainer;
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+  },
+  baseBg: {
     backgroundColor: colors.background,
+  },
+  deepBg: {
+    backgroundColor: colors.backgroundDeep,
   },
   scrollContent: {
     flexGrow: 1,
