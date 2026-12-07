@@ -112,14 +112,24 @@ export async function initializeMobileAds(): Promise<void> {
     adsInitializePromise = resolved;
     return resolved;
   }
-  const initPromise = initializer()
-    .initialize()
-    .then(
-      () => undefined,
-      () => undefined,
-    );
-  adsInitializePromise = initPromise;
-  return initPromise;
+  try {
+    const initPromise = initializer()
+      .initialize()
+      .then(
+        () => undefined,
+        () => undefined,
+      );
+    adsInitializePromise = initPromise;
+    return initPromise;
+  } catch {
+    const resolved = Promise.resolve();
+    adsInitializePromise = resolved;
+    return resolved;
+  }
+}
+
+export function whenMobileAdsInitialized(): Promise<void> {
+  return initializeMobileAds();
 }
 
 async function probeEndpoint(url: string, timeoutMs: number): Promise<boolean> {

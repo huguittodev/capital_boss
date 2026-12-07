@@ -4,9 +4,9 @@
  * never commit production ad credentials into the repository.
  */
 export const ADMOB_TEST_IDS = {
-  ANDROID_BANNER: 'ca-app-pub-7268796706023421/2135965200',
+  ANDROID_BANNER: 'ca-app-pub-3940256099942544/6300978111',
   IOS_BANNER: 'ca-app-pub-3940256099942544/2934735716',
-  ANDROID_REWARDED: 'ca-app-pub-7268796706023421/9715072328',
+  ANDROID_REWARDED: 'ca-app-pub-3940256099942544/5224354917',
   IOS_REWARDED: 'ca-app-pub-3940256099942544/1712485313',
 } as const;
 
