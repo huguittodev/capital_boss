@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
@@ -15,7 +16,10 @@ interface AirlineRouteMapProps {
   readonly activeRoutes: readonly AirlineActiveRoute[];
 }
 
-export function AirlineRouteMap({ unlockedRegions, activeRoutes }: AirlineRouteMapProps) {
+export const AirlineRouteMap = memo(function AirlineRouteMap({
+  unlockedRegions,
+  activeRoutes,
+}: AirlineRouteMapProps) {
   const unlockedSet = new Set(unlockedRegions);
   const activeAirportSet = new Set<string>();
   for (const r of activeRoutes) {
@@ -146,7 +150,7 @@ export function AirlineRouteMap({ unlockedRegions, activeRoutes }: AirlineRouteM
       </Svg>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

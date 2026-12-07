@@ -17,6 +17,7 @@ import {
   createMarketWorkingBuffers,
   finalizeMarketWorkingBuffers,
   stepMarketWorkingBuffers,
+  type MarketWorkingBuffers,
 } from './markets';
 import {
   MoneyDecimal,
@@ -51,7 +52,7 @@ import {
   stepSaasAtBoundary,
 } from './sectors/saas';
 import {
-  computeBusinessHourlyExact,
+  computeBusinessesTotalHourlyExact,
   computeRealEstateHourlyRentExact,
   syncEmpireProgression,
 } from './selectors';
@@ -206,9 +207,16 @@ export function advanceSimulationTo(
   let marketRng = streams.market;
   let economyRng = streams.economy;
   let gameplayRng = streams.gameplay;
-  const marketBuffers = createMarketWorkingBuffers(effectiveState.market);
-
-  let businesses = [...effectiveState.businesses];
+  let marketBuffers: MarketWorkingBuffers | null = null;
+  let mutableBusinesses: BusinessEntity[] | null = null;
+  let businesses: readonly BusinessEntity[] = effectiveState.businesses;
+  const setBusinessAt = (index: number, nextBiz: BusinessEntity): void => {
+    if (!mutableBusinesses) {
+      mutableBusinesses = [...effectiveState.businesses];
+      businesses = mutableBusinesses;
+    }
+    mutableBusinesses[index] = nextBiz;
+  };
   let economy = effectiveState.economy;
   let newsFeed = effectiveState.newsFeed;
   let pendingCrisis = effectiveState.pendingCrisis;
@@ -265,6 +273,7 @@ export function advanceSimulationTo(
 
   let cachedBusinessesHourlyNet = toDecimal(0);
   let businessesCacheDirty = businesses.length > 0;
+  let cachedUnsteppedStockHourlyExact: InstanceType<typeof MoneyDecimal> | null = null;
 
   const applySegmentEarnings = (segStart: TimestampMs, segEnd: TimestampMs): void => {
     if (!hasPassiveStreams || segEnd <= segStart) {
@@ -288,10 +297,10 @@ export function advanceSimulationTo(
           ecoMods.gameFanMult,
         );
         if (segDelta.studio !== biz.gameStudioState) {
-          businesses[i] = {
+          setBusinessAt(i, {
             ...biz,
             gameStudioState: segDelta.studio,
-          };
+          });
           const dEntry = ensureDigestEntry(biz.id);
           dEntry.copies += segDelta.copiesSoldDelta;
           dEntry.fans += segDelta.fansGainedDelta;
@@ -301,28 +310,39 @@ export function advanceSimulationTo(
     }
 
     let stockHourlyExact = toDecimal(0);
-    for (let i = 0; i < stockDividendFactors.length; i += 1) {
-      const item = stockDividendFactors[i]!;
-      const stockEntry = marketBuffers.stocks[item.stockId];
-      if (stockEntry) {
-        stockHourlyExact = stockHourlyExact.plus(stockEntry.priceDec.times(item.rateFactor));
+    if (stockDividendFactors.length > 0) {
+      if (marketBuffers) {
+        for (let i = 0; i < stockDividendFactors.length; i += 1) {
+          const item = stockDividendFactors[i]!;
+          const stockEntry = marketBuffers.stocks[item.stockId];
+          if (stockEntry) {
+            stockHourlyExact = stockHourlyExact.plus(stockEntry.priceDec.times(item.rateFactor));
+          }
+        }
+      } else {
+        if (cachedUnsteppedStockHourlyExact === null) {
+          let sum = toDecimal(0);
+          for (let i = 0; i < stockDividendFactors.length; i += 1) {
+            const item = stockDividendFactors[i]!;
+            const stockState = effectiveState.market.stocks[item.stockId];
+            if (stockState) {
+              sum = sum.plus(toDecimal(stockState.currentPrice).times(item.rateFactor));
+            }
+          }
+          cachedUnsteppedStockHourlyExact = sum;
+        }
+        stockHourlyExact = cachedUnsteppedStockHourlyExact;
       }
     }
 
     if (businessesCacheDirty) {
-      let bizSum = toDecimal(0);
-      for (const business of businesses) {
-        const hourly = computeBusinessHourlyExact(
-          business,
-          economy,
-          segStart,
-          businesses,
-          effectiveState.holdings,
-          effectiveState.ecosystemLinks,
-        );
-        bizSum = bizSum.plus(hourly.net);
-      }
-      cachedBusinessesHourlyNet = bizSum;
+      cachedBusinessesHourlyNet = computeBusinessesTotalHourlyExact(
+        businesses,
+        economy,
+        segStart,
+        effectiveState.holdings,
+        effectiveState.ecosystemLinks,
+      );
       businessesCacheDirty = false;
     }
 
@@ -350,7 +370,10 @@ export function advanceSimulationTo(
   let curMs = startMs;
 
   while (true) {
-    const rawNextMarketMs = marketBuffers.lastUpdatedAtMs + ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS;
+    const currentMarketUpdatedAtMs = marketBuffers
+      ? marketBuffers.lastUpdatedAtMs
+      : effectiveState.market.lastUpdatedAtMs;
+    const rawNextMarketMs = currentMarketUpdatedAtMs + ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS;
     const marketCandidate =
       rawNextMarketMs <= endMs ? Math.max(curMs, rawNextMarketMs) : null;
 
@@ -388,6 +411,9 @@ export function advanceSimulationTo(
     let advancedAnything = false;
 
     if (marketCandidate === nextBoundary) {
+      if (!marketBuffers) {
+        marketBuffers = createMarketWorkingBuffers(effectiveState.market);
+      }
       marketRng = stepMarketWorkingBuffers(marketBuffers, marketRng, economy.cyclePhase);
       advancedAnything = true;
     }
@@ -431,7 +457,7 @@ export function advanceSimulationTo(
           if (stStep.changed) {
             advancedAnything = true;
             businessesCacheDirty = true;
-            businesses[i] = { ...biz, gameStudioState: stStep.studio };
+            setBusinessAt(i, { ...biz, gameStudioState: stStep.studio });
             if (stStep.reviewsRevealedCount > 0 || stStep.retiredGameTitles.length > 0) {
               const dEntry = ensureDigestEntry(biz.id);
               dEntry.reviews += stStep.reviewsRevealedCount;
@@ -453,7 +479,7 @@ export function advanceSimulationTo(
           if (saasStep.changed) {
             advancedAnything = true;
             businessesCacheDirty = true;
-            businesses[i] = saasStep.business;
+            setBusinessAt(i, saasStep.business);
             balance = saasStep.balance;
             nextTxSeq = saasStep.nextTxSeq;
             gameplayRng = saasStep.gameplayRng;
@@ -472,7 +498,7 @@ export function advanceSimulationTo(
           if (auctionStep.changed) {
             advancedAnything = true;
             businessesCacheDirty = true;
-            businesses[i] = auctionStep.business;
+            setBusinessAt(i, auctionStep.business);
             balance = auctionStep.balance;
             totalEarnedLifetime = auctionStep.totalEarnedLifetime;
             nextTxSeq = auctionStep.nextTxSeq;
@@ -489,7 +515,7 @@ export function advanceSimulationTo(
           if (airlineStep.changed) {
             advancedAnything = true;
             businessesCacheDirty = true;
-            businesses[i] = airlineStep.business;
+            setBusinessAt(i, airlineStep.business);
             balance = airlineStep.balance;
             nextTxSeq = airlineStep.nextTxSeq;
           }
@@ -504,7 +530,7 @@ export function advanceSimulationTo(
           if (bankStep.changed) {
             advancedAnything = true;
             businessesCacheDirty = true;
-            businesses[i] = bankStep.business;
+            setBusinessAt(i, bankStep.business);
           }
         } else if (
           biz.sectorId === 'fashion_house' &&
@@ -514,14 +540,14 @@ export function advanceSimulationTo(
         ) {
           advancedAnything = true;
           businessesCacheDirty = true;
-          businesses[i] = {
+          setBusinessAt(i, {
             ...biz,
             fashionState: {
               ...biz.fashionState,
               activeDropId: null,
               activeDropEndsAtMs: 0,
             },
-          };
+          });
         }
       }
     }
@@ -572,7 +598,9 @@ export function advanceSimulationTo(
   }
 
   const isOfflineSummaryWindow = cappedElapsedMs >= ECONOMY_CONFIG.MIN_OFFLINE_MODAL_SECONDS * 1000;
-  const finalizedMarket = finalizeMarketWorkingBuffers(marketBuffers);
+  const finalizedMarket = marketBuffers
+    ? finalizeMarketWorkingBuffers(marketBuffers)
+    : effectiveState.market;
   const skippedMs = wasCapped ? nowMs - endMs : 0;
 
   const earned = toMoneyString(totalEarnedPeriod);

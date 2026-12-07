@@ -39,8 +39,14 @@ export function ProfileScreen() {
   const resetProgress = useGameStore((s) => s.resetProgress);
 
   const breakdown = useMemo(() => getFortuneBreakdown(gameState), [gameState]);
-  const rankProgress = useMemo(() => getEmpireRankProgress(gameState), [gameState]);
-  const { playerRank } = useMemo(() => getForbsLeaderboard(gameState), [gameState]);
+  const rankProgress = useMemo(
+    () => getEmpireRankProgress(gameState, breakdown.totalFortune),
+    [gameState, breakdown.totalFortune],
+  );
+  const { playerRank } = useMemo(
+    () => getForbsLeaderboard(gameState, breakdown.totalFortune),
+    [gameState, breakdown.totalFortune],
+  );
   const stockSummary = useMemo(() => getStockPortfolioSummary(gameState), [gameState]);
   const residenceSummary = useMemo(
     () => getResidenceVaultSummary(gameState.residence),

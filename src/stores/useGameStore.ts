@@ -350,7 +350,31 @@ function prependTransactions(
   return [...incoming, ...existing].slice(0, 50);
 }
 
+const SAVE_DEBOUNCE_MS = 1200;
+let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingSaveTransactions: TransactionRecord[] = [];
+
+function cancelScheduledSave(): void {
+  if (saveDebounceTimer !== null) {
+    clearTimeout(saveDebounceTimer);
+    saveDebounceTimer = null;
+  }
+}
+
 export const useGameStore = create<GameStoreState>((set, get) => {
+  const scheduleCoalescedSave = (txs: readonly TransactionRecord[]): void => {
+    if (txs.length > 0) {
+      pendingSaveTransactions.push(...txs);
+    }
+    cancelScheduledSave();
+    saveDebounceTimer = setTimeout(() => {
+      saveDebounceTimer = null;
+      if (!get().autosaveBlocked) {
+        void get().flushSave(false);
+      }
+    }, SAVE_DEBOUNCE_MS);
+  };
+
   const commitEngineAction = (
     result: EngineResult<{ readonly transaction?: TransactionRecord }>,
     successSfx: SfxKey,
@@ -370,10 +394,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       gameState: nextGameState,
       recentTransactions: nextTransactions,
       lastErrorReason: null,
-      isDirty: false,
+      isDirty: !persistBlocked,
     });
     if (!persistBlocked) {
-      void saveGameSnapshot(nextGameState, txs);
+      scheduleCoalescedSave(txs);
     }
     return true;
   };
@@ -1019,15 +1043,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     flushSave: async (force = false) => {
+      cancelScheduledSave();
       const { isHydrated, isDirty, gameState, autosaveBlocked } = get();
-      if (!isHydrated || autosaveBlocked || (!isDirty && !force)) {
+      if (!isHydrated || autosaveBlocked || (!isDirty && pendingSaveTransactions.length === 0 && !force)) {
         return;
       }
-      await saveGameSnapshot(gameState);
+      const drainedTxs = pendingSaveTransactions;
+      pendingSaveTransactions = [];
+      await saveGameSnapshot(gameState, drainedTxs);
       set({ isDirty: false });
     },
 
     handleResume: async () => {
+      cancelScheduledSave();
       const { isHydrated, gameState, recentTransactions, autosaveBlocked } = get();
       if (!isHydrated || autosaveBlocked) {
         return;
@@ -1036,6 +1064,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const settled = settleTimeElapsed(gameState, nowMs);
       const nextState = applyStudioOfflineDigests(settled.state, settled.summary);
       const newTxs = settled.transaction ? [settled.transaction] : [];
+      const combinedTxs = [...pendingSaveTransactions, ...newTxs];
+      pendingSaveTransactions = [];
       const nextTxs = prependTransactions(recentTransactions, newTxs);
 
       const shouldShowModal =
@@ -1049,7 +1079,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         isDirty: false,
       }));
 
-      await saveGameSnapshot(nextState, newTxs);
+      await saveGameSnapshot(nextState, combinedTxs);
     },
 
     dismissOfflineModal: () => {
@@ -1079,6 +1109,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     importBackupJson: async (rawJson) => {
+      cancelScheduledSave();
+      pendingSaveTransactions = [];
       const nowMs = sessionClock.syncOnResume();
       const result = await importSaveData(rawJson, nowMs);
       if (result.ok) {
@@ -1099,6 +1131,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     restorePreviousBackup: async () => {
+      cancelScheduledSave();
+      pendingSaveTransactions = [];
       const nowMs = sessionClock.syncOnResume();
       const result = await restorePreImportBackup(nowMs);
       if (result.ok) {
@@ -1119,6 +1153,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     resetProgress: async () => {
+      cancelScheduledSave();
+      pendingSaveTransactions = [];
       await clearAllSaveData();
       const nowMs = sessionClock.syncOnResume();
       const freshState = createInitialGameState(nowMs & 0xffffffff, nowMs);

@@ -372,7 +372,7 @@ export function createInitialMarketState(
 export interface MarketAssetWorkingBuffer {
   priceDec: InstanceType<typeof MoneyDecimal>;
   prevDec: InstanceType<typeof MoneyDecimal>;
-  readonly historyRing: InstanceType<typeof MoneyDecimal>[];
+  readonly historyRing: MoneyString[];
   ringHead: number;
   ringLength: number;
 }
@@ -391,9 +391,9 @@ function buildAssetWorkingBuffer(
   const maxLen = ECONOMY_CONFIG.MARKET_HISTORY_LENGTH;
   const rawHist = existing ? existing.history : [spec.fairPrice];
   const sliced = rawHist.length > maxLen ? rawHist.slice(rawHist.length - maxLen) : rawHist;
-  const historyRing = new Array<InstanceType<typeof MoneyDecimal>>(maxLen);
+  const historyRing = new Array<MoneyString>(maxLen);
   for (let i = 0; i < sliced.length; i += 1) {
-    historyRing[i] = toDecimal(sliced[i]!);
+    historyRing[i] = sliced[i]!;
   }
   return {
     priceDec: existing ? toDecimal(existing.currentPrice) : spec.fairDec,
@@ -406,7 +406,7 @@ function buildAssetWorkingBuffer(
 
 function pushRingValue(
   entry: MarketAssetWorkingBuffer,
-  val: InstanceType<typeof MoneyDecimal>,
+  val: MoneyString,
   maxLen: number,
 ): void {
   entry.historyRing[entry.ringHead] = val;
@@ -421,8 +421,7 @@ function extractRingStrings(entry: MarketAssetWorkingBuffer, maxLen: number): Mo
   const start = count === maxLen ? entry.ringHead : 0;
   const out = new Array<MoneyString>(count);
   for (let i = 0; i < count; i += 1) {
-    const dec = entry.historyRing[(start + i) % maxLen]!;
-    out[i] = toMoneyString(dec);
+    out[i] = entry.historyRing[(start + i) % maxLen]!;
   }
   return out;
 }
@@ -472,7 +471,7 @@ export function stepMarketWorkingBuffers(
     const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng, cyclePhase);
     entry.priceDec = nextDec;
     currentRng = nextRng;
-    pushRingValue(entry, nextDec, maxLen);
+    pushRingValue(entry, toMoneyString(nextDec), maxLen);
   }
 
   for (let i = 0; i < PRECOMPUTED_CRYPTO_SPECS.length; i += 1) {
@@ -482,7 +481,7 @@ export function stepMarketWorkingBuffers(
     const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng, cyclePhase);
     entry.priceDec = nextDec;
     currentRng = nextRng;
-    pushRingValue(entry, nextDec, maxLen);
+    pushRingValue(entry, toMoneyString(nextDec), maxLen);
   }
 
   for (let i = 0; i < PRECOMPUTED_COMMODITY_SPECS.length; i += 1) {
@@ -492,7 +491,7 @@ export function stepMarketWorkingBuffers(
     const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng, cyclePhase);
     entry.priceDec = nextDec;
     currentRng = nextRng;
-    pushRingValue(entry, nextDec, maxLen);
+    pushRingValue(entry, toMoneyString(nextDec), maxLen);
   }
 
   buffers.lastUpdatedAtMs += ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS;

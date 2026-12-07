@@ -87,6 +87,7 @@ export type ImportSaveResult =
     };
 
 let writeQueue: Promise<void> = Promise.resolve();
+const lastValidMainByDb = new WeakMap<SqlDatabaseLike, string>();
 
 function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
   const result = writeQueue.then(task);
@@ -240,8 +241,9 @@ export function saveGameSnapshot(
         [PRIMARY_SLOT_ID],
       );
       if (existingMain) {
-        const validPrevious = parseStoredSaveJson(existingMain.state_json, savedAtMs);
-        if (validPrevious.ok) {
+        const isKnownValid = existingMain.state_json === lastValidMainByDb.get(db);
+        const canPromote = isKnownValid || parseStoredSaveJson(existingMain.state_json, savedAtMs).ok;
+        if (canPromote) {
           await db.runAsync(
             `INSERT OR REPLACE INTO save_slots (slot_id, schema_version, state_json, updated_at_ms)
              VALUES (?, ?, ?, ?);`,
@@ -260,6 +262,7 @@ export function saveGameSnapshot(
          VALUES (?, ?, ?, ?);`,
         [PRIMARY_SLOT_ID, stateToPersist.schemaVersion, serialized, savedAtMs],
       );
+      lastValidMainByDb.set(db, serialized);
 
       for (const tx of newTransactions) {
         await db.runAsync(
@@ -348,6 +351,7 @@ export async function importSaveData(
            VALUES (?, ?, ?, ?);`,
           [PRIMARY_SLOT_ID, importedState.schemaVersion, serialized, nowMs],
         );
+        lastValidMainByDb.set(db, serialized);
       });
     });
   } catch (err) {
@@ -423,6 +427,7 @@ export async function restorePreImportBackup(
            VALUES (?, ?, ?, ?);`,
           [PRIMARY_SLOT_ID, restoredState.schemaVersion, serialized, nowMs],
         );
+        lastValidMainByDb.set(db, serialized);
       });
 
       return {
@@ -529,6 +534,7 @@ export function savePreferences(
 export function clearAllSaveData(dbOverride?: SqlDatabaseLike): Promise<void> {
   return enqueueWrite(async () => {
     const db = await resolveDb(dbOverride);
+    lastValidMainByDb.delete(db);
     await db.withTransactionAsync(async () => {
       await db.runAsync('DELETE FROM save_slots;');
       await db.runAsync('DELETE FROM transactions;');

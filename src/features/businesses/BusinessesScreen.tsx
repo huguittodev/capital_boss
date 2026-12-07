@@ -20,7 +20,7 @@ import {
   Trophy,
   Wallet,
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,22 +32,23 @@ import {
   BUSINESS_CATEGORIES,
   MERGER_BLUEPRINTS,
 } from '@/config/businesses';
+import { findEmpireRankSpec } from '@/config/ranks';
 import {
+  computeAllBusinessesHourly,
   getActiveHoldingSynergies,
-  getBusinessHourlyNumbers,
-  getBusinessesHourlyNetProfit,
-  getEmpireRankProgress,
   getNeobankMetrics,
   getSaasMetrics,
   getTotalFleetCount,
   isNegative,
+  type BusinessEntity,
+  type BusinessHourlyNumbers,
   type SectorId,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
-export function SectorBadgeIcon({
+export const SectorBadgeIcon = memo(function SectorBadgeIcon({
   sectorId,
   size = 20,
 }: {
@@ -95,7 +96,163 @@ export function SectorBadgeIcon({
   return (
     <View style={[styles.sectorIconCircle, { backgroundColor: bg }]}>{renderIcon()}</View>
   );
-}
+});
+
+const HeaderBalancePill = memo(function HeaderBalancePill({ locale }: { readonly locale: string }) {
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  return (
+    <View style={styles.balancePill}>
+      <Wallet size={14} color={colors.emeraldDark} />
+      <Text style={styles.balancePillText}>
+        {formatMoney(balance, locale, { compact: true })}
+      </Text>
+    </View>
+  );
+});
+
+const EMPTY_HOURLY: BusinessHourlyNumbers = {
+  hourlyRevenue: '0.00',
+  hourlyExpense: '0.00',
+  hourlyNetProfit: '0.00',
+};
+
+const CompanyRowCard = memo(function CompanyRowCard({
+  biz,
+  hourly,
+  displayName,
+  sectorLabel,
+  language,
+  onOpen,
+}: {
+  readonly biz: BusinessEntity;
+  readonly hourly: BusinessHourlyNumbers;
+  readonly displayName: string;
+  readonly sectorLabel: string;
+  readonly language: string;
+  readonly onOpen: (businessId: string) => void;
+}) {
+  const { t } = useTranslation();
+  const neg = isNegative(hourly.hourlyNetProfit);
+  const saasOverloaded =
+    biz.sectorId === 'saas_startup' && biz.saasState
+      ? getSaasMetrics(biz.saasState).isOverloaded
+      : false;
+
+  return (
+    <Pressable
+      onPress={() => onOpen(biz.id)}
+      style={({ pressed }) => [styles.companyCard, pressed && styles.pressed]}
+    >
+      <View style={styles.companyTop}>
+        <SectorBadgeIcon sectorId={biz.sectorId} />
+        <View style={styles.companyMeta}>
+          <Text style={styles.companyName} numberOfLines={1}>
+            {displayName}
+          </Text>
+          <Text style={styles.companySector}>
+            {sectorLabel} •{' '}
+            {biz.mergerId
+              ? t('businesses.mergers.stageTag', { stage: biz.mergerStage ?? 1 })
+              : t('common.levelShort', { level: biz.level })}
+          </Text>
+        </View>
+        <ChevronRight size={20} color={colors.textMuted} />
+      </View>
+
+      <View style={styles.companyBottom}>
+        <Text
+          style={[
+            styles.companyNet,
+            neg ? styles.dangerText : styles.emeraldText,
+          ]}
+          numberOfLines={1}
+        >
+          {formatMoney(hourly.hourlyNetProfit, language, { compact: true })}
+          {t('common.perHour')}
+        </Text>
+        {biz.sectorId === 'coffee_chain' && biz.coffeeState ? (
+          <Text style={styles.subMetric} numberOfLines={1}>
+            {t('businesses.detail.branchTag', { count: biz.coffeeState.branches })}
+          </Text>
+        ) : null}
+        {biz.sectorId === 'game_studio' && biz.gameStudioState?.activeProject ? (
+          <Text style={styles.activeProjectTag} numberOfLines={1}>
+            {t('businesses.detail.inDevTag')}
+          </Text>
+        ) : null}
+        {saasOverloaded ? (
+          <Text style={styles.warningTag} numberOfLines={1}>
+            {t('businesses.detail.overloadTag')}
+          </Text>
+        ) : null}
+        {biz.sectorId === 'ev_automaker' && biz.evState ? (
+          <Text style={styles.subMetric} numberOfLines={1}>
+            {t(`businesses.detail.evModels.${biz.evState.activeModelId}.name`)}
+          </Text>
+        ) : null}
+        {biz.sectorId === 'esports_club' && biz.esportsState?.activeTournament ? (
+          <Text style={styles.activeProjectTag} numberOfLines={1}>
+            {t('businesses.detail.competingTag')}
+          </Text>
+        ) : null}
+        {biz.sectorId === 'auction_house' && biz.auctionState ? (
+          <Text style={styles.subMetric} numberOfLines={1}>
+            {t('businesses.detail.auctionTag', {
+              used: biz.auctionState.inventory.length,
+              max: getAuctionBayCapacity(biz.auctionState.showroomLevel),
+              sold: biz.auctionState.lotsSold,
+            })}
+          </Text>
+        ) : null}
+        {biz.sectorId === 'global_airline' && biz.airlineState ? (
+          <Text style={styles.subMetric} numberOfLines={1}>
+            {t('businesses.detail.airlineTag', {
+              routes: biz.airlineState.activeRoutes.length,
+              planes: getTotalFleetCount(biz.airlineState.ownedFleet),
+            })}
+          </Text>
+        ) : null}
+        {biz.sectorId === 'neobank' && biz.neobankState ? (
+          <Text style={styles.subMetric} numberOfLines={1}>
+            {t('businesses.detail.neobankTag', {
+              deposits: formatMoney(biz.neobankState.customerDeposits, language),
+              spread: getNeobankMetrics(biz.neobankState).netSpreadPct.toFixed(1),
+            })}
+          </Text>
+        ) : null}
+        {biz.sectorId === 'property_developer' && biz.propertyDeveloperState ? (
+          <Text style={styles.subMetric} numberOfLines={1}>
+            {t('businesses.detail.developerTag', {
+              held: biz.propertyDeveloperState.heldUnitsCount,
+              built: biz.propertyDeveloperState.completedProjects,
+            })}
+          </Text>
+        ) : null}
+        {biz.sectorId === 'fashion_house' && biz.fashionState ? (
+          <Text style={styles.subMetric} numberOfLines={1}>
+            {t('businesses.detail.fashionTag', {
+              prestige: biz.fashionState.prestige,
+              drops: biz.fashionState.collectionsLaunched,
+            })}
+          </Text>
+        ) : null}
+        {biz.sectorId === 'ai_lab' && biz.aiLabState ? (
+          <Text style={styles.subMetric} numberOfLines={1}>
+            {t('businesses.detail.aiTag', {
+              models: biz.aiLabState.unlockedModels.length,
+              bonus: biz.aiLabState.researchBonusPct,
+            })}
+          </Text>
+        ) : null}
+        {biz.mergerId && biz.mergerOps?.activeOperation ? (
+          <Text style={styles.activeProjectTag} numberOfLines={1}>
+            {t('businesses.detail.mergerOps.runningCardTag')}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+});
 
 export function StickyBalanceFooter({ balance }: { readonly balance: string }) {
   const { t, i18n } = useTranslation();
@@ -125,27 +282,43 @@ export function BusinessesScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
 
-  const gameState = useGameStore((s) => s.gameState);
-  const {
-    profile: { balance },
-    businesses,
-    holdings,
-    ecosystemLinks,
-    economy,
-    pendingCrisis,
-    lastTickAtMs,
-  } = gameState;
+  const businesses = useGameStore((s) => s.gameState.businesses);
+  const holdings = useGameStore((s) => s.gameState.holdings);
+  const ecosystemLinks = useGameStore((s) => s.gameState.ecosystemLinks);
+  const economy = useGameStore((s) => s.gameState.economy);
+  const pendingCrisis = useGameStore((s) => s.gameState.pendingCrisis);
+  const empireProgression = useGameStore((s) => s.gameState.empireProgression);
 
   const [crisisModalVisible, setCrisisModalVisible] = useState(false);
 
-  const totalHourlyNet = useMemo(
-    () => getBusinessesHourlyNetProfit(gameState, lastTickAtMs),
-    [gameState, lastTickAtMs],
+  const hourlyBundle = useMemo(
+    () =>
+      computeAllBusinessesHourly(
+        businesses,
+        economy,
+        economy.lastUpdatedAtMs,
+        holdings,
+        ecosystemLinks,
+      ),
+    [businesses, economy, holdings, ecosystemLinks],
   );
-  const rankProgress = useMemo(() => getEmpireRankProgress(gameState), [gameState]);
+  const totalHourlyNet = hourlyBundle.totalNet;
+  const maxBusinessSlots = useMemo(() => {
+    const rankSlots = empireProgression
+      ? Math.max(
+          findEmpireRankSpec(empireProgression.unlockedRankId).maxBusinessSlots,
+          empireProgression.preservedSlotCapacity,
+        )
+      : findEmpireRankSpec('entrepreneur').maxBusinessSlots;
+    return Math.max(rankSlots, businesses.length);
+  }, [empireProgression, businesses.length]);
   const activeSynergies = useMemo(() => getActiveHoldingSynergies(businesses), [businesses]);
   const totalNegative = isNegative(totalHourlyNet);
-  const isFull = rankProgress.isSlotsFull;
+  const isFull = businesses.length >= maxBusinessSlots;
+  const handleOpenBusiness = useCallback(
+    (businessId: string) => router.push(`/business/${businessId}`),
+    [router],
+  );
 
   const resolveBusinessName = (
     sectorId: SectorId,
@@ -182,12 +355,7 @@ export function BusinessesScreen() {
         >
           {t('businesses.title')}
         </Text>
-        <View style={styles.balancePill}>
-          <Wallet size={14} color={colors.emeraldDark} />
-          <Text style={styles.balancePillText}>
-            {formatMoney(balance, i18n.language, { compact: true })}
-          </Text>
-        </View>
+        <HeaderBalancePill locale={i18n.language} />
       </View>
 
       {/* Total Income Per Hour Box (Screenshot 4) */}
@@ -231,7 +399,7 @@ export function BusinessesScreen() {
             minimumFontScale={0.78}
           >
             {isFull
-              ? t('businesses.slotsFullCount', { max: rankProgress.maxBusinessSlots })
+              ? t('businesses.slotsFullCount', { max: maxBusinessSlots })
               : t('businesses.startBusiness')}
           </Text>
         </Pressable>
@@ -313,7 +481,7 @@ export function BusinessesScreen() {
       <View style={styles.companiesHeader}>
         <Text style={styles.sectionTitle}>{t('businesses.myCompanies')}</Text>
         <Text style={styles.slotCounter}>
-          {businesses.length}/{rankProgress.maxBusinessSlots}
+          {businesses.length}/{maxBusinessSlots}
         </Text>
       </View>
 
@@ -322,139 +490,17 @@ export function BusinessesScreen() {
         <Text style={styles.emptyText}>{t('businesses.emptyCompanies')}</Text>
       ) : (
         <View style={styles.list}>
-          {businesses.map((biz) => {
-            const hourly = getBusinessHourlyNumbers(
-              biz,
-              economy,
-              lastTickAtMs,
-              businesses,
-              holdings,
-              ecosystemLinks,
-            );
-            const neg = isNegative(hourly.hourlyNetProfit);
-            const saasOverloaded =
-              biz.sectorId === 'saas_startup' && biz.saasState
-                ? getSaasMetrics(biz.saasState).isOverloaded
-                : false;
-
-            return (
-              <Pressable
-                key={biz.id}
-                onPress={() => router.push(`/business/${biz.id}`)}
-                style={({ pressed }) => [styles.companyCard, pressed && styles.pressed]}
-              >
-                <View style={styles.companyTop}>
-                  <SectorBadgeIcon sectorId={biz.sectorId} />
-                  <View style={styles.companyMeta}>
-                    <Text style={styles.companyName} numberOfLines={1}>
-                      {resolveBusinessName(biz.sectorId, biz.name, biz.mergerId)}
-                    </Text>
-                    <Text style={styles.companySector}>
-                      {resolveSectorLabel(biz.sectorId)} •{' '}
-                      {biz.mergerId
-                        ? t('businesses.mergers.stageTag', { stage: biz.mergerStage ?? 1 })
-                        : t('common.levelShort', { level: biz.level })}
-                    </Text>
-                  </View>
-                  <ChevronRight size={20} color={colors.textMuted} />
-                </View>
-
-                <View style={styles.companyBottom}>
-                  <Text
-                    style={[
-                      styles.companyNet,
-                      neg ? styles.dangerText : styles.emeraldText,
-                    ]}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.8}
-                  >
-                    {formatMoney(hourly.hourlyNetProfit, i18n.language, { compact: true })}
-                    {t('common.perHour')}
-                  </Text>
-                  {biz.sectorId === 'coffee_chain' && biz.coffeeState ? (
-                    <Text style={styles.subMetric} numberOfLines={1}>
-                      {t('businesses.detail.branchTag', { count: biz.coffeeState.branches })}
-                    </Text>
-                  ) : null}
-                  {biz.sectorId === 'game_studio' && biz.gameStudioState?.activeProject ? (
-                    <Text style={styles.activeProjectTag} numberOfLines={1}>
-                      {t('businesses.detail.inDevTag')}
-                    </Text>
-                  ) : null}
-                  {saasOverloaded ? (
-                    <Text style={styles.warningTag} numberOfLines={1}>
-                      {t('businesses.detail.overloadTag')}
-                    </Text>
-                  ) : null}
-                  {biz.sectorId === 'ev_automaker' && biz.evState ? (
-                    <Text style={styles.subMetric} numberOfLines={1}>
-                      {t(`businesses.detail.evModels.${biz.evState.activeModelId}.name`)}
-                    </Text>
-                  ) : null}
-                  {biz.sectorId === 'esports_club' && biz.esportsState?.activeTournament ? (
-                    <Text style={styles.activeProjectTag} numberOfLines={1}>
-                      {t('businesses.detail.competingTag')}
-                    </Text>
-                  ) : null}
-                  {biz.sectorId === 'auction_house' && biz.auctionState ? (
-                    <Text style={styles.subMetric} numberOfLines={1}>
-                      {t('businesses.detail.auctionTag', {
-                        used: biz.auctionState.inventory.length,
-                        max: getAuctionBayCapacity(biz.auctionState.showroomLevel),
-                        sold: biz.auctionState.lotsSold,
-                      })}
-                    </Text>
-                  ) : null}
-                  {biz.sectorId === 'global_airline' && biz.airlineState ? (
-                    <Text style={styles.subMetric} numberOfLines={1}>
-                      {t('businesses.detail.airlineTag', {
-                        routes: biz.airlineState.activeRoutes.length,
-                        planes: getTotalFleetCount(biz.airlineState.ownedFleet),
-                      })}
-                    </Text>
-                  ) : null}
-                  {biz.sectorId === 'neobank' && biz.neobankState ? (
-                    <Text style={styles.subMetric} numberOfLines={1}>
-                      {t('businesses.detail.neobankTag', {
-                        deposits: formatMoney(biz.neobankState.customerDeposits, i18n.language),
-                        spread: getNeobankMetrics(biz.neobankState).netSpreadPct.toFixed(1),
-                      })}
-                    </Text>
-                  ) : null}
-                  {biz.sectorId === 'property_developer' && biz.propertyDeveloperState ? (
-                    <Text style={styles.subMetric} numberOfLines={1}>
-                      {t('businesses.detail.developerTag', {
-                        held: biz.propertyDeveloperState.heldUnitsCount,
-                        built: biz.propertyDeveloperState.completedProjects,
-                      })}
-                    </Text>
-                  ) : null}
-                  {biz.sectorId === 'fashion_house' && biz.fashionState ? (
-                    <Text style={styles.subMetric} numberOfLines={1}>
-                      {t('businesses.detail.fashionTag', {
-                        prestige: biz.fashionState.prestige,
-                        drops: biz.fashionState.collectionsLaunched,
-                      })}
-                    </Text>
-                  ) : null}
-                  {biz.sectorId === 'ai_lab' && biz.aiLabState ? (
-                    <Text style={styles.subMetric} numberOfLines={1}>
-                      {t('businesses.detail.aiTag', {
-                        models: biz.aiLabState.unlockedModels.length,
-                        bonus: biz.aiLabState.researchBonusPct,
-                      })}
-                    </Text>
-                  ) : null}
-                  {biz.mergerId && biz.mergerOps?.activeOperation ? (
-                    <Text style={styles.activeProjectTag} numberOfLines={1}>
-                      {t('businesses.detail.mergerOps.runningCardTag')}
-                    </Text>
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          })}
+          {businesses.map((biz) => (
+            <CompanyRowCard
+              key={biz.id}
+              biz={biz}
+              hourly={hourlyBundle.byId.get(biz.id) ?? EMPTY_HOURLY}
+              displayName={resolveBusinessName(biz.sectorId, biz.name, biz.mergerId)}
+              sectorLabel={resolveSectorLabel(biz.sectorId)}
+              language={i18n.language}
+              onOpen={handleOpenBusiness}
+            />
+          ))}
         </View>
       )}
 

@@ -59,7 +59,6 @@ export function BusinessDetailScreen() {
   const ecosystemLinks = useGameStore((s) => s.gameState.ecosystemLinks);
   const balance = useGameStore((s) => s.gameState.profile.balance);
   const economy = useGameStore((s) => s.gameState.economy);
-  const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
 
   const upgradeBusiness = useGameStore((s) => s.upgradeBusiness);
   const sellBusiness = useGameStore((s) => s.sellBusiness);
@@ -134,7 +133,37 @@ export function BusinessDetailScreen() {
     return pct;
   }, [business, businesses]);
 
-  if (!business) {
+  const hourly = useMemo(
+    () =>
+      business
+        ? getBusinessHourlyNumbers(
+            business,
+            economy,
+            economy.lastUpdatedAtMs,
+            businesses,
+            holdings,
+            ecosystemLinks,
+          )
+        : null,
+    [business, economy, businesses, holdings, ecosystemLinks],
+  );
+
+  const expectedGrowth = useMemo(
+    () =>
+      business
+        ? getNextUpgradeProfitGrowth(
+            business,
+            economy,
+            businesses,
+            economy.lastUpdatedAtMs,
+            holdings,
+            ecosystemLinks,
+          )
+        : null,
+    [business, economy, businesses, holdings, ecosystemLinks],
+  );
+
+  if (!business || !hourly) {
     return (
       <ScreenContainer>
         <PageHeader title={t('businesses.title')} />
@@ -143,14 +172,6 @@ export function BusinessDetailScreen() {
     );
   }
 
-  const hourly = getBusinessHourlyNumbers(
-    business,
-    economy,
-    lastTickAtMs,
-    businesses,
-    holdings,
-    ecosystemLinks,
-  );
   const negNet = isNegative(hourly.hourlyNetProfit);
   const gradientColors = SECTOR_GRADIENTS[business.sectorId] ?? ['#2563EB', '#1D4ED8'];
   const categoryMeta = BUSINESS_CATEGORIES.find((c) => c.sectorId === business.sectorId);
@@ -161,14 +182,6 @@ export function BusinessDetailScreen() {
     : t(`businesses.sectors.${business.sectorId}.name`, { defaultValue: business.sectorId });
 
   const upgradeCost = getBusinessUpgradeCost(business);
-  const expectedGrowth = getNextUpgradeProfitGrowth(
-    business,
-    economy,
-    businesses,
-    lastTickAtMs,
-    holdings,
-    ecosystemLinks,
-  );
   const canUpgrade = upgradeCost !== null && gteMoney(balance, upgradeCost);
   const showPositiveGrowth = expectedGrowth !== null && gtMoney(expectedGrowth, ZERO_MONEY);
 
