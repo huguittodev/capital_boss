@@ -2,25 +2,45 @@ import { NavigationBar } from 'expo-navigation-bar';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { AppState, Platform } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Alert, AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AdBannerSlot } from '@/components/AdBannerSlot';
 import { OfflineEarningsModal } from '@/components/OfflineEarningsModal';
+import { OnboardingTutorialModal } from '@/components/OnboardingTutorialModal';
 import { useGameLoop } from '@/hooks/useGameLoop';
 import { initI18n } from '@/locales/i18n';
+import { initializeMobileAds } from '@/services/ads';
 import { preloadAppAssets } from '@/services/assetPreloader';
+import { useGameStore } from '@/stores/useGameStore';
 import { colors } from '@/theme';
 
 initI18n();
 
 export default function RootLayout() {
   useGameLoop();
+  const { t } = useTranslation();
+  const adErrorCode = useGameStore((s) => s.adErrorCode);
+  const clearAdError = useGameStore((s) => s.clearAdError);
 
   useEffect(() => {
     void preloadAppAssets();
+    void initializeMobileAds();
   }, []);
+
+  useEffect(() => {
+    if (!adErrorCode) {
+      return;
+    }
+    Alert.alert(
+      t('ads.errorTitle'),
+      t(`ads.errors.${adErrorCode}`),
+      [{ text: t('common.ok'), onPress: clearAdError }],
+      { cancelable: true, onDismiss: clearAdError },
+    );
+  }, [adErrorCode, clearAdError, t]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') {
@@ -91,6 +111,7 @@ export default function RootLayout() {
         </Stack>
         <AdBannerSlot />
         <OfflineEarningsModal />
+        <OnboardingTutorialModal />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

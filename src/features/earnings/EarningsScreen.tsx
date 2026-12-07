@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { CircleDollarSign, Hand, Lock, Sparkles } from 'lucide-react-native';
+import { CircleDollarSign, Hand, Lock, PlaySquare, Sparkles } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,9 +15,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AD_BOOST_CONFIG } from '@/config/ads';
 import { findBankCardSpec } from '@/config/cards';
 import { ECONOMY_CONFIG } from '@/config/economy';
-import { getTapReward, getTapUpgradeCost, gteMoney, toDecimal } from '@/engine';
+import { getTapReward, getTapUpgradeCost, gteMoney, toDecimal, toMoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
@@ -95,8 +96,12 @@ export function EarningsScreen() {
   const balance = useGameStore((s) => s.gameState.profile.balance);
   const tapLevel = useGameStore((s) => s.gameState.profile.tapLevel);
   const selectedCardId = useGameStore((s) => s.gameState.selectedCardId);
+  const adBoosts = useGameStore((s) => s.gameState.adBoosts);
+  const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
+  const adWatchingPlacement = useGameStore((s) => s.adWatchingPlacement);
   const tap = useGameStore((s) => s.tap);
   const upgradeTap = useGameStore((s) => s.upgradeTap);
+  const watchAdForTapBoost = useGameStore((s) => s.watchAdForTapBoost);
 
   const [particles, setParticles] = useState<readonly FloatingCoinParticle[]>([]);
   const nextParticleIdRef = useRef(1);
@@ -105,12 +110,25 @@ export function EarningsScreen() {
   const [glowOpacity] = useState(() => new Animated.Value(0));
   const [handScale] = useState(() => new Animated.Value(1));
 
-  const currentReward = getTapReward(tapLevel);
+  const baseReward = getTapReward(tapLevel);
+  const tapBoostActive = Boolean(adBoosts && lastTickAtMs < adBoosts.tapBoostEndsAtMs);
+  const tapBoostInCooldown = Boolean(
+    !tapBoostActive && adBoosts && lastTickAtMs < (adBoosts.tapBoostCooldownEndsAtMs ?? 0),
+  );
+  const tapBoostSec = tapBoostActive && adBoosts
+    ? Math.max(1, Math.ceil((adBoosts.tapBoostEndsAtMs - lastTickAtMs) / 1000))
+    : 0;
+  const currentReward = tapBoostActive && adBoosts
+    ? toMoneyString(toDecimal(baseReward).times(adBoosts.tapBoostMultiplier))
+    : baseReward;
+  const boostedPreview = toMoneyString(
+    toDecimal(baseReward).times(AD_BOOST_CONFIG.TAP_BOOST_MULTIPLIER),
+  );
   const isMaxLevel = tapLevel >= ECONOMY_CONFIG.MAX_TAP_LEVEL;
   const upgradeCost = getTapUpgradeCost(tapLevel);
   const nextReward = getTapReward(tapLevel + 1);
   const deltaGain = formatMoney(
-    toDecimal(nextReward).minus(toDecimal(currentReward)).toFixed(2),
+    toDecimal(nextReward).minus(toDecimal(baseReward)).toFixed(2),
     i18n.language,
     { compact: true },
   );
@@ -323,6 +341,40 @@ export function EarningsScreen() {
           </View>
         </SafeAreaView>
       </LinearGradient>
+
+      {/* Rewarded Ad 30s Tap Boost Bar (non-stackable; hides during post-boost cooldown) */}
+      {!tapBoostInCooldown ? (
+        <Pressable
+          onPress={() => {
+            void watchAdForTapBoost();
+          }}
+          disabled={adWatchingPlacement !== null || tapBoostActive}
+          style={({ pressed }) => [
+            styles.adBoostPill,
+            tapBoostActive && styles.adBoostPillActive,
+            pressed && !tapBoostActive && styles.cardPressed,
+          ]}
+        >
+          <View style={styles.adBoostLeft}>
+            <PlaySquare size={18} color={colors.emeraldDark} />
+            <Text style={styles.adBoostBadge}>{t('ads.adLabel')}</Text>
+          </View>
+          <View style={styles.adBoostDivider} />
+          <CircleDollarSign size={22} color={colors.emeraldDark} />
+          <View style={styles.adBoostMeta}>
+            <Text style={styles.adBoostAmount} numberOfLines={1}>
+              {formatMoney(boostedPreview, i18n.language, { compact: true })}
+            </Text>
+            <Text style={styles.adBoostCaption} numberOfLines={1}>
+              {adWatchingPlacement === 'tap_boost_30s'
+                ? t('ads.loadingAd')
+                : tapBoostActive
+                  ? t('earnings.tapBoostActive', { seconds: tapBoostSec })
+                  : t('earnings.tapBoostDesc')}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
 
       {/* Dedicated Multi-Touch White Tap Zone with Feathered Gradient Vignette */}
       <View
@@ -588,5 +640,56 @@ const styles = StyleSheet.create({
     color: colors.emeraldDark,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+  },
+  adBoostPill: {
+    marginHorizontal: spacing.xl,
+    marginTop: -spacing.md,
+    zIndex: 4,
+    backgroundColor: '#D1FAE5',
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  adBoostPillActive: {
+    backgroundColor: '#A7F3D0',
+    borderWidth: 1,
+    borderColor: colors.emerald,
+  },
+  adBoostLeft: {
+    alignItems: 'center',
+    gap: 2,
+  },
+  adBoostBadge: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontWeight: '800',
+  },
+  adBoostDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: 'rgba(6, 95, 70, 0.2)',
+  },
+  adBoostMeta: {
+    flex: 1,
+    minWidth: 0,
+  },
+  adBoostAmount: {
+    ...typography.h2,
+    color: colors.textPrimary,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  adBoostCaption: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontWeight: '600',
   },
 });

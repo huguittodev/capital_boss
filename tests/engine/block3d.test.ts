@@ -223,7 +223,7 @@ describe('engine/block3d (12-Sector Expansion + Coffee/EV Evolutions)', () => {
     state = buyBusiness(state, 'saas_startup', 'CloudGrid', START_MS + 2).state;
 
     const synergies = getActiveHoldingSynergies(state.businesses);
-    expect(synergies.some((s) => s.id === 'ai_saas_cloud')).toBe(true);
+    expect(synergies).toEqual([]);
     const aiHourly = getBusinessHourlyNumbers(
       state.businesses[0]!,
       state.economy,

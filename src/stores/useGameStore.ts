@@ -17,8 +17,11 @@ import {
   type LoadGameStatus,
   type UserPreferences,
 } from '@/database/saveRepository';
+import { getBusinessUpgradeDurationSeconds } from '@/config/upgradeTimers';
 import {
   ZERO_MONEY,
+  activateBusinessIncomeAdBoost as engineActivateBusinessIncomeAdBoost,
+  activateTapAdBoost as engineActivateTapAdBoost,
   addBusinessToHolding as engineAddBusinessToHolding,
   applyStudioOfflineDigests,
   assignAircraftToRoute as engineAssignAircraftToRoute,
@@ -36,6 +39,7 @@ import {
   buyVaultAsset as engineBuyVaultAsset,
   buyVehicleItem as engineBuyVehicleItem,
   claimAuctionListedLot as engineClaimAuctionListedLot,
+  claimOfflineAdDouble as engineClaimOfflineAdDouble,
   claimAiModelTraining as engineClaimAiModelTraining,
   claimEsportsTournament as engineClaimEsportsTournament,
   claimMergerOperation as engineClaimMergerOperation,
@@ -59,6 +63,7 @@ import {
   hireSaasExecutive as engineHireSaasExecutive,
   injectNeobankCapital as engineInjectNeobankCapital,
   inspectAuctionOffer as engineInspectAuctionOffer,
+  isTapAdBoostAvailable,
   launchFashionCollection as engineLaunchFashionCollection,
   listAuctionLotForSale as engineListAuctionLotForSale,
   maintainAirlineFleet as engineMaintainAirlineFleet,
@@ -100,6 +105,8 @@ import {
   shipSaasFeature as engineShipSaasFeature,
   signEsportsPlayer as engineSignEsportsPlayer,
   signSaasB2bContract as engineSignSaasB2bContract,
+  speedUpBusinessUpgrade as engineSpeedUpBusinessUpgrade,
+  startBusinessUpgrade as engineStartBusinessUpgrade,
   startEsportsTournament as engineStartEsportsTournament,
   startAiModelTraining as engineStartAiModelTraining,
   startGameProject as engineStartGameProject,
@@ -162,6 +169,12 @@ import {
   type VaultExpansionPackageId,
 } from '@/engine';
 import i18n, { type SupportedLanguage } from '@/locales/i18n';
+import {
+  adsService,
+  type RewardedAdErrorCode,
+  type RewardedAdPlacement,
+} from '@/services/ads';
+import { analyticsService } from '@/services/analytics';
 import { sessionClock } from '@/services/sessionClock';
 import { soundService, type SfxKey } from '@/services/sound';
 
@@ -169,6 +182,7 @@ const DEFAULT_PREFERENCES: Required<UserPreferences> = {
   sfxEnabled: true,
   musicEnabled: true,
   hapticsEnabled: true,
+  tutorialCompleted: false,
   language: i18n.language === 'es' ? 'es' : 'en',
 };
 
@@ -178,6 +192,8 @@ interface GameStoreState {
   readonly recentTransactions: readonly TransactionRecord[];
   readonly preferences: Required<UserPreferences>;
   readonly pendingOfflineModal: OfflineSettlementSummary | null;
+  readonly adWatchingPlacement: RewardedAdPlacement | null;
+  readonly adErrorCode: RewardedAdErrorCode | null;
   readonly lastErrorReason: EngineFailureReason | null;
   readonly isDirty: boolean;
   readonly persistenceStatus: LoadGameStatus | 'uninitialized';
@@ -185,10 +201,18 @@ interface GameStoreState {
   readonly lastPersistenceMessage: string | null;
 
   bootstrap: () => Promise<void>;
+  clearAdError: () => void;
   tap: () => MoneyString;
   upgradeTap: () => boolean;
   buyBusiness: (sectorId: ActiveBusinessSectorId, customName?: string) => boolean;
   upgradeBusiness: (businessId: string) => boolean;
+  startBusinessUpgrade: (businessId: string) => boolean;
+  watchAdForTapBoost: () => Promise<boolean>;
+  watchAdForBusinessIncomeBoost: () => Promise<boolean>;
+  watchAdForUpgradeSpeedup: (businessId: string) => Promise<boolean>;
+  watchAdForOfflineDouble: () => Promise<boolean>;
+  completeTutorial: (skipped?: boolean) => Promise<void>;
+  submitFeedback: (category: string, message: string) => void;
   hireCoffeeBarista: (businessId: string) => boolean;
   fireCoffeeBarista: (businessId: string) => boolean;
   unlockCoffeeMenuItem: (businessId: string, itemId: CoffeeMenuItemId) => boolean;
@@ -402,12 +426,48 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     return true;
   };
 
+  const runRewardedPlacement = async (
+    placement: RewardedAdPlacement,
+    sfx: SfxKey,
+    buildResult: (
+      rewardId: string,
+      nowMs: number,
+    ) => EngineResult<{ readonly transaction?: TransactionRecord }>,
+  ): Promise<boolean> => {
+    if (get().adWatchingPlacement !== null) {
+      return false;
+    }
+    set({ adWatchingPlacement: placement, adErrorCode: null });
+    analyticsService.track({ name: 'rewarded_ad_started', params: { placement } });
+    try {
+      const res = await adsService.showRewardedAd(placement);
+      analyticsService.track({
+        name: 'rewarded_ad_completed',
+        params: { placement, rewarded: res.rewarded },
+      });
+      if (!res.rewarded || res.placement !== placement || !res.rewardId) {
+        set({ adErrorCode: res.errorCode ?? 'network_error' });
+        soundService.playSfx('error');
+        return false;
+      }
+      return commitEngineAction(buildResult(res.rewardId, sessionClock.nowMs()), sfx);
+    } catch {
+      set({ adErrorCode: 'network_error' });
+      soundService.playSfx('error');
+      return false;
+    } finally {
+      set({ adWatchingPlacement: null });
+    }
+  };
+
   return {
     isHydrated: false,
     gameState: createBootFallbackState(),
     recentTransactions: [],
     preferences: DEFAULT_PREFERENCES,
     pendingOfflineModal: null,
+    adWatchingPlacement: null,
+    adErrorCode: null,
     lastErrorReason: null,
     isDirty: false,
     persistenceStatus: 'uninitialized',
@@ -432,6 +492,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         sfxEnabled: loadedPrefs.sfxEnabled ?? DEFAULT_PREFERENCES.sfxEnabled,
         musicEnabled: loadedPrefs.musicEnabled ?? DEFAULT_PREFERENCES.musicEnabled,
         hapticsEnabled: loadedPrefs.hapticsEnabled ?? DEFAULT_PREFERENCES.hapticsEnabled,
+        tutorialCompleted: loadedPrefs.tutorialCompleted ?? DEFAULT_PREFERENCES.tutorialCompleted,
         language: loadedPrefs.language ?? DEFAULT_PREFERENCES.language,
       };
 
@@ -439,6 +500,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (i18n.language !== mergedPrefs.language) {
         await i18n.changeLanguage(mergedPrefs.language);
       }
+      analyticsService.track({ name: 'app_opened', params: { language: mergedPrefs.language } });
 
       let finalState: GameState;
       let offlineModal: OfflineSettlementSummary | null = null;
@@ -473,11 +535,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         lastPersistenceMessage = loadResult.message;
       }
 
+      const resolvedPrefs: Required<UserPreferences> = {
+        ...mergedPrefs,
+        tutorialCompleted:
+          loadedPrefs.tutorialCompleted ??
+          (loadResult.status !== 'empty' &&
+            (finalState.businesses.length > 0 || finalState.profile.totalTaps > 0)),
+      };
+
       set({
         isHydrated: true,
         gameState: finalState,
         recentTransactions: transactions,
-        preferences: mergedPrefs,
+        preferences: resolvedPrefs,
         pendingOfflineModal: offlineModal,
         isDirty: false,
         persistenceStatus: loadResult.status,
@@ -500,14 +570,93 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     upgradeTap: () => commitEngineAction(engineUpgradeTapLevel(get().gameState, sessionClock.nowMs()), 'upgrade'),
 
-    buyBusiness: (sectorId, customName) =>
-      commitEngineAction(
+    buyBusiness: (sectorId, customName) => {
+      const ok = commitEngineAction(
         engineBuyBusiness(get().gameState, sectorId, customName, sessionClock.nowMs()),
         'buy_business',
-      ),
+      );
+      if (ok) {
+        analyticsService.track({ name: 'business_purchased', params: { sectorId } });
+      }
+      return ok;
+    },
 
     upgradeBusiness: (businessId) =>
       commitEngineAction(engineUpgradeBusiness(get().gameState, businessId, sessionClock.nowMs()), 'upgrade'),
+
+    startBusinessUpgrade: (businessId) => {
+      const nowMs = sessionClock.nowMs();
+      const target = get().gameState.businesses.find((b) => b.id === businessId);
+      const ok = commitEngineAction(
+        engineStartBusinessUpgrade(get().gameState, businessId, nowMs),
+        'upgrade',
+      );
+      if (ok && target) {
+        analyticsService.track({
+          name: 'business_upgrade_started',
+          params: {
+            sectorId: target.sectorId,
+            targetLevel: target.level + 1,
+            durationSeconds: getBusinessUpgradeDurationSeconds(target.sectorId, target.level),
+          },
+        });
+      }
+      return ok;
+    },
+
+    clearAdError: () => {
+      set({ adErrorCode: null });
+    },
+
+    watchAdForTapBoost: async () => {
+      if (!isTapAdBoostAvailable(get().gameState.adBoosts, sessionClock.nowMs())) {
+        return false;
+      }
+      return runRewardedPlacement('tap_boost_30s', 'offline_claim', (rewardId, nowMs) =>
+        engineActivateTapAdBoost(get().gameState, rewardId, nowMs),
+      );
+    },
+
+    watchAdForBusinessIncomeBoost: async () =>
+      runRewardedPlacement('income_boost_30pct_4h', 'offline_claim', (rewardId, nowMs) =>
+        engineActivateBusinessIncomeAdBoost(get().gameState, rewardId, nowMs),
+      ),
+
+    watchAdForUpgradeSpeedup: async (businessId) =>
+      runRewardedPlacement('upgrade_speedup', 'upgrade', (rewardId, nowMs) =>
+        engineSpeedUpBusinessUpgrade(get().gameState, businessId, rewardId, nowMs),
+      ),
+
+    watchAdForOfflineDouble: async () => {
+      const pending = get().pendingOfflineModal;
+      if (!pending) return false;
+      const ok = await runRewardedPlacement('offline_bonus_2x', 'offline_claim', (rewardId, nowMs) =>
+        engineClaimOfflineAdDouble(get().gameState, pending.earned, rewardId, nowMs),
+      );
+      if (ok) {
+        analyticsService.track({
+          name: 'offline_income_claimed',
+          params: {
+            elapsedSeconds: Math.round(pending.cappedElapsedMs / 1000),
+            boosted: true,
+          },
+        });
+        set({ pendingOfflineModal: null });
+      }
+      return ok;
+    },
+
+    completeTutorial: async (skipped = false) => {
+      analyticsService.track({ name: 'tutorial_completed', params: { skipped } });
+      await get().updatePreferences({ tutorialCompleted: true });
+    },
+
+    submitFeedback: (category, message) => {
+      analyticsService.track({
+        name: 'feedback_submitted',
+        params: { category, length: message.trim().length },
+      });
+    },
 
     hireCoffeeBarista: (businessId) =>
       commitEngineAction(engineHireCoffeeBarista(get().gameState, businessId, sessionClock.nowMs()), 'upgrade'),

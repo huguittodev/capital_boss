@@ -13,6 +13,7 @@ import {
   findNextLivingEconomyBoundaryMs,
   stepLivingEconomyAtBoundary,
 } from './livingEconomy';
+import { resolveSectorAdapter } from './sectors';
 import {
   createMarketWorkingBuffers,
   finalizeMarketWorkingBuffers,
@@ -76,6 +77,8 @@ export interface AdvanceSimulationOptions {
   readonly maxElapsedMs?: number;
   /** Whether to emit an offline_income transaction when settled >= MIN_OFFLINE_MODAL_SECONDS. Defaults to true. */
   readonly logOfflineTransaction?: boolean;
+  /** Skip 15s market random-walk ticks (used by multi-year deterministic Monte Carlo runs). */
+  readonly skipMarketTicks?: boolean;
 }
 
 export interface AdvanceSimulationResult {
@@ -129,6 +132,12 @@ function findNextBusinessBoundaryMs(
         earliest,
         getNextFashionBoundaryMs(biz.fashionState, curMs, endMs),
       );
+    }
+    if (biz.pendingUpgrade) {
+      const upgEnd = biz.pendingUpgrade.completesAtMs;
+      if (upgEnd <= endMs) {
+        earliest = pickEarlierBoundary(earliest, Math.max(curMs, upgEnd));
+      }
     }
   }
   return earliest;
@@ -336,12 +345,17 @@ export function advanceSimulationTo(
     }
 
     if (businessesCacheDirty) {
+      const activeIncomeBoost =
+        effectiveState.adBoosts && segStart < effectiveState.adBoosts.incomeBoostEndsAtMs
+          ? effectiveState.adBoosts.incomeBoostBonusRatio
+          : 0;
       cachedBusinessesHourlyNet = computeBusinessesTotalHourlyExact(
         businesses,
         economy,
         segStart,
         effectiveState.holdings,
         effectiveState.ecosystemLinks,
+        activeIncomeBoost,
       );
       businessesCacheDirty = false;
     }
@@ -374,8 +388,11 @@ export function advanceSimulationTo(
       ? marketBuffers.lastUpdatedAtMs
       : effectiveState.market.lastUpdatedAtMs;
     const rawNextMarketMs = currentMarketUpdatedAtMs + ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS;
-    const marketCandidate =
-      rawNextMarketMs <= endMs ? Math.max(curMs, rawNextMarketMs) : null;
+    const marketCandidate = options?.skipMarketTicks
+      ? null
+      : rawNextMarketMs <= endMs
+        ? Math.max(curMs, rawNextMarketMs)
+        : null;
 
     const livingCandidate = findNextLivingEconomyBoundaryMs(
       economy,
@@ -394,9 +411,13 @@ export function advanceSimulationTo(
       effectiveState.ecosystemLinks,
     );
 
+    const adBoostEnd = effectiveState.adBoosts?.incomeBoostEndsAtMs ?? 0;
+    const adBoostCandidate =
+      adBoostEnd > curMs && adBoostEnd <= endMs ? adBoostEnd : null;
+
     const nextBoundary = pickEarlierBoundary(
       pickEarlierBoundary(marketCandidate, livingCandidate),
-      businessCandidate,
+      pickEarlierBoundary(businessCandidate, adBoostCandidate),
     );
     if (nextBoundary === null) {
       break;
@@ -449,9 +470,23 @@ export function advanceSimulationTo(
       economyRng = stepRes.economyRng;
     }
 
+    if (adBoostCandidate === nextBoundary) {
+      businessesCacheDirty = businesses.length > 0;
+      advancedAnything = true;
+    }
+
     if (businessCandidate === nextBoundary) {
       for (let i = 0; i < businesses.length; i += 1) {
-        const biz = businesses[i]!;
+        let biz = businesses[i]!;
+        if (biz.pendingUpgrade && biz.pendingUpgrade.completesAtMs <= nextBoundary) {
+          biz = resolveSectorAdapter(biz).applyUpgrade(
+            { ...biz, pendingUpgrade: null },
+            biz.pendingUpgrade.costPaid,
+          );
+          setBusinessAt(i, biz);
+          advancedAnything = true;
+          businessesCacheDirty = true;
+        }
         if (biz.sectorId === 'game_studio' && biz.gameStudioState) {
           const stStep = stepGameStudioAtBoundary(biz.gameStudioState, nextBoundary);
           if (stStep.changed) {

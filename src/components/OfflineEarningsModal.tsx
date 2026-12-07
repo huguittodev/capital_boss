@@ -1,4 +1,4 @@
-import { Clock, Coins } from 'lucide-react-native';
+import { Clock, Coins, PlaySquare } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -9,11 +9,15 @@ import { formatDuration, formatMoney } from '@/utils/format';
 export function OfflineEarningsModal() {
   const { t, i18n } = useTranslation();
   const pendingOfflineModal = useGameStore((s) => s.pendingOfflineModal);
+  const adWatchingPlacement = useGameStore((s) => s.adWatchingPlacement);
   const dismissOfflineModal = useGameStore((s) => s.dismissOfflineModal);
+  const watchAdForOfflineDouble = useGameStore((s) => s.watchAdForOfflineDouble);
 
   if (!pendingOfflineModal) {
     return null;
   }
+
+  const isWatchingAd = adWatchingPlacement === 'offline_bonus_2x';
 
   const durationText = formatDuration(pendingOfflineModal.cappedElapsedMs);
   const formattedEarned = formatMoney(pendingOfflineModal.earned, i18n.language, {
@@ -44,12 +48,28 @@ export function OfflineEarningsModal() {
             <Text style={styles.cappedNote}>{t('offlineModal.cappedNote')}</Text>
           ) : null}
 
-          <Pressable
-            onPress={dismissOfflineModal}
-            style={({ pressed }) => [styles.claimButton, pressed && styles.claimButtonPressed]}
-          >
-            <Text style={styles.claimButtonText}>{t('offlineModal.claimCta')}</Text>
-          </Pressable>
+          <View style={styles.actionsCol}>
+            <Pressable
+              onPress={() => {
+                void watchAdForOfflineDouble();
+              }}
+              disabled={adWatchingPlacement !== null}
+              style={({ pressed }) => [styles.adDoubleButton, pressed && styles.claimButtonPressed]}
+            >
+              <PlaySquare size={18} color="#FFFFFF" />
+              <Text style={styles.claimButtonText}>
+                {isWatchingAd ? t('ads.loadingAd') : t('offlineModal.doubleAdCta')}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={dismissOfflineModal}
+              disabled={adWatchingPlacement !== null}
+              style={({ pressed }) => [styles.claimButton, pressed && styles.claimButtonPressed]}
+            >
+              <Text style={styles.claimButtonText}>{t('offlineModal.claimCta')}</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </Modal>
@@ -129,13 +149,27 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
   },
+  actionsCol: {
+    width: '100%',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+  adDoubleButton: {
+    width: '100%',
+    flexDirection: 'row',
+    gap: spacing.xs,
+    backgroundColor: colors.emerald,
+    borderRadius: radii.md,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   claimButton: {
     width: '100%',
     backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingVertical: 14,
     alignItems: 'center',
-    marginTop: spacing.xs,
   },
   claimButtonPressed: {
     opacity: 0.85,

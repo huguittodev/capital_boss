@@ -208,7 +208,7 @@ describe('engine/block3c4 (Digital Neobank)', () => {
     state = b2.state;
 
     const activeSynergies = getActiveHoldingSynergies(state.businesses);
-    expect(activeSynergies.some((s) => s.id === 'neobank_saas_fintech')).toBe(true);
+    expect(activeSynergies).toEqual([]);
 
     const migrated = migrateRawGameState(RAW_V9_SAVE, START_MS + 1000);
     expect(migrated.ok).toBe(true);

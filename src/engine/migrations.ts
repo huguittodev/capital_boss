@@ -776,6 +776,23 @@ function normalizeBusinessForCurrentSchema(
   return biz;
 }
 
+function normalizeBusinessPendingUpgrade(biz: BusinessEntity): BusinessEntity {
+  if (biz.pendingUpgrade === undefined) {
+    return biz;
+  }
+  if (
+    biz.pendingUpgrade === null ||
+    typeof biz.pendingUpgrade.targetLevel !== 'number' ||
+    !Number.isFinite(biz.pendingUpgrade.targetLevel) ||
+    typeof biz.pendingUpgrade.completesAtMs !== 'number' ||
+    !Number.isFinite(biz.pendingUpgrade.completesAtMs) ||
+    !isFiniteDecimalString(biz.pendingUpgrade.costPaid)
+  ) {
+    return { ...biz, pendingUpgrade: null };
+  }
+  return biz;
+}
+
 function normalizeHoldingsState(
   rawHoldings: unknown,
   supportedBusinesses: readonly BusinessEntity[],
@@ -1043,7 +1060,9 @@ export function migrateRawGameState(
     const supportedBusinesses: BusinessEntity[] = [];
     for (const biz of candidate.businesses) {
       if (biz && typeof biz.sectorId === 'string' && isSupportedBusinessSectorId(biz.sectorId)) {
-        supportedBusinesses.push(normalizeBusinessForCurrentSchema(biz, safeNowMs));
+        supportedBusinesses.push(
+          normalizeBusinessPendingUpgrade(normalizeBusinessForCurrentSchema(biz, safeNowMs)),
+        );
       } else if (biz && isFiniteDecimalString(biz.valuation)) {
         migratedBalance = addMoney(migratedBalance, biz.valuation);
       }
@@ -1198,6 +1217,37 @@ export function migrateRawGameState(
           ? candidate.lastCrisisAtMs
           : safeNowMs,
       residence,
+      ...(candidate.adBoosts && typeof candidate.adBoosts === 'object'
+        ? {
+            adBoosts: {
+              tapBoostEndsAtMs:
+                typeof candidate.adBoosts.tapBoostEndsAtMs === 'number' &&
+                Number.isFinite(candidate.adBoosts.tapBoostEndsAtMs)
+                  ? candidate.adBoosts.tapBoostEndsAtMs
+                  : 0,
+              tapBoostCooldownEndsAtMs:
+                typeof candidate.adBoosts.tapBoostCooldownEndsAtMs === 'number' &&
+                Number.isFinite(candidate.adBoosts.tapBoostCooldownEndsAtMs)
+                  ? candidate.adBoosts.tapBoostCooldownEndsAtMs
+                  : 0,
+              tapBoostMultiplier:
+                typeof candidate.adBoosts.tapBoostMultiplier === 'number' &&
+                Number.isFinite(candidate.adBoosts.tapBoostMultiplier)
+                  ? candidate.adBoosts.tapBoostMultiplier
+                  : 6,
+              incomeBoostEndsAtMs:
+                typeof candidate.adBoosts.incomeBoostEndsAtMs === 'number' &&
+                Number.isFinite(candidate.adBoosts.incomeBoostEndsAtMs)
+                  ? candidate.adBoosts.incomeBoostEndsAtMs
+                  : 0,
+              incomeBoostBonusRatio:
+                typeof candidate.adBoosts.incomeBoostBonusRatio === 'number' &&
+                Number.isFinite(candidate.adBoosts.incomeBoostBonusRatio)
+                  ? candidate.adBoosts.incomeBoostBonusRatio
+                  : 0.3,
+            },
+          }
+        : {}),
       rng: rngStreams.gameplay,
       rngStreams,
       clockMeta,

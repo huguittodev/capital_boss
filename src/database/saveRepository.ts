@@ -109,6 +109,7 @@ export interface UserPreferences {
   readonly sfxEnabled: boolean;
   readonly musicEnabled: boolean;
   readonly hapticsEnabled: boolean;
+  readonly tutorialCompleted?: boolean;
   readonly language?: SupportedLanguage;
 }
 
@@ -483,6 +484,7 @@ export async function loadPreferences(
       sfxEnabled?: boolean;
       musicEnabled?: boolean;
       hapticsEnabled?: boolean;
+      tutorialCompleted?: boolean;
       language?: SupportedLanguage;
     } = {};
 
@@ -494,6 +496,9 @@ export async function loadPreferences(
     }
     if (map.has('hapticsEnabled')) {
       result.hapticsEnabled = map.get('hapticsEnabled') === 'true';
+    }
+    if (map.has('tutorialCompleted')) {
+      result.tutorialCompleted = map.get('tutorialCompleted') === 'true';
     }
     const lang = map.get('language');
     if (lang === 'en' || lang === 'es') {
@@ -518,6 +523,9 @@ export function savePreferences(
         ['musicEnabled', String(prefs.musicEnabled)],
         ['hapticsEnabled', String(prefs.hapticsEnabled)],
       ];
+      if (prefs.tutorialCompleted !== undefined) {
+        entries.push(['tutorialCompleted', String(prefs.tutorialCompleted)]);
+      }
       if (prefs.language) {
         entries.push(['language', prefs.language]);
       }

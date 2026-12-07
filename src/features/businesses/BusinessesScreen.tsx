@@ -1,10 +1,12 @@
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
+  BarChart3,
   Brain,
   Building2,
   CarFront,
   ChevronRight,
+  Clock,
   Cloud,
   Coffee,
   Crown,
@@ -15,8 +17,8 @@ import {
   Layers,
   Newspaper,
   Plane,
+  PlaySquare,
   Shirt,
-  Sparkles,
   Trophy,
   Wallet,
 } from 'lucide-react-native';
@@ -35,10 +37,13 @@ import {
 import { findEmpireRankSpec } from '@/config/ranks';
 import {
   computeAllBusinessesHourly,
-  getActiveHoldingSynergies,
+  getActiveIncomeBoostRatio,
+  getBusinessActionableCount,
+  getBusinessStageProgress,
   getNeobankMetrics,
   getSaasMetrics,
   getTotalFleetCount,
+  hasAffordableNewBusiness,
   isNegative,
   type BusinessEntity,
   type BusinessHourlyNumbers,
@@ -46,7 +51,7 @@ import {
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatDuration, formatMoney } from '@/utils/format';
 
 export const SectorBadgeIcon = memo(function SectorBadgeIcon({
   sectorId,
@@ -132,17 +137,32 @@ const CompanyRowCard = memo(function CompanyRowCard({
   readonly onOpen: (businessId: string) => void;
 }) {
   const { t } = useTranslation();
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const nowMs = useGameStore((s) => s.gameState.economy.lastUpdatedAtMs);
+  const actionableCount = getBusinessActionableCount(biz, balance, nowMs);
+  const stageProgress = getBusinessStageProgress(biz);
   const neg = isNegative(hourly.hourlyNetProfit);
   const saasOverloaded =
     biz.sectorId === 'saas_startup' && biz.saasState
       ? getSaasMetrics(biz.saasState).isOverloaded
       : false;
+  const pendingRemainingMs = biz.pendingUpgrade
+    ? Math.max(0, biz.pendingUpgrade.completesAtMs - nowMs)
+    : 0;
 
   return (
     <Pressable
       onPress={() => onOpen(biz.id)}
       style={({ pressed }) => [styles.companyCard, pressed && styles.pressed]}
     >
+      {actionableCount > 0 ? (
+        <View style={styles.cardActionBadge}>
+          <Text style={styles.cardActionBadgeText}>
+            {actionableCount > 9 ? '9+' : String(actionableCount)}
+          </Text>
+        </View>
+      ) : null}
+
       <View style={styles.companyTop}>
         <SectorBadgeIcon sectorId={biz.sectorId} />
         <View style={styles.companyMeta}>
@@ -157,6 +177,24 @@ const CompanyRowCard = memo(function CompanyRowCard({
           </Text>
         </View>
         <ChevronRight size={20} color={colors.textMuted} />
+      </View>
+
+      <View style={styles.cardProgressRow}>
+        <View style={styles.cardStageWrap}>
+          <BarChart3 size={14} color={colors.textMuted} />
+          <Text style={styles.cardStageText}>
+            {t('businesses.stageOfMax', {
+              current: stageProgress.current,
+              max: stageProgress.max,
+            })}
+          </Text>
+        </View>
+        {biz.pendingUpgrade ? (
+          <View style={styles.cardPendingPill}>
+            <Clock size={12} color={colors.primary} />
+            <Text style={styles.cardPendingText}>{formatDuration(pendingRemainingMs)}</Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.companyBottom}>
@@ -278,6 +316,89 @@ export function StickyBalanceFooter({ balance }: { readonly balance: string }) {
   );
 }
 
+const StartBusinessActionBtn = memo(function StartBusinessActionBtn({
+  maxBusinessSlots,
+  isFull,
+  onPress,
+}: {
+  readonly maxBusinessSlots: number;
+  readonly isFull: boolean;
+  readonly onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  const businesses = useGameStore((s) => s.gameState.businesses);
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const showNew = hasAffordableNewBusiness(businesses, balance, maxBusinessSlots);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={isFull}
+      style={({ pressed }) => [
+        styles.primaryBtn,
+        isFull && styles.disabledBtn,
+        pressed && !isFull && styles.pressed,
+      ]}
+    >
+      {showNew ? (
+        <View style={styles.newStartBadge}>
+          <Text style={styles.newStartBadgeText} numberOfLines={1}>
+            {t('common.newBadge')}
+          </Text>
+        </View>
+      ) : null}
+      <Text
+        style={styles.primaryBtnText}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.78}
+      >
+        {isFull
+          ? t('businesses.slotsFullCount', { max: maxBusinessSlots })
+          : t('businesses.startBusiness')}
+      </Text>
+    </Pressable>
+  );
+});
+
+const IncomeBoostBar = memo(function IncomeBoostBar() {
+  const { t } = useTranslation();
+  const adBoosts = useGameStore((s) => s.gameState.adBoosts);
+  const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
+  const adWatchingPlacement = useGameStore((s) => s.adWatchingPlacement);
+  const watchAdForBusinessIncomeBoost = useGameStore((s) => s.watchAdForBusinessIncomeBoost);
+
+  const active = Boolean(adBoosts && lastTickAtMs < adBoosts.incomeBoostEndsAtMs);
+  const remainingMs = active && adBoosts ? Math.max(0, adBoosts.incomeBoostEndsAtMs - lastTickAtMs) : 0;
+
+  return (
+    <Pressable
+      onPress={() => {
+        void watchAdForBusinessIncomeBoost();
+      }}
+      disabled={adWatchingPlacement !== null}
+      style={({ pressed }) => [
+        styles.incomeAdBar,
+        active && styles.incomeAdBarActive,
+        pressed && styles.pressed,
+      ]}
+    >
+      <View style={styles.incomeAdLeft}>
+        <PlaySquare size={15} color={colors.primary} />
+        <Text style={styles.incomeAdLabel}>{t('ads.adLabel')}</Text>
+      </View>
+      <View style={styles.incomeAdDivider} />
+      <Text style={styles.incomeAdText} numberOfLines={1}>
+        {adWatchingPlacement === 'income_boost_30pct_4h'
+          ? t('ads.loadingAd')
+          : active
+            ? t('businesses.incomeBoostActive', { duration: formatDuration(remainingMs) })
+            : t('businesses.raiseIncomeAd')}
+      </Text>
+    </Pressable>
+  );
+});
+
 export function BusinessesScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -286,11 +407,13 @@ export function BusinessesScreen() {
   const holdings = useGameStore((s) => s.gameState.holdings);
   const ecosystemLinks = useGameStore((s) => s.gameState.ecosystemLinks);
   const economy = useGameStore((s) => s.gameState.economy);
+  const adBoosts = useGameStore((s) => s.gameState.adBoosts);
   const pendingCrisis = useGameStore((s) => s.gameState.pendingCrisis);
   const empireProgression = useGameStore((s) => s.gameState.empireProgression);
 
   const [crisisModalVisible, setCrisisModalVisible] = useState(false);
 
+  const activeBoostRatio = getActiveIncomeBoostRatio(adBoosts, economy.lastUpdatedAtMs);
   const hourlyBundle = useMemo(
     () =>
       computeAllBusinessesHourly(
@@ -299,8 +422,9 @@ export function BusinessesScreen() {
         economy.lastUpdatedAtMs,
         holdings,
         ecosystemLinks,
+        activeBoostRatio,
       ),
-    [businesses, economy, holdings, ecosystemLinks],
+    [businesses, economy, holdings, ecosystemLinks, activeBoostRatio],
   );
   const totalHourlyNet = hourlyBundle.totalNet;
   const maxBusinessSlots = useMemo(() => {
@@ -312,7 +436,6 @@ export function BusinessesScreen() {
       : findEmpireRankSpec('entrepreneur').maxBusinessSlots;
     return Math.max(rankSlots, businesses.length);
   }, [empireProgression, businesses.length]);
-  const activeSynergies = useMemo(() => getActiveHoldingSynergies(businesses), [businesses]);
   const totalNegative = isNegative(totalHourlyNet);
   const isFull = businesses.length >= maxBusinessSlots;
   const handleOpenBusiness = useCallback(
@@ -358,51 +481,39 @@ export function BusinessesScreen() {
         <HeaderBalancePill locale={i18n.language} />
       </View>
 
-      {/* Total Income Per Hour Box (Screenshot 4) */}
+      {/* Total Income Per Hour Box (Business Empire style with +30% 4h Rewarded Ad Bar) */}
       <View style={styles.incomeHeroCard}>
-        <Text
-          style={[
-            styles.incomeHeroAmount,
-            totalNegative ? styles.dangerText : null,
-          ]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.65}
-        >
-          {formatMoney(totalHourlyNet, i18n.language, { compact: false })}
-        </Text>
-        <Text
-          style={[
-            styles.incomeHeroSubtitle,
-            totalNegative ? styles.dangerText : styles.emeraldText,
-          ]}
-        >
-          {t('businesses.totalIncomePerHour')}
-        </Text>
-      </View>
-
-      {/* Dual Action Buttons (Screenshot 4) */}
-      <View style={styles.actionRow}>
-        <Pressable
-          onPress={() => router.push('/business/new')}
-          disabled={isFull}
-          style={({ pressed }) => [
-            styles.primaryBtn,
-            isFull && styles.disabledBtn,
-            pressed && !isFull && styles.pressed,
-          ]}
-        >
+        <View style={styles.incomeHeroTop}>
           <Text
-            style={styles.primaryBtnText}
+            style={[
+              styles.incomeHeroAmount,
+              totalNegative ? styles.dangerText : null,
+            ]}
             numberOfLines={1}
             adjustsFontSizeToFit
-            minimumFontScale={0.78}
+            minimumFontScale={0.65}
           >
-            {isFull
-              ? t('businesses.slotsFullCount', { max: maxBusinessSlots })
-              : t('businesses.startBusiness')}
+            {formatMoney(totalHourlyNet, i18n.language, { compact: false })}
           </Text>
-        </Pressable>
+          <Text
+            style={[
+              styles.incomeHeroSubtitle,
+              totalNegative ? styles.dangerText : styles.emeraldText,
+            ]}
+          >
+            {t('businesses.totalIncomePerHour')}
+          </Text>
+        </View>
+        <IncomeBoostBar />
+      </View>
+
+      {/* Dual Action Buttons */}
+      <View style={styles.actionRow}>
+        <StartBusinessActionBtn
+          maxBusinessSlots={maxBusinessSlots}
+          isFull={isFull}
+          onPress={() => router.push('/business/new')}
+        />
 
         <Pressable
           onPress={() => router.push('/business/mergers')}
@@ -458,23 +569,6 @@ export function BusinessesScreen() {
           </View>
           <Text style={styles.crisisAlertCta}>{t('newspaper.crisisBannerAction')}</Text>
         </Pressable>
-      ) : null}
-
-      {/* Active Vertical Synergies */}
-      {activeSynergies.length > 0 ? (
-        <View style={styles.synergyBanner}>
-          <View style={styles.synergyBannerHeader}>
-            <Sparkles size={16} color={colors.emeraldDark} />
-            <Text style={styles.synergyBannerTitle}>{t('businesses.synergies.activeTitle')}</Text>
-          </View>
-          <View style={styles.synergyChips}>
-            {activeSynergies.map((syn) => (
-              <View key={syn.id} style={styles.synergyChip}>
-                <Text style={styles.synergyChipText}>{t(syn.nameKey)}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
       ) : null}
 
       {/* My Companies Header */}
@@ -575,8 +669,45 @@ const styles = StyleSheet.create({
   incomeHeroCard: {
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
+    overflow: 'hidden',
+  },
+  incomeHeroTop: {
     padding: spacing.xl,
+    paddingBottom: spacing.lg,
     gap: spacing.xs,
+  },
+  incomeAdBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: '#E2E8F0',
+    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+  },
+  incomeAdBarActive: {
+    backgroundColor: colors.emeraldSoft,
+  },
+  incomeAdLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  incomeAdLabel: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  incomeAdDivider: {
+    width: 1,
+    height: 16,
+    backgroundColor: '#94A3B8',
+  },
+  incomeAdText: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '700',
+    flexShrink: 1,
   },
   incomeHeroAmount: {
     ...typography.display,
@@ -599,12 +730,30 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     flex: 1,
+    position: 'relative',
     backgroundColor: colors.primary,
     borderRadius: radii.lg,
     paddingVertical: 15,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  newStartBadge: {
+    position: 'absolute',
+    top: -8,
+    right: -4,
+    backgroundColor: '#7C3AED',
+    borderRadius: radii.sm,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    zIndex: 2,
+  },
+  newStartBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
   },
   primaryBtnText: {
     ...typography.body,
@@ -660,10 +809,64 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   companyCard: {
+    position: 'relative',
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.sm,
+  },
+  cardActionBadge: {
+    position: 'absolute',
+    top: -7,
+    right: -5,
+    minWidth: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#E11D48',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    zIndex: 3,
+  },
+  cardActionBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  cardProgressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingLeft: 54,
+  },
+  cardStageWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  cardStageText: {
+    ...typography.caption,
+    color: colors.textMuted,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  cardPendingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primarySoft,
+    borderRadius: radii.full,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  cardPendingText: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   companyTop: {
     flexDirection: 'row',
@@ -726,38 +929,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     textAlign: 'right',
-  },
-  synergyBanner: {
-    backgroundColor: colors.emeraldSoft,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    gap: spacing.xs,
-  },
-  synergyBannerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  synergyBannerTitle: {
-    ...typography.caption,
-    color: colors.emeraldDark,
-    fontWeight: '700',
-  },
-  synergyChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  synergyChip: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-  },
-  synergyChipText: {
-    ...typography.caption,
-    color: colors.emeraldDark,
-    fontWeight: '700',
   },
   pressed: {
     opacity: 0.82,

@@ -100,6 +100,17 @@ export function shiftLiveTimelineAnchors(
     }
 
     if (options?.shiftActiveTimers) {
+      if (biz.pendingUpgrade) {
+        anyBizChanged = true;
+        updated = {
+          ...updated,
+          pendingUpgrade: {
+            ...biz.pendingUpgrade,
+            startedAtMs: biz.pendingUpgrade.startedAtMs + deltaMs,
+            completesAtMs: biz.pendingUpgrade.completesAtMs + deltaMs,
+          },
+        };
+      }
       if (biz.gameStudioState) {
         anyBizChanged = true;
         const studio = biz.gameStudioState;
@@ -237,6 +248,26 @@ export function shiftLiveTimelineAnchors(
       lastUpdatedAtMs: nextEconomyLastUpdated,
       activeEvents: nextActiveEvents,
     },
+    residence: state.residence,
+    ...(state.adBoosts
+      ? {
+          adBoosts: {
+            ...state.adBoosts,
+            tapBoostEndsAtMs:
+              state.adBoosts.tapBoostEndsAtMs > 0
+                ? state.adBoosts.tapBoostEndsAtMs + deltaMs
+                : 0,
+            tapBoostCooldownEndsAtMs:
+              (state.adBoosts.tapBoostCooldownEndsAtMs ?? 0) > 0
+                ? (state.adBoosts.tapBoostCooldownEndsAtMs ?? 0) + deltaMs
+                : 0,
+            incomeBoostEndsAtMs:
+              state.adBoosts.incomeBoostEndsAtMs > 0
+                ? state.adBoosts.incomeBoostEndsAtMs + deltaMs
+                : 0,
+          },
+        }
+      : {}),
     lastEventSpawnAtMs: state.lastEventSpawnAtMs + deltaMs,
     lastCrisisAtMs: state.lastCrisisAtMs + deltaMs,
     lastTickAtMs: state.lastTickAtMs + deltaMs,

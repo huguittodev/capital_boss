@@ -1,10 +1,22 @@
+import { AUCTION_HOUSE_CONFIG } from '@/config/auctionHouse';
 import {
-  HOLDING_SYNERGIES,
-  type ActiveBusinessSectorId,
+  AI_LAB_CONFIG,
+  FASHION_HOUSE_CONFIG,
+  PROPERTY_DEVELOPER_CONFIG,
+} from '@/config/block3dSectors';
+import {
+  BUSINESS_CATEGORIES,
+  COFFEE_CHAIN_CONFIG,
+  ESPORTS_CLUB_CONFIG,
+  EV_AUTOMAKER_CONFIG,
+  GAME_STUDIO_CONFIG,
+  SAAS_STARTUP_CONFIG,
   type HoldingSynergySpec,
 } from '@/config/businesses';
 import { ECONOMY_CONFIG } from '@/config/economy';
 import { FORBS_NPCS } from '@/config/forbs';
+import { GLOBAL_AIRLINE_CONFIG } from '@/config/globalAirline';
+import { NEOBANK_CONFIG } from '@/config/neobank';
 import {
   findNonDestructiveHoldingBlueprint,
   type HoldingBlueprintSpec,
@@ -40,6 +52,7 @@ import {
   MoneyDecimal,
   ZERO_MONEY,
   addMoney,
+  gteMoney,
   subMoney,
   toDecimal,
   toMoneyString,
@@ -53,6 +66,7 @@ import {
 } from './progression';
 import { resolveSectorAdapter } from './sectors';
 import type {
+  ActiveAdBoostsState,
   BusinessEntity,
   EconomicCyclePhase,
   EconomySnapshot,
@@ -62,6 +76,7 @@ import type {
   HoldingEntity,
   MarketState,
   OwnedProperty,
+  PlayerProfile,
   ResidenceState,
   SectorId,
   StockHolding,
@@ -103,26 +118,17 @@ const NO_MULTIPLIERS = { revenueMultiplier: ONE_DEC, expenseMultiplier: ONE_DEC 
 
 interface BusinessHourlyBatchContext {
   readonly synergyMultBySector: ReadonlyMap<SectorId, InstanceType<typeof MoneyDecimal>>;
+  readonly incomeBoostMult: InstanceType<typeof MoneyDecimal>;
 }
 
 function buildBusinessHourlyBatchContext(
-  allBusinesses: readonly BusinessEntity[],
+  _allBusinesses: readonly BusinessEntity[],
+  incomeBoostBonusRatio: number = 0,
 ): BusinessHourlyBatchContext {
-  const activeSynergies = getActiveHoldingSynergies(allBusinesses);
-  const bonusBySector = new Map<SectorId, InstanceType<typeof MoneyDecimal>>();
-  for (let i = 0; i < activeSynergies.length; i += 1) {
-    const syn = activeSynergies[i]!;
-    const bonusDec = toDecimal(syn.bonusMultiplier);
-    for (let j = 0; j < syn.sectors.length; j += 1) {
-      const secId = syn.sectors[j]!;
-      bonusBySector.set(secId, (bonusBySector.get(secId) ?? ZERO_DEC).plus(bonusDec));
-    }
-  }
   const synergyMultBySector = new Map<SectorId, InstanceType<typeof MoneyDecimal>>();
-  for (const [secId, bonus] of bonusBySector.entries()) {
-    synergyMultBySector.set(secId, ONE_DEC.plus(bonus));
-  }
-  return { synergyMultBySector };
+  const incomeBoostMult =
+    incomeBoostBonusRatio > 0 ? ONE_DEC.plus(toDecimal(incomeBoostBonusRatio)) : ONE_DEC;
+  return { synergyMultBySector, incomeBoostMult };
 }
 
 export interface BusinessHourlyNumbers {
@@ -157,32 +163,21 @@ export function getTapUpgradeCost(tapLevel: number): MoneyString {
   return toMoneyString(anchor.times(growth.pow(safeLevel - early.length)));
 }
 
+/**
+ * Passive automatic multi-sector group bonuses were removed to avoid HUD clutter
+ * and unearned late-game inflation; Mergers and explicit Ecosystem Links remain active.
+ */
 export function getActiveHoldingSynergies(
-  businesses: readonly BusinessEntity[],
+  _businesses: readonly BusinessEntity[],
 ): readonly HoldingSynergySpec[] {
-  const activeSectors = new Set<SectorId>();
-  for (const biz of businesses) {
-    if (!biz.mergerId) {
-      activeSectors.add(biz.sectorId);
-    }
-  }
-  return HOLDING_SYNERGIES.filter(
-    (syn) => activeSectors.has(syn.sectors[0]) && activeSectors.has(syn.sectors[1]),
-  );
+  return [];
 }
 
 export function getSynergyRevenueMultiplier(
-  sectorId: SectorId,
-  allBusinesses: readonly BusinessEntity[] = [],
+  _sectorId: SectorId,
+  _allBusinesses: readonly BusinessEntity[] = [],
 ): InstanceType<typeof MoneyDecimal> {
-  const activeSynergies = getActiveHoldingSynergies(allBusinesses);
-  let bonus = toDecimal(0);
-  for (const syn of activeSynergies) {
-    if (syn.sectors.includes(sectorId as ActiveBusinessSectorId)) {
-      bonus = bonus.plus(toDecimal(syn.bonusMultiplier));
-    }
-  }
-  return toDecimal(1).plus(bonus);
+  return ONE_DEC;
 }
 
 export function getBusinessResaleValue(business: BusinessEntity): MoneyString {
@@ -250,6 +245,8 @@ export function computeBusinessHourlyExact(
     }
   }
 
+  const adBoostMult = batchCtx ? batchCtx.incomeBoostMult : ONE_DEC;
+
   const revenue = rawRevenue
     .times(cycleMult)
     .times(sectorMult)
@@ -257,7 +254,8 @@ export function computeBusinessHourlyExact(
     .times(synergyMult)
     .times(holdingPerks.revenueMultiplier)
     .times(ecoMods.revenueMultiplier)
-    .times(eventRevMult);
+    .times(eventRevMult)
+    .times(adBoostMult);
 
   const expense = rawExpense
     .times(laborMult)
@@ -281,6 +279,7 @@ export function getBusinessHourlyNumbers(
   allBusinesses: readonly BusinessEntity[] = [],
   holdings: readonly HoldingEntity[] = [],
   ecosystemLinks: readonly EcosystemLinkInstance[] = [],
+  incomeBoostBonusRatio: number = 0,
 ): BusinessHourlyNumbers {
   const exact = computeBusinessHourlyExact(
     business,
@@ -289,6 +288,9 @@ export function getBusinessHourlyNumbers(
     allBusinesses,
     holdings,
     ecosystemLinks,
+    incomeBoostBonusRatio > 0
+      ? buildBusinessHourlyBatchContext(allBusinesses, incomeBoostBonusRatio)
+      : undefined,
   );
   const hourlyRevenue = toMoneyString(exact.revenue);
   const hourlyExpense = toMoneyString(exact.expense);
@@ -415,11 +417,12 @@ export function computeBusinessesTotalHourlyExact(
   atMs: TimestampMs,
   holdings: readonly HoldingEntity[] = [],
   ecosystemLinks: readonly EcosystemLinkInstance[] = [],
+  incomeBoostBonusRatio: number = 0,
 ): InstanceType<typeof MoneyDecimal> {
   if (businesses.length === 0) {
     return ZERO_DEC;
   }
-  const batchCtx = buildBusinessHourlyBatchContext(businesses);
+  const batchCtx = buildBusinessHourlyBatchContext(businesses, incomeBoostBonusRatio);
   let total = ZERO_DEC;
   for (let i = 0; i < businesses.length; i += 1) {
     const exact = computeBusinessHourlyExact(
@@ -442,6 +445,7 @@ export function computeAllBusinessesHourly(
   atMs: TimestampMs,
   holdings: readonly HoldingEntity[] = [],
   ecosystemLinks: readonly EcosystemLinkInstance[] = [],
+  incomeBoostBonusRatio: number = 0,
 ): {
   readonly totalNet: MoneyString;
   readonly byId: ReadonlyMap<string, BusinessHourlyNumbers>;
@@ -450,7 +454,7 @@ export function computeAllBusinessesHourly(
   if (businesses.length === 0) {
     return { totalNet: ZERO_MONEY, byId };
   }
-  const batchCtx = buildBusinessHourlyBatchContext(businesses);
+  const batchCtx = buildBusinessHourlyBatchContext(businesses, incomeBoostBonusRatio);
   let total = ZERO_DEC;
   for (let i = 0; i < businesses.length; i += 1) {
     const biz = businesses[i]!;
@@ -479,6 +483,309 @@ export function computeAllBusinessesHourly(
   };
 }
 
+export function getActiveIncomeBoostRatio(
+  adBoosts: ActiveAdBoostsState | undefined,
+  atMs: TimestampMs,
+): number {
+  if (!adBoosts || atMs >= adBoosts.incomeBoostEndsAtMs) {
+    return 0;
+  }
+  return adBoosts.incomeBoostBonusRatio;
+}
+
+export function getEffectiveTapReward(state: GameState, nowMs: TimestampMs): MoneyString {
+  const base = getTapReward(state.profile.tapLevel);
+  if (state.adBoosts && nowMs < state.adBoosts.tapBoostEndsAtMs) {
+    return toMoneyString(toDecimal(base).times(state.adBoosts.tapBoostMultiplier));
+  }
+  return base;
+}
+
+export function getBusinessStageProgress(business: BusinessEntity): {
+  readonly current: number;
+  readonly max: number;
+} {
+  if (business.mergerId) {
+    return { current: business.mergerStage ?? 1, max: 4 };
+  }
+  switch (business.sectorId) {
+    case 'coffee_chain':
+      return {
+        current: business.coffeeState?.branches ?? business.level,
+        max: COFFEE_CHAIN_CONFIG.MAX_BRANCHES,
+      };
+    case 'game_studio':
+      return {
+        current: business.gameStudioState?.engineLevel ?? business.level,
+        max: GAME_STUDIO_CONFIG.MAX_ENGINE_LEVEL,
+      };
+    case 'saas_startup':
+      return {
+        current: Math.min(4, Math.max(1, business.level)),
+        max: 4,
+      };
+    case 'ev_automaker':
+      return {
+        current: business.evState?.factoryLines ?? business.level,
+        max: EV_AUTOMAKER_CONFIG.MAX_LINES,
+      };
+    case 'esports_club':
+      return {
+        current: business.esportsState?.arenaLevel ?? business.level,
+        max: ESPORTS_CLUB_CONFIG.MAX_ARENA_LEVEL,
+      };
+    case 'auction_house':
+      return {
+        current: business.auctionState?.showroomLevel ?? business.level,
+        max: AUCTION_HOUSE_CONFIG.MAX_SHOWROOM_LEVEL,
+      };
+    case 'global_airline':
+      return {
+        current: business.airlineState?.hubLevel ?? business.level,
+        max: GLOBAL_AIRLINE_CONFIG.MAX_HUB_LEVEL,
+      };
+    case 'neobank':
+      return {
+        current: business.neobankState?.charterLevel ?? business.level,
+        max: NEOBANK_CONFIG.MAX_CHARTER_LEVEL,
+      };
+    case 'property_developer':
+      return {
+        current: business.propertyDeveloperState?.developerLevel ?? business.level,
+        max: PROPERTY_DEVELOPER_CONFIG.MAX_LEVEL,
+      };
+    case 'fashion_house':
+      return {
+        current: business.fashionState?.boutiquesLevel ?? business.level,
+        max: FASHION_HOUSE_CONFIG.MAX_LEVEL,
+      };
+    case 'ai_lab':
+      return {
+        current: business.aiLabState?.clusterLevel ?? business.level,
+        max: AI_LAB_CONFIG.MAX_LEVEL,
+      };
+    default:
+      return { current: business.level, max: 10 };
+  }
+}
+
+export function getBusinessActionableCount(
+  business: BusinessEntity,
+  balance: MoneyString,
+  nowMs: TimestampMs,
+): number {
+  let count = 0;
+
+  if (!business.pendingUpgrade) {
+    const mainCost = getBusinessUpgradeCost(business);
+    if (mainCost !== null && gteMoney(balance, mainCost)) {
+      count += 1;
+    }
+  }
+
+  if (
+    business.mergerOps?.activeOperation &&
+    nowMs >= business.mergerOps.activeOperation.endsAtMs
+  ) {
+    count += 1;
+  }
+
+  switch (business.sectorId) {
+    case 'coffee_chain': {
+      const coffee = business.coffeeState;
+      if (!coffee) break;
+      for (const item of COFFEE_CHAIN_CONFIG.MENU_ITEMS) {
+        if (!coffee.unlockedMenuItems.includes(item.id) && gteMoney(balance, item.unlockCost)) {
+          count += 1;
+        }
+      }
+      const franLv = coffee.franchiseLevel ?? 0;
+      if (
+        coffee.branches >= COFFEE_CHAIN_CONFIG.FRANCHISE_UNLOCK_BRANCHES &&
+        franLv < COFFEE_CHAIN_CONFIG.MAX_FRANCHISE_LEVEL
+      ) {
+        const franCost = toMoneyString(
+          toDecimal(COFFEE_CHAIN_CONFIG.FRANCHISE_BASE_COST).times(
+            toDecimal(COFFEE_CHAIN_CONFIG.FRANCHISE_COST_RATE).pow(franLv),
+          ),
+        );
+        if (gteMoney(balance, franCost)) {
+          count += 1;
+        }
+      }
+      break;
+    }
+    case 'game_studio': {
+      const studio = business.gameStudioState;
+      if (studio?.activeProject && nowMs >= studio.activeProject.endsAtMs) {
+        count += 1;
+      }
+      break;
+    }
+    case 'saas_startup': {
+      const saas = business.saasState;
+      if (!saas) break;
+      for (const mod of SAAS_STARTUP_CONFIG.MODULES) {
+        if (!saas.unlockedModules.includes(mod.id) && gteMoney(balance, mod.unlockCost)) {
+          count += 1;
+        }
+      }
+      break;
+    }
+    case 'ev_automaker': {
+      const ev = business.evState;
+      if (!ev) break;
+      if (ev.batteryRdLevel < EV_AUTOMAKER_CONFIG.MAX_BATTERY_RD) {
+        const rdCost = toMoneyString(
+          toDecimal(EV_AUTOMAKER_CONFIG.RD_BASE_COST).times(
+            toDecimal(EV_AUTOMAKER_CONFIG.RD_COST_RATE).pow(ev.batteryRdLevel - 1),
+          ),
+        );
+        if (gteMoney(balance, rdCost)) count += 1;
+      }
+      for (const model of EV_AUTOMAKER_CONFIG.MODELS) {
+        if (
+          !ev.unlockedModels.includes(model.id) &&
+          ev.batteryRdLevel >= model.minRdLevel &&
+          gteMoney(balance, model.unlockCost)
+        ) {
+          count += 1;
+        }
+      }
+      break;
+    }
+    case 'esports_club': {
+      const esp = business.esportsState;
+      if (esp?.activeTournament && nowMs >= esp.activeTournament.endsAtMs) {
+        count += 1;
+      }
+      break;
+    }
+    case 'auction_house': {
+      const auc = business.auctionState;
+      if (!auc) break;
+      for (const lot of auc.inventory) {
+        if (lot.status === 'listed' && lot.listingEndsAtMs !== undefined && nowMs >= lot.listingEndsAtMs) {
+          count += 1;
+        }
+      }
+      break;
+    }
+    case 'neobank': {
+      const nb = business.neobankState;
+      if (!nb) break;
+      for (const prod of NEOBANK_CONFIG.PRODUCTS) {
+        if (
+          !nb.unlockedProducts.includes(prod.id) &&
+          nb.charterLevel >= prod.minCharterLevel &&
+          gteMoney(balance, prod.unlockCost)
+        ) {
+          count += 1;
+        }
+      }
+      break;
+    }
+    case 'property_developer': {
+      const dev = business.propertyDeveloperState;
+      if (!dev) break;
+      if (dev.activeProject) {
+        if (nowMs >= dev.activeProject.completesAtMs) count += 1;
+      } else {
+        for (const bp of PROPERTY_DEVELOPER_CONFIG.BLUEPRINTS) {
+          if (dev.developerLevel >= bp.minLevel && gteMoney(balance, bp.buildCost)) {
+            count += 1;
+            break;
+          }
+        }
+      }
+      break;
+    }
+    case 'fashion_house': {
+      const fash = business.fashionState;
+      if (!fash) break;
+      for (const drop of FASHION_HOUSE_CONFIG.DROPS) {
+        if (fash.boutiquesLevel >= drop.minLevel && gteMoney(balance, drop.launchCost)) {
+          count += 1;
+          break;
+        }
+      }
+      break;
+    }
+    case 'ai_lab': {
+      const lab = business.aiLabState;
+      if (!lab) break;
+      if (lab.activeTraining) {
+        if (nowMs >= lab.activeTraining.completesAtMs) count += 1;
+      } else {
+        for (const model of AI_LAB_CONFIG.MODELS) {
+          if (
+            !lab.unlockedModels.includes(model.id) &&
+            lab.clusterLevel >= model.minLevel &&
+            gteMoney(balance, model.trainCost)
+          ) {
+            count += 1;
+            break;
+          }
+        }
+      }
+      break;
+    }
+    default:
+      break;
+  }
+
+  return count;
+}
+
+export function isTapAdBoostAvailable(
+  adBoosts: ActiveAdBoostsState | undefined,
+  nowMs: TimestampMs,
+): boolean {
+  if (!adBoosts) {
+    return true;
+  }
+  return (
+    nowMs >= adBoosts.tapBoostEndsAtMs &&
+    nowMs >= (adBoosts.tapBoostCooldownEndsAtMs ?? 0)
+  );
+}
+
+/**
+ * Returns true only when the player still has open business slots AND has enough
+ * cash to open at least one business sector they do NOT currently own.
+ */
+export function hasAffordableNewBusiness(
+  businesses: readonly Pick<BusinessEntity, 'sectorId'>[],
+  balance: MoneyString,
+  maxBusinessSlots: number,
+): boolean {
+  if (businesses.length >= maxBusinessSlots) {
+    return false;
+  }
+  const ownedSectors = new Set(businesses.map((b) => b.sectorId));
+  return BUSINESS_CATEGORIES.some(
+    (cat) => !ownedSectors.has(cat.sectorId) && gteMoney(balance, cat.fromCost),
+  );
+}
+
+export function getEarningsBadgeCount(
+  profile: Pick<PlayerProfile, 'balance' | 'tapLevel'>,
+  adBoosts: ActiveAdBoostsState | undefined,
+  nowMs: TimestampMs,
+): number {
+  let count = 0;
+  if (
+    profile.tapLevel < ECONOMY_CONFIG.MAX_TAP_LEVEL &&
+    gteMoney(profile.balance, getTapUpgradeCost(profile.tapLevel))
+  ) {
+    count += 1;
+  }
+  if (isTapAdBoostAvailable(adBoosts, nowMs)) {
+    count += 1;
+  }
+  return count;
+}
+
 export function getBusinessesHourlyNetProfit(
   state: GameState,
   atMs: TimestampMs = state.lastTickAtMs,
@@ -490,6 +797,7 @@ export function getBusinessesHourlyNetProfit(
       atMs,
       state.holdings,
       state.ecosystemLinks,
+      getActiveIncomeBoostRatio(state.adBoosts, atMs),
     ),
   );
 }
@@ -504,6 +812,7 @@ export function getTotalHourlyNetProfit(
     atMs,
     state.holdings,
     state.ecosystemLinks,
+    getActiveIncomeBoostRatio(state.adBoosts, atMs),
   )
     .plus(computeStockHourlyDividendsExact(state))
     .plus(computeRealEstateHourlyRentExact(state));

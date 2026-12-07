@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 11 as const;
+export const SAVE_SCHEMA_VERSION = 12 as const;
 
 export type EmpireRankId =
   | 'entrepreneur'
@@ -551,6 +551,21 @@ export interface AiLabState {
   readonly reputation: number; // 0..100
 }
 
+export interface PendingBusinessUpgrade {
+  readonly targetLevel: number;
+  readonly costPaid: MoneyString;
+  readonly startedAtMs: TimestampMs;
+  readonly completesAtMs: TimestampMs;
+}
+
+export interface ActiveAdBoostsState {
+  readonly tapBoostEndsAtMs: TimestampMs;
+  readonly tapBoostCooldownEndsAtMs?: TimestampMs;
+  readonly tapBoostMultiplier: number;
+  readonly incomeBoostEndsAtMs: TimestampMs;
+  readonly incomeBoostBonusRatio: number;
+}
+
 export interface BusinessEntity {
   readonly id: string;
   readonly name: string;
@@ -579,6 +594,7 @@ export interface BusinessEntity {
   readonly mergerId?: string;
   readonly mergerStage?: number;
   readonly mergerOps?: MergerOperationsState;
+  readonly pendingUpgrade?: PendingBusinessUpgrade | null;
   readonly createdAtMs: TimestampMs;
 }
 
@@ -795,6 +811,7 @@ export interface GameState {
   readonly lastEventSpawnAtMs: TimestampMs;
   readonly lastCrisisAtMs: TimestampMs;
   readonly residence: ResidenceState;
+  readonly adBoosts?: ActiveAdBoostsState;
   /** Legacy/gameplay-mirrored PRNG state preserved for compatibility. */
   readonly rng: SeededRngState;
   /** Domain-isolated PRNG streams for market, macro economy, and gameplay actions. */

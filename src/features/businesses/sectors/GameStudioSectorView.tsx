@@ -1,4 +1,4 @@
-import { CheckCircle2, Flame, Minus, Plus, Sparkles, TrendingUp, X } from 'lucide-react-native';
+import { CheckCircle2, Minus, Plus, Sparkles, TrendingUp, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -36,7 +36,6 @@ export function GameStudioSectorView({
   onUpgrade,
 }: SectorDetailViewProps) {
   const { t, i18n } = useTranslation();
-  const trendingGenre = useGameStore((s) => s.gameState.economy.trendingGameGenre ?? 'rpg');
   const hireGameStudioStaff = useGameStore((s) => s.hireGameStudioStaff);
   const fireGameStudioStaff = useGameStore((s) => s.fireGameStudioStaff);
   const startGameProject = useGameStore((s) => s.startGameProject);
@@ -49,7 +48,7 @@ export function GameStudioSectorView({
 
   const [tab, setTab] = useState<StudioTab>('live');
   const [gameTitle, setGameTitle] = useState('');
-  const [selectedGenre, setSelectedGenre] = useState<GameGenreId>(trendingGenre);
+  const [selectedGenre, setSelectedGenre] = useState<GameGenreId>('rpg');
   const [selectedScope, setSelectedScope] = useState<GameScopeId>('indie');
   const [selectedFocus, setSelectedFocus] = useState<GameFocusId>('story');
   const [selectedFranchiseId, setSelectedFranchiseId] = useState<string | null>(null);
@@ -302,22 +301,6 @@ export function GameStudioSectorView({
 
       {tab === 'create' ? (
         <>
-          <Pressable
-            onPress={() => {
-              if (!selectedFranchise) {
-                setSelectedGenre(trendingGenre);
-              }
-            }}
-            style={styles.synergyBannerCard}
-          >
-            <Flame size={16} color={colors.emeraldDark} />
-            <Text style={styles.synergyText}>
-              {t('businesses.detail.newspaperTrendBanner', {
-                genre: t(`businesses.detail.gameGenres.${trendingGenre}`),
-              })}
-            </Text>
-          </Pressable>
-
           <View style={styles.elevatedCard}>
             <Text style={styles.cardTitle}>{t('businesses.detail.newGameTitle')}</Text>
 
@@ -390,7 +373,6 @@ export function GameStudioSectorView({
                     const isSelected = selectedFranchise
                       ? selectedFranchise.genre === genre
                       : selectedGenre === genre;
-                    const isTrend = genre === trendingGenre;
                     return (
                       <Pressable
                         key={genre}
@@ -400,7 +382,6 @@ export function GameStudioSectorView({
                       >
                         <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
                           {t(`businesses.detail.gameGenres.${genre}`)}
-                          {isTrend ? ' (+30%)' : ''}
                         </Text>
                       </Pressable>
                     );

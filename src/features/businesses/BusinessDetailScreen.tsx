@@ -3,13 +3,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
   BarChart3,
+  Clock,
   LayoutGrid,
-  Sparkles,
+  PlaySquare,
   Trash2,
 } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PageHeader } from '@/components/PageHeader';
@@ -18,11 +19,11 @@ import {
   BUSINESS_CATEGORIES,
   MERGER_BLUEPRINTS,
   SECTOR_GRADIENTS,
-  type ActiveBusinessSectorId,
 } from '@/config/businesses';
+import { getBusinessUpgradeDurationSeconds } from '@/config/upgradeTimers';
 import {
   ZERO_MONEY,
-  getActiveHoldingSynergies,
+  getActiveIncomeBoostRatio,
   getBusinessHourlyNumbers,
   getBusinessResaleValue,
   getBusinessUpgradeCost,
@@ -33,8 +34,8 @@ import {
   type SectorId,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, spacing } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { colors, radii, spacing, typography } from '@/theme';
+import { formatDuration, formatMoney } from '@/utils/format';
 
 import { StickyBalanceFooter } from './BusinessesScreen';
 import { businessDetailStyles as styles } from './components/businessDetailStyles';
@@ -59,8 +60,11 @@ export function BusinessDetailScreen() {
   const ecosystemLinks = useGameStore((s) => s.gameState.ecosystemLinks);
   const balance = useGameStore((s) => s.gameState.profile.balance);
   const economy = useGameStore((s) => s.gameState.economy);
+  const adBoosts = useGameStore((s) => s.gameState.adBoosts);
+  const adWatchingPlacement = useGameStore((s) => s.adWatchingPlacement);
 
-  const upgradeBusiness = useGameStore((s) => s.upgradeBusiness);
+  const startBusinessUpgrade = useGameStore((s) => s.startBusinessUpgrade);
+  const watchAdForUpgradeSpeedup = useGameStore((s) => s.watchAdForUpgradeSpeedup);
   const sellBusiness = useGameStore((s) => s.sellBusiness);
 
   const business = businesses.find((b) => b.id === id);
@@ -94,6 +98,7 @@ export function BusinessDetailScreen() {
     business?.fashionState?.activeDropId && business.fashionState.activeDropEndsAtMs > nowMs,
   );
   const hasLiveAiTraining = Boolean(business?.aiLabState?.activeTraining);
+  const hasPendingUpgrade = Boolean(business?.pendingUpgrade);
 
   useEffect(() => {
     if (
@@ -104,7 +109,8 @@ export function BusinessDetailScreen() {
       !hasActiveMergerOperation &&
       !hasLiveDeveloperActivity &&
       !hasLiveFashionHype &&
-      !hasLiveAiTraining
+      !hasLiveAiTraining &&
+      !hasPendingUpgrade
     ) {
       return;
     }
@@ -119,20 +125,10 @@ export function BusinessDetailScreen() {
     hasLiveDeveloperActivity,
     hasLiveFashionHype,
     hasLiveAiTraining,
+    hasPendingUpgrade,
   ]);
 
-  const synergyBonusPct = useMemo(() => {
-    if (!business || business.mergerId) return 0;
-    const active = getActiveHoldingSynergies(businesses);
-    let pct = 0;
-    for (const syn of active) {
-      if (syn.sectors.includes(business.sectorId as ActiveBusinessSectorId)) {
-        pct += Math.round(Number(syn.bonusMultiplier) * 100);
-      }
-    }
-    return pct;
-  }, [business, businesses]);
-
+  const activeBoostRatio = getActiveIncomeBoostRatio(adBoosts, economy.lastUpdatedAtMs);
   const hourly = useMemo(
     () =>
       business
@@ -143,9 +139,10 @@ export function BusinessDetailScreen() {
             businesses,
             holdings,
             ecosystemLinks,
+            activeBoostRatio,
           )
         : null,
-    [business, economy, businesses, holdings, ecosystemLinks],
+    [business, economy, businesses, holdings, ecosystemLinks, activeBoostRatio],
   );
 
   const expectedGrowth = useMemo(
@@ -181,8 +178,22 @@ export function BusinessDetailScreen() {
     ? t(categoryMeta.nameKey)
     : t(`businesses.sectors.${business.sectorId}.name`, { defaultValue: business.sectorId });
 
-  const upgradeCost = getBusinessUpgradeCost(business);
-  const canUpgrade = upgradeCost !== null && gteMoney(balance, upgradeCost);
+  const pendingUpgrade = business.pendingUpgrade ?? null;
+  const upgradeCost = pendingUpgrade ? null : getBusinessUpgradeCost(business);
+  const canUpgrade = !pendingUpgrade && upgradeCost !== null && gteMoney(balance, upgradeCost);
+  const nextUpgradeDurationSec =
+    !pendingUpgrade && upgradeCost !== null
+      ? getBusinessUpgradeDurationSeconds(business.sectorId, business.level)
+      : null;
+  const pendingRemainingMs = pendingUpgrade
+    ? Math.max(0, pendingUpgrade.completesAtMs - nowMs)
+    : 0;
+  const pendingTotalMs = pendingUpgrade
+    ? Math.max(1, pendingUpgrade.completesAtMs - pendingUpgrade.startedAtMs)
+    : 1;
+  const pendingProgressPct = pendingUpgrade
+    ? Math.min(100, Math.max(0, Math.round(((pendingTotalMs - pendingRemainingMs) / pendingTotalMs) * 100)))
+    : 0;
   const showPositiveGrowth = expectedGrowth !== null && gtMoney(expectedGrowth, ZERO_MONEY);
 
   const resaleValue = getBusinessResaleValue(business);
@@ -270,15 +281,6 @@ export function BusinessDetailScreen() {
               {t('businesses.detail.incomePerHour')}
             </Text>
           </View>
-
-          {synergyBonusPct > 0 ? (
-            <View style={styles.synergyFooter}>
-              <Sparkles size={14} color={colors.emeraldDark} />
-              <Text style={styles.synergyFooterText}>
-                {t('businesses.detail.synergyActive', { pct: synergyBonusPct })}
-              </Text>
-            </View>
-          ) : null}
         </View>
 
         {/* Compact 2-Column KPI Tiles */}
@@ -308,6 +310,49 @@ export function BusinessDetailScreen() {
             </Text>
           </View>
         </View>
+
+        {/* Timed Upgrade Progress + Voluntary Rewarded Ad -50% Speedup */}
+        {pendingUpgrade ? (
+          <View style={upgradeStyles.card}>
+            <View style={upgradeStyles.header}>
+              <View style={upgradeStyles.titleWrap}>
+                <Clock size={18} color={colors.primary} />
+                <Text style={upgradeStyles.title} numberOfLines={1}>
+                  {t('businesses.detail.upgradingToStage', { level: pendingUpgrade.targetLevel })}
+                </Text>
+              </View>
+              <Text style={upgradeStyles.timerText}>
+                {formatDuration(pendingRemainingMs)}
+              </Text>
+            </View>
+            <View style={upgradeStyles.track}>
+              <View style={[upgradeStyles.fill, { width: `${pendingProgressPct}%` }]} />
+            </View>
+            <Pressable
+              onPress={() => {
+                void watchAdForUpgradeSpeedup(business.id);
+              }}
+              disabled={adWatchingPlacement !== null}
+              style={({ pressed }) => [upgradeStyles.adBtn, pressed && styles.pressed]}
+            >
+              <PlaySquare size={17} color="#FFFFFF" />
+              <Text style={upgradeStyles.adBtnText}>
+                {adWatchingPlacement === 'upgrade_speedup'
+                  ? t('ads.loadingAd')
+                  : t('businesses.detail.speedUpAdBtn')}
+              </Text>
+            </Pressable>
+          </View>
+        ) : nextUpgradeDurationSec !== null ? (
+          <View style={upgradeStyles.waitHintRow}>
+            <Clock size={14} color={colors.textSecondary} />
+            <Text style={upgradeStyles.waitHintText}>
+              {t('businesses.detail.upgradeWaitDuration', {
+                duration: formatDuration(nextUpgradeDurationSec * 1000),
+              })}
+            </Text>
+          </View>
+        ) : null}
 
         {/* Generic 2-Tab Switcher for sectors without custom sub-tabs */}
         {!business.mergerId && !CUSTOM_TAB_SECTORS.has(business.sectorId) ? (
@@ -356,7 +401,7 @@ export function BusinessDetailScreen() {
             expectedGrowth={expectedGrowth}
             canUpgrade={canUpgrade}
             showPositiveGrowth={showPositiveGrowth}
-            onUpgrade={() => upgradeBusiness(business.id)}
+            onUpgrade={() => startBusinessUpgrade(business.id)}
           />
         </View>
       </ScrollView>
@@ -366,3 +411,78 @@ export function BusinessDetailScreen() {
     </View>
   );
 }
+
+const upgradeStyles = StyleSheet.create({
+  card: {
+    marginHorizontal: spacing.lg,
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
+    borderWidth: 1,
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  titleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    flex: 1,
+    minWidth: 0,
+  },
+  title: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    flexShrink: 1,
+  },
+  timerText: {
+    ...typography.body,
+    color: colors.primary,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    flexShrink: 0,
+  },
+  track: {
+    height: 8,
+    borderRadius: radii.full,
+    backgroundColor: '#DBEAFE',
+    overflow: 'hidden',
+  },
+  fill: {
+    height: '100%',
+    borderRadius: radii.full,
+    backgroundColor: colors.primary,
+  },
+  adBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.emerald,
+    borderRadius: radii.md,
+    paddingVertical: 11,
+  },
+  adBtnText: {
+    ...typography.body,
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  waitHintRow: {
+    marginHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  waitHintText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+});

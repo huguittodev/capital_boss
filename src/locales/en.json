@@ -24,7 +24,10 @@
     "maxLevel": "MAX",
     "empty": "No activity yet",
     "back": "Back",
-    "comingPhase2": "Coming in Phase 2"
+    "comingPhase2": "Coming in Phase 2",
+    "newBadge": "New",
+    "of": "of",
+    "ok": "OK"
   },
   "earnings": {
     "balanceLabel": "Balance:",
@@ -33,7 +36,9 @@
     "levelUpBtn": "Level up • {{cost}}",
     "maxTapLevel": "Max click level reached",
     "tapAreaHint": "Click in this area to earn money",
-    "tapZoneAria": "Tap here to earn money"
+    "tapZoneAria": "Tap here to earn money",
+    "tapBoostDesc": "per click for 30 sec.",
+    "tapBoostActive": "{{seconds}}s active (6x)"
   },
   "cards": {
     "title": "My cards",
@@ -52,6 +57,9 @@
     "startBusiness": "Start a business",
     "mergersBtn": "Business Mergers",
     "myCompanies": "My companies",
+    "stageOfMax": "{{current}} of {{max}}",
+    "raiseIncomeAd": "Raise income (+30% for 4 h.)",
+    "incomeBoostActive": "+30% active • {{duration}}",
     "emptyCompanies": "You don't own any businesses.",
     "chooseCategory": "Choose a new business category",
     "chooseShopType": "Choose the type of shop",
@@ -201,6 +209,9 @@
       "tabOverview": "Overview",
       "tabManage": "Operations",
       "timeRemaining": "{{duration}} remaining",
+      "upgradingToStage": "Upgrading to Stage {{level}}",
+      "speedUpAdBtn": "Watch Ad (-50% wait)",
+      "upgradeWaitDuration": "Upgrade build time: {{duration}}",
       "hireBtn": "Hire • {{cost}}",
       "fireBtn": "Release",
       "synergyActive": "Group Bonus Active: +{{pct}}% revenue",
@@ -1329,6 +1340,8 @@
     "languageEs": "Español",
     "sfx": "Sound Effects",
     "haptics": "Haptic Feedback",
+    "replayTutorialBtn": "Replay Onboarding Tutorial",
+    "feedbackBtn": "Send Player Feedback",
     "resetBtn": "Reset Empire",
     "resetConfirmTitle": "Reset Progress?",
     "resetConfirmMessage": "This will erase your local balance, companies, items, and ledger so you can start from $0.00.",
@@ -1361,7 +1374,8 @@
     "title": "Welcome Back, Boss",
     "subtitle": "Your companies kept generating capital while you were away for {{duration}}.",
     "cappedNote": "Capped at the 8-hour offline maximum.",
-    "claimCta": "Claim Capital"
+    "claimCta": "Claim Capital",
+    "doubleAdCta": "Watch Ad (2x Capital)"
   },
   "transactions": {
     "tap_income": "Click Earnings",
@@ -1680,6 +1694,56 @@
         "name": "Sovereign Citadel",
         "description": "Central-bank grade fortress estate for massive reserves."
       }
+    }
+  },
+  "ads": {
+    "adLabel": "Ad",
+    "loadingAd": "Loading Ad...",
+    "bannerSlotText": "Sponsored Banner Slot • AdMob Test Mode",
+    "errorTitle": "Rewarded Ad Unavailable",
+    "errors": {
+      "offline_no_internet": "No internet connection detected. Connect to Wi-Fi or mobile data to watch ads and claim rewards.",
+      "ad_not_ready": "The ad is not ready yet. Please try again in a few seconds.",
+      "user_dismissed": "You closed the ad before it finished, so the reward was not granted.",
+      "network_error": "Could not load the rewarded ad due to a network error.",
+      "ad_timeout": "Loading the ad timed out. Check your connection and try again.",
+      "sdk_unavailable": "Rewarded ads require the official store or development build with Google AdMob enabled."
+    }
+  },
+  "tutorial": {
+    "stepCounter": "Step {{current}} of {{total}}",
+    "skipBtn": "Skip",
+    "nextBtn": "Next",
+    "finishBtn": "Start Empire",
+    "steps": {
+      "step1": {
+        "title": "Build Seed Capital",
+        "desc": "Tap in the Earnings tab and upgrade your click level to accumulate initial capital fast."
+      },
+      "step2": {
+        "title": "Launch & Expand Businesses",
+        "desc": "Watch for the purple 'New' badge to open your first company, then invest in stage upgrades."
+      },
+      "step3": {
+        "title": "Optional Boosts & Speedups",
+        "desc": "Major expansions take hours or days. Use voluntary rewarded ads to cut wait times by 50%, 6x your taps, or boost hourly income."
+      },
+      "step4": {
+        "title": "Grow Across Markets",
+        "desc": "Diversify into stocks, crypto, real estate, residence vault, and Business Mergers to dominate the Forbs ranking."
+      }
+    }
+  },
+  "feedback": {
+    "title": "Player Feedback",
+    "subtitle": "Help us tune Capital Boss before full release.",
+    "placeholder": "Share pacing thoughts, bugs, or feature ideas...",
+    "sentToast": "Feedback recorded locally & queued. Thank you!",
+    "submitBtn": "Submit",
+    "categories": {
+      "bug": "Bug",
+      "idea": "Idea",
+      "balance": "Balance"
     }
   }
 }

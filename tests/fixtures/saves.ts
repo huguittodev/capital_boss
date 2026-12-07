@@ -434,3 +434,19 @@ export const RAW_V10_SAVE: Record<string, unknown> = (() => {
     },
   };
 })();
+
+/**
+ * Block 3D v11 raw save payload (pre-3E timers & voluntary ad boosts)
+ * used to verify lossless v11 -> v12 save migration.
+ */
+export const RAW_V11_SAVE: Record<string, unknown> = (() => {
+  const built = buildFullBaselineV3GameState();
+  return {
+    ...built,
+    schemaVersion: 11,
+    profile: {
+      ...built.profile,
+      balance: '75000000.00',
+    },
+  };
+})();

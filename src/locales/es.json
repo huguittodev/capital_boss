@@ -24,7 +24,10 @@
     "maxLevel": "MÁX",
     "empty": "Sin movimientos todavía",
     "back": "Volver",
-    "comingPhase2": "Disponible en Fase 2"
+    "comingPhase2": "Disponible en Fase 2",
+    "newBadge": "Nuevo",
+    "of": "de",
+    "ok": "Entendido"
   },
   "earnings": {
     "balanceLabel": "Saldo:",
@@ -33,7 +36,9 @@
     "levelUpBtn": "Subir de nivel • {{cost}}",
     "maxTapLevel": "Nivel máximo de clic alcanzado",
     "tapAreaHint": "Haz clic en esta área para ganar dinero",
-    "tapZoneAria": "Pulsa aquí para ganar dinero"
+    "tapZoneAria": "Pulsa aquí para ganar dinero",
+    "tapBoostDesc": "por clic durante 30 seg.",
+    "tapBoostActive": "{{seconds}}s activo (6x)"
   },
   "cards": {
     "title": "Mis tarjetas",
@@ -52,6 +57,9 @@
     "startBusiness": "Abrir un negocio",
     "mergersBtn": "Fusiones de Negocio",
     "myCompanies": "Mis empresas",
+    "stageOfMax": "{{current}} de {{max}}",
+    "raiseIncomeAd": "Subir ingresos (+30% durante 4 h.)",
+    "incomeBoostActive": "+30% activo • {{duration}}",
     "emptyCompanies": "Aún no tienes ningún negocio.",
     "chooseCategory": "Elige una categoría de negocio",
     "chooseShopType": "Elige el tipo de tienda",
@@ -201,6 +209,9 @@
       "tabOverview": "Resumen",
       "tabManage": "Gestión",
       "timeRemaining": "{{duration}} restantes",
+      "upgradingToStage": "Ampliando a Etapa {{level}}",
+      "speedUpAdBtn": "Ver Anuncio (-50% espera)",
+      "upgradeWaitDuration": "Tiempo de construcción: {{duration}}",
       "hireBtn": "Contratar • {{cost}}",
       "fireBtn": "Despedir",
       "synergyActive": "Bonus de Grupo Activo: +{{pct}}% ingresos",
@@ -1329,6 +1340,8 @@
     "languageEs": "Español",
     "sfx": "Efectos de Sonido",
     "haptics": "Vibración Háptica",
+    "replayTutorialBtn": "Ver Tutorial de Nuevo",
+    "feedbackBtn": "Enviar Opinión",
     "resetBtn": "Reiniciar Imperio",
     "resetConfirmTitle": "¿Reiniciar Progreso?",
     "resetConfirmMessage": "Se borrará tu saldo local, negocios, artículos e historial para volver a empezar desde $0.00.",
@@ -1361,7 +1374,8 @@
     "title": "Bienvenido de Vuelta, Jefe",
     "subtitle": "Tus empresas siguieron generando capital mientras estuviste fuera durante {{duration}}.",
     "cappedNote": "Limitado al máximo de 8 horas offline.",
-    "claimCta": "Reclamar Capital"
+    "claimCta": "Reclamar Capital",
+    "doubleAdCta": "Ver Anuncio (2x Capital)"
   },
   "transactions": {
     "tap_income": "Ingresos por Clic",
@@ -1680,6 +1694,56 @@
         "name": "Ciudadela Soberana",
         "description": "Fortaleza autosuficiente con bóveda de grado banco central."
       }
+    }
+  },
+  "ads": {
+    "adLabel": "Anuncio",
+    "loadingAd": "Cargando anuncio...",
+    "bannerSlotText": "Espacio Banner Patrocinado • AdMob Test Mode",
+    "errorTitle": "Anuncio no disponible",
+    "errors": {
+      "offline_no_internet": "Sin conexión a internet. Conéctate a Wi-Fi o datos móviles para ver el anuncio y recibir la recompensa.",
+      "ad_not_ready": "El anuncio aún no está listo. Inténtalo de nuevo en unos segundos.",
+      "user_dismissed": "Has cerrado el anuncio antes de terminar, por lo que no se aplicó el beneficio.",
+      "network_error": "Error de red al cargar el anuncio. Comprueba tu conexión.",
+      "ad_timeout": "Se agotó el tiempo de espera al cargar el anuncio. Revisa tu conexión.",
+      "sdk_unavailable": "Los anuncios requieren la compilación oficial con el SDK nativo de Google AdMob."
+    }
+  },
+  "tutorial": {
+    "stepCounter": "Paso {{current}} de {{total}}",
+    "skipBtn": "Omitir",
+    "nextBtn": "Siguiente",
+    "finishBtn": "Crear Imperio",
+    "steps": {
+      "step1": {
+        "title": "Consigue Capital Semilla",
+        "desc": "Pulsa en la pestaña Ingresos y sube el nivel de clic para reunir tu primer capital rápido."
+      },
+      "step2": {
+        "title": "Abre y Expande Empresas",
+        "desc": "Fíjate en la insignia morada 'Nuevo' para fundar tu primer negocio e invierte en subir sus etapas."
+      },
+      "step3": {
+        "title": "Mejoras Opcionales con Anuncio",
+        "desc": "Las grandes expansiones tardan horas o días. Usa anuncios voluntarios para reducir un 50% la espera, multiplicar 6x tus clics o subir un 30% tus ingresos."
+      },
+      "step4": {
+        "title": "Domina Todos los Mercados",
+        "desc": "Diversifica en bolsa, cripto, inmobiliaria, bóveda de residencia y Fusiones para escalar en la lista Forbs."
+      }
+    }
+  },
+  "feedback": {
+    "title": "Opinión del Jugador",
+    "subtitle": "Ayúdanos a pulir Capital Boss antes del lanzamiento.",
+    "placeholder": "Cuéntanos ideas, fallos o ajustes de ritmo...",
+    "sentToast": "Opinión guardada localmente y enviada. ¡Gracias!",
+    "submitBtn": "Enviar",
+    "categories": {
+      "bug": "Fallo",
+      "idea": "Idea",
+      "balance": "Equilibrio"
     }
   }
 }

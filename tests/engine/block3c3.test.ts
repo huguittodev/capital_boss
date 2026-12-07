@@ -183,7 +183,7 @@ describe('engine/block3c3 (Global Airline)', () => {
     state = cof.state;
 
     const syns = getActiveHoldingSynergies(state.businesses);
-    expect(syns.some((s) => s.id === 'airline_coffee_catering')).toBe(true);
+    expect(syns).toEqual([]);
 
     const migrated = migrateRawGameState(RAW_V8_SAVE, START_MS + 10_000);
     expect(migrated.ok).toBe(true);

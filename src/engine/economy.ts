@@ -1,3 +1,4 @@
+import { AD_BOOST_CONFIG } from '@/config/ads';
 import { type ActiveBusinessSectorId } from '@/config/businesses';
 import { findBankCardSpec } from '@/config/cards';
 import { ECONOMY_CONFIG } from '@/config/economy';
@@ -6,6 +7,7 @@ import {
   findCollectionItemSpec,
   findVehicleSpec,
 } from '@/config/items';
+import { getBusinessUpgradeDurationSeconds } from '@/config/upgradeTimers';
 
 import { createInitialClockMeta } from './clockGuard';
 import { detachBusinessFromCorporateStructures } from './corporateGroup';
@@ -119,7 +121,11 @@ export function performTap(
   state: GameState,
   nowMs: TimestampMs,
 ): { readonly state: GameState; readonly earned: MoneyString } {
-  const earned = getTapReward(state.profile.tapLevel);
+  const baseReward = getTapReward(state.profile.tapLevel);
+  const boostActive = Boolean(state.adBoosts && nowMs < state.adBoosts.tapBoostEndsAtMs);
+  const earned = boostActive && state.adBoosts
+    ? toMoneyString(toDecimal(baseReward).times(state.adBoosts.tapBoostMultiplier))
+    : baseReward;
   const nextBalance = addMoney(state.profile.balance, earned);
   const nextLifetime = addMoney(state.profile.totalEarnedLifetime, earned);
 
@@ -132,7 +138,7 @@ export function performTap(
         balance: nextBalance,
         totalEarnedLifetime: nextLifetime,
         totalTaps: state.profile.totalTaps + 1,
-        baseTapReward: earned,
+        baseTapReward: baseReward,
       },
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
@@ -306,6 +312,281 @@ export function upgradeBusiness(
       businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
+  };
+}
+
+export function startBusinessUpgrade(
+  state: GameState,
+  businessId: string,
+  nowMs: TimestampMs,
+): EngineResult<{
+  readonly business: BusinessEntity;
+  readonly transaction: TransactionRecord;
+  readonly cost: MoneyString;
+}> {
+  const current = state.businesses.find((b) => b.id === businessId);
+  if (!current) {
+    return { ok: false, reason: 'business_not_found', state };
+  }
+  if (current.pendingUpgrade) {
+    return { ok: false, reason: 'project_already_active', state };
+  }
+
+  const cost = getBusinessUpgradeCost(current);
+  if (cost === null) {
+    return { ok: false, reason: 'max_level_reached', state };
+  }
+  if (!gteMoney(state.profile.balance, cost)) {
+    return { ok: false, reason: 'insufficient_funds', state };
+  }
+
+  const durationSeconds = getBusinessUpgradeDurationSeconds(current.sectorId, current.level);
+  const updated: BusinessEntity = {
+    ...current,
+    pendingUpgrade: {
+      targetLevel: current.level + 1,
+      costPaid: cost,
+      startedAtMs: nowMs,
+      completesAtMs: nowMs + durationSeconds * 1000,
+    },
+  };
+
+  const nextBalance = subMoney(state.profile.balance, cost);
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
+    'business_upgrade',
+    subMoney(ZERO_MONEY, cost),
+    nextBalance,
+    nowMs,
+    current.id,
+  );
+
+  return {
+    ok: true,
+    business: updated,
+    cost,
+    transaction,
+    state: {
+      ...state,
+      profile: {
+        ...state.profile,
+        balance: nextBalance,
+        nextTxSeq,
+      },
+      businesses: state.businesses.map((b) => (b.id === businessId ? updated : b)),
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+    },
+  };
+}
+
+function appendClaimedRewardId(existing: readonly string[], rewardId: string): readonly string[] {
+  const trimmed = existing.length >= 100 ? existing.slice(existing.length - 99) : existing;
+  return [...trimmed, rewardId];
+}
+
+export function speedUpBusinessUpgrade(
+  state: GameState,
+  businessId: string,
+  rewardId: string,
+  nowMs: TimestampMs,
+): EngineResult<{ readonly completed: boolean; readonly transaction: TransactionRecord }> {
+  const current = state.businesses.find((b) => b.id === businessId);
+  if (!current) {
+    return { ok: false, reason: 'business_not_found', state };
+  }
+  const pending = current.pendingUpgrade;
+  if (!pending) {
+    return { ok: false, reason: 'project_not_ready', state };
+  }
+  if (state.profile.claimedRewardIds.includes(rewardId)) {
+    return { ok: false, reason: 'already_owned', state };
+  }
+
+  const remainingMs = Math.max(0, pending.completesAtMs - nowMs);
+  const cutMs = Math.max(
+    Math.round(remainingMs * AD_BOOST_CONFIG.UPGRADE_SPEEDUP_RATIO),
+    AD_BOOST_CONFIG.UPGRADE_SPEEDUP_MIN_MS,
+  );
+  const nextCompletesAtMs = Math.max(nowMs, pending.completesAtMs - cutMs);
+  const completed = nextCompletesAtMs <= nowMs;
+
+  const updatedBusiness: BusinessEntity = completed
+    ? resolveSectorAdapter(current).applyUpgrade(
+        { ...current, pendingUpgrade: null },
+        pending.costPaid,
+      )
+    : {
+        ...current,
+        pendingUpgrade: {
+          ...pending,
+          completesAtMs: nextCompletesAtMs,
+        },
+      };
+
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
+    'ad_reward',
+    ZERO_MONEY,
+    state.profile.balance,
+    nowMs,
+    `speedup-${businessId}`,
+  );
+
+  return {
+    ok: true,
+    completed,
+    transaction,
+    state: {
+      ...state,
+      profile: {
+        ...state.profile,
+        claimedRewardIds: appendClaimedRewardId(state.profile.claimedRewardIds, rewardId),
+        nextTxSeq,
+      },
+      businesses: state.businesses.map((b) => (b.id === businessId ? updatedBusiness : b)),
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+    },
+  };
+}
+
+export function activateTapAdBoost(
+  state: GameState,
+  rewardId: string,
+  nowMs: TimestampMs,
+): EngineResult<{ readonly transaction: TransactionRecord }> {
+  if (state.profile.claimedRewardIds.includes(rewardId)) {
+    return { ok: false, reason: 'already_owned', state };
+  }
+
+  const prevBoost = state.adBoosts;
+  // Strictly non-stackable: reject while active or inside post-boost cooldown window.
+  if (
+    prevBoost &&
+    (nowMs < prevBoost.tapBoostEndsAtMs || nowMs < (prevBoost.tapBoostCooldownEndsAtMs ?? 0))
+  ) {
+    return { ok: false, reason: 'project_already_active', state };
+  }
+
+  const endsAtMs = nowMs + AD_BOOST_CONFIG.TAP_BOOST_DURATION_MS;
+  const cooldownEndsAtMs = endsAtMs + AD_BOOST_CONFIG.TAP_BOOST_COOLDOWN_MS;
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
+    'ad_reward',
+    ZERO_MONEY,
+    state.profile.balance,
+    nowMs,
+    'tap-boost-30s',
+  );
+
+  return {
+    ok: true,
+    transaction,
+    state: {
+      ...state,
+      profile: {
+        ...state.profile,
+        claimedRewardIds: appendClaimedRewardId(state.profile.claimedRewardIds, rewardId),
+        nextTxSeq,
+      },
+      adBoosts: {
+        tapBoostEndsAtMs: endsAtMs,
+        tapBoostCooldownEndsAtMs: cooldownEndsAtMs,
+        tapBoostMultiplier: AD_BOOST_CONFIG.TAP_BOOST_MULTIPLIER,
+        incomeBoostEndsAtMs: prevBoost?.incomeBoostEndsAtMs ?? 0,
+        incomeBoostBonusRatio: prevBoost?.incomeBoostBonusRatio ?? AD_BOOST_CONFIG.INCOME_BOOST_BONUS_RATIO,
+      },
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+    },
+  };
+}
+
+export function activateBusinessIncomeAdBoost(
+  state: GameState,
+  rewardId: string,
+  nowMs: TimestampMs,
+): EngineResult<{ readonly transaction: TransactionRecord }> {
+  if (state.profile.claimedRewardIds.includes(rewardId)) {
+    return { ok: false, reason: 'already_owned', state };
+  }
+
+  const prevBoost = state.adBoosts;
+  const incomeBaseMs =
+    prevBoost && prevBoost.incomeBoostEndsAtMs > nowMs ? prevBoost.incomeBoostEndsAtMs : nowMs;
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
+    'ad_reward',
+    ZERO_MONEY,
+    state.profile.balance,
+    nowMs,
+    'income-boost-4h',
+  );
+
+  return {
+    ok: true,
+    transaction,
+    state: {
+      ...state,
+      profile: {
+        ...state.profile,
+        claimedRewardIds: appendClaimedRewardId(state.profile.claimedRewardIds, rewardId),
+        nextTxSeq,
+      },
+      adBoosts: {
+        tapBoostEndsAtMs: prevBoost?.tapBoostEndsAtMs ?? 0,
+        tapBoostMultiplier: prevBoost?.tapBoostMultiplier ?? AD_BOOST_CONFIG.TAP_BOOST_MULTIPLIER,
+        incomeBoostEndsAtMs: incomeBaseMs + AD_BOOST_CONFIG.INCOME_BOOST_DURATION_MS,
+        incomeBoostBonusRatio: AD_BOOST_CONFIG.INCOME_BOOST_BONUS_RATIO,
+      },
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+    },
+  };
+}
+
+export function claimOfflineAdDouble(
+  state: GameState,
+  bonusAmount: MoneyString,
+  rewardId: string,
+  nowMs: TimestampMs,
+): EngineResult<{ readonly transaction: TransactionRecord }> {
+  if (state.profile.claimedRewardIds.includes(rewardId)) {
+    return { ok: false, reason: 'already_owned', state };
+  }
+  const bonusDec = toDecimal(bonusAmount);
+  if (!bonusDec.isFinite() || bonusDec.lte(0)) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+
+  const cleanBonus = toMoneyString(bonusDec);
+  const nextBalance = addMoney(state.profile.balance, cleanBonus);
+  const nextLifetime = addMoney(state.profile.totalEarnedLifetime, cleanBonus);
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
+    'ad_reward',
+    cleanBonus,
+    nextBalance,
+    nowMs,
+    'offline-double',
+  );
+
+  const synced = syncEmpireProgression(
+    {
+      ...state,
+      profile: {
+        ...state.profile,
+        balance: nextBalance,
+        totalEarnedLifetime: nextLifetime,
+        claimedRewardIds: appendClaimedRewardId(state.profile.claimedRewardIds, rewardId),
+        nextTxSeq,
+      },
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+    },
+    nowMs,
+  );
+
+  return {
+    ok: true,
+    transaction,
+    state: synced,
   };
 }
 

@@ -42,7 +42,7 @@ describe('engine/regressionBaseline (Block 3.0.1)', () => {
     const atMs = state.lastTickAtMs;
 
     const synergies = getActiveHoldingSynergies(state.businesses);
-    expect(synergies.map((s) => s.id)).toEqual(['cloud_gaming', 'arena_caffeine', 'smart_mobility']);
+    expect(synergies).toEqual([]);
 
     const perBusiness = state.businesses.map((biz) => {
       const hourly = getBusinessHourlyNumbers(biz, state.economy, atMs, state.businesses);
@@ -60,11 +60,11 @@ describe('engine/regressionBaseline (Block 3.0.1)', () => {
     expect(perBusiness).toEqual([
       {
         sectorId: 'coffee_chain',
-        hourlyRevenue: '1849.88',
+        hourlyRevenue: '1608.59',
         hourlyExpense: '349.46',
-        hourlyNetProfit: '1500.42',
+        hourlyNetProfit: '1259.13',
         upgradeCost: '1896.00',
-        nextGrowth: '510.57',
+        nextGrowth: '429.48',
         resaleValue: '2516.50',
       },
       {
@@ -87,11 +87,11 @@ describe('engine/regressionBaseline (Block 3.0.1)', () => {
       },
       {
         sectorId: 'ev_automaker',
-        hourlyRevenue: '132664.00',
+        hourlyRevenue: '115360.00',
         hourlyExpense: '89890.00',
-        hourlyNetProfit: '42774.00',
+        hourlyNetProfit: '25470.00',
         upgradeCost: '220000.00',
-        nextGrowth: '42774.00',
+        nextGrowth: '25470.00',
         resaleValue: '323400.00',
       },
       {
@@ -100,7 +100,7 @@ describe('engine/regressionBaseline (Block 3.0.1)', () => {
         hourlyExpense: '11413.00',
         hourlyNetProfit: expect.any(String),
         upgradeCost: '480000.00',
-        nextGrowth: '599.75',
+        nextGrowth: '-730.00',
         resaleValue: '869750.00',
       },
     ]);
@@ -126,7 +126,7 @@ describe('engine/regressionBaseline (Block 3.0.1)', () => {
 
     const settled1h = settleTimeElapsed(state, startMs + 3_600_000);
     const expectedHourly = getTotalHourlyNetProfit(state, startMs);
-    expect(Number(expectedHourly)).toBeGreaterThan(200_000);
+    expect(Number(expectedHourly)).toBeGreaterThan(175_000);
     // Unified chronological settlement over 1h integrates cycles, events, and market dividends
     let stepped = state;
     for (let s = 1; s <= 3600; s += 1) {

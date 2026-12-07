@@ -332,10 +332,10 @@ describe('engine/economy', () => {
     expect(Number(claimed.prizeMoney)).toBeGreaterThanOrEqual(55_000);
   });
 
-  it('applies +15% Vertical Holding Synergies and supports Mergers & 70% resale', () => {
+  it('keeps multi-sector revenue clean without passive group bonuses and supports Mergers & 70% resale', () => {
     const state = withBalance('25000000.00', 77);
 
-    // Buy Cloud SaaS + Game Studio -> Cloud Gaming Network synergy (+15% on both)
+    // Buy Cloud SaaS + Game Studio -> passive automatic group bonuses are disabled.
     const saasRes = buyBusiness(state, 'saas_startup', 'CloudStack', START_MS + 100);
     expect(saasRes.ok).toBe(true);
     if (!saasRes.ok) return;
@@ -351,17 +351,15 @@ describe('engine/economy', () => {
     expect(studioRes.ok).toBe(true);
     if (!studioRes.ok) return;
 
-    expect(getActiveHoldingSynergies(studioRes.state.businesses).map((s) => s.id)).toContain(
-      'cloud_gaming',
-    );
+    expect(getActiveHoldingSynergies(studioRes.state.businesses)).toEqual([]);
 
-    const synergizedSaasHourly = getBusinessHourlyNumbers(
+    const multiSectorSaasHourly = getBusinessHourlyNumbers(
       saasRes.business,
       studioRes.state.economy,
       START_MS + 200,
       studioRes.state.businesses,
     ).hourlyRevenue;
-    expect(Number(synergizedSaasHourly)).toBeGreaterThan(Number(soloSaasHourly) * 1.14);
+    expect(multiSectorSaasHourly).toBe(soloSaasHourly);
 
     // Build 2x Coffee Chain Lv.4 + upgrade Game Studio Lv.2 -> Merge into Entertainment Holding
     let cur = studioRes.state;

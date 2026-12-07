@@ -1,19 +1,30 @@
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
+  BookOpen,
   ChevronRight,
   Crown,
   Globe,
   Landmark,
+  MessageSquare,
   RotateCcw,
   Smartphone,
   Trophy,
   UserCircle2,
   Volume2,
 } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Alert,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { REAL_ESTATE_CATALOG, STOCK_CATALOG } from '@/config/markets';
@@ -36,7 +47,13 @@ export function ProfileScreen() {
   const gameState = useGameStore((s) => s.gameState);
   const preferences = useGameStore((s) => s.preferences);
   const updatePreferences = useGameStore((s) => s.updatePreferences);
+  const submitFeedback = useGameStore((s) => s.submitFeedback);
   const resetProgress = useGameStore((s) => s.resetProgress);
+
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackCategory, setFeedbackCategory] = useState<'bug' | 'idea' | 'balance'>('idea');
+  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackSent, setFeedbackSent] = useState(false);
 
   const breakdown = useMemo(() => getFortuneBreakdown(gameState), [gameState]);
   const rankProgress = useMemo(
@@ -341,6 +358,33 @@ export function ProfileScreen() {
         </View>
 
         <Pressable
+          onPress={() => {
+            void updatePreferences({ tutorialCompleted: false });
+          }}
+          style={({ pressed }) => [styles.actionRowBtn, pressed && styles.pressed]}
+        >
+          <View style={styles.settingLabelGroup}>
+            <BookOpen size={18} color={colors.primary} />
+            <Text style={styles.settingLabel}>{t('profile.replayTutorialBtn')}</Text>
+          </View>
+          <ChevronRight size={18} color={colors.textMuted} />
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            setFeedbackSent(false);
+            setFeedbackOpen(true);
+          }}
+          style={({ pressed }) => [styles.actionRowBtn, pressed && styles.pressed]}
+        >
+          <View style={styles.settingLabelGroup}>
+            <MessageSquare size={18} color={colors.emeraldDark} />
+            <Text style={styles.settingLabel}>{t('profile.feedbackBtn')}</Text>
+          </View>
+          <ChevronRight size={18} color={colors.textMuted} />
+        </Pressable>
+
+        <Pressable
           onPress={confirmReset}
           style={({ pressed }) => [styles.resetBtn, pressed && styles.pressed]}
         >
@@ -348,6 +392,80 @@ export function ProfileScreen() {
           <Text style={styles.resetBtnText}>{t('profile.resetBtn')}</Text>
         </Pressable>
       </View>
+
+      <Modal
+        visible={feedbackOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFeedbackOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.settingsTitle}>{t('feedback.title')}</Text>
+            <Text style={styles.feedbackSubtitle}>{t('feedback.subtitle')}</Text>
+
+            <View style={styles.feedbackCatRow}>
+              {(['bug', 'idea', 'balance'] as const).map((cat) => {
+                const selected = feedbackCategory === cat;
+                return (
+                  <Pressable
+                    key={cat}
+                    onPress={() => setFeedbackCategory(cat)}
+                    style={[styles.feedbackCatPill, selected && styles.feedbackCatPillActive]}
+                  >
+                    <Text
+                      style={[
+                        styles.feedbackCatText,
+                        selected && styles.feedbackCatTextActive,
+                      ]}
+                    >
+                      {t(`feedback.categories.${cat}`)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <TextInput
+              value={feedbackText}
+              onChangeText={setFeedbackText}
+              placeholder={t('feedback.placeholder')}
+              placeholderTextColor={colors.textMuted}
+              multiline
+              numberOfLines={4}
+              style={styles.feedbackInput}
+            />
+
+            {feedbackSent ? (
+              <Text style={styles.feedbackThankYou}>{t('feedback.sentToast')}</Text>
+            ) : null}
+
+            <View style={styles.feedbackBtns}>
+              <Pressable
+                onPress={() => setFeedbackOpen(false)}
+                style={[styles.feedbackCancelBtn, styles.pressed]}
+              >
+                <Text style={styles.feedbackCancelText}>{t('common.cancel')}</Text>
+              </Pressable>
+              <Pressable
+                disabled={feedbackText.trim().length < 3}
+                onPress={() => {
+                  submitFeedback(feedbackCategory, feedbackText);
+                  setFeedbackText('');
+                  setFeedbackSent(true);
+                  setTimeout(() => setFeedbackOpen(false), 900);
+                }}
+                style={[
+                  styles.feedbackSendBtn,
+                  feedbackText.trim().length < 3 && styles.disabledSendBtn,
+                ]}
+              >
+                <Text style={styles.feedbackSendText}>{t('feedback.submitBtn')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScreenContainer>
   );
 }
@@ -581,6 +699,15 @@ const styles = StyleSheet.create({
   langBtnTextActive: {
     color: '#FFFFFF',
   },
+  actionRowBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.background,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+  },
   resetBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -596,6 +723,99 @@ const styles = StyleSheet.create({
   resetBtnText: {
     ...typography.body,
     color: colors.danger,
+    fontWeight: '700',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.56)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.xl,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: colors.background,
+    borderRadius: radii.xl,
+    padding: spacing.xl,
+    gap: spacing.md,
+  },
+  feedbackSubtitle: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  feedbackCatRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  feedbackCatPill: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 8,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+  },
+  feedbackCatPillActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  feedbackCatText: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  feedbackCatTextActive: {
+    color: '#FFFFFF',
+  },
+  feedbackInput: {
+    minHeight: 96,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    ...typography.body,
+    color: colors.textPrimary,
+    backgroundColor: colors.surface,
+    textAlignVertical: 'top',
+  },
+  feedbackThankYou: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  feedbackBtns: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  feedbackCancelBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+  },
+  feedbackCancelText: {
+    ...typography.body,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  feedbackSendBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: radii.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+  },
+  disabledSendBtn: {
+    opacity: 0.45,
+  },
+  feedbackSendText: {
+    ...typography.body,
+    color: '#FFFFFF',
     fontWeight: '700',
   },
   pressed: {
