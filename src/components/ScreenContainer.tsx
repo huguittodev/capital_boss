@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme';
@@ -9,6 +9,7 @@ interface ScreenContainerProps {
   readonly noPadding?: boolean;
   readonly scrollable?: boolean;
   readonly deepBackground?: boolean;
+  readonly contentStyle?: StyleProp<ViewStyle>;
 }
 
 export function ScreenContainer({
@@ -16,6 +17,7 @@ export function ScreenContainer({
   noPadding = false,
   scrollable = true,
   deepBackground = false,
+  contentStyle,
 }: ScreenContainerProps) {
   const insets = useSafeAreaInsets();
   const bgStyle = deepBackground ? styles.deepBg : styles.baseBg;
@@ -28,6 +30,7 @@ export function ScreenContainer({
             styles.inner,
             noPadding ? null : styles.padded,
             { paddingBottom: spacing.lg + insets.bottom },
+            contentStyle,
           ]}
         >
           {children}
@@ -46,7 +49,7 @@ export function ScreenContainer({
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.inner}>{children}</View>
+        <View style={[styles.inner, contentStyle]}>{children}</View>
       </ScrollView>
     </SafeAreaView>
   );

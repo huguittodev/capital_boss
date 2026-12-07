@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { AD_BOOST_CONFIG } from '@/config/ads';
 import { findBankCardSpec } from '@/config/cards';
@@ -400,30 +401,24 @@ export function EarningsScreen() {
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { opacity: glowOpacity }]}
         >
-          <LinearGradient
-            colors={['rgba(124, 58, 237, 0.24)', 'rgba(124, 58, 237, 0.06)', 'rgba(10, 10, 12, 0)']}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={styles.vignetteLeft}
-          />
-          <LinearGradient
-            colors={['rgba(10, 10, 12, 0)', 'rgba(124, 58, 237, 0.06)', 'rgba(124, 58, 237, 0.24)']}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 1, y: 0.5 }}
-            style={styles.vignetteRight}
-          />
-          <LinearGradient
-            colors={['rgba(168, 85, 247, 0.14)', 'rgba(10, 10, 12, 0)']}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-            style={styles.vignetteTop}
-          />
-          <LinearGradient
-            colors={['rgba(10, 10, 12, 0)', 'rgba(34, 197, 94, 0.08)', 'rgba(34, 197, 94, 0.20)']}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-            style={styles.vignetteBottom}
-          />
+          <Svg width="100%" height="100%" preserveAspectRatio="none">
+            <Defs>
+              <RadialGradient id="tapPulseGlow" cx="50%" cy="50%" rx="52%" ry="50%">
+                <Stop
+                  offset="0%"
+                  stopColor={tapBoostActive ? colors.success : colors.primaryGlow}
+                  stopOpacity="0.22"
+                />
+                <Stop
+                  offset="48%"
+                  stopColor={tapBoostActive ? colors.success : colors.primary}
+                  stopOpacity="0.08"
+                />
+                <Stop offset="100%" stopColor={colors.background} stopOpacity="0" />
+              </RadialGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill="url(#tapPulseGlow)" />
+          </Svg>
         </Animated.View>
 
         <Animated.View
@@ -593,34 +588,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     position: 'relative',
     overflow: 'hidden',
-  },
-  vignetteLeft: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 64,
-  },
-  vignetteRight: {
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    bottom: 0,
-    width: 64,
-  },
-  vignetteTop: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    height: 44,
-  },
-  vignetteBottom: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 64,
   },
   tapCenterContent: {
     alignItems: 'center',

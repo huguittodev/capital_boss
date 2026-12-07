@@ -23,6 +23,10 @@ export function AdBannerSlot() {
     nativeBanner?.BannerAdSize?.BANNER ??
     'BANNER';
 
+  if (!NativeBannerAd && (!__DEV__ || nativeFailed)) {
+    return null;
+  }
+
   return (
     <View style={[styles.container, { paddingBottom: Math.max(4, insets.bottom) }]}>
       {NativeBannerAd ? (
@@ -59,7 +63,7 @@ const styles = StyleSheet.create({
   },
   fallbackSlot: {
     width: '100%',
-    height: 44,
+    height: 36,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,

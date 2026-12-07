@@ -53,14 +53,33 @@
   },
   "businesses": {
     "title": "Negocio",
-    "totalIncomePerHour": "Ingresos totales por hora",
+    "totalIncomePerHour": "Beneficio neto por hora",
     "startBusiness": "Abrir un negocio",
-    "mergersBtn": "Fusiones de Negocio",
+    "mergersBtn": "Holdings",
     "myCompanies": "Mis empresas",
     "stageOfMax": "{{current}} de {{max}}",
+    "cardSummary": {
+      "neobank": "Depósitos {{deposits}}",
+      "auction": "{{used}}/{{max}} lotes",
+      "developer": "{{built}} obras",
+      "fashion": "Prestigio {{prestige}}",
+      "ai": "{{models}} modelos",
+      "airline": "{{routes}} rutas • {{planes}} aviones"
+    },
     "raiseIncomeAd": "Subir ingresos (+30% durante 4 h.)",
     "incomeBoostActive": "+30% activo • {{duration}}",
     "emptyCompanies": "Aún no tienes ningún negocio.",
+    "emptyFiltered": "Ninguna empresa coincide con este filtro.",
+    "filters": {
+      "all": "Todas",
+      "actionable": "Acciones",
+      "holdings": "Holdings"
+    },
+    "sort": {
+      "profit": "Beneficio",
+      "actions": "Acciones",
+      "level": "Nivel"
+    },
     "chooseCategory": "Elige una categoría de negocio",
     "chooseShopType": "Elige el tipo de tienda",
     "fromPrice": "Desde {{price}}",

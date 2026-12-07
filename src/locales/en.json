@@ -53,14 +53,33 @@
   },
   "businesses": {
     "title": "Business",
-    "totalIncomePerHour": "Total income per hour",
+    "totalIncomePerHour": "Net profit per hour",
     "startBusiness": "Start a business",
-    "mergersBtn": "Business Mergers",
+    "mergersBtn": "Holdings",
     "myCompanies": "My companies",
     "stageOfMax": "{{current}} of {{max}}",
+    "cardSummary": {
+      "neobank": "Deposits {{deposits}}",
+      "auction": "{{used}}/{{max}} lots",
+      "developer": "{{built}} built",
+      "fashion": "Prestige {{prestige}}",
+      "ai": "{{models}} models",
+      "airline": "{{routes}} routes • {{planes}} jets"
+    },
     "raiseIncomeAd": "Raise income (+30% for 4 h.)",
     "incomeBoostActive": "+30% active • {{duration}}",
     "emptyCompanies": "You don't own any businesses.",
+    "emptyFiltered": "No companies match this filter.",
+    "filters": {
+      "all": "All",
+      "actionable": "Actions",
+      "holdings": "Holdings"
+    },
+    "sort": {
+      "profit": "Profit",
+      "actions": "Actions",
+      "level": "Level"
+    },
     "chooseCategory": "Choose a new business category",
     "chooseShopType": "Choose the type of shop",
     "fromPrice": "From {{price}}",

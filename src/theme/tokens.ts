@@ -280,7 +280,7 @@ export const navTheme = {
   background: colors.glassSurface,
   border: colors.borderSubtle,
   active: colors.primaryAccent,
-  inactive: colors.textMuted,
+  inactive: '#8E8E99',
   indicator: colors.primary,
   centerEmblemActive: colors.primary,
   centerEmblemInactive: colors.surfaceInteractive,

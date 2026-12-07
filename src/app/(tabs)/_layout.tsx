@@ -187,7 +187,7 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   iconWrap: {
     position: 'relative',
-    minWidth: 56,
+    minWidth: 62,
     overflow: 'visible',
     alignItems: 'center',
     justifyContent: 'center',
@@ -218,20 +218,20 @@ const styles = StyleSheet.create({
   },
   newBadgePill: {
     position: 'absolute',
-    top: -6,
-    right: -2,
+    top: -7,
+    right: -4,
     backgroundColor: colors.primary,
     borderRadius: radii.xs,
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
     borderWidth: 1,
     borderColor: colors.backgroundDeep,
   },
   newBadgeText: {
     color: colors.textPrimary,
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: '700',
-    lineHeight: 11,
+    lineHeight: 10,
   },
   countBadge: {
     position: 'absolute',

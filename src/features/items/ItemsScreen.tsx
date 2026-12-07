@@ -54,7 +54,7 @@ const ResidenceHubCard = memo(function ResidenceHubCard() {
         style={styles.residenceInfoPanel}
       >
         <Text style={styles.residenceTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {t('items.residenceCard.title')}
+          {t('profile.residenceCard.title')}
         </Text>
 
         <View style={styles.residenceMiniBarsRow}>
@@ -112,17 +112,17 @@ export function ItemsScreen() {
     {
       route: '/items/car_showroom' as const,
       label: t('items.shops.car_showroom'),
-      icon: <Car size={28} color={colors.textPrimary} />,
+      icon: <Car size={26} strokeWidth={1.8} color={colors.textPrimary} />,
     },
     {
       route: '/items/aircraft_shop' as const,
       label: t('items.shops.aircraft_shop'),
-      icon: <Plane size={28} color={colors.textPrimary} />,
+      icon: <Plane size={26} strokeWidth={1.8} color={colors.textPrimary} />,
     },
     {
       route: '/items/yacht_shop' as const,
       label: t('items.shops.yacht_shop'),
-      icon: <Ship size={28} color={colors.textPrimary} />,
+      icon: <Ship size={26} strokeWidth={1.8} color={colors.textPrimary} />,
     },
   ];
 
@@ -171,35 +171,24 @@ export function ItemsScreen() {
 
       {/* 3-Column Shop Strip */}
       <View style={styles.shopsContainer}>
-        <View style={styles.shopsIconsRow}>
-          {shops.map((shop) => (
-            <Pressable
-              key={shop.route}
-              onPress={() => router.push(shop.route)}
-              style={({ pressed }) => [styles.shopCol, pressed && styles.pressed]}
-            >
-              <View style={styles.shopIconBox}>{shop.icon}</View>
-            </Pressable>
-          ))}
-        </View>
-        <View style={styles.shopBottomBar}>
-          {shops.map((shop) => (
-            <Pressable
-              key={shop.route}
-              onPress={() => router.push(shop.route)}
-              style={styles.shopBarItem}
-            >
-              <Text
-                style={styles.shopBarText}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-              >
+        {shops.map((shop, index) => (
+          <Pressable
+            key={shop.route}
+            onPress={() => router.push(shop.route)}
+            style={({ pressed }) => [
+              styles.shopCol,
+              index < shops.length - 1 && styles.shopColDivider,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.shopIconBox}>{shop.icon}</View>
+            <View style={styles.shopBarItem}>
+              <Text style={styles.shopBarText} numberOfLines={1}>
                 {shop.label}
               </Text>
-            </Pressable>
-          ))}
-        </View>
+            </View>
+          </Pressable>
+        ))}
       </View>
 
       {/* Residence & Vault Split Hub Card */}
@@ -292,39 +281,42 @@ const styles = StyleSheet.create({
     textShadowRadius: 6,
   },
   shopsContainer: {
+    flexDirection: 'row',
     borderRadius: radii.xl,
     overflow: 'hidden',
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
   },
-  shopsIconsRow: {
-    flexDirection: 'row',
-  },
   shopCol: {
     flex: 1,
+    minWidth: 0,
+  },
+  shopColDivider: {
+    borderRightWidth: borderWidths.hairline,
+    borderRightColor: colors.borderSubtle,
   },
   shopIconBox: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: spacing.lg,
   },
-  shopBottomBar: {
-    flexDirection: 'row',
+  shopBarItem: {
     paddingVertical: 10,
+    paddingHorizontal: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.surfaceElevated,
     borderTopWidth: borderWidths.hairline,
     borderTopColor: colors.primaryBorder,
   },
-  shopBarItem: {
-    flex: 1,
-    paddingHorizontal: spacing.xs,
-    alignItems: 'center',
-  },
   shopBarText: {
     ...typography.caption,
+    fontSize: 11,
+    lineHeight: 14,
     color: colors.primaryAccent,
     fontWeight: '600',
+    textAlign: 'center',
   },
   sectionTitle: {
     ...typography.h2,

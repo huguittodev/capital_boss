@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
+  ArrowUpDown,
   BarChart3,
   Brain,
   Building2,
@@ -18,6 +19,7 @@ import {
   Newspaper,
   Plane,
   PlaySquare,
+  Plus,
   Shirt,
   Trophy,
   Wallet,
@@ -40,11 +42,11 @@ import {
   getActiveIncomeBoostRatio,
   getBusinessActionableCount,
   getBusinessStageProgress,
-  getNeobankMetrics,
   getSaasMetrics,
   getTotalFleetCount,
   hasAffordableNewBusiness,
   isNegative,
+  toDecimal,
   type BusinessEntity,
   type BusinessHourlyNumbers,
   type SectorId,
@@ -152,18 +154,140 @@ const CompanyRowCard = memo(function CompanyRowCard({
   readonly onOpen: (businessId: string) => void;
 }) {
   const { t } = useTranslation();
-  const balance = useGameStore((s) => s.gameState.profile.balance);
-  const nowMs = useGameStore((s) => s.gameState.economy.lastUpdatedAtMs);
-  const actionableCount = getBusinessActionableCount(biz, balance, nowMs);
+  const actionableCount = useGameStore((s) =>
+    getBusinessActionableCount(
+      biz,
+      s.gameState.profile.balance,
+      s.gameState.economy.lastUpdatedAtMs,
+    ),
+  );
+  const pendingRemainingSec = useGameStore((s) =>
+    biz.pendingUpgrade
+      ? Math.max(
+          0,
+          Math.ceil((biz.pendingUpgrade.completesAtMs - s.gameState.economy.lastUpdatedAtMs) / 1000),
+        )
+      : 0,
+  );
   const stageProgress = getBusinessStageProgress(biz);
   const neg = isNegative(hourly.hourlyNetProfit);
   const saasOverloaded =
     biz.sectorId === 'saas_startup' && biz.saasState
       ? getSaasMetrics(biz.saasState).isOverloaded
       : false;
-  const pendingRemainingMs = biz.pendingUpgrade
-    ? Math.max(0, biz.pendingUpgrade.completesAtMs - nowMs)
-    : 0;
+
+  const renderLeftSummary = () => {
+    if (pendingRemainingSec > 0) {
+      return (
+        <View style={styles.cardPendingPill}>
+          <Clock size={12} color={colors.primaryAccent} />
+          <Text style={styles.cardPendingText}>{formatDuration(pendingRemainingSec * 1000)}</Text>
+        </View>
+      );
+    }
+    if (saasOverloaded) {
+      return (
+        <Text style={styles.warningTag} numberOfLines={1}>
+          {t('businesses.detail.overloadTag')}
+        </Text>
+      );
+    }
+    if (biz.sectorId === 'game_studio' && biz.gameStudioState?.activeProject) {
+      return (
+        <Text style={styles.activeProjectTag} numberOfLines={1}>
+          {t('businesses.detail.inDevTag')}
+        </Text>
+      );
+    }
+    if (biz.sectorId === 'esports_club' && biz.esportsState?.activeTournament) {
+      return (
+        <Text style={styles.activeProjectTag} numberOfLines={1}>
+          {t('businesses.detail.competingTag')}
+        </Text>
+      );
+    }
+    if (biz.mergerId && biz.mergerOps?.activeOperation) {
+      return (
+        <Text style={styles.activeProjectTag} numberOfLines={1}>
+          {t('businesses.detail.mergerOps.runningCardTag')}
+        </Text>
+      );
+    }
+    if (biz.sectorId === 'ev_automaker' && biz.evState) {
+      return (
+        <Text style={styles.subMetric} numberOfLines={1}>
+          {t(`businesses.detail.evModels.${biz.evState.activeModelId}.name`)}
+        </Text>
+      );
+    }
+    if (biz.sectorId === 'global_airline' && biz.airlineState) {
+      return (
+        <Text style={styles.subMetric} numberOfLines={1}>
+          {t('businesses.cardSummary.airline', {
+            routes: biz.airlineState.activeRoutes.length,
+            planes: getTotalFleetCount(biz.airlineState.ownedFleet),
+          })}
+        </Text>
+      );
+    }
+    if (biz.sectorId === 'neobank' && biz.neobankState) {
+      return (
+        <Text style={styles.subMetric} numberOfLines={1}>
+          {t('businesses.cardSummary.neobank', {
+            deposits: formatMoney(biz.neobankState.customerDeposits, language, { compact: true }),
+          })}
+        </Text>
+      );
+    }
+    if (biz.sectorId === 'auction_house' && biz.auctionState) {
+      return (
+        <Text style={styles.subMetric} numberOfLines={1}>
+          {t('businesses.cardSummary.auction', {
+            used: biz.auctionState.inventory.length,
+            max: getAuctionBayCapacity(biz.auctionState.showroomLevel),
+          })}
+        </Text>
+      );
+    }
+    if (biz.sectorId === 'property_developer' && biz.propertyDeveloperState) {
+      return (
+        <Text style={styles.subMetric} numberOfLines={1}>
+          {t('businesses.cardSummary.developer', {
+            built: biz.propertyDeveloperState.completedProjects,
+          })}
+        </Text>
+      );
+    }
+    if (biz.sectorId === 'fashion_house' && biz.fashionState) {
+      return (
+        <Text style={styles.subMetric} numberOfLines={1}>
+          {t('businesses.cardSummary.fashion', {
+            prestige: biz.fashionState.prestige,
+          })}
+        </Text>
+      );
+    }
+    if (biz.sectorId === 'ai_lab' && biz.aiLabState) {
+      return (
+        <Text style={styles.subMetric} numberOfLines={1}>
+          {t('businesses.cardSummary.ai', {
+            models: biz.aiLabState.unlockedModels.length,
+          })}
+        </Text>
+      );
+    }
+    return (
+      <View style={styles.stageSummaryRow}>
+        <BarChart3 size={13} color={colors.textMuted} />
+        <Text style={styles.stageSummaryText} numberOfLines={1}>
+          {t('businesses.stageOfMax', {
+            current: stageProgress.current,
+            max: stageProgress.max,
+          })}
+        </Text>
+      </View>
+    );
+  };
 
   return (
     <Pressable
@@ -178,41 +302,23 @@ const CompanyRowCard = memo(function CompanyRowCard({
         </View>
       ) : null}
 
-      <View style={styles.companyTop}>
-        <SectorBadgeIcon sectorId={biz.sectorId} />
+      <View style={styles.companyTopRow}>
+        <SectorBadgeIcon sectorId={biz.sectorId} size={18} />
+
         <View style={styles.companyMeta}>
           <Text style={styles.companyName} numberOfLines={1}>
             {displayName}
           </Text>
-          <Text style={styles.companySector}>
-            {sectorLabel} •{' '}
-            {biz.mergerId
-              ? t('businesses.mergers.stageTag', { stage: biz.mergerStage ?? 1 })
-              : t('common.levelShort', { level: biz.level })}
+          <Text style={styles.companySector} numberOfLines={1}>
+            {sectorLabel}
           </Text>
         </View>
-        <ChevronRight size={18} color={colors.textMuted} />
+
+        <ChevronRight size={17} color={colors.textMuted} />
       </View>
 
-      <View style={styles.cardProgressRow}>
-        <View style={styles.cardStageWrap}>
-          <BarChart3 size={13} color={colors.textMuted} />
-          <Text style={styles.cardStageText}>
-            {t('businesses.stageOfMax', {
-              current: stageProgress.current,
-              max: stageProgress.max,
-            })}
-          </Text>
-        </View>
-        {biz.pendingUpgrade ? (
-          <View style={styles.cardPendingPill}>
-            <Clock size={12} color={colors.primaryAccent} />
-            <Text style={styles.cardPendingText}>{formatDuration(pendingRemainingMs)}</Text>
-          </View>
-        ) : null}
-      </View>
-
-      <View style={styles.companyBottom}>
+      <View style={styles.companyFooterRow}>
+        <View style={styles.companyFooterLeft}>{renderLeftSummary()}</View>
         <Text
           style={[
             styles.companyNet,
@@ -223,85 +329,6 @@ const CompanyRowCard = memo(function CompanyRowCard({
           {formatMoney(hourly.hourlyNetProfit, language, { compact: true })}
           {t('common.perHour')}
         </Text>
-        {biz.sectorId === 'coffee_chain' && biz.coffeeState ? (
-          <Text style={styles.subMetric} numberOfLines={1}>
-            {t('businesses.detail.branchTag', { count: biz.coffeeState.branches })}
-          </Text>
-        ) : null}
-        {biz.sectorId === 'game_studio' && biz.gameStudioState?.activeProject ? (
-          <Text style={styles.activeProjectTag} numberOfLines={1}>
-            {t('businesses.detail.inDevTag')}
-          </Text>
-        ) : null}
-        {saasOverloaded ? (
-          <Text style={styles.warningTag} numberOfLines={1}>
-            {t('businesses.detail.overloadTag')}
-          </Text>
-        ) : null}
-        {biz.sectorId === 'ev_automaker' && biz.evState ? (
-          <Text style={styles.subMetric} numberOfLines={1}>
-            {t(`businesses.detail.evModels.${biz.evState.activeModelId}.name`)}
-          </Text>
-        ) : null}
-        {biz.sectorId === 'esports_club' && biz.esportsState?.activeTournament ? (
-          <Text style={styles.activeProjectTag} numberOfLines={1}>
-            {t('businesses.detail.competingTag')}
-          </Text>
-        ) : null}
-        {biz.sectorId === 'auction_house' && biz.auctionState ? (
-          <Text style={styles.subMetric} numberOfLines={1}>
-            {t('businesses.detail.auctionTag', {
-              used: biz.auctionState.inventory.length,
-              max: getAuctionBayCapacity(biz.auctionState.showroomLevel),
-              sold: biz.auctionState.lotsSold,
-            })}
-          </Text>
-        ) : null}
-        {biz.sectorId === 'global_airline' && biz.airlineState ? (
-          <Text style={styles.subMetric} numberOfLines={1}>
-            {t('businesses.detail.airlineTag', {
-              routes: biz.airlineState.activeRoutes.length,
-              planes: getTotalFleetCount(biz.airlineState.ownedFleet),
-            })}
-          </Text>
-        ) : null}
-        {biz.sectorId === 'neobank' && biz.neobankState ? (
-          <Text style={styles.subMetric} numberOfLines={1}>
-            {t('businesses.detail.neobankTag', {
-              deposits: formatMoney(biz.neobankState.customerDeposits, language),
-              spread: getNeobankMetrics(biz.neobankState).netSpreadPct.toFixed(1),
-            })}
-          </Text>
-        ) : null}
-        {biz.sectorId === 'property_developer' && biz.propertyDeveloperState ? (
-          <Text style={styles.subMetric} numberOfLines={1}>
-            {t('businesses.detail.developerTag', {
-              held: biz.propertyDeveloperState.heldUnitsCount,
-              built: biz.propertyDeveloperState.completedProjects,
-            })}
-          </Text>
-        ) : null}
-        {biz.sectorId === 'fashion_house' && biz.fashionState ? (
-          <Text style={styles.subMetric} numberOfLines={1}>
-            {t('businesses.detail.fashionTag', {
-              prestige: biz.fashionState.prestige,
-              drops: biz.fashionState.collectionsLaunched,
-            })}
-          </Text>
-        ) : null}
-        {biz.sectorId === 'ai_lab' && biz.aiLabState ? (
-          <Text style={styles.subMetric} numberOfLines={1}>
-            {t('businesses.detail.aiTag', {
-              models: biz.aiLabState.unlockedModels.length,
-              bonus: biz.aiLabState.researchBonusPct,
-            })}
-          </Text>
-        ) : null}
-        {biz.mergerId && biz.mergerOps?.activeOperation ? (
-          <Text style={styles.activeProjectTag} numberOfLines={1}>
-            {t('businesses.detail.mergerOps.runningCardTag')}
-          </Text>
-        ) : null}
       </View>
     </Pressable>
   );
@@ -341,9 +368,9 @@ const StartBusinessActionBtn = memo(function StartBusinessActionBtn({
   readonly onPress: () => void;
 }) {
   const { t } = useTranslation();
-  const businesses = useGameStore((s) => s.gameState.businesses);
-  const balance = useGameStore((s) => s.gameState.profile.balance);
-  const showNew = hasAffordableNewBusiness(businesses, balance, maxBusinessSlots);
+  const showNew = useGameStore((s) =>
+    hasAffordableNewBusiness(s.gameState.businesses, s.gameState.profile.balance, maxBusinessSlots),
+  );
 
   return (
     <Pressable
@@ -362,16 +389,19 @@ const StartBusinessActionBtn = memo(function StartBusinessActionBtn({
           </Text>
         </View>
       ) : null}
-      <Text
-        style={styles.primaryBtnText}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.78}
-      >
-        {isFull
-          ? t('businesses.slotsFullCount', { max: maxBusinessSlots })
-          : t('businesses.startBusiness')}
-      </Text>
+      <View style={styles.actionBtnContent}>
+        {!isFull ? <Plus size={15} color={colors.textOnPrimary} strokeWidth={2.5} /> : null}
+        <Text
+          style={styles.primaryBtnText}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.78}
+        >
+          {isFull
+            ? t('businesses.slotsFullCount', { max: maxBusinessSlots })
+            : t('businesses.startBusiness')}
+        </Text>
+      </View>
     </Pressable>
   );
 });
@@ -419,6 +449,15 @@ const IncomeBoostBar = memo(function IncomeBoostBar() {
   );
 });
 
+type CompanyFilterMode = 'all' | 'actionable' | 'holdings';
+type CompanySortMode = 'profit' | 'actions' | 'level';
+
+const NEXT_SORT_MODE: Record<CompanySortMode, CompanySortMode> = {
+  profit: 'actions',
+  actions: 'level',
+  level: 'profit',
+};
+
 export function BusinessesScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -432,6 +471,13 @@ export function BusinessesScreen() {
   const empireProgression = useGameStore((s) => s.gameState.empireProgression);
 
   const [crisisModalVisible, setCrisisModalVisible] = useState(false);
+  const [filterMode, setFilterMode] = useState<CompanyFilterMode>('all');
+  const [sortMode, setSortMode] = useState<CompanySortMode>('profit');
+
+  const needsActionableBalance = filterMode === 'actionable' || sortMode === 'actions';
+  const actionableBalance = useGameStore((s) =>
+    needsActionableBalance ? s.gameState.profile.balance : '',
+  );
 
   const activeBoostRatio = getActiveIncomeBoostRatio(adBoosts, economy.lastUpdatedAtMs);
   const hourlyBundle = useMemo(
@@ -463,6 +509,49 @@ export function BusinessesScreen() {
     [router],
   );
 
+  const visibleBusinesses = useMemo(() => {
+    const filtered =
+      filterMode === 'holdings'
+        ? businesses.filter((b) => Boolean(b.mergerId))
+        : filterMode === 'actionable'
+          ? businesses.filter(
+              (b) =>
+                getBusinessActionableCount(b, actionableBalance, economy.lastUpdatedAtMs) > 0,
+            )
+          : [...businesses];
+
+    filtered.sort((a, b) => {
+      if (sortMode === 'level') {
+        return (b.mergerStage ?? b.level) - (a.mergerStage ?? a.level);
+      }
+      if (sortMode === 'actions') {
+        const acB = getBusinessActionableCount(b, actionableBalance, economy.lastUpdatedAtMs);
+        const acA = getBusinessActionableCount(a, actionableBalance, economy.lastUpdatedAtMs);
+        if (acB !== acA) {
+          return acB - acA;
+        }
+      }
+      const netA = toDecimal((hourlyBundle.byId.get(a.id) ?? EMPTY_HOURLY).hourlyNetProfit);
+      const netB = toDecimal((hourlyBundle.byId.get(b.id) ?? EMPTY_HOURLY).hourlyNetProfit);
+      return netB.comparedTo(netA);
+    });
+
+    return filtered;
+  }, [
+    businesses,
+    filterMode,
+    sortMode,
+    actionableBalance,
+    economy.lastUpdatedAtMs,
+    hourlyBundle.byId,
+  ]);
+
+  const filterChips: readonly { readonly key: CompanyFilterMode; readonly label: string }[] = [
+    { key: 'all', label: t('businesses.filters.all') },
+    { key: 'actionable', label: t('businesses.filters.actionable') },
+    { key: 'holdings', label: t('businesses.filters.holdings') },
+  ];
+
   const resolveBusinessName = (
     sectorId: SectorId,
     storedName: string,
@@ -488,7 +577,7 @@ export function BusinessesScreen() {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer contentStyle={styles.screenContent}>
       <View style={styles.headerRow}>
         <Text
           style={styles.screenTitle}
@@ -501,9 +590,17 @@ export function BusinessesScreen() {
         <HeaderBalancePill locale={i18n.language} />
       </View>
 
-      {/* Total Income Per Hour Obsidian Card with +30% 4h Rewarded Ad Bar */}
+      {/* Net Profit Per Hour Obsidian Card with +30% 4h Rewarded Ad Bar */}
       <View style={styles.incomeHeroCard}>
         <View style={styles.incomeHeroTop}>
+          <Text
+            style={[
+              styles.incomeHeroSubtitle,
+              totalNegative ? styles.dangerText : styles.emeraldText,
+            ]}
+          >
+            {t('businesses.totalIncomePerHour')}
+          </Text>
           <Text
             style={[
               styles.incomeHeroAmount,
@@ -514,14 +611,6 @@ export function BusinessesScreen() {
             minimumFontScale={0.65}
           >
             {formatMoney(totalHourlyNet, i18n.language, { compact: false })}
-          </Text>
-          <Text
-            style={[
-              styles.incomeHeroSubtitle,
-              totalNegative ? styles.dangerText : styles.emeraldText,
-            ]}
-          >
-            {t('businesses.totalIncomePerHour')}
           </Text>
         </View>
         <IncomeBoostBar />
@@ -539,28 +628,35 @@ export function BusinessesScreen() {
           onPress={() => router.push('/business/mergers')}
           style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
         >
-          <Text
-            style={styles.secondaryBtnText}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.78}
-          >
-            {t('businesses.mergersBtn')}
-          </Text>
+          <View style={styles.actionBtnContent}>
+            <Layers size={15} color={colors.textSecondary} />
+            <Text
+              style={styles.secondaryBtnText}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+            >
+              {t('businesses.mergersBtn')}
+            </Text>
+          </View>
         </Pressable>
       </View>
 
-      {/* Live Capital Chronicle & Macro Cycle Ticker */}
+      {/* Live Capital Chronicle & Macro Cycle Ticker (2 clean lines) */}
       <Pressable
         onPress={() => router.push('/newspaper')}
         style={({ pressed }) => [styles.newspaperTicker, pressed && styles.pressed]}
       >
         <View style={styles.tickerLeft}>
-          <Newspaper size={18} color={colors.primaryAccent} />
-          <Text style={styles.tickerPhase} numberOfLines={1}>
-            {t(`economy.cycles.${economy.cyclePhase}.name`)} •{' '}
-            {t(`economy.cycles.${economy.cyclePhase}.impact`)}
-          </Text>
+          <Newspaper size={17} color={colors.primaryAccent} />
+          <View style={styles.companyMeta}>
+            <Text style={styles.tickerPhase} numberOfLines={1}>
+              {t(`economy.cycles.${economy.cyclePhase}.name`)}
+            </Text>
+            <Text style={styles.tickerImpact} numberOfLines={1}>
+              {t(`economy.cycles.${economy.cyclePhase}.impact`)}
+            </Text>
+          </View>
         </View>
         <View style={styles.tickerRight}>
           {economy.activeEvents.length > 0 ? (
@@ -568,20 +664,22 @@ export function BusinessesScreen() {
               <Text style={styles.eventCountText}>{economy.activeEvents.length}</Text>
             </View>
           ) : null}
-          <ChevronRight size={18} color={colors.textMuted} />
+          <ChevronRight size={17} color={colors.textMuted} />
         </View>
       </Pressable>
 
-      {/* Pending Executive Crisis Alert */}
+      {/* Pending Executive Crisis Alert (Obsidian surface + 3px warning left accent) */}
       {pendingCrisis ? (
         <Pressable
           onPress={() => setCrisisModalVisible(true)}
           style={({ pressed }) => [styles.crisisAlertCard, pressed && styles.pressed]}
         >
           <View style={styles.tickerLeft}>
-            <AlertTriangle size={20} color={colors.warning} />
+            <AlertTriangle size={17} color={colors.warning} />
             <View style={styles.companyMeta}>
-              <Text style={styles.crisisAlertTitle}>{t('newspaper.crisisBannerTitle')}</Text>
+              <Text style={styles.crisisAlertTitle} numberOfLines={1}>
+                {t('newspaper.crisisBannerTitle')}
+              </Text>
               <Text style={styles.companySector} numberOfLines={1}>
                 {t(pendingCrisis.titleKey)}
               </Text>
@@ -591,7 +689,7 @@ export function BusinessesScreen() {
         </Pressable>
       ) : null}
 
-      {/* My Companies Header */}
+      {/* My Companies Header + Filter/Sort Strip */}
       <View style={styles.companiesHeader}>
         <Text style={styles.sectionTitle}>{t('businesses.myCompanies')}</Text>
         <Text style={styles.slotCounter}>
@@ -599,12 +697,42 @@ export function BusinessesScreen() {
         </Text>
       </View>
 
+      {businesses.length > 0 ? (
+        <View style={styles.filterSortRow}>
+          <View style={styles.filterChipsGroup}>
+            {filterChips.map((chip) => {
+              const active = filterMode === chip.key;
+              return (
+                <Pressable
+                  key={chip.key}
+                  onPress={() => setFilterMode(chip.key)}
+                  style={[styles.filterChip, active && styles.filterChipActive]}
+                >
+                  <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                    {chip.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable
+            onPress={() => setSortMode((prev) => NEXT_SORT_MODE[prev])}
+            style={({ pressed }) => [styles.sortCycleBtn, pressed && styles.pressed]}
+          >
+            <ArrowUpDown size={12} color={colors.primaryAccent} />
+            <Text style={styles.sortCycleText}>{t(`businesses.sort.${sortMode}`)}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       {/* Companies List */}
       {businesses.length === 0 ? (
         <Text style={styles.emptyText}>{t('businesses.emptyCompanies')}</Text>
+      ) : visibleBusinesses.length === 0 ? (
+        <Text style={styles.emptyText}>{t('businesses.emptyFiltered')}</Text>
       ) : (
         <View style={styles.list}>
-          {businesses.map((biz) => {
+          {visibleBusinesses.map((biz) => {
             const hourly = hourlyBundle.byId.get(biz.id) ?? EMPTY_HOURLY;
             const displayName = resolveBusinessName(biz.sectorId, biz.name, biz.mergerId);
             const sectorLabel = resolveSectorLabel(biz.sectorId);
@@ -632,6 +760,9 @@ export function BusinessesScreen() {
 }
 
 const styles = StyleSheet.create({
+  screenContent: {
+    gap: 10,
+  },
   screenTitle: {
     ...typography.h1,
     color: colors.textPrimary,
@@ -649,13 +780,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexShrink: 0,
     maxWidth: '48%',
-    gap: 6,
+    gap: 5,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 7,
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   balancePillText: {
     ...typography.secondary,
@@ -695,13 +826,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
-    borderRadius: radii.xl,
+    borderRadius: radii.lg,
     overflow: 'hidden',
   },
   incomeHeroTop: {
-    padding: spacing.xl,
-    paddingBottom: spacing.lg,
-    gap: spacing.xs,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    gap: 2,
   },
   incomeAdBar: {
     flexDirection: 'row',
@@ -711,7 +842,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderTopWidth: borderWidths.hairline,
     borderTopColor: colors.borderSubtle,
-    paddingVertical: 11,
+    paddingVertical: 8,
     paddingHorizontal: spacing.md,
   },
   incomeAdBarActive: {
@@ -733,7 +864,7 @@ const styles = StyleSheet.create({
   },
   incomeAdDivider: {
     width: 1,
-    height: 15,
+    height: 14,
     backgroundColor: colors.borderStrong,
   },
   incomeAdText: {
@@ -746,13 +877,18 @@ const styles = StyleSheet.create({
     color: colors.successAccent,
   },
   incomeHeroAmount: {
-    ...typography.display,
+    fontFamily: typography.display.fontFamily,
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '700',
+    letterSpacing: -0.5,
     color: colors.textPrimary,
     ...financialStyles.tabularValue,
   },
   incomeHeroSubtitle: {
-    ...typography.secondary,
-    fontWeight: '500',
+    ...typography.micro,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
   },
   emeraldText: {
     color: colors.successAccent,
@@ -762,63 +898,69 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: 'row',
-    gap: spacing.md,
+    gap: spacing.sm,
+  },
+  actionBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   primaryBtn: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 44,
     position: 'relative',
     backgroundColor: colors.primary,
     borderWidth: borderWidths.hairline,
     borderColor: colors.primaryBorder,
-    borderRadius: radii.lg,
-    paddingVertical: 14,
+    borderRadius: radii.md,
+    paddingVertical: 11,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   newStartBadge: {
     position: 'absolute',
-    top: -8,
-    right: -4,
+    top: -7,
+    right: 6,
     backgroundColor: colors.primaryGlow,
     borderRadius: radii.xs,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
     borderWidth: 1.5,
     borderColor: colors.background,
     zIndex: 2,
   },
   newStartBadgeText: {
     color: colors.textOnPrimary,
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '700',
   },
   primaryBtnText: {
     ...typography.bodyMedium,
+    fontSize: 14,
     color: colors.textOnPrimary,
     fontWeight: '600',
-    width: '100%',
-    textAlign: 'center',
+    flexShrink: 1,
   },
   secondaryBtn: {
     flex: 1,
-    minHeight: 48,
+    minHeight: 44,
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
     borderColor: colors.borderStrong,
-    borderRadius: radii.lg,
-    paddingVertical: 14,
+    borderRadius: radii.md,
+    paddingVertical: 11,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryBtnText: {
     ...typography.bodyMedium,
+    fontSize: 14,
     color: colors.textPrimary,
     fontWeight: '600',
-    width: '100%',
-    textAlign: 'center',
+    flexShrink: 1,
   },
   disabledBtn: {
     backgroundColor: colors.surfaceInteractive,
@@ -830,71 +972,136 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: spacing.sm,
-    marginTop: spacing.xs,
+    marginTop: 2,
   },
   sectionTitle: {
-    ...typography.h2,
+    ...typography.h3,
     color: colors.textPrimary,
     flex: 1,
     minWidth: 0,
   },
   slotCounter: {
-    ...typography.h3,
+    ...typography.secondary,
     color: colors.textMuted,
+    fontWeight: '700',
     ...financialStyles.tabularValue,
     flexShrink: 0,
+  },
+  filterSortRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
+  filterChipsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+    minWidth: 0,
+  },
+  filterChip: {
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.full,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  filterChipActive: {
+    backgroundColor: colors.primarySubtle,
+    borderColor: colors.primaryBorder,
+  },
+  filterChipText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  filterChipTextActive: {
+    color: colors.primaryAccent,
+  },
+  sortCycleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+    gap: 4,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.full,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  sortCycleText: {
+    ...typography.caption,
+    color: colors.primaryAccent,
+    fontWeight: '600',
   },
   emptyText: {
     ...typography.secondary,
     color: colors.textSecondary,
   },
   list: {
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   companyCard: {
     position: 'relative',
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
-    borderRadius: radii.xl,
-    padding: spacing.lg,
-    gap: spacing.sm,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
   },
   cardActionBadge: {
     position: 'absolute',
-    top: -7,
-    right: -5,
-    minWidth: 23,
-    height: 23,
+    top: -6,
+    right: -4,
+    minWidth: 20,
+    height: 20,
     borderRadius: radii.full,
     backgroundColor: colors.danger,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
-    borderWidth: 2,
+    paddingHorizontal: 5,
+    borderWidth: 1.5,
     borderColor: colors.background,
     zIndex: 3,
   },
   cardActionBadgeText: {
     color: colors.textPrimary,
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '700',
   },
-  cardProgressRow: {
+  companyTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  companyFooterRow: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderSubtle,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    paddingLeft: 54,
   },
-  cardStageWrap: {
+  companyFooterLeft: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  stageSummaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
   },
-  cardStageText: {
+  stageSummaryText: {
     ...typography.caption,
-    color: colors.textMuted,
+    color: colors.textSecondary,
     ...financialStyles.tabularValue,
   },
   cardPendingPill: {
@@ -904,23 +1111,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySubtle,
     borderWidth: borderWidths.hairline,
     borderColor: colors.primaryBorder,
-    borderRadius: radii.sm,
-    paddingHorizontal: 8,
+    borderRadius: radii.xs,
+    paddingHorizontal: 7,
     paddingVertical: 2,
   },
   cardPendingText: {
     ...typography.micro,
+    fontSize: 11,
     color: colors.primaryAccent,
     ...financialStyles.tabularValue,
   },
-  companyTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
   sectorIconCircle: {
-    width: 42,
-    height: 42,
+    width: 38,
+    height: 38,
     borderRadius: radii.md,
     borderWidth: borderWidths.hairline,
     alignItems: 'center',
@@ -929,25 +1132,20 @@ const styles = StyleSheet.create({
   companyMeta: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 1,
   },
   companyName: {
     ...typography.cardTitle,
+    fontSize: 15.5,
     color: colors.textPrimary,
   },
   companySector: {
     ...typography.caption,
     color: colors.textSecondary,
   },
-  companyBottom: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingLeft: 54,
-  },
   companyNet: {
     ...typography.bodyMedium,
+    fontSize: 14.5,
     fontWeight: '700',
     ...financialStyles.tabularValue,
     flexShrink: 0,
@@ -955,25 +1153,16 @@ const styles = StyleSheet.create({
   subMetric: {
     ...typography.caption,
     color: colors.textSecondary,
-    flex: 1,
-    minWidth: 0,
-    textAlign: 'right',
   },
   activeProjectTag: {
     ...typography.caption,
     color: colors.primaryAccent,
     fontWeight: '600',
-    flex: 1,
-    minWidth: 0,
-    textAlign: 'right',
   },
   warningTag: {
     ...typography.caption,
     color: colors.dangerAccent,
     fontWeight: '600',
-    flex: 1,
-    minWidth: 0,
-    textAlign: 'right',
   },
   pressed: {
     opacity: opacities.pressed,
@@ -989,7 +1178,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.lg,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: 9,
   },
   tickerLeft: {
     flexDirection: 'row',
@@ -1000,10 +1189,13 @@ const styles = StyleSheet.create({
   },
   tickerPhase: {
     ...typography.secondary,
+    fontSize: 13.5,
     color: colors.textPrimary,
     fontWeight: '600',
-    flex: 1,
-    minWidth: 0,
+  },
+  tickerImpact: {
+    ...typography.caption,
+    color: colors.textSecondary,
   },
   tickerRight: {
     flexDirection: 'row',
@@ -1029,14 +1221,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    backgroundColor: colors.warningSubtle,
+    backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.warningBorder,
-    borderRadius: radii.xl,
-    padding: spacing.md,
+    borderColor: colors.border,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.warning,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
   },
   crisisAlertTitle: {
-    ...typography.bodyMedium,
+    ...typography.secondary,
+    fontSize: 13.5,
     color: colors.textPrimary,
     fontWeight: '600',
   },

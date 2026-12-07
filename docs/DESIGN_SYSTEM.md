@@ -102,10 +102,12 @@ Use `financialStyles.tabularValue`, `financialStyles.positiveText`, `financialSt
 ## 5. Core Reusable Primitives
 
 ### Screen & Navigation Chrome
-- `ScreenContainer` (`AppScreen` alias) — `src/components/ScreenContainer.tsx`: SafeArea obsidian canvas (`#0A0A0C`) with consistent horizontal (`spacing.lg`) padding and scroll behavior.
+- `ScreenContainer` (`AppScreen` alias) — `src/components/ScreenContainer.tsx`: SafeArea obsidian canvas (`#0A0A0C`) with consistent horizontal (`spacing.lg`) padding, optional `contentStyle` density override, and scroll behavior.
 - `PageHeader` (`AppHeader` alias) — `src/components/PageHeader.tsx`: Back navigation button (`44x44` hit ergonomics), `h1` title, and optional right slot.
 - `SlideFromRightOverlay` — `src/components/SlideFromRightOverlay.tsx`: Respects `useReducedMotion()` (`react-native-reanimated`) while fading `colors.scrim` and sliding pushed detail overlays.
-- Tab Chrome (`src/app/(tabs)/_layout.tsx`): `navTheme` glass bar (`colors.glassSurface`) with top active purple accent (`navTheme.indicator`), subtle hairline separator, and center circular Earn emblem.
+- `AdBannerSlot` — `src/components/AdBannerSlot.tsx`: Renders native AdMob `BannerAd` inside dark bottom framing and auto-collapses (`null`) in release builds or if an ad fails to fill (showing a slim preview bar only in `__DEV__`).
+- Tab Chrome (`src/app/(tabs)/_layout.tsx`): `navTheme` glass bar (`colors.glassSurface`) with top active purple accent (`navTheme.indicator`), high-contrast inactive icons/labels (`navTheme.inactive: '#8E8E99'`), subtle hairline separator, and center circular Earn emblem.
+- Inline Alert Surfaces: Priority executive/crisis banners use `colors.surface` with a `3px` left semantic border (`colors.warning`) instead of flooding large amber fills across cards.
 
 ### `src/components/ui/ObsidianPrimitives.tsx` (re-exported via `@/components/ui`)
 | Component | Purpose |
