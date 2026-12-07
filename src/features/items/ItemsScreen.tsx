@@ -15,12 +15,20 @@ import {
 import { getResidenceVaultSummary } from '@/engine';
 import { getEstatePhoto } from '@/features/residence/residencePhotos';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import {
+  borderWidths,
+  colors,
+  financialStyles,
+  opacities,
+  radii,
+  spacing,
+  typography,
+} from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { getCollectionCategoryPhoto, getFacilityPhoto } from './itemPhotos';
 
-const RESIDENCE_GRADIENT_COLORS = ['#0F766E', '#0E7490', '#1E293B'] as const;
+const RESIDENCE_GRADIENT_COLORS = ['#181523', '#121216'] as const;
 const GRADIENT_START = { x: 0, y: 0 } as const;
 const GRADIENT_END = { x: 1, y: 1 } as const;
 
@@ -54,10 +62,10 @@ const ResidenceHubCard = memo(function ResidenceHubCard() {
             const ch = residenceSummary.chambers[chamberId];
             const barColor =
               chamberId === 'gold'
-                ? '#F59E0B'
+                ? colors.prestige
                 : chamberId === 'silver'
                   ? '#CBD5E1'
-                  : '#38BDF8';
+                  : colors.information;
             return (
               <View key={chamberId} style={styles.residenceMiniTrack}>
                 <View
@@ -75,7 +83,7 @@ const ResidenceHubCard = memo(function ResidenceHubCard() {
         </View>
 
         <View style={styles.residenceUpgradesRow}>
-          <ArrowUp size={13} color="rgba(255,255,255,0.85)" />
+          <ArrowUp size={13} color={colors.textSecondary} />
           <Text style={styles.residenceUpgradesText}>
             {residenceSummary.totalExpansionsCount}
           </Text>
@@ -104,17 +112,17 @@ export function ItemsScreen() {
     {
       route: '/items/car_showroom' as const,
       label: t('items.shops.car_showroom'),
-      icon: <Car size={32} color={colors.textPrimary} />,
+      icon: <Car size={28} color={colors.textPrimary} />,
     },
     {
       route: '/items/aircraft_shop' as const,
       label: t('items.shops.aircraft_shop'),
-      icon: <Plane size={32} color={colors.textPrimary} />,
+      icon: <Plane size={28} color={colors.textPrimary} />,
     },
     {
       route: '/items/yacht_shop' as const,
       label: t('items.shops.yacht_shop'),
-      icon: <Ship size={32} color={colors.textPrimary} />,
+      icon: <Ship size={28} color={colors.textPrimary} />,
     },
   ];
 
@@ -122,7 +130,7 @@ export function ItemsScreen() {
     <ScreenContainer>
       <Text style={styles.screenTitle}>{t('items.title')}</Text>
 
-      {/* Top 3 Facilities (Garage, Hangar, Harbor) with real photos */}
+      {/* Top 3 Facilities (Garage, Hangar, Harbor) */}
       <View style={styles.facilitiesRow}>
         {FACILITIES_LIST.map((fac) => {
           const isOwned = ownedFacilities.includes(fac.id);
@@ -137,14 +145,14 @@ export function ItemsScreen() {
                 <LinearGradient
                   colors={
                     isOwned
-                      ? ['rgba(15, 23, 42, 0.25)', 'rgba(15, 23, 42, 0.52)']
-                      : ['rgba(15, 23, 42, 0.45)', 'rgba(15, 23, 42, 0.72)']
+                      ? ['rgba(10, 10, 12, 0.20)', 'rgba(10, 10, 12, 0.72)']
+                      : ['rgba(10, 10, 12, 0.44)', 'rgba(10, 10, 12, 0.82)']
                   }
                   style={StyleSheet.absoluteFill}
                 />
                 {!isOwned ? (
                   <View style={styles.lockCorner}>
-                    <Lock size={14} color="#F8FAFC" />
+                    <Lock size={13} color={colors.textPrimary} />
                   </View>
                 ) : null}
                 <Text
@@ -174,12 +182,7 @@ export function ItemsScreen() {
             </Pressable>
           ))}
         </View>
-        <LinearGradient
-          colors={['#1E293B', '#2563EB', '#3B82F6']}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={styles.shopBottomGradientBar}
-        >
+        <View style={styles.shopBottomBar}>
           {shops.map((shop) => (
             <Pressable
               key={shop.route}
@@ -196,7 +199,7 @@ export function ItemsScreen() {
               </Text>
             </Pressable>
           ))}
-        </LinearGradient>
+        </View>
       </View>
 
       {/* Residence & Vault Split Hub Card */}
@@ -240,7 +243,7 @@ export function ItemsScreen() {
       </View>
 
       <View style={styles.resaleBanner}>
-        <Gem size={16} color={colors.primary} />
+        <Gem size={16} color={colors.primaryAccent} />
         <Text style={styles.resaleBannerText}>{t('items.detail.resaleNote')}</Text>
       </View>
     </ScreenContainer>
@@ -250,7 +253,6 @@ export function ItemsScreen() {
 const styles = StyleSheet.create({
   screenTitle: {
     ...typography.h1,
-    fontSize: 30,
     color: colors.textPrimary,
   },
   facilitiesRow: {
@@ -263,6 +265,8 @@ const styles = StyleSheet.create({
   facilityTile: {
     height: 112,
     borderRadius: radii.xl,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -272,25 +276,27 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     right: 8,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: colors.glassElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
     borderRadius: radii.full,
     padding: 4,
   },
   facilityLabel: {
-    ...typography.h2,
-    fontSize: 19,
-    color: '#FFFFFF',
-    fontWeight: '700',
+    ...typography.h3,
+    color: colors.textPrimary,
     paddingHorizontal: spacing.xs,
     textAlign: 'center',
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowColor: 'rgba(0, 0, 0, 0.72)',
     textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
+    textShadowRadius: 6,
   },
   shopsContainer: {
     borderRadius: radii.xl,
     overflow: 'hidden',
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
   },
   shopsIconsRow: {
     flexDirection: 'row',
@@ -303,9 +309,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: spacing.lg,
   },
-  shopBottomGradientBar: {
+  shopBottomBar: {
     flexDirection: 'row',
     paddingVertical: 10,
+    backgroundColor: colors.surfaceElevated,
+    borderTopWidth: borderWidths.hairline,
+    borderTopColor: colors.primaryBorder,
   },
   shopBarItem: {
     flex: 1,
@@ -314,13 +323,11 @@ const styles = StyleSheet.create({
   },
   shopBarText: {
     ...typography.caption,
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 12.5,
+    color: colors.primaryAccent,
+    fontWeight: '600',
   },
   sectionTitle: {
     ...typography.h2,
-    fontSize: 22,
     color: colors.textPrimary,
     marginTop: spacing.xs,
   },
@@ -334,13 +341,15 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     minWidth: 0,
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     overflow: 'hidden',
   },
   collectionThumb: {
     width: '100%',
-    height: 102,
-    backgroundColor: '#E2E8F0',
+    height: 104,
+    backgroundColor: colors.surfaceElevated,
   },
   collectionMeta: {
     paddingVertical: spacing.md,
@@ -349,45 +358,47 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   collectionName: {
-    ...typography.body,
+    ...typography.cardTitle,
     color: colors.textPrimary,
-    fontWeight: '700',
-    fontSize: 16,
   },
   collectionCount: {
     ...typography.caption,
-    color: colors.textSecondary,
-    fontVariant: ['tabular-nums'],
+    color: colors.textMuted,
+    ...financialStyles.tabularValue,
   },
   resaleBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     borderRadius: radii.lg,
     padding: spacing.md,
   },
   resaleBannerText: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     flex: 1,
     fontWeight: '600',
   },
   pressed: {
-    opacity: 0.88,
-    transform: [{ scale: 0.985 }],
+    opacity: opacities.pressed,
+    transform: [{ scale: 0.988 }],
   },
   residenceCard: {
     flexDirection: 'row',
     height: 132,
     borderRadius: radii.xl,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.prestigeBorder,
     overflow: 'hidden',
     backgroundColor: colors.surface,
   },
   residencePhotoWrap: {
     width: '40%',
     height: '100%',
-    backgroundColor: '#CBD5E1',
+    backgroundColor: colors.surfaceElevated,
   },
   residenceInfoPanel: {
     flex: 1,
@@ -397,10 +408,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   residenceTitle: {
-    ...typography.h2,
-    fontSize: 18,
-    color: '#FFFFFF',
-    fontWeight: '700',
+    ...typography.h3,
+    color: colors.textPrimary,
   },
   residenceMiniBarsRow: {
     width: '100%',
@@ -411,7 +420,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 5,
     borderRadius: radii.full,
-    backgroundColor: 'rgba(255,255,255,0.22)',
+    backgroundColor: colors.surfaceInteractive,
     overflow: 'hidden',
   },
   residenceMiniFill: {
@@ -425,15 +434,12 @@ const styles = StyleSheet.create({
   },
   residenceUpgradesText: {
     ...typography.caption,
-    color: 'rgba(255,255,255,0.9)',
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    color: colors.textSecondary,
+    ...financialStyles.tabularValue,
   },
   residenceValue: {
-    ...typography.h2,
-    fontSize: 19,
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    ...typography.metric,
+    fontSize: 18,
+    color: colors.prestige,
   },
 });

@@ -50,7 +50,15 @@ import {
   type SectorId,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import {
+  borderWidths,
+  colors,
+  financialStyles,
+  opacities,
+  radii,
+  spacing,
+  typography,
+} from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
 
 export const SectorBadgeIcon = memo(function SectorBadgeIcon({
@@ -62,44 +70,51 @@ export const SectorBadgeIcon = memo(function SectorBadgeIcon({
 }) {
   const meta = BUSINESS_CATEGORIES.find((c) => c.sectorId === sectorId);
   const mergerMeta = MERGER_BLUEPRINTS.find((m) => m.resultSectorId === sectorId);
-  const bg = meta?.accentColor ?? mergerMeta?.accentColor ?? colors.primary;
+  const accent = meta?.accentColor ?? mergerMeta?.accentColor ?? colors.primaryAccent;
 
   const renderIcon = () => {
     switch (sectorId) {
       case 'coffee_chain':
-        return <Coffee size={size} color="#FFFFFF" />;
+        return <Coffee size={size} color={accent} />;
       case 'game_studio':
-        return <Gamepad2 size={size} color="#FFFFFF" />;
+        return <Gamepad2 size={size} color={accent} />;
       case 'saas_startup':
-        return <Cloud size={size} color="#FFFFFF" />;
+        return <Cloud size={size} color={accent} />;
       case 'ev_automaker':
-        return <CarFront size={size} color="#FFFFFF" />;
+        return <CarFront size={size} color={accent} />;
       case 'esports_club':
-        return <Trophy size={size} color="#FFFFFF" />;
+        return <Trophy size={size} color={accent} />;
       case 'auction_house':
-        return <Gavel size={size} color="#FFFFFF" />;
+        return <Gavel size={size} color={accent} />;
       case 'global_airline':
-        return <Plane size={size} color="#FFFFFF" />;
+        return <Plane size={size} color={accent} />;
       case 'neobank':
-        return <Landmark size={size} color="#FFFFFF" />;
+        return <Landmark size={size} color={accent} />;
       case 'property_developer':
-        return <HardHat size={size} color="#FFFFFF" />;
+        return <HardHat size={size} color={accent} />;
       case 'fashion_house':
-        return <Shirt size={size} color="#FFFFFF" />;
+        return <Shirt size={size} color={accent} />;
       case 'ai_lab':
-        return <Brain size={size} color="#FFFFFF" />;
+        return <Brain size={size} color={accent} />;
       case 'entertainment_holding':
       case 'tech_holding':
-        return <Crown size={size} color="#FFFFFF" />;
+        return <Crown size={size} color={accent} />;
       case 'mobility_holding':
-        return <Layers size={size} color="#FFFFFF" />;
+        return <Layers size={size} color={accent} />;
       default:
-        return <Building2 size={size} color="#FFFFFF" />;
+        return <Building2 size={size} color={accent} />;
     }
   };
 
   return (
-    <View style={[styles.sectorIconCircle, { backgroundColor: bg }]}>{renderIcon()}</View>
+    <View
+      style={[
+        styles.sectorIconCircle,
+        { backgroundColor: colors.surfaceElevated, borderColor: `${accent}44` },
+      ]}
+    >
+      {renderIcon()}
+    </View>
   );
 });
 
@@ -107,7 +122,7 @@ const HeaderBalancePill = memo(function HeaderBalancePill({ locale }: { readonly
   const balance = useGameStore((s) => s.gameState.profile.balance);
   return (
     <View style={styles.balancePill}>
-      <Wallet size={14} color={colors.emeraldDark} />
+      <Wallet size={14} color={colors.successAccent} />
       <Text style={styles.balancePillText}>
         {formatMoney(balance, locale, { compact: true })}
       </Text>
@@ -176,12 +191,12 @@ const CompanyRowCard = memo(function CompanyRowCard({
               : t('common.levelShort', { level: biz.level })}
           </Text>
         </View>
-        <ChevronRight size={20} color={colors.textMuted} />
+        <ChevronRight size={18} color={colors.textMuted} />
       </View>
 
       <View style={styles.cardProgressRow}>
         <View style={styles.cardStageWrap}>
-          <BarChart3 size={14} color={colors.textMuted} />
+          <BarChart3 size={13} color={colors.textMuted} />
           <Text style={styles.cardStageText}>
             {t('businesses.stageOfMax', {
               current: stageProgress.current,
@@ -191,7 +206,7 @@ const CompanyRowCard = memo(function CompanyRowCard({
         </View>
         {biz.pendingUpgrade ? (
           <View style={styles.cardPendingPill}>
-            <Clock size={12} color={colors.primary} />
+            <Clock size={12} color={colors.primaryAccent} />
             <Text style={styles.cardPendingText}>{formatDuration(pendingRemainingMs)}</Text>
           </View>
         ) : null}
@@ -299,7 +314,7 @@ export function StickyBalanceFooter({ balance }: { readonly balance: string }) {
   return (
     <View style={[styles.stickyBalanceBar, { paddingBottom: Math.max(spacing.md, insets.bottom) }]}>
       <View style={styles.stickyBalanceLeft}>
-        <Wallet size={16} color={colors.emeraldDark} />
+        <Wallet size={16} color={colors.successAccent} />
         <Text style={styles.stickyBalanceLabel} numberOfLines={1}>
           {t('businesses.balanceLabel')}:
         </Text>
@@ -384,11 +399,16 @@ const IncomeBoostBar = memo(function IncomeBoostBar() {
       ]}
     >
       <View style={styles.incomeAdLeft}>
-        <PlaySquare size={15} color={colors.primary} />
-        <Text style={styles.incomeAdLabel}>{t('ads.adLabel')}</Text>
+        <PlaySquare size={15} color={active ? colors.successAccent : colors.primaryAccent} />
+        <Text style={[styles.incomeAdLabel, active && styles.incomeAdLabelActive]}>
+          {t('ads.adLabel')}
+        </Text>
       </View>
       <View style={styles.incomeAdDivider} />
-      <Text style={styles.incomeAdText} numberOfLines={1}>
+      <Text
+        style={[styles.incomeAdText, active && styles.incomeAdTextActive]}
+        numberOfLines={1}
+      >
         {adWatchingPlacement === 'income_boost_30pct_4h'
           ? t('ads.loadingAd')
           : active
@@ -481,7 +501,7 @@ export function BusinessesScreen() {
         <HeaderBalancePill locale={i18n.language} />
       </View>
 
-      {/* Total Income Per Hour Box (Business Empire style with +30% 4h Rewarded Ad Bar) */}
+      {/* Total Income Per Hour Obsidian Card with +30% 4h Rewarded Ad Bar */}
       <View style={styles.incomeHeroCard}>
         <View style={styles.incomeHeroTop}>
           <Text
@@ -530,13 +550,13 @@ export function BusinessesScreen() {
         </Pressable>
       </View>
 
-      {/* Living Economy / Newspaper Ticker */}
+      {/* Live Capital Chronicle & Macro Cycle Ticker */}
       <Pressable
         onPress={() => router.push('/newspaper')}
         style={({ pressed }) => [styles.newspaperTicker, pressed && styles.pressed]}
       >
         <View style={styles.tickerLeft}>
-          <Newspaper size={16} color={colors.primary} />
+          <Newspaper size={18} color={colors.primaryAccent} />
           <Text style={styles.tickerPhase} numberOfLines={1}>
             {t(`economy.cycles.${economy.cyclePhase}.name`)} •{' '}
             {t(`economy.cycles.${economy.cyclePhase}.impact`)}
@@ -548,18 +568,18 @@ export function BusinessesScreen() {
               <Text style={styles.eventCountText}>{economy.activeEvents.length}</Text>
             </View>
           ) : null}
-          <ChevronRight size={16} color={colors.textMuted} />
+          <ChevronRight size={18} color={colors.textMuted} />
         </View>
       </Pressable>
 
-      {/* Pending Executive Crisis Decision */}
+      {/* Pending Executive Crisis Alert */}
       {pendingCrisis ? (
         <Pressable
           onPress={() => setCrisisModalVisible(true)}
           style={({ pressed }) => [styles.crisisAlertCard, pressed && styles.pressed]}
         >
           <View style={styles.tickerLeft}>
-            <AlertTriangle size={18} color={colors.gold} />
+            <AlertTriangle size={20} color={colors.warning} />
             <View style={styles.companyMeta}>
               <Text style={styles.crisisAlertTitle}>{t('newspaper.crisisBannerTitle')}</Text>
               <Text style={styles.companySector} numberOfLines={1}>
@@ -584,17 +604,22 @@ export function BusinessesScreen() {
         <Text style={styles.emptyText}>{t('businesses.emptyCompanies')}</Text>
       ) : (
         <View style={styles.list}>
-          {businesses.map((biz) => (
-            <CompanyRowCard
-              key={biz.id}
-              biz={biz}
-              hourly={hourlyBundle.byId.get(biz.id) ?? EMPTY_HOURLY}
-              displayName={resolveBusinessName(biz.sectorId, biz.name, biz.mergerId)}
-              sectorLabel={resolveSectorLabel(biz.sectorId)}
-              language={i18n.language}
-              onOpen={handleOpenBusiness}
-            />
-          ))}
+          {businesses.map((biz) => {
+            const hourly = hourlyBundle.byId.get(biz.id) ?? EMPTY_HOURLY;
+            const displayName = resolveBusinessName(biz.sectorId, biz.name, biz.mergerId);
+            const sectorLabel = resolveSectorLabel(biz.sectorId);
+            return (
+              <CompanyRowCard
+                key={biz.id}
+                biz={biz}
+                hourly={hourly}
+                displayName={displayName}
+                sectorLabel={sectorLabel}
+                language={i18n.language}
+                onOpen={handleOpenBusiness}
+              />
+            );
+          })}
         </View>
       )}
 
@@ -625,16 +650,17 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     maxWidth: '48%',
     gap: 6,
-    backgroundColor: colors.emeraldSoft,
-    borderRadius: radii.full,
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 7,
   },
   balancePillText: {
-    ...typography.body,
-    color: colors.emeraldDark,
+    ...typography.secondary,
+    ...financialStyles.positiveText,
     fontWeight: '700',
-    fontVariant: ['tabular-nums'],
     flexShrink: 1,
   },
   stickyBalanceBar: {
@@ -642,9 +668,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.background,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    backgroundColor: colors.glassSurface,
+    borderTopWidth: borderWidths.hairline,
+    borderTopColor: colors.borderSubtle,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
@@ -660,14 +686,15 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   stickyBalanceValue: {
-    ...typography.body,
-    color: colors.emeraldDark,
+    ...typography.bodyMedium,
+    ...financialStyles.positiveText,
     fontWeight: '700',
-    fontVariant: ['tabular-nums'],
     flexShrink: 1,
   },
   incomeHeroCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     overflow: 'hidden',
   },
@@ -681,12 +708,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: '#E2E8F0',
-    paddingVertical: 10,
+    backgroundColor: colors.surfaceElevated,
+    borderTopWidth: borderWidths.hairline,
+    borderTopColor: colors.borderSubtle,
+    paddingVertical: 11,
     paddingHorizontal: spacing.md,
   },
   incomeAdBarActive: {
-    backgroundColor: colors.emeraldSoft,
+    backgroundColor: colors.successSubtle,
+    borderTopColor: colors.successBorder,
   },
   incomeAdLeft: {
     flexDirection: 'row',
@@ -695,34 +725,40 @@ const styles = StyleSheet.create({
   },
   incomeAdLabel: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     fontWeight: '700',
+  },
+  incomeAdLabelActive: {
+    color: colors.successAccent,
   },
   incomeAdDivider: {
     width: 1,
-    height: 16,
-    backgroundColor: '#94A3B8',
+    height: 15,
+    backgroundColor: colors.borderStrong,
   },
   incomeAdText: {
     ...typography.caption,
-    color: colors.primary,
-    fontWeight: '700',
+    color: colors.primaryAccent,
+    fontWeight: '600',
     flexShrink: 1,
+  },
+  incomeAdTextActive: {
+    color: colors.successAccent,
   },
   incomeHeroAmount: {
     ...typography.display,
     color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
+    ...financialStyles.tabularValue,
   },
   incomeHeroSubtitle: {
-    ...typography.body,
+    ...typography.secondary,
     fontWeight: '500',
   },
   emeraldText: {
-    color: colors.emeraldDark,
+    color: colors.successAccent,
   },
   dangerText: {
-    color: colors.danger,
+    color: colors.dangerAccent,
   },
   actionRow: {
     flexDirection: 'row',
@@ -730,10 +766,13 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     flex: 1,
+    minHeight: 48,
     position: 'relative',
     backgroundColor: colors.primary,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     borderRadius: radii.lg,
-    paddingVertical: 15,
+    paddingVertical: 14,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -742,44 +781,49 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -8,
     right: -4,
-    backgroundColor: '#7C3AED',
-    borderRadius: radii.sm,
+    backgroundColor: colors.primaryGlow,
+    borderRadius: radii.xs,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: colors.background,
     zIndex: 2,
   },
   newStartBadgeText: {
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   primaryBtnText: {
-    ...typography.body,
-    color: '#FFFFFF',
-    fontWeight: '700',
+    ...typography.bodyMedium,
+    color: colors.textOnPrimary,
+    fontWeight: '600',
     width: '100%',
     textAlign: 'center',
   },
   secondaryBtn: {
     flex: 1,
-    backgroundColor: colors.surface,
+    minHeight: 48,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
     borderRadius: radii.lg,
-    paddingVertical: 15,
+    paddingVertical: 14,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryBtnText: {
-    ...typography.body,
-    color: colors.primary,
+    ...typography.bodyMedium,
+    color: colors.textPrimary,
     fontWeight: '600',
     width: '100%',
     textAlign: 'center',
   },
   disabledBtn: {
-    backgroundColor: colors.borderAccent,
+    backgroundColor: colors.surfaceInteractive,
+    borderColor: colors.border,
+    opacity: opacities.disabled,
   },
   companiesHeader: {
     flexDirection: 'row',
@@ -795,14 +839,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   slotCounter: {
-    ...typography.h2,
+    ...typography.h3,
     color: colors.textMuted,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
+    ...financialStyles.tabularValue,
     flexShrink: 0,
   },
   emptyText: {
-    ...typography.body,
+    ...typography.secondary,
     color: colors.textSecondary,
   },
   list: {
@@ -811,6 +854,8 @@ const styles = StyleSheet.create({
   companyCard: {
     position: 'relative',
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.sm,
@@ -819,21 +864,21 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -7,
     right: -5,
-    minWidth: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#E11D48',
+    minWidth: 23,
+    height: 23,
+    borderRadius: radii.full,
+    backgroundColor: colors.danger,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 6,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: colors.background,
     zIndex: 3,
   },
   cardActionBadgeText: {
-    color: '#FFFFFF',
+    color: colors.textPrimary,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   cardProgressRow: {
     flexDirection: 'row',
@@ -850,23 +895,23 @@ const styles = StyleSheet.create({
   cardStageText: {
     ...typography.caption,
     color: colors.textMuted,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
+    ...financialStyles.tabularValue,
   },
   cardPendingPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: colors.primarySoft,
-    borderRadius: radii.full,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
+    borderRadius: radii.sm,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
   cardPendingText: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    ...typography.micro,
+    color: colors.primaryAccent,
+    ...financialStyles.tabularValue,
   },
   companyTop: {
     flexDirection: 'row',
@@ -876,7 +921,8 @@ const styles = StyleSheet.create({
   sectorIconCircle: {
     width: 42,
     height: 42,
-    borderRadius: radii.full,
+    borderRadius: radii.md,
+    borderWidth: borderWidths.hairline,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -886,7 +932,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   companyName: {
-    ...typography.h2,
+    ...typography.cardTitle,
     color: colors.textPrimary,
   },
   companySector: {
@@ -901,37 +947,37 @@ const styles = StyleSheet.create({
     paddingLeft: 54,
   },
   companyNet: {
-    ...typography.body,
+    ...typography.bodyMedium,
     fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    ...financialStyles.tabularValue,
     flexShrink: 0,
   },
   subMetric: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
     flex: 1,
     minWidth: 0,
     textAlign: 'right',
   },
   activeProjectTag: {
     ...typography.caption,
-    color: colors.primary,
-    fontWeight: '700',
+    color: colors.primaryAccent,
+    fontWeight: '600',
     flex: 1,
     minWidth: 0,
     textAlign: 'right',
   },
   warningTag: {
     ...typography.caption,
-    color: colors.danger,
-    fontWeight: '700',
+    color: colors.dangerAccent,
+    fontWeight: '600',
     flex: 1,
     minWidth: 0,
     textAlign: 'right',
   },
   pressed: {
-    opacity: 0.82,
+    opacity: opacities.pressed,
+    transform: [{ scale: 0.988 }],
   },
   newspaperTicker: {
     flexDirection: 'row',
@@ -939,9 +985,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
   },
   tickerLeft: {
     flexDirection: 'row',
@@ -951,9 +999,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   tickerPhase: {
-    ...typography.caption,
+    ...typography.secondary,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontWeight: '600',
     flex: 1,
     minWidth: 0,
   },
@@ -973,29 +1021,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   eventCountText: {
-    ...typography.caption,
-    color: '#FFFFFF',
-    fontWeight: '700',
+    ...typography.micro,
+    color: colors.textOnPrimary,
   },
   crisisAlertCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    backgroundColor: colors.goldSoft,
-    borderWidth: 1,
-    borderColor: colors.gold,
+    backgroundColor: colors.warningSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.warningBorder,
     borderRadius: radii.xl,
     padding: spacing.md,
   },
   crisisAlertTitle: {
-    ...typography.body,
+    ...typography.bodyMedium,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   crisisAlertCta: {
     ...typography.caption,
-    color: colors.gold,
+    color: colors.warning,
     fontWeight: '700',
     flexShrink: 0,
   },

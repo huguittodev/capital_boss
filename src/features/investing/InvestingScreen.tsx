@@ -17,7 +17,15 @@ import {
   toMoneyString,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import {
+  borderWidths,
+  colors,
+  financialStyles,
+  opacities,
+  radii,
+  spacing,
+  typography,
+} from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { formatCryptoDisplayQuantity, getHoldingDeltaInfo } from './marketFormatters';
@@ -153,394 +161,396 @@ export function InvestingScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.tabBody, activeTab !== 'shares' && styles.hiddenTab]}>
-            <Pressable
-              onPress={() =>
-                router.push({ pathname: '/investing/stocks', params: { filter: 'owned' } })
-              }
-              style={({ pressed }) => [styles.portfolioCard, pressed && styles.pressed]}
-            >
-              <View style={styles.portfolioHeader}>
-                <View style={styles.portfolioHeaderLeft}>
-                  <Briefcase size={18} color="#FFFFFF" />
-                  <Text style={styles.portfolioHeaderTitle} numberOfLines={1}>
-                    {t('investing.portfolioTitle')}
-                  </Text>
-                </View>
-                <View style={styles.chevronCircle}>
-                  <ChevronRight size={16} color="#2B7FFF" />
-                </View>
-              </View>
-
-              <LinearGradient
-                colors={['#F2F8FF', '#DFEEFF']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.portfolioBody}
-              >
-                <Text style={styles.portfolioCaption}>{t('investing.portfolioValue')}</Text>
-                <Text
-                  style={styles.portfolioValue}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.7}
-                >
-                  {formatMoney(stockSummary.totalValue, i18n.language)}
+          <Pressable
+            onPress={() =>
+              router.push({ pathname: '/investing/stocks', params: { filter: 'owned' } })
+            }
+            style={({ pressed }) => [styles.portfolioCard, pressed && styles.pressed]}
+          >
+            <View style={styles.portfolioHeader}>
+              <View style={styles.portfolioHeaderLeft}>
+                <Briefcase size={17} color={colors.primaryAccent} />
+                <Text style={styles.portfolioHeaderTitle} numberOfLines={1}>
+                  {t('investing.portfolioTitle')}
                 </Text>
-                <View style={styles.pnlInlineRow}>
-                  <Text
-                    style={[
-                      styles.pnlInlineValue,
-                      { color: stockPnlPositive ? colors.emeraldDark : colors.danger },
-                    ]}
-                  >
-                    {stockPnlPositive ? '+ ' : ''}
-                    {formatMoney(stockSummary.unrealizedPnL, i18n.language)} (
-                    {Math.abs(stockSummary.unrealizedPnLPct).toFixed(2)} %)
-                  </Text>
-                  <Text style={styles.pnlAllTime}>{t('investing.forAllTime')}</Text>
-                </View>
-
-                <Text style={styles.yieldCaption}>{t('investing.estimatedYield')}</Text>
-                <Text
-                  style={styles.yieldValue}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.7}
-                >
-                  {formatMoney(stockSummary.hourlyDividends, i18n.language)}
-                </Text>
-              </LinearGradient>
-            </Pressable>
-
-            <Pressable
-              onPress={() => router.push('/investing/stocks')}
-              style={({ pressed }) => [styles.bannerWrap, pressed && styles.pressed]}
-            >
-              <LinearGradient
-                colors={['#3A8BFF', '#2573F0']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.marketBanner}
-              >
-                <View style={styles.bannerCopy}>
-                  <Text style={styles.bannerTitle}>{t('investing.stockMarket')}</Text>
-                  <Text style={styles.bannerSub}>{t('investing.stockMarketSub')}</Text>
-                </View>
-                <ChevronRight size={22} color="#FFFFFF" />
-              </LinearGradient>
-            </Pressable>
-
-            {topDividendStock ? (
-              <View style={styles.featureSection}>
-                <View style={styles.featureHeaderRow}>
-                  <Scale size={24} color="#3B82F6" />
-                  <Text style={styles.featureHeading}>{t('investing.stableIncome')}</Text>
-                </View>
-                <Text style={styles.featureSub}>{t('investing.stableIncomeSub')}</Text>
-
-                <View style={styles.featureRow}>
-                  <Pressable
-                    onPress={() => router.push(`/investing/stock/${topDividendStock.id}`)}
-                    style={({ pressed }) => [
-                      styles.featureAssetTile,
-                      styles.featureAssetBlue,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <BrandLogo
-                      id={topDividendStock.id}
-                      kind="stock"
-                      size={42}
-                      fallbackColor={topDividendStock.accentColor}
-                      fallbackLabel={topDividendStock.ticker}
-                    />
-                    <View style={styles.featureAssetInfo}>
-                      <Text style={styles.featureAssetName} numberOfLines={1}>
-                        {topDividendStock.name}
-                      </Text>
-                      <Text style={[styles.featureAssetPct, { color: '#2B7FFF' }]}>
-                        {(topDividendStock.dividendHourlyRate * 100).toFixed(2)}%
-                      </Text>
-                    </View>
-                  </Pressable>
-
-                  <View style={styles.featureActionCol}>
-                    <Pressable
-                      onPress={() =>
-                        router.push({
-                          pathname: '/investing/stock/[id]',
-                          params: { id: topDividendStock.id, mode: 'buy' },
-                        })
-                      }
-                      style={({ pressed }) => [styles.featureBuyBlueBtn, pressed && styles.pressed]}
-                    >
-                      <Text
-                        style={styles.featureBuyBtnText}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.78}
-                      >
-                        {t('common.buy')}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() =>
-                        router.push({
-                          pathname: '/investing/stocks',
-                          params: { filter: 'dividends' },
-                        })
-                      }
-                      hitSlop={8}
-                    >
-                      <Text style={[styles.showAllText, { color: '#3B82F6' }]}>
-                        {t('investing.showAll')} →
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
               </View>
-            ) : null}
-
-            {topGrowthStock ? (
-              <View style={styles.featureSection}>
-                <View style={styles.featureHeaderRow}>
-                  <Flame size={24} color="#F97316" />
-                  <Text style={styles.featureHeading}>{t('investing.growthPotential')}</Text>
-                </View>
-                <Text style={styles.featureSub}>{t('investing.growthPotentialSub')}</Text>
-
-                <View style={styles.featureRow}>
-                  <Pressable
-                    onPress={() => router.push(`/investing/stock/${topGrowthStock.id}`)}
-                    style={({ pressed }) => [
-                      styles.featureAssetTile,
-                      styles.featureAssetOrange,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <BrandLogo
-                      id={topGrowthStock.id}
-                      kind="stock"
-                      size={42}
-                      fallbackColor={topGrowthStock.accentColor}
-                      fallbackLabel={topGrowthStock.ticker}
-                    />
-                    <View style={styles.featureAssetInfo}>
-                      <Text style={styles.featureAssetName} numberOfLines={1}>
-                        {topGrowthStock.name}
-                      </Text>
-                      <Text style={[styles.featureAssetPct, { color: '#D97706' }]}>
-                        {growthUpsidePct}%
-                      </Text>
-                    </View>
-                  </Pressable>
-
-                  <View style={styles.featureActionCol}>
-                    <Pressable
-                      onPress={() =>
-                        router.push({
-                          pathname: '/investing/stock/[id]',
-                          params: { id: topGrowthStock.id, mode: 'buy' },
-                        })
-                      }
-                      style={({ pressed }) => [styles.featureBuyOrangeBtn, pressed && styles.pressed]}
-                    >
-                      <Text
-                        style={styles.featureBuyBtnText}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.78}
-                      >
-                        {t('common.buy')}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() =>
-                        router.push({
-                          pathname: '/investing/stocks',
-                          params: { filter: 'growth' },
-                        })
-                      }
-                      hitSlop={8}
-                    >
-                      <Text style={[styles.showAllText, { color: '#D97706' }]}>
-                        {t('investing.showAll')} →
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
+              <View style={styles.chevronCircle}>
+                <ChevronRight size={15} color={colors.primaryAccent} />
               </View>
-            ) : null}
-          </View>
-
-          <View style={[styles.realEstateBody, activeTab !== 'realEstate' && styles.hiddenTab]}>
-            <LinearGradient
-              colors={['#FFFFFF', '#E6F0FE', '#8BC0FA']}
-              start={{ x: 0.5, y: 0 }}
-              end={{ x: 0.5, y: 1 }}
-              style={styles.realEstateHero}
-            >
-              <Text
-                style={styles.rentHeroAmount}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.68}
-              >
-                {formatMoney(realEstateSummary.totalHourlyRent, i18n.language)}
-              </Text>
-              <Text style={styles.rentHeroLabel}>{t('investing.rentalIncomePerHour')}</Text>
-            </LinearGradient>
-
-            <View style={styles.realEstateCardsWrap}>
-              <Pressable
-                onPress={() => router.push('/investing/real-estate')}
-                style={({ pressed }) => [styles.realEstateCardOuter, pressed && styles.pressed]}
-              >
-                <View style={styles.realEstateCard}>
-                  <StableImage
-                    source={REAL_ESTATE_BANNERS.market}
-                    style={StyleSheet.absoluteFill}
-                  />
-                  <LinearGradient
-                    colors={['rgba(15, 23, 42, 0.35)', 'rgba(15, 23, 42, 0.72)']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 0, y: 1 }}
-                    style={StyleSheet.absoluteFill}
-                  />
-                  <Text style={styles.realEstateCardTitle}>{t('investing.realEstateTitle')}</Text>
-                  <Text style={styles.realEstateCardSub}>{t('investing.realEstateSub')}</Text>
-                </View>
-              </Pressable>
-
-              <Pressable
-                onPress={() => router.push('/investing/my-properties')}
-                style={({ pressed }) => [styles.realEstateCardOuter, pressed && styles.pressed]}
-              >
-                <View style={styles.realEstateCard}>
-                  <StableImage
-                    source={REAL_ESTATE_BANNERS.myProperty}
-                    style={StyleSheet.absoluteFill}
-                  />
-                  <LinearGradient
-                    colors={['rgba(15, 23, 42, 0.35)', 'rgba(15, 23, 42, 0.72)']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 0, y: 1 }}
-                    style={StyleSheet.absoluteFill}
-                  />
-                  <View style={styles.myPropHeaderRow}>
-                    <Text style={styles.realEstateCardTitle}>{t('investing.myProperties')}</Text>
-                    {realEstateSummary.ownedCount > 0 ? (
-                      <View style={styles.propCountPill}>
-                        <Text style={styles.propCountText}>{realEstateSummary.ownedCount}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <Text style={styles.realEstateCardSub}>{t('investing.myPropertiesSub')}</Text>
-                </View>
-              </Pressable>
             </View>
-          </View>
 
-          <View style={[styles.tabBody, activeTab !== 'crypto' && styles.hiddenTab]}>
             <LinearGradient
-              colors={['#2E4D7B', '#18253E']}
+              colors={['#161521', '#121216']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={styles.cryptoHeroCard}
+              style={styles.portfolioBody}
             >
-              <Text style={styles.cryptoHeroCaption}>{t('investing.cryptoValue')}</Text>
+              <Text style={styles.portfolioCaption}>{t('investing.portfolioValue')}</Text>
               <Text
-                style={styles.cryptoHeroValue}
+                style={styles.portfolioValue}
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                minimumFontScale={0.68}
+                minimumFontScale={0.7}
               >
-                {formatMoney(cryptoSummary.totalValue, i18n.language)}
+                {formatMoney(stockSummary.totalValue, i18n.language)}
               </Text>
-
-              <View style={styles.cryptoHeroBottom}>
+              <View style={styles.pnlInlineRow}>
                 <Text
                   style={[
-                    styles.cryptoHeroDelta,
-                    { color: cryptoPnlPositive ? '#10B981' : '#F87171' },
+                    styles.pnlInlineValue,
+                    stockPnlPositive ? financialStyles.positiveText : financialStyles.negativeText,
                   ]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.78}
                 >
-                  {cryptoPnlPositive ? '▲ ' : '▼ '}
-                  {formatMoney(cryptoSummary.unrealizedPnL, i18n.language)} (
-                  {Math.abs(cryptoSummary.unrealizedPnLPct).toFixed(2)} %)
+                  {stockPnlPositive ? '+ ' : ''}
+                  {formatMoney(stockSummary.unrealizedPnL, i18n.language)} (
+                  {Math.abs(stockSummary.unrealizedPnLPct).toFixed(2)}%)
                 </Text>
+                <Text style={styles.pnlAllTime}>{t('investing.forAllTime')}</Text>
+              </View>
 
-                <Pressable
-                  onPress={() => router.push('/investing/crypto')}
-                  style={({ pressed }) => [styles.cryptoBuyPill, pressed && styles.pressed]}
-                >
-                  <Text style={styles.cryptoBuyPillText}>
-                    {t('investing.cryptoDetail.buy')}
-                  </Text>
-                </Pressable>
+              <Text style={styles.yieldCaption}>{t('investing.estimatedYield')}</Text>
+              <Text
+                style={styles.yieldValue}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {formatMoney(stockSummary.hourlyDividends, i18n.language)}
+              </Text>
+            </LinearGradient>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/investing/stocks')}
+            style={({ pressed }) => [styles.bannerWrap, pressed && styles.pressed]}
+          >
+            <LinearGradient
+              colors={['#1D1631', '#14141A']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.marketBanner}
+            >
+              <View style={styles.bannerCopy}>
+                <Text style={styles.bannerTitle}>{t('investing.stockMarket')}</Text>
+                <Text style={styles.bannerSub}>{t('investing.stockMarketSub')}</Text>
+              </View>
+              <View style={styles.marketChevronBox}>
+                <ChevronRight size={20} color={colors.primaryAccent} />
               </View>
             </LinearGradient>
+          </Pressable>
 
-            <Text style={styles.coinsHeading}>{t('investing.myCoins')}</Text>
+          {topDividendStock ? (
+            <View style={styles.featureSection}>
+              <View style={styles.featureHeaderRow}>
+                <Scale size={20} color={colors.information} />
+                <Text style={styles.featureHeading}>{t('investing.stableIncome')}</Text>
+              </View>
+              <Text style={styles.featureSub}>{t('investing.stableIncomeSub')}</Text>
 
-            {ownedCryptoRows.length === 0 ? (
+              <View style={styles.featureRow}>
+                <Pressable
+                  onPress={() => router.push(`/investing/stock/${topDividendStock.id}`)}
+                  style={({ pressed }) => [
+                    styles.featureAssetTile,
+                    styles.featureAssetInfoTone,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <BrandLogo
+                    id={topDividendStock.id}
+                    kind="stock"
+                    size={42}
+                    fallbackColor={topDividendStock.accentColor}
+                    fallbackLabel={topDividendStock.ticker}
+                  />
+                  <View style={styles.featureAssetInfo}>
+                    <Text style={styles.featureAssetName} numberOfLines={1}>
+                      {topDividendStock.name}
+                    </Text>
+                    <Text style={[styles.featureAssetPct, { color: colors.information }]}>
+                      {(topDividendStock.dividendHourlyRate * 100).toFixed(2)}%
+                    </Text>
+                  </View>
+                </Pressable>
+
+                <View style={styles.featureActionCol}>
+                  <Pressable
+                    onPress={() =>
+                      router.push({
+                        pathname: '/investing/stock/[id]',
+                        params: { id: topDividendStock.id, mode: 'buy' },
+                      })
+                    }
+                    style={({ pressed }) => [styles.featureBuyPrimaryBtn, pressed && styles.pressed]}
+                  >
+                    <Text
+                      style={styles.featureBuyBtnText}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.78}
+                    >
+                      {t('common.buy')}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() =>
+                      router.push({
+                        pathname: '/investing/stocks',
+                        params: { filter: 'dividends' },
+                      })
+                    }
+                    hitSlop={8}
+                  >
+                    <Text style={[styles.showAllText, { color: colors.information }]}>
+                      {t('investing.showAll')} →
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          ) : null}
+
+          {topGrowthStock ? (
+            <View style={styles.featureSection}>
+              <View style={styles.featureHeaderRow}>
+                <Flame size={20} color={colors.warning} />
+                <Text style={styles.featureHeading}>{t('investing.growthPotential')}</Text>
+              </View>
+              <Text style={styles.featureSub}>{t('investing.growthPotentialSub')}</Text>
+
+              <View style={styles.featureRow}>
+                <Pressable
+                  onPress={() => router.push(`/investing/stock/${topGrowthStock.id}`)}
+                  style={({ pressed }) => [
+                    styles.featureAssetTile,
+                    styles.featureAssetWarningTone,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <BrandLogo
+                    id={topGrowthStock.id}
+                    kind="stock"
+                    size={42}
+                    fallbackColor={topGrowthStock.accentColor}
+                    fallbackLabel={topGrowthStock.ticker}
+                  />
+                  <View style={styles.featureAssetInfo}>
+                    <Text style={styles.featureAssetName} numberOfLines={1}>
+                      {topGrowthStock.name}
+                    </Text>
+                    <Text style={[styles.featureAssetPct, { color: colors.warning }]}>
+                      {growthUpsidePct}%
+                    </Text>
+                  </View>
+                </Pressable>
+
+                <View style={styles.featureActionCol}>
+                  <Pressable
+                    onPress={() =>
+                      router.push({
+                        pathname: '/investing/stock/[id]',
+                        params: { id: topGrowthStock.id, mode: 'buy' },
+                      })
+                    }
+                    style={({ pressed }) => [styles.featureBuySecondaryBtn, pressed && styles.pressed]}
+                  >
+                    <Text
+                      style={styles.featureBuyBtnText}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.78}
+                    >
+                      {t('common.buy')}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() =>
+                      router.push({
+                        pathname: '/investing/stocks',
+                        params: { filter: 'growth' },
+                      })
+                    }
+                    hitSlop={8}
+                  >
+                    <Text style={[styles.showAllText, { color: colors.warning }]}>
+                      {t('investing.showAll')} →
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={[styles.realEstateBody, activeTab !== 'realEstate' && styles.hiddenTab]}>
+          <LinearGradient
+            colors={[...colors.heroGradient]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 1 }}
+            style={styles.realEstateHero}
+          >
+            <Text
+              style={styles.rentHeroAmount}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.68}
+            >
+              {formatMoney(realEstateSummary.totalHourlyRent, i18n.language)}
+            </Text>
+            <Text style={styles.rentHeroLabel}>{t('investing.rentalIncomePerHour')}</Text>
+          </LinearGradient>
+
+          <View style={styles.realEstateCardsWrap}>
+            <Pressable
+              onPress={() => router.push('/investing/real-estate')}
+              style={({ pressed }) => [styles.realEstateCardOuter, pressed && styles.pressed]}
+            >
+              <View style={styles.realEstateCard}>
+                <StableImage
+                  source={REAL_ESTATE_BANNERS.market}
+                  style={StyleSheet.absoluteFill}
+                />
+                <LinearGradient
+                  colors={['rgba(10, 10, 12, 0.42)', 'rgba(10, 10, 12, 0.84)']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 0, y: 1 }}
+                  style={StyleSheet.absoluteFill}
+                />
+                <Text style={styles.realEstateCardTitle}>{t('investing.realEstateTitle')}</Text>
+                <Text style={styles.realEstateCardSub}>{t('investing.realEstateSub')}</Text>
+              </View>
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push('/investing/my-properties')}
+              style={({ pressed }) => [styles.realEstateCardOuter, pressed && styles.pressed]}
+            >
+              <View style={styles.realEstateCard}>
+                <StableImage
+                  source={REAL_ESTATE_BANNERS.myProperty}
+                  style={StyleSheet.absoluteFill}
+                />
+                <LinearGradient
+                  colors={['rgba(10, 10, 12, 0.42)', 'rgba(10, 10, 12, 0.84)']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 0, y: 1 }}
+                  style={StyleSheet.absoluteFill}
+                />
+                <View style={styles.myPropHeaderRow}>
+                  <Text style={styles.realEstateCardTitle}>{t('investing.myProperties')}</Text>
+                  {realEstateSummary.ownedCount > 0 ? (
+                    <View style={styles.propCountPill}>
+                      <Text style={styles.propCountText}>{realEstateSummary.ownedCount}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={styles.realEstateCardSub}>{t('investing.myPropertiesSub')}</Text>
+              </View>
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={[styles.tabBody, activeTab !== 'crypto' && styles.hiddenTab]}>
+          <LinearGradient
+            colors={['#1B152A', '#121216']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.cryptoHeroCard}
+          >
+            <Text style={styles.cryptoHeroCaption}>{t('investing.cryptoValue')}</Text>
+            <Text
+              style={styles.cryptoHeroValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.68}
+            >
+              {formatMoney(cryptoSummary.totalValue, i18n.language)}
+            </Text>
+
+            <View style={styles.cryptoHeroBottom}>
+              <Text
+                style={[
+                  styles.cryptoHeroDelta,
+                  cryptoPnlPositive ? financialStyles.positiveText : financialStyles.negativeText,
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
+              >
+                {cryptoPnlPositive ? '▲ ' : '▼ '}
+                {formatMoney(cryptoSummary.unrealizedPnL, i18n.language)} (
+                {Math.abs(cryptoSummary.unrealizedPnLPct).toFixed(2)}%)
+              </Text>
+
               <Pressable
                 onPress={() => router.push('/investing/crypto')}
-                style={({ pressed }) => [styles.emptyCoinsBox, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.cryptoBuyPill, pressed && styles.pressed]}
               >
-                <Text style={styles.emptyCoinsText}>{t('investing.emptyCoins')}</Text>
-                <Text style={styles.emptyCoinsAction}>{t('investing.cryptoExchange')} →</Text>
+                <Text style={styles.cryptoBuyPillText}>
+                  {t('investing.cryptoDetail.buy')}
+                </Text>
               </Pressable>
-            ) : (
-              <View style={styles.coinsList}>
-                {ownedCryptoRows.map((row) => (
-                  <Pressable
-                    key={row.spec.id}
-                    onPress={() => router.push(`/investing/crypto/${row.spec.id}`)}
-                    style={({ pressed }) => [styles.coinRow, pressed && styles.pressed]}
-                  >
-                    <BrandLogo
-                      id={row.spec.id}
-                      kind="crypto"
-                      size={44}
-                      fallbackColor={row.spec.accentColor}
-                      fallbackLabel={row.spec.symbol}
-                    />
-                    <View style={styles.coinMeta}>
-                      <Text style={styles.coinName} numberOfLines={1}>
-                        {row.spec.name}
-                      </Text>
-                      <Text style={styles.coinQty} numberOfLines={1}>
-                        {row.qtyText} {row.spec.symbol}
-                      </Text>
-                    </View>
-                    <View style={styles.coinValCol}>
-                      <Text
-                        style={styles.coinVal}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.7}
-                      >
-                        {formatMoney(row.value, i18n.language, { compact: false })}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.coinDelta,
-                          { color: row.delta.isUp ? colors.emeraldDark : colors.danger },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {row.delta.arrowChar} {row.delta.pctText}
-                      </Text>
-                    </View>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-          </View>
+            </View>
+          </LinearGradient>
+
+          <Text style={styles.coinsHeading}>{t('investing.myCoins')}</Text>
+
+          {ownedCryptoRows.length === 0 ? (
+            <Pressable
+              onPress={() => router.push('/investing/crypto')}
+              style={({ pressed }) => [styles.emptyCoinsBox, pressed && styles.pressed]}
+            >
+              <Text style={styles.emptyCoinsText}>{t('investing.emptyCoins')}</Text>
+              <Text style={styles.emptyCoinsAction}>{t('investing.cryptoExchange')} →</Text>
+            </Pressable>
+          ) : (
+            <View style={styles.coinsList}>
+              {ownedCryptoRows.map((row) => (
+                <Pressable
+                  key={row.spec.id}
+                  onPress={() => router.push(`/investing/crypto/${row.spec.id}`)}
+                  style={({ pressed }) => [styles.coinRow, pressed && styles.pressed]}
+                >
+                  <BrandLogo
+                    id={row.spec.id}
+                    kind="crypto"
+                    size={44}
+                    fallbackColor={row.spec.accentColor}
+                    fallbackLabel={row.spec.symbol}
+                  />
+                  <View style={styles.coinMeta}>
+                    <Text style={styles.coinName} numberOfLines={1}>
+                      {row.spec.name}
+                    </Text>
+                    <Text style={styles.coinQty} numberOfLines={1}>
+                      {row.qtyText} {row.spec.symbol}
+                    </Text>
+                  </View>
+                  <View style={styles.coinValCol}>
+                    <Text
+                      style={styles.coinVal}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.7}
+                    >
+                      {formatMoney(row.value, i18n.language, { compact: false })}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.coinDelta,
+                        row.delta.isUp ? financialStyles.positiveText : financialStyles.negativeText,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {row.delta.arrowChar} {row.delta.pctText}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -553,12 +563,11 @@ const styles = StyleSheet.create({
   },
   headerBlock: {
     backgroundColor: colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomWidth: borderWidths.hairline,
+    borderBottomColor: colors.borderSubtle,
   },
   pageTitle: {
     ...typography.h1,
-    fontSize: 30,
     color: colors.textPrimary,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
@@ -576,16 +585,14 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   tabItemActive: {
-    borderBottomColor: '#2B7FFF',
+    borderBottomColor: colors.primaryGlow,
   },
   tabText: {
-    ...typography.body,
-    color: colors.textSecondary,
-    fontWeight: '600',
-    fontSize: 15,
+    ...typography.bodyMedium,
+    color: colors.textMuted,
   },
   tabTextActive: {
-    color: '#2B7FFF',
+    color: colors.textPrimary,
   },
   scroll: {
     flex: 1,
@@ -605,11 +612,13 @@ const styles = StyleSheet.create({
   portfolioCard: {
     borderRadius: radii.xl,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#DCEAFE',
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
   },
   portfolioHeader: {
-    backgroundColor: '#2B7FFF',
+    backgroundColor: colors.surfaceElevated,
+    borderBottomWidth: borderWidths.hairline,
+    borderBottomColor: colors.borderSubtle,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     flexDirection: 'row',
@@ -625,16 +634,17 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   portfolioHeaderTitle: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 16,
+    ...typography.cardTitle,
+    color: colors.textPrimary,
     flexShrink: 1,
   },
   chevronCircle: {
     width: 26,
     height: 26,
-    borderRadius: 13,
-    backgroundColor: '#FFFFFF',
+    borderRadius: radii.sm,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -643,15 +653,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   portfolioCaption: {
-    ...typography.body,
+    ...typography.secondary,
     color: colors.textSecondary,
-    fontSize: 14,
   },
   portfolioValue: {
-    ...typography.h1,
+    ...typography.display,
     fontSize: 28,
     color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
+    ...financialStyles.tabularValue,
     marginTop: 2,
   },
   pnlInlineRow: {
@@ -662,34 +671,31 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   pnlInlineValue: {
-    ...typography.caption,
+    ...typography.secondary,
     fontWeight: '700',
-    fontSize: 13.5,
-    fontVariant: ['tabular-nums'],
   },
   pnlAllTime: {
     ...typography.caption,
-    color: '#3B82F6',
-    fontSize: 13,
+    color: colors.textMuted,
   },
   yieldCaption: {
-    ...typography.body,
+    ...typography.secondary,
     color: colors.textSecondary,
-    fontSize: 14,
   },
   yieldValue: {
-    ...typography.h1,
-    fontSize: 24,
+    ...typography.metric,
+    fontSize: 23,
     color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
   },
   bannerWrap: {
     borderRadius: radii.xl,
     overflow: 'hidden',
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
   },
   marketBanner: {
     paddingHorizontal: spacing.lg,
-    paddingVertical: 20,
+    paddingVertical: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -699,13 +705,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bannerTitle: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '800',
+    ...typography.h2,
+    color: colors.textPrimary,
   },
   bannerSub: {
-    color: 'rgba(255,255,255,0.88)',
-    fontSize: 14,
+    ...typography.secondary,
+    color: colors.textSecondary,
+  },
+  marketChevronBox: {
+    width: 34,
+    height: 34,
+    borderRadius: radii.md,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   featureSection: {
     gap: spacing.xs,
@@ -717,14 +732,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   featureHeading: {
-    ...typography.h2,
-    fontSize: 20,
+    ...typography.h3,
     color: colors.textPrimary,
   },
   featureSub: {
-    ...typography.body,
+    ...typography.secondary,
     color: colors.textSecondary,
-    fontSize: 14,
     marginBottom: spacing.xs,
   },
   featureRow: {
@@ -738,17 +751,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: '#F4F7FC',
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     borderLeftWidth: 3,
   },
-  featureAssetBlue: {
-    borderLeftColor: '#2B7FFF',
+  featureAssetInfoTone: {
+    borderLeftColor: colors.information,
   },
-  featureAssetOrange: {
-    borderLeftColor: '#F59E0B',
+  featureAssetWarningTone: {
+    borderLeftColor: colors.warning,
   },
   featureAssetInfo: {
     flex: 1,
@@ -756,78 +771,86 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   featureAssetName: {
-    ...typography.h2,
-    fontSize: 16,
+    ...typography.cardTitle,
     color: colors.textPrimary,
   },
   featureAssetPct: {
-    ...typography.body,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
+    ...typography.bodyMedium,
+    ...financialStyles.tabularValue,
   },
   featureActionCol: {
-    width: 124,
+    width: 118,
     flexShrink: 0,
     alignItems: 'center',
     gap: spacing.xs,
   },
-  featureBuyBlueBtn: {
+  featureBuyPrimaryBtn: {
     width: '100%',
-    backgroundColor: '#2B7FFF',
-    borderRadius: radii.full,
+    minHeight: 42,
+    backgroundColor: colors.primary,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
+    borderRadius: radii.md,
     paddingVertical: 10,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  featureBuyOrangeBtn: {
+  featureBuySecondaryBtn: {
     width: '100%',
-    backgroundColor: '#F59E0B',
-    borderRadius: radii.full,
+    minHeight: 42,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.warningBorder,
+    borderRadius: radii.md,
     paddingVertical: 10,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   featureBuyBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 15,
+    ...typography.bodyMedium,
+    color: colors.textOnPrimary,
+    fontWeight: '600',
   },
   showAllText: {
+    ...typography.caption,
     fontWeight: '600',
-    fontSize: 14,
   },
   realEstateBody: {
     flex: 1,
   },
   realEstateHero: {
-    paddingTop: 56,
-    paddingBottom: 64,
+    paddingTop: 40,
+    paddingBottom: 52,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
-    borderBottomLeftRadius: 36,
-    borderBottomRightRadius: 36,
+    borderBottomLeftRadius: radii.xxl,
+    borderBottomRightRadius: radii.xxl,
+    borderBottomWidth: borderWidths.hairline,
+    borderBottomColor: colors.borderSubtle,
   },
   rentHeroAmount: {
-    ...typography.h1,
-    fontSize: 34,
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
+    ...typography.display,
+    color: colors.successAccent,
+    ...financialStyles.tabularValue,
   },
   rentHeroLabel: {
-    ...typography.body,
+    ...typography.secondary,
     color: colors.textSecondary,
-    fontSize: 15,
     marginTop: 4,
   },
   realEstateCardsWrap: {
     paddingHorizontal: spacing.lg,
-    marginTop: -24,
+    marginTop: -22,
     gap: spacing.md,
   },
   realEstateCardOuter: {
     borderRadius: radii.xl,
     overflow: 'hidden',
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
   },
   realEstateCard: {
-    minHeight: 160,
+    minHeight: 156,
     padding: spacing.lg,
     justifyContent: 'center',
     position: 'relative',
@@ -839,42 +862,45 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   propCountPill: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: colors.primarySubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     paddingHorizontal: 10,
     paddingVertical: 2,
     borderRadius: radii.full,
   },
   propCountText: {
-    color: '#FFFFFF',
+    ...typography.caption,
+    color: colors.primaryAccent,
     fontWeight: '700',
-    fontSize: 13,
   },
   realEstateCardTitle: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '800',
+    ...typography.h1,
+    fontSize: 22,
+    color: colors.textPrimary,
     marginBottom: 4,
   },
   realEstateCardSub: {
-    color: 'rgba(255,255,255,0.88)',
-    fontSize: 14,
+    ...typography.secondary,
+    color: colors.textSecondary,
     maxWidth: '88%',
   },
   cryptoHeroCard: {
     borderRadius: radii.xl,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     padding: spacing.lg,
-    minHeight: 164,
+    minHeight: 160,
     justifyContent: 'space-between',
   },
   cryptoHeroCaption: {
-    color: 'rgba(255,255,255,0.78)',
-    fontSize: 15,
+    ...typography.secondary,
+    color: colors.textSecondary,
   },
   cryptoHeroValue: {
-    color: '#FFFFFF',
-    fontSize: 32,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    ...typography.display,
+    color: colors.textPrimary,
+    ...financialStyles.tabularValue,
     marginTop: 4,
   },
   cryptoHeroBottom: {
@@ -885,56 +911,58 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   cryptoHeroDelta: {
-    fontSize: 14,
+    ...typography.secondary,
     fontWeight: '600',
-    fontVariant: ['tabular-nums'],
     flex: 1,
     minWidth: 0,
   },
   cryptoBuyPill: {
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: colors.primary,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     paddingHorizontal: spacing.xl,
     paddingVertical: 10,
     borderRadius: radii.md,
     flexShrink: 0,
   },
   cryptoBuyPillText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 15,
+    ...typography.bodyMedium,
+    color: colors.textOnPrimary,
+    fontWeight: '600',
   },
   coinsHeading: {
     ...typography.h2,
-    fontSize: 22,
     color: colors.textPrimary,
   },
   emptyCoinsBox: {
-    backgroundColor: '#F3F6FA',
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     padding: spacing.lg,
     alignItems: 'center',
     gap: spacing.xs,
   },
   emptyCoinsText: {
-    ...typography.body,
+    ...typography.secondary,
     color: colors.textSecondary,
   },
   emptyCoinsAction: {
-    color: '#2B7FFF',
-    fontWeight: '700',
-    fontSize: 15,
+    ...typography.bodyMedium,
+    color: colors.primaryAccent,
+    fontWeight: '600',
   },
   coinsList: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopWidth: borderWidths.hairline,
+    borderTopColor: colors.borderSubtle,
   },
   coinRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomWidth: borderWidths.hairline,
+    borderBottomColor: colors.borderSubtle,
   },
   coinMeta: {
     flex: 1,
@@ -942,14 +970,13 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   coinName: {
-    ...typography.h2,
-    fontSize: 16,
+    ...typography.cardTitle,
     color: colors.textPrimary,
   },
   coinQty: {
     ...typography.caption,
-    color: colors.textSecondary,
-    fontVariant: ['tabular-nums'],
+    color: colors.textMuted,
+    ...financialStyles.tabularValue,
   },
   coinValCol: {
     alignItems: 'flex-end',
@@ -958,17 +985,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   coinVal: {
-    ...typography.h2,
-    fontSize: 16,
+    ...typography.cardTitle,
     color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
+    ...financialStyles.tabularValue,
   },
   coinDelta: {
     ...typography.caption,
     fontWeight: '600',
-    fontVariant: ['tabular-nums'],
   },
   pressed: {
-    opacity: 0.86,
+    opacity: opacities.pressed,
+    transform: [{ scale: 0.988 }],
   },
 });

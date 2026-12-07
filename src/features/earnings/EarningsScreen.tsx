@@ -20,7 +20,16 @@ import { findBankCardSpec } from '@/config/cards';
 import { ECONOMY_CONFIG } from '@/config/economy';
 import { getTapReward, getTapUpgradeCost, gteMoney, toDecimal, toMoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import {
+  borderWidths,
+  colors,
+  financialStyles,
+  opacities,
+  radii,
+  shadows,
+  spacing,
+  typography,
+} from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 interface FloatingCoinParticle {
@@ -42,7 +51,7 @@ function FloatingTapParticle({
   useEffect(() => {
     const anim = Animated.timing(progress, {
       toValue: 1,
-      duration: 650,
+      duration: 620,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     });
@@ -51,7 +60,7 @@ function FloatingTapParticle({
         onDone(particle.id);
       }
     });
-    const fallbackTimer = setTimeout(() => onDone(particle.id), 720);
+    const fallbackTimer = setTimeout(() => onDone(particle.id), 700);
     return () => {
       clearTimeout(fallbackTimer);
       anim.stop();
@@ -60,14 +69,14 @@ function FloatingTapParticle({
 
   const translateY = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, -84],
+    outputRange: [0, -78],
   });
   const scale = progress.interpolate({
-    inputRange: [0, 0.18, 1],
-    outputRange: [0.65, 1.18, 0.52],
+    inputRange: [0, 0.2, 1],
+    outputRange: [0.76, 1.08, 0.72],
   });
   const opacity = progress.interpolate({
-    inputRange: [0, 0.25, 1],
+    inputRange: [0, 0.2, 1],
     outputRange: [0, 1, 0],
   });
 
@@ -83,7 +92,7 @@ function FloatingTapParticle({
         },
       ]}
     >
-      <CircleDollarSign size={16} color={colors.emeraldDark} />
+      <CircleDollarSign size={14} color={colors.successAccent} />
       <Text style={styles.particleText}>{particle.label}</Text>
     </Animated.View>
   );
@@ -115,12 +124,14 @@ export function EarningsScreen() {
   const tapBoostInCooldown = Boolean(
     !tapBoostActive && adBoosts && lastTickAtMs < (adBoosts.tapBoostCooldownEndsAtMs ?? 0),
   );
-  const tapBoostSec = tapBoostActive && adBoosts
-    ? Math.max(1, Math.ceil((adBoosts.tapBoostEndsAtMs - lastTickAtMs) / 1000))
-    : 0;
-  const currentReward = tapBoostActive && adBoosts
-    ? toMoneyString(toDecimal(baseReward).times(adBoosts.tapBoostMultiplier))
-    : baseReward;
+  const tapBoostSec =
+    tapBoostActive && adBoosts
+      ? Math.max(1, Math.ceil((adBoosts.tapBoostEndsAtMs - lastTickAtMs) / 1000))
+      : 0;
+  const currentReward =
+    tapBoostActive && adBoosts
+      ? toMoneyString(toDecimal(baseReward).times(adBoosts.tapBoostMultiplier))
+      : baseReward;
   const boostedPreview = toMoneyString(
     toDecimal(baseReward).times(AD_BOOST_CONFIG.TAP_BOOST_MULTIPLIER),
   );
@@ -196,7 +207,7 @@ export function EarningsScreen() {
       }),
       Animated.timing(glowOpacity, {
         toValue: 0,
-        duration: 360,
+        duration: 320,
         easing: Easing.out(Easing.quad),
         useNativeDriver: true,
       }),
@@ -205,19 +216,19 @@ export function EarningsScreen() {
     handScale.stopAnimation();
     Animated.sequence([
       Animated.timing(handScale, {
-        toValue: 0.88,
+        toValue: 0.92,
         duration: 55,
         useNativeDriver: true,
       }),
       Animated.timing(handScale, {
-        toValue: 1.04,
-        duration: 90,
+        toValue: 1.03,
+        duration: 85,
         easing: Easing.out(Easing.quad),
         useNativeDriver: true,
       }),
       Animated.timing(handScale, {
         toValue: 1,
-        duration: 90,
+        duration: 85,
         useNativeDriver: true,
       }),
     ]).start();
@@ -225,10 +236,10 @@ export function EarningsScreen() {
 
   return (
     <View style={styles.root}>
-      {/* Top Executive Hero Gradient */}
+      {/* Executive Obsidian Terminal Header */}
       <LinearGradient colors={[...colors.heroGradient]} style={styles.heroContainer}>
         <SafeAreaView edges={['top', 'left', 'right']} style={styles.heroSafe}>
-          {/* Tappable Bank Card -> My Cards */}
+          {/* Tappable Executive Bank Card -> My Cards */}
           <Pressable
             onPress={() => router.push('/cards')}
             style={({ pressed }) => [pressed && styles.cardPressed]}
@@ -237,7 +248,7 @@ export function EarningsScreen() {
               colors={[...cardSpec.gradient]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={styles.bankCard}
+              style={[styles.bankCard, shadows.elevated]}
             >
               <View style={styles.bankCardTop}>
                 <Text style={[styles.cardMeta, { color: cardSpec.labelColor }]}>
@@ -264,7 +275,7 @@ export function EarningsScreen() {
             </LinearGradient>
           </Pressable>
 
-          {/* Clicker Level Progress Panel */}
+          {/* Clicker Level Progression Panel */}
           <View style={styles.levelPanel}>
             <View style={styles.perClickRow}>
               <Text
@@ -312,7 +323,7 @@ export function EarningsScreen() {
                   onPress={upgradeTap}
                   style={({ pressed }) => [styles.levelUpBtn, pressed && styles.cardPressed]}
                 >
-                  <Sparkles size={15} color={colors.textOnDark} />
+                  <Sparkles size={15} color={colors.textOnPrimary} />
                   <Text
                     style={styles.levelUpBtnText}
                     numberOfLines={1}
@@ -326,7 +337,7 @@ export function EarningsScreen() {
                 </Pressable>
               ) : (
                 <View style={styles.targetCostRow}>
-                  <Lock size={12} color={colors.textOnDarkMuted} />
+                  <Lock size={12} color={colors.textMuted} />
                   <Text
                     style={styles.targetText}
                     numberOfLines={1}
@@ -356,11 +367,11 @@ export function EarningsScreen() {
           ]}
         >
           <View style={styles.adBoostLeft}>
-            <PlaySquare size={18} color={colors.emeraldDark} />
+            <PlaySquare size={17} color={colors.successAccent} />
             <Text style={styles.adBoostBadge}>{t('ads.adLabel')}</Text>
           </View>
           <View style={styles.adBoostDivider} />
-          <CircleDollarSign size={22} color={colors.emeraldDark} />
+          <CircleDollarSign size={20} color={colors.successAccent} />
           <View style={styles.adBoostMeta}>
             <Text style={styles.adBoostAmount} numberOfLines={1}>
               {formatMoney(boostedPreview, i18n.language, { compact: true })}
@@ -376,7 +387,7 @@ export function EarningsScreen() {
         </Pressable>
       ) : null}
 
-      {/* Dedicated Multi-Touch White Tap Zone with Feathered Gradient Vignette */}
+      {/* Obsidian Multi-Touch Revenue Pad */}
       <View
         onLayout={handleZoneLayout}
         onTouchStart={handleTouchStart}
@@ -390,25 +401,25 @@ export function EarningsScreen() {
           style={[StyleSheet.absoluteFill, { opacity: glowOpacity }]}
         >
           <LinearGradient
-            colors={['rgba(16, 185, 129, 0.42)', 'rgba(16, 185, 129, 0.14)', 'rgba(16, 185, 129, 0)']}
+            colors={['rgba(124, 58, 237, 0.24)', 'rgba(124, 58, 237, 0.06)', 'rgba(10, 10, 12, 0)']}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={styles.vignetteLeft}
           />
           <LinearGradient
-            colors={['rgba(16, 185, 129, 0)', 'rgba(16, 185, 129, 0.14)', 'rgba(16, 185, 129, 0.42)']}
+            colors={['rgba(10, 10, 12, 0)', 'rgba(124, 58, 237, 0.06)', 'rgba(124, 58, 237, 0.24)']}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={styles.vignetteRight}
           />
           <LinearGradient
-            colors={['rgba(16, 185, 129, 0.22)', 'rgba(16, 185, 129, 0)']}
+            colors={['rgba(168, 85, 247, 0.14)', 'rgba(10, 10, 12, 0)']}
             start={{ x: 0.5, y: 0 }}
             end={{ x: 0.5, y: 1 }}
             style={styles.vignetteTop}
           />
           <LinearGradient
-            colors={['rgba(16, 185, 129, 0)', 'rgba(16, 185, 129, 0.14)', 'rgba(16, 185, 129, 0.42)']}
+            colors={['rgba(10, 10, 12, 0)', 'rgba(34, 197, 94, 0.08)', 'rgba(34, 197, 94, 0.20)']}
             start={{ x: 0.5, y: 0 }}
             end={{ x: 0.5, y: 1 }}
             style={styles.vignetteBottom}
@@ -419,7 +430,9 @@ export function EarningsScreen() {
           pointerEvents="none"
           style={[styles.tapCenterContent, { transform: [{ scale: handScale }] }]}
         >
-          <Hand size={62} strokeWidth={1.6} color="#334155" />
+          <View style={styles.tapEmblem}>
+            <Hand size={42} strokeWidth={1.6} color={colors.textSecondary} />
+          </View>
           <Text style={styles.tapHint}>{t('earnings.tapAreaHint')}</Text>
         </Animated.View>
 
@@ -441,8 +454,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   heroContainer: {
-    borderBottomLeftRadius: radii.xxl,
-    borderBottomRightRadius: radii.xxl,
+    borderBottomLeftRadius: radii.xl,
+    borderBottomRightRadius: radii.xl,
+    borderBottomWidth: borderWidths.hairline,
+    borderBottomColor: colors.borderSubtle,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xl,
   },
@@ -451,18 +466,16 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
   },
   cardPressed: {
-    opacity: 0.9,
+    opacity: opacities.pressed,
+    transform: [{ scale: 0.985 }],
   },
   bankCard: {
     borderRadius: radii.xl,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.lg,
     gap: spacing.md,
-    shadowColor: '#000',
-    shadowOpacity: 0.22,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
   },
   bankCardTop: {
     flexDirection: 'row',
@@ -471,24 +484,26 @@ const styles = StyleSheet.create({
   },
   cardMeta: {
     ...typography.caption,
-    fontWeight: '600',
-    letterSpacing: 1.1,
+    letterSpacing: 1.2,
   },
   balanceWrap: {
     gap: 2,
   },
   balanceLabel: {
     ...typography.caption,
-    fontWeight: '500',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
   },
   balanceValue: {
     ...typography.display,
-    fontSize: 34,
-    lineHeight: 40,
-    fontVariant: ['tabular-nums'],
+    fontSize: 33,
+    lineHeight: 39,
+    ...financialStyles.tabularValue,
   },
   levelPanel: {
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     padding: spacing.md,
     gap: spacing.sm,
@@ -499,15 +514,15 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   perClickAmount: {
+    ...typography.metric,
     fontSize: 20,
-    fontWeight: '700',
-    color: colors.textOnDark,
-    fontVariant: ['tabular-nums'],
+    lineHeight: 25,
+    color: colors.textPrimary,
     flexShrink: 1,
   },
   perClickSuffix: {
     ...typography.caption,
-    color: colors.textOnDarkMuted,
+    color: colors.textSecondary,
     flexShrink: 0,
   },
   levelMetaRow: {
@@ -518,26 +533,23 @@ const styles = StyleSheet.create({
   },
   levelText: {
     ...typography.caption,
-    color: colors.textOnDark,
-    fontWeight: '700',
+    color: colors.textSecondary,
     flexShrink: 0,
   },
   nextBonusText: {
     ...typography.caption,
-    color: '#6EE7B7',
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    ...financialStyles.positiveText,
     flexShrink: 1,
   },
   progressTrack: {
     height: 6,
     borderRadius: radii.full,
-    backgroundColor: 'rgba(255, 255, 255, 0.24)',
+    backgroundColor: colors.surfaceInteractive,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#34D399',
+    backgroundColor: colors.primary,
     borderRadius: radii.full,
   },
   levelFooterRow: {
@@ -551,26 +563,28 @@ const styles = StyleSheet.create({
   },
   targetText: {
     ...typography.caption,
-    color: colors.textOnDarkMuted,
-    fontVariant: ['tabular-nums'],
+    color: colors.textMuted,
+    ...financialStyles.tabularValue,
     flexShrink: 1,
   },
   levelUpBtn: {
     width: '100%',
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.emerald,
+    backgroundColor: colors.primary,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
   },
   levelUpBtnText: {
-    ...typography.body,
-    color: colors.textOnDark,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    ...typography.bodyMedium,
+    color: colors.textOnPrimary,
+    ...financialStyles.tabularValue,
     flexShrink: 1,
   },
   tapZone: {
@@ -585,37 +599,47 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     bottom: 0,
-    width: 58,
+    width: 64,
   },
   vignetteRight: {
     position: 'absolute',
     right: 0,
     top: 0,
     bottom: 0,
-    width: 58,
+    width: 64,
   },
   vignetteTop: {
     position: 'absolute',
     left: 0,
     right: 0,
     top: 0,
-    height: 36,
+    height: 44,
   },
   vignetteBottom: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: 54,
+    height: 64,
   },
   tapCenterContent: {
     alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: spacing.xl,
   },
+  tapEmblem: {
+    width: 84,
+    height: 84,
+    borderRadius: radii.xl,
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tapHint: {
-    ...typography.body,
-    color: colors.textSecondary,
+    ...typography.secondary,
+    color: colors.textMuted,
     textAlign: 'center',
   },
   particlePill: {
@@ -623,73 +647,62 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: colors.emeraldSoft,
-    borderColor: colors.emerald,
-    borderWidth: 1,
-    borderRadius: radii.full,
+    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.successBorder,
+    borderWidth: borderWidths.hairline,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
-    shadowColor: colors.emerald,
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
+    ...shadows.card,
   },
   particleText: {
-    ...typography.body,
-    color: colors.emeraldDark,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    ...typography.bodyMedium,
+    ...financialStyles.positiveText,
   },
   adBoostPill: {
     marginHorizontal: spacing.xl,
     marginTop: -spacing.md,
     zIndex: 4,
-    backgroundColor: '#D1FAE5',
+    minHeight: 52,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
     borderRadius: radii.lg,
     paddingHorizontal: spacing.md,
     paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+    ...shadows.elevated,
   },
   adBoostPillActive: {
-    backgroundColor: '#A7F3D0',
-    borderWidth: 1,
-    borderColor: colors.emerald,
+    backgroundColor: colors.successSubtle,
+    borderColor: colors.success,
   },
   adBoostLeft: {
     alignItems: 'center',
     gap: 2,
   },
   adBoostBadge: {
-    ...typography.caption,
-    color: colors.emeraldDark,
-    fontWeight: '800',
+    ...typography.micro,
+    color: colors.successAccent,
   },
   adBoostDivider: {
     width: 1,
     height: 28,
-    backgroundColor: 'rgba(6, 95, 70, 0.2)',
+    backgroundColor: colors.borderStrong,
   },
   adBoostMeta: {
     flex: 1,
     minWidth: 0,
   },
   adBoostAmount: {
-    ...typography.h2,
+    ...typography.h3,
     color: colors.textPrimary,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+    ...financialStyles.tabularValue,
   },
   adBoostCaption: {
     ...typography.caption,
-    color: colors.emeraldDark,
-    fontWeight: '600',
+    color: colors.successAccent,
   },
 });

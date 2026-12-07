@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
   BookOpen,
   ChevronRight,
@@ -37,7 +36,16 @@ import {
   toDecimal,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import {
+  borderWidths,
+  colors,
+  financialStyles,
+  opacities,
+  radii,
+  shadows,
+  spacing,
+  typography,
+} from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 export function ProfileScreen() {
@@ -73,14 +81,14 @@ export function ProfileScreen() {
   const totalDec = toDecimal(breakdown.totalFortune);
 
   const categories = [
-    { key: 'balance', label: t('profile.categories.balance'), value: breakdown.balance, color: colors.fortune.balance, bg: '#EFF6FF' },
-    { key: 'businesses', label: t('profile.categories.businesses'), value: breakdown.businesses, color: colors.fortune.businesses, bg: '#FFF1F2' },
-    { key: 'stocks', label: t('profile.categories.stocks'), value: breakdown.stocks, color: colors.fortune.stocks, bg: '#FFFBEB' },
-    { key: 'realEstate', label: t('profile.categories.realEstate'), value: breakdown.realEstate, color: colors.fortune.realEstate, bg: '#FAF5FF' },
-    { key: 'transport', label: t('profile.categories.transport'), value: breakdown.transport, color: colors.fortune.transport, bg: '#F0FDF4' },
-    { key: 'collections', label: t('profile.categories.collections'), value: breakdown.collections, color: colors.fortune.collections, bg: '#F5F3FF' },
-    { key: 'crypto', label: t('profile.categories.crypto'), value: breakdown.crypto, color: colors.fortune.crypto, bg: '#F0FDFA' },
-    { key: 'residence', label: t('profile.categories.residence'), value: breakdown.residence, color: colors.fortune.residence, bg: '#EFF6FF' },
+    { key: 'balance', label: t('profile.categories.balance'), value: breakdown.balance, color: colors.fortune.balance },
+    { key: 'businesses', label: t('profile.categories.businesses'), value: breakdown.businesses, color: colors.fortune.businesses },
+    { key: 'stocks', label: t('profile.categories.stocks'), value: breakdown.stocks, color: colors.fortune.stocks },
+    { key: 'realEstate', label: t('profile.categories.realEstate'), value: breakdown.realEstate, color: colors.fortune.realEstate },
+    { key: 'transport', label: t('profile.categories.transport'), value: breakdown.transport, color: colors.fortune.transport },
+    { key: 'collections', label: t('profile.categories.collections'), value: breakdown.collections, color: colors.fortune.collections },
+    { key: 'crypto', label: t('profile.categories.crypto'), value: breakdown.crypto, color: colors.fortune.crypto },
+    { key: 'residence', label: t('profile.categories.residence'), value: breakdown.residence, color: colors.fortune.residence },
   ] as const;
 
   const confirmReset = () => {
@@ -98,20 +106,20 @@ export function ProfileScreen() {
 
   return (
     <ScreenContainer>
-      {/* Header: Profile + Connect (Phase 2 Google Sign-In) */}
+      {/* Header: Profile + Connect */}
       <View style={styles.headerRow}>
         <Text style={styles.screenTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {t('profile.title')}
         </Text>
         <View style={styles.connectPill}>
-          <UserCircle2 size={18} color={colors.textMuted} />
+          <UserCircle2 size={17} color={colors.textMuted} />
           <Text style={styles.connectText} numberOfLines={1}>
             {t('profile.connect')}
           </Text>
         </View>
       </View>
 
-      {/* Total Fortune & Segmented Bar */}
+      {/* Total Fortune & Segmented Allocation Bar */}
       <View style={styles.fortuneBlock}>
         <Text
           style={styles.fortuneHero}
@@ -142,10 +150,10 @@ export function ProfileScreen() {
         </View>
       </View>
 
-      {/* 2-Column Pastel Breakdown Grid (Screenshot 9) */}
+      {/* 2-Column Obsidian Asset Breakdown Grid */}
       <View style={styles.breakdownGrid}>
         {categories.map((cat) => (
-          <View key={cat.key} style={[styles.breakdownCard, { backgroundColor: cat.bg }]}>
+          <View key={cat.key} style={styles.breakdownCard}>
             <View style={[styles.colorStripe, { backgroundColor: cat.color }]} />
             <View style={styles.breakdownMeta}>
               <Text style={styles.breakdownLabel} numberOfLines={1}>
@@ -167,7 +175,9 @@ export function ProfileScreen() {
       {/* Empire Rank Card */}
       <View style={styles.rankCard}>
         <View style={styles.rankHeaderRow}>
-          <Crown size={20} color={rankProgress.currentRank.accentColor} />
+          <View style={styles.prestigeIconBox}>
+            <Crown size={18} color={colors.prestige} />
+          </View>
           <View style={styles.forbsTextWrap}>
             <Text style={styles.forbsTitle}>
               {t('ranks.cardTitle', { rank: t(rankProgress.currentRank.nameKey) })}
@@ -186,7 +196,7 @@ export function ProfileScreen() {
               styles.rankFill,
               {
                 width: `${Math.round(rankProgress.progressToNextRatio * 100)}%`,
-                backgroundColor: rankProgress.currentRank.accentColor,
+                backgroundColor: colors.primary,
               },
             ]}
           />
@@ -215,7 +225,9 @@ export function ProfileScreen() {
         style={({ pressed }) => [styles.forbsCard, pressed && styles.pressed]}
       >
         <View style={styles.forbsLeft}>
-          <Trophy size={22} color={colors.emeraldDark} />
+          <View style={styles.prestigeIconBox}>
+            <Trophy size={18} color={colors.prestige} />
+          </View>
           <View style={styles.forbsTextWrap}>
             <Text style={styles.forbsTitle} numberOfLines={1}>
               {t('profile.forbsTitle')}
@@ -225,7 +237,7 @@ export function ProfileScreen() {
             </Text>
           </View>
         </View>
-        <ChevronRight size={20} color={colors.textSecondary} />
+        <ChevronRight size={18} color={colors.textMuted} />
       </Pressable>
 
       {/* Residence Vault Entry Card */}
@@ -234,12 +246,14 @@ export function ProfileScreen() {
         style={({ pressed }) => [styles.forbsCard, pressed && styles.pressed]}
       >
         <View style={styles.forbsLeft}>
-          <Landmark size={22} color={colors.primary} />
+          <View style={styles.primaryIconBox}>
+            <Landmark size={18} color={colors.primaryAccent} />
+          </View>
           <View style={styles.forbsTextWrap}>
             <Text style={styles.forbsTitle} numberOfLines={1}>
               {t('profile.residenceTitle')}
             </Text>
-            <Text style={styles.forbsRank} numberOfLines={2}>
+            <Text style={styles.residenceSummaryText} numberOfLines={2}>
               {gameState.residence.estateId
                 ? t('profile.residenceSummary', {
                     level: gameState.residence.securityLevel,
@@ -250,11 +264,11 @@ export function ProfileScreen() {
             </Text>
           </View>
         </View>
-        <ChevronRight size={20} color={colors.textSecondary} />
+        <ChevronRight size={18} color={colors.textMuted} />
       </Pressable>
 
-      {/* Statistics Card */}
-      <LinearGradient colors={[...colors.heroGradient]} style={styles.statsCard}>
+      {/* Statistics Ledger Card */}
+      <View style={styles.statsCard}>
         <Text style={styles.statsTitle}>{t('profile.statsTitle')}</Text>
         <View style={styles.statRow}>
           <Text style={styles.statLabel}>{t('profile.statBusinesses')}</Text>
@@ -284,13 +298,13 @@ export function ProfileScreen() {
           <Text style={styles.statLabel}>{t('profile.statTaps')}</Text>
           <Text style={styles.statVal}>{gameState.profile.totalTaps}</Text>
         </View>
-        <View style={styles.statRow}>
+        <View style={[styles.statRow, styles.statRowLast]}>
           <Text style={styles.statLabel}>{t('profile.statLifetime')}</Text>
-          <Text style={styles.statVal}>
+          <Text style={[styles.statVal, financialStyles.positiveText]}>
             {formatMoney(gameState.profile.totalEarnedLifetime, i18n.language, { compact: true })}
           </Text>
         </View>
-      </LinearGradient>
+      </View>
 
       {/* Settings & Audio */}
       <View style={styles.settingsCard}>
@@ -298,7 +312,7 @@ export function ProfileScreen() {
 
         <View style={styles.settingRow}>
           <View style={styles.settingLabelGroup}>
-            <Globe size={18} color={colors.primary} />
+            <Globe size={18} color={colors.primaryAccent} />
             <Text style={styles.settingLabel}>{t('profile.language')}</Text>
           </View>
           <View style={styles.langToggle}>
@@ -333,27 +347,27 @@ export function ProfileScreen() {
 
         <View style={styles.settingRow}>
           <View style={styles.settingLabelGroup}>
-            <Volume2 size={18} color={colors.emeraldDark} />
+            <Volume2 size={18} color={colors.successAccent} />
             <Text style={styles.settingLabel}>{t('profile.sfx')}</Text>
           </View>
           <Switch
             value={preferences.sfxEnabled}
             onValueChange={(value) => void updatePreferences({ sfxEnabled: value })}
-            trackColor={{ false: colors.borderAccent, true: colors.emerald }}
-            thumbColor="#FFFFFF"
+            trackColor={{ false: colors.surfaceInteractive, true: colors.primary }}
+            thumbColor={colors.textPrimary}
           />
         </View>
 
         <View style={styles.settingRow}>
           <View style={styles.settingLabelGroup}>
-            <Smartphone size={18} color={colors.gold} />
+            <Smartphone size={18} color={colors.prestige} />
             <Text style={styles.settingLabel}>{t('profile.haptics')}</Text>
           </View>
           <Switch
             value={preferences.hapticsEnabled}
             onValueChange={(value) => void updatePreferences({ hapticsEnabled: value })}
-            trackColor={{ false: colors.borderAccent, true: colors.emerald }}
-            thumbColor="#FFFFFF"
+            trackColor={{ false: colors.surfaceInteractive, true: colors.primary }}
+            thumbColor={colors.textPrimary}
           />
         </View>
 
@@ -364,7 +378,7 @@ export function ProfileScreen() {
           style={({ pressed }) => [styles.actionRowBtn, pressed && styles.pressed]}
         >
           <View style={styles.settingLabelGroup}>
-            <BookOpen size={18} color={colors.primary} />
+            <BookOpen size={18} color={colors.primaryAccent} />
             <Text style={styles.settingLabel}>{t('profile.replayTutorialBtn')}</Text>
           </View>
           <ChevronRight size={18} color={colors.textMuted} />
@@ -378,7 +392,7 @@ export function ProfileScreen() {
           style={({ pressed }) => [styles.actionRowBtn, pressed && styles.pressed]}
         >
           <View style={styles.settingLabelGroup}>
-            <MessageSquare size={18} color={colors.emeraldDark} />
+            <MessageSquare size={18} color={colors.successAccent} />
             <Text style={styles.settingLabel}>{t('profile.feedbackBtn')}</Text>
           </View>
           <ChevronRight size={18} color={colors.textMuted} />
@@ -388,7 +402,7 @@ export function ProfileScreen() {
           onPress={confirmReset}
           style={({ pressed }) => [styles.resetBtn, pressed && styles.pressed]}
         >
-          <RotateCcw size={16} color={colors.danger} />
+          <RotateCcw size={16} color={colors.dangerAccent} />
           <Text style={styles.resetBtnText}>{t('profile.resetBtn')}</Text>
         </Pressable>
       </View>
@@ -400,7 +414,7 @@ export function ProfileScreen() {
         onRequestClose={() => setFeedbackOpen(false)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, shadows.modal]}>
             <Text style={styles.settingsTitle}>{t('feedback.title')}</Text>
             <Text style={styles.feedbackSubtitle}>{t('feedback.subtitle')}</Text>
 
@@ -443,7 +457,7 @@ export function ProfileScreen() {
             <View style={styles.feedbackBtns}>
               <Pressable
                 onPress={() => setFeedbackOpen(false)}
-                style={[styles.feedbackCancelBtn, styles.pressed]}
+                style={({ pressed }) => [styles.feedbackCancelBtn, pressed && styles.pressed]}
               >
                 <Text style={styles.feedbackCancelText}>{t('common.cancel')}</Text>
               </Pressable>
@@ -489,9 +503,11 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     gap: spacing.xs,
     backgroundColor: colors.surface,
-    borderRadius: radii.full,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 7,
   },
   connectText: {
     ...typography.caption,
@@ -504,19 +520,21 @@ const styles = StyleSheet.create({
   fortuneHero: {
     ...typography.display,
     color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
+    ...financialStyles.tabularValue,
   },
   fortuneSub: {
-    ...typography.body,
+    ...typography.secondary,
     color: colors.textSecondary,
     marginBottom: spacing.xs,
   },
   segmentedBar: {
-    height: 10,
+    height: 9,
     borderRadius: radii.full,
     overflow: 'hidden',
     flexDirection: 'row',
     backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderSubtle,
   },
   breakdownGrid: {
     flexDirection: 'row',
@@ -527,6 +545,9 @@ const styles = StyleSheet.create({
     flexBasis: '47%',
     flexGrow: 1,
     minWidth: 0,
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderSubtle,
     borderRadius: radii.lg,
     padding: spacing.md,
     flexDirection: 'row',
@@ -534,8 +555,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   colorStripe: {
-    width: 10,
-    height: 32,
+    width: 4,
+    height: 30,
     borderRadius: radii.full,
   },
   breakdownMeta: {
@@ -548,13 +569,15 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   breakdownValue: {
-    ...typography.body,
+    ...typography.bodyMedium,
     color: colors.textPrimary,
     fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    ...financialStyles.tabularValue,
   },
   rankCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.prestigeBorder,
     borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.xs,
@@ -564,18 +587,38 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
+  prestigeIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: radii.md,
+    backgroundColor: colors.prestigeSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.prestigeBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: radii.md,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   rankSlotsSub: {
     ...typography.caption,
-    color: colors.primary,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    color: colors.primaryAccent,
+    fontWeight: '600',
+    ...financialStyles.tabularValue,
   },
   rankTrack: {
     height: 7,
     borderRadius: radii.full,
-    backgroundColor: colors.border,
+    backgroundColor: colors.surfaceInteractive,
     overflow: 'hidden',
-    marginTop: 2,
+    marginTop: 4,
   },
   rankFill: {
     height: '100%',
@@ -588,10 +631,12 @@ const styles = StyleSheet.create({
   },
   rankHint: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: colors.textMuted,
   },
   forbsCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.lg,
     flexDirection: 'row',
@@ -611,45 +656,61 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   forbsTitle: {
-    ...typography.h2,
+    ...typography.cardTitle,
     color: colors.textPrimary,
   },
   forbsRank: {
     ...typography.caption,
-    color: colors.emeraldDark,
-    fontWeight: '700',
+    color: colors.prestige,
+    fontWeight: '600',
+  },
+  residenceSummaryText: {
+    ...typography.caption,
+    color: colors.primaryAccent,
+    fontWeight: '600',
   },
   statsCard: {
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.lg,
-    gap: spacing.sm,
   },
   statsTitle: {
     ...typography.h2,
-    color: '#FFFFFF',
-    marginBottom: spacing.xs,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
   },
   statRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: spacing.sm,
+    paddingVertical: 9,
+    borderBottomWidth: borderWidths.hairline,
+    borderBottomColor: colors.borderSubtle,
+  },
+  statRowLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
   },
   statLabel: {
-    ...typography.body,
-    color: colors.textOnDarkMuted,
+    ...typography.secondary,
+    color: colors.textSecondary,
     flex: 1,
     minWidth: 0,
   },
   statVal: {
-    ...typography.body,
-    color: '#FFFFFF',
+    ...typography.bodyMedium,
+    color: colors.textPrimary,
     flexShrink: 0,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
+    fontWeight: '600',
+    ...financialStyles.tabularValue,
   },
   settingsCard: {
     backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.md,
@@ -663,6 +724,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+    minHeight: 44,
   },
   settingLabelGroup: {
     flexDirection: 'row',
@@ -678,7 +740,9 @@ const styles = StyleSheet.create({
   },
   langToggle: {
     flexDirection: 'row',
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.md,
     padding: 3,
     gap: 4,
@@ -694,40 +758,44 @@ const styles = StyleSheet.create({
   langBtnText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   langBtnTextActive: {
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
   },
   actionRowBtn: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderSubtle,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: 12,
   },
   resetBtn: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.dangerSoft,
-    borderColor: colors.danger,
-    borderWidth: 1,
+    backgroundColor: colors.dangerSubtle,
+    borderColor: colors.dangerBorder,
+    borderWidth: borderWidths.hairline,
     borderRadius: radii.md,
     paddingVertical: 12,
     marginTop: spacing.xs,
   },
   resetBtnText: {
-    ...typography.body,
-    color: colors.danger,
-    fontWeight: '700',
+    ...typography.bodyMedium,
+    color: colors.dangerAccent,
+    fontWeight: '600',
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.56)',
+    backgroundColor: colors.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.xl,
@@ -735,13 +803,15 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 380,
-    backgroundColor: colors.background,
-    borderRadius: radii.xl,
+    backgroundColor: colors.glassElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.xxl,
     padding: spacing.xl,
     gap: spacing.md,
   },
   feedbackSubtitle: {
-    ...typography.caption,
+    ...typography.secondary,
     color: colors.textSecondary,
   },
   feedbackCatRow: {
@@ -750,30 +820,31 @@ const styles = StyleSheet.create({
   },
   feedbackCatPill: {
     flex: 1,
+    minHeight: 40,
     minWidth: 0,
-    paddingVertical: 8,
+    justifyContent: 'center',
     borderRadius: radii.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderWidth: borderWidths.hairline,
     borderColor: colors.border,
     alignItems: 'center',
   },
   feedbackCatPillActive: {
     backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    borderColor: colors.primaryBorder,
   },
   feedbackCatText: {
     ...typography.caption,
-    color: colors.textPrimary,
-    fontWeight: '700',
+    color: colors.textSecondary,
+    fontWeight: '600',
   },
   feedbackCatTextActive: {
-    color: '#FFFFFF',
+    color: colors.textOnPrimary,
   },
   feedbackInput: {
     minHeight: 96,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
     borderRadius: radii.md,
     padding: spacing.md,
     ...typography.body,
@@ -783,8 +854,8 @@ const styles = StyleSheet.create({
   },
   feedbackThankYou: {
     ...typography.caption,
-    color: colors.emeraldDark,
-    fontWeight: '700',
+    color: colors.successAccent,
+    fontWeight: '600',
     textAlign: 'center',
   },
   feedbackBtns: {
@@ -793,32 +864,38 @@ const styles = StyleSheet.create({
   },
   feedbackCancelBtn: {
     flex: 1,
-    paddingVertical: 12,
+    minHeight: 46,
+    justifyContent: 'center',
     borderRadius: radii.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     alignItems: 'center',
   },
   feedbackCancelText: {
-    ...typography.body,
+    ...typography.bodyMedium,
     color: colors.textSecondary,
     fontWeight: '600',
   },
   feedbackSendBtn: {
     flex: 1,
-    paddingVertical: 12,
+    minHeight: 46,
+    justifyContent: 'center',
     borderRadius: radii.md,
     backgroundColor: colors.primary,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     alignItems: 'center',
   },
   disabledSendBtn: {
-    opacity: 0.45,
+    opacity: opacities.disabled,
   },
   feedbackSendText: {
-    ...typography.body,
-    color: '#FFFFFF',
-    fontWeight: '700',
+    ...typography.bodyMedium,
+    color: colors.textOnPrimary,
+    fontWeight: '600',
   },
   pressed: {
-    opacity: 0.85,
+    opacity: opacities.pressed,
   },
 });
