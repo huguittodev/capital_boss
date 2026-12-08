@@ -19,7 +19,7 @@ import { OfflineEarningsModal } from '@/components/OfflineEarningsModal';
 import { OnboardingTutorialModal } from '@/components/OnboardingTutorialModal';
 import { useGameLoop } from '@/hooks/useGameLoop';
 import { initI18n } from '@/locales/i18n';
-import { initializeMobileAds } from '@/services/ads';
+import { bootstrapAdsAndConsent, refreshAdsIfNeeded } from '@/services/ads';
 import { preloadAppAssets } from '@/services/assetPreloader';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors } from '@/theme';
@@ -41,7 +41,15 @@ export default function RootLayout() {
 
   useEffect(() => {
     void preloadAppAssets();
-    void initializeMobileAds();
+    void bootstrapAdsAndConsent();
+
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        void refreshAdsIfNeeded();
+      }
+    });
+
+    return () => sub.remove();
   }, []);
 
   useEffect(() => {

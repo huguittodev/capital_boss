@@ -377,6 +377,7 @@ function prependTransactions(
 const SAVE_DEBOUNCE_MS = 1200;
 let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingSaveTransactions: TransactionRecord[] = [];
+let stateGeneration = 0;
 
 function cancelScheduledSave(): void {
   if (saveDebounceTimer !== null) {
@@ -437,6 +438,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     if (get().adWatchingPlacement !== null) {
       return false;
     }
+    const startGen = stateGeneration;
     set({ adWatchingPlacement: placement, adErrorCode: null });
     analyticsService.track({ name: 'rewarded_ad_started', params: { placement } });
     try {
@@ -445,6 +447,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         name: 'rewarded_ad_completed',
         params: { placement, rewarded: res.rewarded },
       });
+      if (stateGeneration !== startGen) {
+        return false;
+      }
       if (!res.rewarded || res.placement !== placement || !res.rewardId) {
         set({ adErrorCode: res.errorCode ?? 'network_error' });
         soundService.playSfx('error');
@@ -452,8 +457,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       return commitEngineAction(buildResult(res.rewardId, sessionClock.nowMs()), sfx);
     } catch {
-      set({ adErrorCode: 'network_error' });
-      soundService.playSfx('error');
+      if (stateGeneration === startGen) {
+        set({ adErrorCode: 'network_error' });
+        soundService.playSfx('error');
+      }
       return false;
     } finally {
       set({ adWatchingPlacement: null });
@@ -630,9 +637,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     watchAdForOfflineDouble: async () => {
       const pending = get().pendingOfflineModal;
       if (!pending) return false;
-      const ok = await runRewardedPlacement('offline_bonus_2x', 'offline_claim', (rewardId, nowMs) =>
-        engineClaimOfflineAdDouble(get().gameState, pending.earned, rewardId, nowMs),
-      );
+      const ok = await runRewardedPlacement('offline_bonus_2x', 'offline_claim', (rewardId, nowMs) => {
+        if (get().pendingOfflineModal !== pending) {
+          return { ok: false, reason: 'project_not_ready', state: get().gameState };
+        }
+        return engineClaimOfflineAdDouble(get().gameState, pending.earned, rewardId, nowMs);
+      });
       if (ok) {
         analyticsService.track({
           name: 'offline_income_claimed',
@@ -1232,6 +1242,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     dismissOfflineModal: () => {
+      if (get().adWatchingPlacement === 'offline_bonus_2x') {
+        return;
+      }
       soundService.playSfx('offline_claim');
       set({ pendingOfflineModal: null });
     },
@@ -1263,6 +1276,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const nowMs = sessionClock.syncOnResume();
       const result = await importSaveData(rawJson, nowMs);
       if (result.ok) {
+        stateGeneration += 1;
         const settled = settleTimeElapsed(result.state, nowMs);
         const recentTx = await loadRecentTransactions(30);
         set({
@@ -1285,6 +1299,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const nowMs = sessionClock.syncOnResume();
       const result = await restorePreImportBackup(nowMs);
       if (result.ok) {
+        stateGeneration += 1;
         const settled = settleTimeElapsed(result.state, nowMs);
         const recentTx = await loadRecentTransactions(30);
         set({
@@ -1305,6 +1320,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       cancelScheduledSave();
       pendingSaveTransactions = [];
       await clearAllSaveData();
+      stateGeneration += 1;
       const nowMs = sessionClock.syncOnResume();
       const freshState = createInitialGameState(nowMs & 0xffffffff, nowMs);
       await saveGameSnapshot(freshState);

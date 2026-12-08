@@ -1360,6 +1360,12 @@
     "sfx": "Sound Effects",
     "haptics": "Haptic Feedback",
     "replayTutorialBtn": "Replay Onboarding Tutorial",
+    "privacyOptionsBtn": "Ad Privacy Preferences",
+    "privacyOptionsTitle": "Ad Privacy Preferences",
+    "privacyOptionsUpdated": "Your ad privacy preferences have been updated.",
+    "privacyOptionsNotRequired": "No additional regional ad consent options are required in your current region.",
+    "privacyOptionsUnavailable": "Ad privacy preferences are available in installed Android/iOS builds with Google AdMob.",
+    "privacyOptionsError": "Could not open privacy preferences right now. Check your connection and try again.",
     "feedbackBtn": "Send Player Feedback",
     "resetBtn": "Reset Empire",
     "resetConfirmTitle": "Reset Progress?",
@@ -1726,7 +1732,11 @@
       "user_dismissed": "You closed the ad before it finished, so the reward was not granted.",
       "network_error": "Could not load the rewarded ad due to a network error.",
       "ad_timeout": "Loading the ad timed out. Check your connection and try again.",
-      "sdk_unavailable": "Rewarded ads require the official store or development build with Google AdMob enabled."
+      "sdk_unavailable": "Rewarded ads require the official store or development build with Google AdMob enabled.",
+      "no_fill": "No rewarded ad is available right now. Please try again in a few moments.",
+      "consent_required": "Please review your Ad Privacy Preferences in Profile before loading rewarded ads.",
+      "ad_in_progress": "Another ad is already loading or playing. Please finish it first.",
+      "misconfigured_production": "Rewarded ads are temporarily disabled because this build's AdMob production configuration is incomplete."
     }
   },
   "tutorial": {

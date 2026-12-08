@@ -7,6 +7,7 @@ import {
   Landmark,
   MessageSquare,
   RotateCcw,
+  Shield,
   Smartphone,
   Trophy,
   UserCircle2,
@@ -35,6 +36,8 @@ import {
   getStockPortfolioSummary,
   toDecimal,
 } from '@/engine';
+import { showAdPrivacyOptionsForm } from '@/services/adConsent';
+import { refreshAdsIfNeeded } from '@/services/ads';
 import { useGameStore } from '@/stores/useGameStore';
 import {
   borderWidths,
@@ -62,6 +65,7 @@ export function ProfileScreen() {
   const [feedbackCategory, setFeedbackCategory] = useState<'bug' | 'idea' | 'balance'>('idea');
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackSent, setFeedbackSent] = useState(false);
+  const [privacyOpening, setPrivacyOpening] = useState(false);
 
   const breakdown = useMemo(() => getFortuneBreakdown(gameState), [gameState]);
   const rankProgress = useMemo(
@@ -90,6 +94,28 @@ export function ProfileScreen() {
     { key: 'crypto', label: t('profile.categories.crypto'), value: breakdown.crypto, color: colors.fortune.crypto },
     { key: 'residence', label: t('profile.categories.residence'), value: breakdown.residence, color: colors.fortune.residence },
   ] as const;
+
+  const handleOpenPrivacyPreferences = async () => {
+    if (privacyOpening) {
+      return;
+    }
+    setPrivacyOpening(true);
+    try {
+      const result = await showAdPrivacyOptionsForm();
+      void refreshAdsIfNeeded();
+      const messageKey =
+        result.outcome === 'updated'
+          ? 'profile.privacyOptionsUpdated'
+          : result.outcome === 'not_required'
+            ? 'profile.privacyOptionsNotRequired'
+            : result.outcome === 'unavailable'
+              ? 'profile.privacyOptionsUnavailable'
+              : 'profile.privacyOptionsError';
+      Alert.alert(t('profile.privacyOptionsTitle'), t(messageKey));
+    } finally {
+      setPrivacyOpening(false);
+    }
+  };
 
   const confirmReset = () => {
     Alert.alert(t('profile.resetConfirmTitle'), t('profile.resetConfirmMessage'), [
@@ -394,6 +420,20 @@ export function ProfileScreen() {
           <View style={styles.settingLabelGroup}>
             <MessageSquare size={18} color={colors.successAccent} />
             <Text style={styles.settingLabel}>{t('profile.feedbackBtn')}</Text>
+          </View>
+          <ChevronRight size={18} color={colors.textMuted} />
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            void handleOpenPrivacyPreferences();
+          }}
+          disabled={privacyOpening}
+          style={({ pressed }) => [styles.actionRowBtn, pressed && styles.pressed]}
+        >
+          <View style={styles.settingLabelGroup}>
+            <Shield size={18} color={colors.primaryAccent} />
+            <Text style={styles.settingLabel}>{t('profile.privacyOptionsBtn')}</Text>
           </View>
           <ChevronRight size={18} color={colors.textMuted} />
         </Pressable>

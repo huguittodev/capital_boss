@@ -1,11 +1,20 @@
 import { Tv } from 'lucide-react-native';
 import { Component, type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getBannerAdUnitId, getNativeBannerModule, whenMobileAdsInitialized } from '@/services/ads';
+import {
+  bootstrapAdsAndConsent,
+  getAdsLifecycleSnapshot,
+  getBannerAdUnitId,
+  getNativeBannerModule,
+  subscribeAdsLifecycle,
+} from '@/services/ads';
 import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+
+const MAX_BANNER_RETRIES = 3;
+const BANNER_RETRY_COOLDOWN_MS = 60_000;
 
 interface BannerErrorBoundaryProps {
   readonly onError: () => void;
@@ -37,50 +46,90 @@ class AdBannerErrorBoundary extends Component<BannerErrorBoundaryProps, BannerEr
 
 /**
  * Persistent bottom Obsidian banner slot anchored below navigation.
- * Waits for MobileAds SDK initialization, guards native rendering behind an
- * ErrorBoundary, and collapses automatically in release builds if unavailable.
+ * Waits for UMP consent + MobileAds SDK initialization, enforces valid unit IDs,
+ * guards native rendering behind an ErrorBoundary, retries conservatively on foreground
+ * resume after a cooldown, and collapses cleanly without empty placeholders in release builds.
  */
 export function AdBannerSlot() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const [nativeFailed, setNativeFailed] = useState(false);
-  const [sdkReady, setSdkReady] = useState(false);
+  const [lifecycle, setLifecycle] = useState(getAdsLifecycleSnapshot);
+  const [fatalRenderError, setFatalRenderError] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const [lastFailureAtMs, setLastFailureAtMs] = useState(0);
+  const [bannerAttemptKey, setBannerAttemptKey] = useState(0);
+
   const nativeBanner = getNativeBannerModule();
-  const NativeBannerAd = !nativeFailed ? nativeBanner?.BannerAd : undefined;
+  const NativeBannerAd = nativeBanner?.BannerAd;
   const bannerSize =
     nativeBanner?.BannerAdSize?.ANCHORED_ADAPTIVE_BANNER ??
     nativeBanner?.BannerAdSize?.BANNER ??
     'BANNER';
+  const bannerUnitId = getBannerAdUnitId();
 
   useEffect(() => {
-    if (!NativeBannerAd) {
+    const unsubscribe = subscribeAdsLifecycle(setLifecycle);
+    void bootstrapAdsAndConsent();
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (!loadFailed || fatalRenderError || retryCount >= MAX_BANNER_RETRIES) {
       return;
     }
-    let mounted = true;
-    void whenMobileAdsInitialized()
-      .catch(() => undefined)
-      .finally(() => {
-        if (mounted) {
-          setSdkReady(true);
-        }
-      });
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (
+        nextState === 'active' &&
+        lifecycle.canRequestAds &&
+        lifecycle.sdkInitialized &&
+        Date.now() - lastFailureAtMs >= BANNER_RETRY_COOLDOWN_MS
+      ) {
+        setLoadFailed(false);
+        setRetryCount((count) => count + 1);
+        setBannerAttemptKey((attempt) => attempt + 1);
+      }
+    });
     return () => {
-      mounted = false;
+      sub.remove();
     };
-  }, [NativeBannerAd]);
+  }, [fatalRenderError, lastFailureAtMs, lifecycle.canRequestAds, lifecycle.sdkInitialized, loadFailed, retryCount]);
 
-  if ((!NativeBannerAd || !sdkReady) && (!__DEV__ || nativeFailed)) {
+  const canRenderNativeBanner = Boolean(
+    NativeBannerAd &&
+      bannerUnitId &&
+      lifecycle.sdkInitialized &&
+      lifecycle.canRequestAds &&
+      !lifecycle.isMisconfiguredProduction &&
+      !fatalRenderError &&
+      !loadFailed,
+  );
+
+  // Never show a broken or empty ad slot placeholder in release builds or when consent/load fails.
+  if (!canRenderNativeBanner && (!__DEV__ || fatalRenderError || loadFailed || Boolean(NativeBannerAd))) {
     return null;
   }
 
   return (
     <View style={[styles.container, { paddingBottom: Math.max(4, insets.bottom) }]}>
-      {NativeBannerAd && sdkReady ? (
-        <AdBannerErrorBoundary onError={() => setNativeFailed(true)}>
+      {canRenderNativeBanner && NativeBannerAd ? (
+        <AdBannerErrorBoundary
+          onError={() => {
+            setFatalRenderError(true);
+            setLoadFailed(true);
+          }}
+        >
           <NativeBannerAd
-            unitId={getBannerAdUnitId()}
+            key={bannerAttemptKey}
+            unitId={bannerUnitId}
             size={bannerSize}
-            onAdFailedToLoad={() => setNativeFailed(true)}
+            onAdLoaded={() => {
+              setLoadFailed(false);
+            }}
+            onAdFailedToLoad={() => {
+              setLoadFailed(true);
+              setLastFailureAtMs(Date.now());
+            }}
           />
         </AdBannerErrorBoundary>
       ) : (

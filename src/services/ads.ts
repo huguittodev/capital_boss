@@ -1,7 +1,19 @@
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform, TurboModuleRegistry } from 'react-native';
 
-import { ADMOB_TEST_IDS } from '@/config/ads';
+import {
+  readRuntimeAdEnv,
+  resolveRuntimeAdConfig,
+  type AppEnvironment,
+  type ResolvedRuntimeAdConfig,
+} from '@/config/ads';
+import {
+  gatherAdConsent,
+  getAdConsentSnapshot,
+  refreshAdConsentIfNeeded,
+  subscribeAdConsent,
+  type AdConsentSnapshot,
+} from '@/services/adConsent';
 
 export type RewardedAdPlacement =
   | 'tap_boost_30s'
@@ -18,7 +30,11 @@ export type RewardedAdErrorCode =
   | 'user_dismissed'
   | 'network_error'
   | 'ad_timeout'
-  | 'sdk_unavailable';
+  | 'sdk_unavailable'
+  | 'no_fill'
+  | 'consent_required'
+  | 'ad_in_progress'
+  | 'misconfigured_production';
 
 export interface RewardedAdResult {
   readonly rewarded: boolean;
@@ -32,25 +48,31 @@ export interface AdsService {
   showRewardedAd(placement: RewardedAdPlacement): Promise<RewardedAdResult>;
 }
 
+export interface NativeRewardedAdInstance {
+  load: () => void;
+  show: () => Promise<void>;
+  addAdEventListener: (event: string, cb: (payload?: unknown) => void) => () => void;
+  removeAllListeners?: () => void;
+  destroy?: () => void;
+}
+
 export interface NativeGoogleMobileAdsModule {
   default?: () => {
     initialize: () => Promise<unknown>;
+    setRequestConfiguration?: (cfg: Record<string, unknown>) => Promise<void>;
   };
   BannerAd?: React.ComponentType<{
     unitId: string;
     size: string;
-    onAdFailedToLoad?: () => void;
+    onAdFailedToLoad?: (error?: unknown) => void;
+    onAdLoaded?: () => void;
   }>;
   BannerAdSize?: {
     ANCHORED_ADAPTIVE_BANNER?: string;
     BANNER?: string;
   };
   RewardedAd: {
-    createForAdRequest: (adUnitId: string) => {
-      load: () => void;
-      show: () => Promise<void>;
-      addAdEventListener: (event: string, cb: (payload?: unknown) => void) => () => void;
-    };
+    createForAdRequest: (adUnitId: string) => NativeRewardedAdInstance;
   };
   RewardedAdEventType: {
     LOADED: string;
@@ -62,8 +84,29 @@ export interface NativeGoogleMobileAdsModule {
   };
 }
 
+export interface AdsLifecycleSnapshot {
+  readonly consent: AdConsentSnapshot;
+  readonly sdkInitialized: boolean;
+  readonly canRequestAds: boolean;
+  readonly isTestMode: boolean;
+  readonly isMisconfiguredProduction: boolean;
+  readonly appEnv: AppEnvironment;
+}
+
+const AD_LOAD_TIMEOUT_MS = 15_000;
+const AD_PRESENTATION_TIMEOUT_MS = 180_000;
+
 let cachedNativeAdsModule: NativeGoogleMobileAdsModule | null | undefined;
-let adsInitializePromise: Promise<void> | null = null;
+let sdkInitialized = false;
+let sdkInitializeInFlight: Promise<boolean> | null = null;
+let bootstrapInFlight: Promise<AdsLifecycleSnapshot> | null = null;
+let consentSubscriptionAttached = false;
+const lifecycleSubscribers = new Set<(snapshot: AdsLifecycleSnapshot) => void>();
+
+export function getResolvedRuntimeAdConfig(): ResolvedRuntimeAdConfig {
+  const platform = Platform.OS === 'ios' ? 'ios' : 'android';
+  return resolveRuntimeAdConfig(readRuntimeAdEnv(), platform);
+}
 
 function isNativeAdSdkLinked(): boolean {
   if (Constants?.executionEnvironment === ExecutionEnvironment.StoreClient) {
@@ -101,35 +144,144 @@ export function getNativeBannerModule(): NativeGoogleMobileAdsModule | null {
   return mod?.BannerAd ? mod : null;
 }
 
-export async function initializeMobileAds(): Promise<void> {
-  if (adsInitializePromise) {
-    return adsInitializePromise;
+export function getAdsLifecycleSnapshot(): AdsLifecycleSnapshot {
+  const consent = getAdConsentSnapshot();
+  const cfg = getResolvedRuntimeAdConfig();
+  return {
+    consent,
+    sdkInitialized,
+    canRequestAds: consent.canRequestAds && !cfg.isMisconfiguredProduction,
+    isTestMode: cfg.isTestMode,
+    isMisconfiguredProduction: cfg.isMisconfiguredProduction,
+    appEnv: cfg.appEnv,
+  };
+}
+
+function emitLifecycle(): AdsLifecycleSnapshot {
+  const snapshot = getAdsLifecycleSnapshot();
+  for (const listener of lifecycleSubscribers) {
+    try {
+      listener(snapshot);
+    } catch {
+      // Isolate subscriber errors.
+    }
   }
+  return snapshot;
+}
+
+export function subscribeAdsLifecycle(
+  listener: (snapshot: AdsLifecycleSnapshot) => void,
+): () => void {
+  lifecycleSubscribers.add(listener);
+  return () => {
+    lifecycleSubscribers.delete(listener);
+  };
+}
+
+function ensureConsentSubscription(): void {
+  if (consentSubscriptionAttached) {
+    return;
+  }
+  consentSubscriptionAttached = true;
+  subscribeAdConsent((nextConsent) => {
+    emitLifecycle();
+    if (nextConsent.canRequestAds && !sdkInitialized) {
+      void ensureMobileAdsSdkInitialized();
+    }
+  });
+}
+
+async function ensureMobileAdsSdkInitialized(): Promise<boolean> {
+  if (sdkInitialized) {
+    return true;
+  }
+  if (sdkInitializeInFlight) {
+    return sdkInitializeInFlight;
+  }
+
+  const consent = getAdConsentSnapshot();
+  const cfg = getResolvedRuntimeAdConfig();
+  if (!consent.canRequestAds || cfg.isMisconfiguredProduction) {
+    return false;
+  }
+
   const mod = getNativeAdsModule();
-  const initializer = mod?.default;
-  if (!initializer) {
-    const resolved = Promise.resolve();
-    adsInitializePromise = resolved;
-    return resolved;
+  const mobileAdsFactory = mod?.default;
+  if (!mobileAdsFactory) {
+    return false;
   }
+
+  sdkInitializeInFlight = (async () => {
+    try {
+      const mobileAdsInstance = mobileAdsFactory();
+      if (typeof mobileAdsInstance?.setRequestConfiguration === 'function') {
+        const requestCfg: Record<string, unknown> = {
+          maxAdContentRating: 'T',
+          tagForChildDirectedTreatment: false,
+          tagForUnderAgeOfConsent: false,
+        };
+        if (cfg.isTestMode && cfg.testDeviceIdentifiers.length > 0) {
+          requestCfg.testDeviceIdentifiers = [...cfg.testDeviceIdentifiers];
+        }
+        await mobileAdsInstance.setRequestConfiguration(requestCfg).catch(() => undefined);
+      }
+
+      await mobileAdsInstance.initialize();
+      sdkInitialized = true;
+      emitLifecycle();
+      return true;
+    } catch {
+      sdkInitialized = false;
+      emitLifecycle();
+      return false;
+    } finally {
+      sdkInitializeInFlight = null;
+    }
+  })();
+
+  return sdkInitializeInFlight;
+}
+
+/**
+ * Bootstraps UMP user consent first and only initializes the Google Mobile Ads SDK
+ * once consent permits requesting ads and environment configuration is valid.
+ */
+export async function bootstrapAdsAndConsent(): Promise<AdsLifecycleSnapshot> {
+  if (bootstrapInFlight) {
+    return bootstrapInFlight;
+  }
+
+  ensureConsentSubscription();
+
+  bootstrapInFlight = (async () => {
+    await gatherAdConsent();
+    await ensureMobileAdsSdkInitialized();
+    return emitLifecycle();
+  })();
+
   try {
-    const initPromise = initializer()
-      .initialize()
-      .then(
-        () => undefined,
-        () => undefined,
-      );
-    adsInitializePromise = initPromise;
-    return initPromise;
-  } catch {
-    const resolved = Promise.resolve();
-    adsInitializePromise = resolved;
-    return resolved;
+    return await bootstrapInFlight;
+  } finally {
+    bootstrapInFlight = null;
   }
 }
 
+/**
+ * Re-validates consent (when previously failed or required) and initializes the SDK if unlocked.
+ */
+export async function refreshAdsIfNeeded(): Promise<AdsLifecycleSnapshot> {
+  ensureConsentSubscription();
+  await refreshAdConsentIfNeeded();
+  await ensureMobileAdsSdkInitialized();
+  return emitLifecycle();
+}
+
+export async function initializeMobileAds(): Promise<void> {
+  await bootstrapAdsAndConsent();
+}
+
 export function whenMobileAdsInitialized(): Promise<void> {
-  return initializeMobileAds();
+  return bootstrapAdsAndConsent().then(() => undefined);
 }
 
 async function probeEndpoint(url: string, timeoutMs: number): Promise<boolean> {
@@ -162,29 +314,56 @@ export async function verifyInternetConnectivity(timeoutMs = 3500): Promise<bool
 }
 
 export function getRewardedAdUnitId(): string {
-  if (Platform.OS === 'ios') {
-    return process.env.EXPO_PUBLIC_ADMOB_IOS_REWARDED || ADMOB_TEST_IDS.IOS_REWARDED;
-  }
-  return process.env.EXPO_PUBLIC_ADMOB_ANDROID_REWARDED || ADMOB_TEST_IDS.ANDROID_REWARDED;
+  return getResolvedRuntimeAdConfig().rewardedUnitId;
 }
 
 export function getBannerAdUnitId(): string {
-  if (Platform.OS === 'ios') {
-    return process.env.EXPO_PUBLIC_ADMOB_IOS_BANNER || ADMOB_TEST_IDS.IOS_BANNER;
-  }
-  return process.env.EXPO_PUBLIC_ADMOB_ANDROID_BANNER || ADMOB_TEST_IDS.ANDROID_BANNER;
+  return getResolvedRuntimeAdConfig().bannerUnitId;
 }
 
-const AD_LOAD_TIMEOUT_MS = 15_000;
+function isNoFillError(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') {
+    return false;
+  }
+  const maybeRecord = payload as { code?: unknown; message?: unknown };
+  const codeText = typeof maybeRecord.code === 'string' ? maybeRecord.code : '';
+  const messageText = typeof maybeRecord.message === 'string' ? maybeRecord.message : '';
+  const combined = `${codeText} ${messageText}`.toLowerCase();
+  return (
+    combined.includes('no-fill') ||
+    combined.includes('no fill') ||
+    combined.includes('error_code_no_fill') ||
+    combined.includes('no ad to show')
+  );
+}
+
+function isValidEarnedRewardPayload(payload: unknown): boolean {
+  if (payload === undefined || payload === null) {
+    return true;
+  }
+  if (typeof payload !== 'object') {
+    return false;
+  }
+  const record = payload as { amount?: unknown };
+  if (record.amount === undefined) {
+    return true;
+  }
+  const numericAmount = Number(record.amount);
+  return Number.isFinite(numericAmount) && numericAmount > 0;
+}
 
 /**
- * Production-safe AdMob wrapper with strict fail-closed anti-cheat verification:
+ * Production-safe AdMob wrapper with strict fail-closed verification:
+ * - Single-flight presentation guard prevents concurrent rewarded requests/races.
+ * - Requires valid production configuration (never falls back to test units in production).
+ * - Requires UMP consent clearance before loading/requesting ads.
  * - Requires verified online connectivity both before loading and before granting rewards.
  * - Requires native AdMob LOADED + EARNED_REWARD + CLOSED handshake in production.
- * - Expo Go fallback is restricted strictly to `__DEV__` development testing and still requires internet.
+ * - Releases native listeners and ad instances unconditionally on finish/error/timeout.
  */
 export class ExpoGoSafeAdsService implements AdsService {
   private rewardSeq = 1;
+  private activePresentation: RewardedAdPlacement | null = null;
   private readonly checkConnectivity: () => Promise<boolean>;
 
   constructor(checkConnectivity: () => Promise<boolean> = verifyInternetConnectivity) {
@@ -194,45 +373,54 @@ export class ExpoGoSafeAdsService implements AdsService {
   private createRewardId(placement: RewardedAdPlacement): string {
     const seq = this.rewardSeq;
     this.rewardSeq += 1;
-    return `ad-${placement}-${Date.now()}-${seq}`;
+    const entropy = Math.random().toString(36).slice(2, 8);
+    return `ad-${placement}-${Date.now()}-${seq}-${entropy}`;
   }
 
   async isRewardedAdReady(_placement: RewardedAdPlacement): Promise<boolean> {
-    return this.checkConnectivity();
+    if (this.activePresentation !== null) {
+      return false;
+    }
+    const cfg = getResolvedRuntimeAdConfig();
+    if (cfg.isMisconfiguredProduction) {
+      return false;
+    }
+    const online = await this.checkConnectivity();
+    if (!online) {
+      return false;
+    }
+    const lifecycle = await refreshAdsIfNeeded();
+    return lifecycle.canRequestAds;
   }
 
   async showRewardedAd(placement: RewardedAdPlacement): Promise<RewardedAdResult> {
     const rewardId = this.createRewardId(placement);
 
-    // 1. Pre-flight internet verification — fail closed when offline / airplane mode.
-    const onlineBefore = await this.checkConnectivity();
-    if (!onlineBefore) {
+    if (this.activePresentation !== null) {
       return {
         rewarded: false,
         rewardId,
         placement,
-        errorCode: 'offline_no_internet',
+        errorCode: 'ad_in_progress',
       };
     }
 
-    const nativeAds = getNativeAdsModule();
+    this.activePresentation = placement;
 
-    if (!nativeAds) {
-      // Production binaries without the native AdMob SDK MUST fail closed cleanly.
-      const isDevRuntime = typeof __DEV__ !== 'undefined' && __DEV__;
-      if (!isDevRuntime) {
+    try {
+      const adCfg = getResolvedRuntimeAdConfig();
+      if (adCfg.isMisconfiguredProduction || !adCfg.rewardedUnitId) {
         return {
           rewarded: false,
           rewardId,
           placement,
-          errorCode: 'sdk_unavailable',
+          errorCode: 'misconfigured_production',
         };
       }
 
-      // Expo Go dev-only preview delay + post-watch connectivity check.
-      await new Promise<void>((resolve) => setTimeout(resolve, 1200));
-      const onlineAfter = await this.checkConnectivity();
-      if (!onlineAfter) {
+      // 1. Pre-flight internet verification — fail closed when offline / airplane mode.
+      const onlineBefore = await this.checkConnectivity();
+      if (!onlineBefore) {
         return {
           rewarded: false,
           rewardId,
@@ -241,89 +429,184 @@ export class ExpoGoSafeAdsService implements AdsService {
         };
       }
 
-      return {
-        rewarded: true,
-        rewardId,
-        placement,
-      };
-    }
+      // 2. Ensure UMP consent and SDK readiness before making an ad request.
+      const lifecycle = await refreshAdsIfNeeded();
+      if (!lifecycle.canRequestAds) {
+        return {
+          rewarded: false,
+          rewardId,
+          placement,
+          errorCode: 'consent_required',
+        };
+      }
 
-    return new Promise<RewardedAdResult>((resolve) => {
-      const ad = nativeAds.RewardedAd.createForAdRequest(getRewardedAdUnitId());
-      let loaded = false;
-      let earned = false;
-      let settled = false;
-      const unsubs: (() => void)[] = [];
-      let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+      const nativeAds = getNativeAdsModule();
 
-      const cleanup = () => {
-        if (timeoutHandle !== null) {
-          clearTimeout(timeoutHandle);
-          timeoutHandle = null;
+      if (!nativeAds) {
+        // Production binaries or non-test builds without the native AdMob SDK fail closed.
+        const isDevRuntime = typeof __DEV__ !== 'undefined' && __DEV__;
+        if (!isDevRuntime || !adCfg.isTestMode) {
+          return {
+            rewarded: false,
+            rewardId,
+            placement,
+            errorCode: 'sdk_unavailable',
+          };
         }
-        for (const unsub of unsubs) {
-          unsub();
+
+        // Expo Go dev-only preview delay + post-watch connectivity check.
+        await new Promise<void>((resolve) => setTimeout(resolve, 1200));
+        const onlineAfter = await this.checkConnectivity();
+        if (!onlineAfter) {
+          return {
+            rewarded: false,
+            rewardId,
+            placement,
+            errorCode: 'offline_no_internet',
+          };
         }
-      };
 
-      const finish = (result: RewardedAdResult) => {
-        if (settled) return;
-        settled = true;
-        cleanup();
-        resolve(result);
-      };
+        return {
+          rewarded: true,
+          rewardId,
+          placement,
+        };
+      }
 
-      timeoutHandle = setTimeout(() => {
-        finish({ rewarded: false, rewardId, placement, errorCode: 'ad_timeout' });
-      }, AD_LOAD_TIMEOUT_MS);
-
-      unsubs.push(
-        ad.addAdEventListener(nativeAds.RewardedAdEventType.LOADED, () => {
-          loaded = true;
-          if (timeoutHandle !== null) {
-            clearTimeout(timeoutHandle);
-            timeoutHandle = null;
-          }
-          void ad.show().catch(() => {
-            finish({ rewarded: false, rewardId, placement, errorCode: 'ad_not_ready' });
+      return await new Promise<RewardedAdResult>((resolve) => {
+        let ad: NativeRewardedAdInstance;
+        try {
+          ad = nativeAds.RewardedAd.createForAdRequest(adCfg.rewardedUnitId);
+        } catch {
+          resolve({
+            rewarded: false,
+            rewardId,
+            placement,
+            errorCode: 'sdk_unavailable',
           });
-        }),
-      );
-      unsubs.push(
-        ad.addAdEventListener(nativeAds.RewardedAdEventType.EARNED_REWARD, () => {
-          earned = true;
-        }),
-      );
-      unsubs.push(
-        ad.addAdEventListener(nativeAds.AdEventType.CLOSED, () => {
-          if (!loaded || !earned) {
-            finish({ rewarded: false, rewardId, placement, errorCode: 'user_dismissed' });
-            return;
+          return;
+        }
+
+        let loaded = false;
+        let earned = false;
+        let settled = false;
+        const unsubs: (() => void)[] = [];
+        let loadTimeoutHandle: ReturnType<typeof setTimeout> | null = null;
+        let presentationTimeoutHandle: ReturnType<typeof setTimeout> | null = null;
+
+        const cleanup = () => {
+          if (loadTimeoutHandle !== null) {
+            clearTimeout(loadTimeoutHandle);
+            loadTimeoutHandle = null;
           }
-          void this.checkConnectivity().then((onlineAfter) => {
-            if (!onlineAfter) {
-              finish({ rewarded: false, rewardId, placement, errorCode: 'offline_no_internet' });
+          if (presentationTimeoutHandle !== null) {
+            clearTimeout(presentationTimeoutHandle);
+            presentationTimeoutHandle = null;
+          }
+          for (const unsub of unsubs) {
+            try {
+              unsub();
+            } catch {
+              // Ignore listener unsubscribe failures during teardown.
+            }
+          }
+          unsubs.length = 0;
+          try {
+            ad.removeAllListeners?.();
+          } catch {
+            // Best-effort cleanup.
+          }
+          try {
+            ad.destroy?.();
+          } catch {
+            // Best-effort native release.
+          }
+        };
+
+        const finish = (result: RewardedAdResult) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve(result);
+        };
+
+        loadTimeoutHandle = setTimeout(() => {
+          finish({ rewarded: false, rewardId, placement, errorCode: 'ad_timeout' });
+        }, AD_LOAD_TIMEOUT_MS);
+
+        unsubs.push(
+          ad.addAdEventListener(nativeAds.RewardedAdEventType.LOADED, () => {
+            loaded = true;
+            if (loadTimeoutHandle !== null) {
+              clearTimeout(loadTimeoutHandle);
+              loadTimeoutHandle = null;
+            }
+            presentationTimeoutHandle = setTimeout(() => {
+              finish({ rewarded: false, rewardId, placement, errorCode: 'ad_timeout' });
+            }, AD_PRESENTATION_TIMEOUT_MS);
+
+            void ad.show().catch(() => {
+              finish({ rewarded: false, rewardId, placement, errorCode: 'ad_not_ready' });
+            });
+          }),
+        );
+
+        unsubs.push(
+          ad.addAdEventListener(nativeAds.RewardedAdEventType.EARNED_REWARD, (payload) => {
+            if (isValidEarnedRewardPayload(payload)) {
+              earned = true;
+            }
+          }),
+        );
+
+        unsubs.push(
+          ad.addAdEventListener(nativeAds.AdEventType.CLOSED, () => {
+            if (!loaded || !earned) {
+              finish({ rewarded: false, rewardId, placement, errorCode: 'user_dismissed' });
               return;
             }
-            finish({ rewarded: true, rewardId, placement });
-          });
-        }),
-      );
-      unsubs.push(
-        ad.addAdEventListener(nativeAds.AdEventType.ERROR, () => {
-          void this.checkConnectivity().then((onlineNow) => {
-            finish({
-              rewarded: false,
-              rewardId,
-              placement,
-              errorCode: onlineNow ? 'network_error' : 'offline_no_internet',
+            void this.checkConnectivity().then((onlineAfter) => {
+              if (!onlineAfter) {
+                finish({ rewarded: false, rewardId, placement, errorCode: 'offline_no_internet' });
+                return;
+              }
+              finish({ rewarded: true, rewardId, placement });
             });
-          });
-        }),
-      );
+          }),
+        );
 
-      ad.load();
-    });
+        unsubs.push(
+          ad.addAdEventListener(nativeAds.AdEventType.ERROR, (errorPayload) => {
+            const noFill = isNoFillError(errorPayload);
+            void this.checkConnectivity().then((onlineNow) => {
+              if (!onlineNow) {
+                finish({
+                  rewarded: false,
+                  rewardId,
+                  placement,
+                  errorCode: 'offline_no_internet',
+                });
+                return;
+              }
+              finish({
+                rewarded: false,
+                rewardId,
+                placement,
+                errorCode: noFill ? 'no_fill' : 'network_error',
+              });
+            });
+          }),
+        );
+
+        try {
+          ad.load();
+        } catch {
+          finish({ rewarded: false, rewardId, placement, errorCode: 'ad_not_ready' });
+        }
+      });
+    } finally {
+      this.activePresentation = null;
+    }
   }
 }
 
@@ -340,6 +623,22 @@ export class NoopAdsService implements AdsService {
       errorCode: 'ad_not_ready',
     };
   }
+}
+
+/**
+ * Testing hooks (unused in production code paths).
+ */
+export function setNativeAdsModuleForTests(mod: NativeGoogleMobileAdsModule | null | undefined): void {
+  cachedNativeAdsModule = mod;
+}
+
+export function resetAdsServiceStateForTests(): void {
+  cachedNativeAdsModule = undefined;
+  sdkInitialized = false;
+  sdkInitializeInFlight = null;
+  bootstrapInFlight = null;
+  consentSubscriptionAttached = false;
+  lifecycleSubscribers.clear();
 }
 
 export const adsService: AdsService = new ExpoGoSafeAdsService();

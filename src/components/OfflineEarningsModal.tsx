@@ -26,7 +26,16 @@ export function OfflineEarningsModal() {
   });
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={dismissOfflineModal}>
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      onRequestClose={() => {
+        if (adWatchingPlacement === null) {
+          dismissOfflineModal();
+        }
+      }}
+    >
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <View style={styles.badge}>

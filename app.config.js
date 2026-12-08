@@ -1,11 +1,7 @@
-const ANDROID_TEST_APP_ID = 'ca-app-pub-3940256099942544~3347511713';
-const IOS_TEST_APP_ID = 'ca-app-pub-3940256099942544~1458002511';
+const { resolveBuildAdMobConfig } = require('./scripts/admobConfig');
 
 module.exports = ({ config }) => {
-  const androidAppId =
-    process.env.EXPO_PUBLIC_ADMOB_ANDROID_APP_ID || ANDROID_TEST_APP_ID;
-  const iosAppId =
-    process.env.EXPO_PUBLIC_ADMOB_IOS_APP_ID || IOS_TEST_APP_ID;
+  const admob = resolveBuildAdMobConfig(process.env);
 
   const plugins = (config.plugins || []).map((entry) => {
     if (Array.isArray(entry) && entry[0] === 'react-native-google-mobile-ads') {
@@ -13,8 +9,11 @@ module.exports = ({ config }) => {
         'react-native-google-mobile-ads',
         {
           ...entry[1],
-          androidAppId,
-          iosAppId,
+          androidAppId: admob.androidAppId,
+          iosAppId: admob.iosAppId,
+          delayAppMeasurementInit: true,
+          optimizeInitialization: true,
+          optimizeAdLoading: true,
         },
       ];
     }
@@ -24,5 +23,12 @@ module.exports = ({ config }) => {
   return {
     ...config,
     plugins,
+    extra: {
+      ...(config.extra || {}),
+      admob: {
+        appEnv: admob.appEnv,
+        testMode: admob.testMode,
+      },
+    },
   };
 };

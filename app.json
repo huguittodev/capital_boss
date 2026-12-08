@@ -58,7 +58,10 @@
         "react-native-google-mobile-ads",
         {
           "androidAppId": "ca-app-pub-3940256099942544~3347511713",
-          "iosAppId": "ca-app-pub-3940256099942544~1458002511"
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "delayAppMeasurementInit": true,
+          "optimizeInitialization": true,
+          "optimizeAdLoading": true
         }
       ],
       [
@@ -66,7 +69,7 @@
         {
           "android": {
             "enableMinifyInReleaseBuilds": false,
-            "extraProguardRules": "-keep class io.invertase.googlemobileads.** { *; }\n-dontwarn io.invertase.googlemobileads.**\n-keep class com.google.android.gms.ads.** { *; }\n-keep class com.google.android.gms.internal.ads.** { *; }\n-keep class com.google.android.gms.internal.consent_sdk.** { *; }\n-keep class com.google.ads.mediation.** { *; }\n-keep class androidx.work.** { *; }\n-keep class androidx.room.** { *; }\n-keep class com.facebook.fbreact.specs.** { *; }"
+            "extraProguardRules": "-keep class io.invertase.googlemobileads.** { *; }\n-dontwarn io.invertase.googlemobileads.**\n-keep class com.google.android.gms.ads.** { *; }\n-keep class com.google.android.gms.internal.ads.** { *; }\n-keep class com.google.android.gms.internal.consent_sdk.** { *; }\n-keep class com.google.android.ump.** { *; }\n-keep class com.google.ads.mediation.** { *; }\n-keep class androidx.work.** { *; }\n-keep class androidx.room.** { *; }\n-keep class com.facebook.fbreact.specs.** { *; }"
           }
         }
       ]

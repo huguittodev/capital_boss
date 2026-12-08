@@ -59,7 +59,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "verify:ads": "node scripts/verify-admob-config.js"
   },
   "private": true
 }

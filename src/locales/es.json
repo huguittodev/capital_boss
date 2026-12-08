@@ -1360,6 +1360,12 @@
     "sfx": "Efectos de Sonido",
     "haptics": "Vibración Háptica",
     "replayTutorialBtn": "Ver Tutorial de Nuevo",
+    "privacyOptionsBtn": "Privacidad de Anuncios",
+    "privacyOptionsTitle": "Privacidad de Anuncios",
+    "privacyOptionsUpdated": "Se han actualizado tus preferencias de privacidad de anuncios.",
+    "privacyOptionsNotRequired": "No se requieren opciones adicionales de consentimiento publicitario en tu región actual.",
+    "privacyOptionsUnavailable": "Las preferencias de privacidad de anuncios están disponibles en compilaciones instaladas de Android/iOS con Google AdMob.",
+    "privacyOptionsError": "No se pudieron abrir las preferencias de privacidad en este momento. Comprueba tu conexión e inténtalo de nuevo.",
     "feedbackBtn": "Enviar Opinión",
     "resetBtn": "Reiniciar Imperio",
     "resetConfirmTitle": "¿Reiniciar Progreso?",
@@ -1726,7 +1732,11 @@
       "user_dismissed": "Has cerrado el anuncio antes de terminar, por lo que no se aplicó el beneficio.",
       "network_error": "Error de red al cargar el anuncio. Comprueba tu conexión.",
       "ad_timeout": "Se agotó el tiempo de espera al cargar el anuncio. Revisa tu conexión.",
-      "sdk_unavailable": "Los anuncios requieren la compilación oficial con el SDK nativo de Google AdMob."
+      "sdk_unavailable": "Los anuncios requieren la compilación oficial con el SDK nativo de Google AdMob.",
+      "no_fill": "No hay anuncios disponibles en este momento. Inténtalo de nuevo en unos instantes.",
+      "consent_required": "Revisa tus Preferencias de Privacidad de Anuncios en Perfil antes de ver anuncios con recompensa.",
+      "ad_in_progress": "Ya hay otro anuncio cargando o reproduciéndose. Termínalo primero.",
+      "misconfigured_production": "Los anuncios están desactivados temporalmente porque falta la configuración de AdMob de producción en esta compilación."
     }
   },
   "tutorial": {
