@@ -66,8 +66,8 @@
       "ai": "{{models}} modelos",
       "airline": "{{routes}} rutas • {{planes}} aviones"
     },
-    "raiseIncomeAd": "Subir ingresos (+30% durante 4 h.)",
-    "incomeBoostActive": "+30% activo • {{duration}}",
+    "raiseIncomeAd": "Subir ingresos (+40% durante 4 h.)",
+    "incomeBoostActive": "+40% activo • {{duration}}",
     "emptyCompanies": "Aún no tienes ningún negocio.",
     "emptyFiltered": "Ninguna empresa coincide con este filtro.",
     "filters": {
@@ -1755,7 +1755,7 @@
       },
       "step3": {
         "title": "Mejoras Opcionales con Anuncio",
-        "desc": "Las grandes expansiones tardan horas o días. Usa anuncios voluntarios para reducir un 50% la espera, multiplicar 6x tus clics o subir un 30% tus ingresos."
+        "desc": "Las grandes expansiones tardan horas o días. Usa anuncios voluntarios para reducir un 50% la espera, multiplicar 6x tus clics o subir un 40% tus ingresos."
       },
       "step4": {
         "title": "Domina Todos los Mercados",

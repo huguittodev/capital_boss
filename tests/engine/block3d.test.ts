@@ -104,7 +104,7 @@ describe('engine/block3d (12-Sector Expansion + Coffee/EV Evolutions)', () => {
   });
 
   it('handles Fashion House positioning and temporary runway hype expiring cleanly via settleTimeElapsed', () => {
-    let state = withBalance(createInitialGameState(3002, START_MS, 'CoutureBoss'), '20000000.00');
+    let state = withBalance(createInitialGameState(3002, START_MS, 'CoutureBoss'), '250000000.00');
     const opened = buyBusiness(state, 'fashion_house', 'Maison Noir', START_MS);
     if (!opened.ok) throw new Error('open fashion failed');
     state = opened.state;
@@ -140,7 +140,7 @@ describe('engine/block3d (12-Sector Expansion + Coffee/EV Evolutions)', () => {
   });
 
   it('handles AI Lab compute modes and model training deploying higher API multiplier', () => {
-    let state = withBalance(createInitialGameState(3003, START_MS, 'AiFounder'), '500000000.00');
+    let state = withBalance(createInitialGameState(3003, START_MS, 'AiFounder'), '5000000000.00');
     const opened = buyBusiness(state, 'ai_lab', 'ApexMind', START_MS);
     if (!opened.ok) throw new Error('open ai failed');
     state = opened.state;
@@ -218,7 +218,7 @@ describe('engine/block3d (12-Sector Expansion + Coffee/EV Evolutions)', () => {
   });
 
   it('activates Block 3D synergies and migrates RAW_V10_SAVE cleanly to v11', () => {
-    let state = withBalance(createInitialGameState(3005, START_MS, 'SynergyBoss'), '500000000.00');
+    let state = withBalance(createInitialGameState(3005, START_MS, 'SynergyBoss'), '5000000000.00');
     state = buyBusiness(state, 'ai_lab', 'MindCore', START_MS + 1).state;
     state = buyBusiness(state, 'saas_startup', 'CloudGrid', START_MS + 2).state;
 

@@ -39,8 +39,8 @@ describe('engine/block3b (Game Studio v2 & Cloud SaaS Live-Ops)', () => {
       ...base,
       profile: {
         ...base.profile,
-        balance: '50000000.00',
-        totalEarnedLifetime: '50000000.00',
+        balance: '200000000.00',
+        totalEarnedLifetime: '200000000.00',
       },
     };
   }
@@ -200,9 +200,9 @@ describe('engine/block3b (Game Studio v2 & Cloud SaaS Live-Ops)', () => {
     state = contractRes.state;
 
     const metricsWithB2b = getSaasMetrics(state.businesses[0]!.saasState!, START_MS + 500);
-    expect(metricsWithB2b.hourlyB2bRevenue).toBe('13500.00');
+    expect(metricsWithB2b.hourlyB2bRevenue).toBe('110000.00');
     expect(Number(metricsWithB2b.hourlyRevenue)).toBeCloseTo(
-      Number(metricsWithB2b.hourlySubscriptionRevenue) + 13500,
+      Number(metricsWithB2b.hourlySubscriptionRevenue) + 110000,
       2,
     );
 
@@ -234,7 +234,7 @@ describe('engine/block3b (Game Studio v2 & Cloud SaaS Live-Ops)', () => {
     if (!ceo.ok) return;
 
     state = setSaasCeoStrategy(ceo.state, saasId, 'innovation').state;
-    state = setSaasCeoBudgetCap(state, saasId, '25000.00').state;
+    state = setSaasCeoBudgetCap(state, saasId, '250000.00').state;
 
     // Advance 10 minutes step-by-step vs 10 minutes single jump -> identical CEO spend, quality & balance
     const t0 = state.lastTickAtMs;
@@ -248,7 +248,7 @@ describe('engine/block3b (Game Studio v2 & Cloud SaaS Live-Ops)', () => {
 
     const saasAfter = jump10m.state.businesses[0]!.saasState!;
     expect(saasAfter.executives.ctoHired).toBe(true);
-    expect(Number(saasAfter.executives.ceoSpentThisHour)).toBeLessThanOrEqual(25_000);
+    expect(Number(saasAfter.executives.ceoSpentThisHour)).toBeLessThanOrEqual(250_000);
     // Innovation strategy shipped at least 1 feature upgrading quality (> 35)
     expect(saasAfter.productQuality).toBeGreaterThan(SAAS_STARTUP_CONFIG.INITIAL_QUALITY);
     // Resolving a sprint manually when non-existent returns clean failure without crash

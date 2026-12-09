@@ -66,8 +66,8 @@
       "ai": "{{models}} models",
       "airline": "{{routes}} routes • {{planes}} jets"
     },
-    "raiseIncomeAd": "Raise income (+30% for 4 h.)",
-    "incomeBoostActive": "+30% active • {{duration}}",
+    "raiseIncomeAd": "Raise income (+40% for 4 h.)",
+    "incomeBoostActive": "+40% active • {{duration}}",
     "emptyCompanies": "You don't own any businesses.",
     "emptyFiltered": "No companies match this filter.",
     "filters": {
@@ -1755,7 +1755,7 @@
       },
       "step3": {
         "title": "Optional Boosts & Speedups",
-        "desc": "Major expansions take hours or days. Use voluntary rewarded ads to cut wait times by 50%, 6x your taps, or boost hourly income."
+        "desc": "Major expansions take hours or days. Use voluntary rewarded ads to cut wait times by 50%, 6x your taps, or boost hourly income by 40%."
       },
       "step4": {
         "title": "Grow Across Markets",

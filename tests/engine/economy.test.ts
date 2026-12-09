@@ -58,7 +58,7 @@ describe('engine/economy', () => {
     expect(state.profile.balance).toBe('0.00');
     expect(state.profile.tapLevel).toBe(1);
     expect(getTapReward(1)).toBe('1.00');
-    expect(getTapUpgradeCost(1)).toBe('50.00');
+    expect(getTapUpgradeCost(1)).toBe('150.00');
     expect(state.businesses).toHaveLength(0);
     expect(getNetWorth(state)).toBe('0.00');
   });
@@ -69,22 +69,22 @@ describe('engine/economy', () => {
     const failed = upgradeTapLevel(state, START_MS + 100);
     expect(failed.ok).toBe(false);
 
-    for (let i = 1; i <= 50; i += 1) {
+    for (let i = 1; i <= 150; i += 1) {
       state = performTap(state, START_MS + i * 20).state;
     }
-    expect(state.profile.balance).toBe('50.00');
+    expect(state.profile.balance).toBe('150.00');
 
-    const upgraded = upgradeTapLevel(state, START_MS + 1500);
+    const upgraded = upgradeTapLevel(state, START_MS + 4_000);
     expect(upgraded.ok).toBe(true);
     if (upgraded.ok) {
       expect(upgraded.newLevel).toBe(2);
       expect(upgraded.state.profile.balance).toBe('0.00');
-      expect(getTapReward(2)).toBe('2.50');
+      expect(getTapReward(2)).toBe('2.00');
     }
   });
 
   it('simulates Coffee Roastery baristas, menu unlocks, branch growth preview, and reputation', () => {
-    const state = withBalance('15000.00', 11);
+    const state = withBalance('100000.00', 11);
     const bought = buyBusiness(state, 'coffee_chain', 'Roast & Velvet', START_MS + 100);
     expect(bought.ok).toBe(true);
     if (!bought.ok) return;
@@ -147,7 +147,7 @@ describe('engine/economy', () => {
   });
 
   it('simulates Game Studio development, critic score release, and hourly royalties', () => {
-    const state = withBalance('150000.00', 22);
+    const state = withBalance('500000.00', 22);
     const bought = buyBusiness(state, 'game_studio', 'Vertex Games', START_MS + 100);
     expect(bought.ok).toBe(true);
     if (!bought.ok) return;
@@ -211,7 +211,7 @@ describe('engine/economy', () => {
   });
 
   it('models Cloud SaaS server overload penalty and plan quality trade-offs', () => {
-    const state = withBalance('600000.00', 33);
+    const state = withBalance('2500000.00', 33);
     const bought = buyBusiness(state, 'saas_startup', 'CloudStack IO', START_MS + 100);
     expect(bought.ok).toBe(true);
     if (!bought.ok) return;
@@ -266,7 +266,7 @@ describe('engine/economy', () => {
   });
 
   it('models EV Automaker R&D margin gains and model unlocks', () => {
-    const state = withBalance('3000000.00', 44);
+    const state = withBalance('10000000.00', 44);
     const bought = buyBusiness(state, 'ev_automaker', 'VoltMotors', START_MS + 100);
     expect(bought.ok).toBe(true);
     if (!bought.ok) return;
@@ -293,7 +293,7 @@ describe('engine/economy', () => {
   });
 
   it('simulates Esports Club roster signing, arena upgrades, and seeded tournaments', () => {
-    const state = withBalance('5000000.00', 55);
+    const state = withBalance('25000000.00', 55);
     const bought = buyBusiness(state, 'esports_club', 'Apex Titans', START_MS + 100);
     expect(bought.ok).toBe(true);
     if (!bought.ok) return;
@@ -333,7 +333,7 @@ describe('engine/economy', () => {
   });
 
   it('keeps multi-sector revenue clean without passive group bonuses and supports Mergers & 70% resale', () => {
-    const state = withBalance('25000000.00', 77);
+    const state = withBalance('150000000.00', 77);
 
     // Buy Cloud SaaS + Game Studio -> passive automatic group bonuses are disabled.
     const saasRes = buyBusiness(state, 'saas_startup', 'CloudStack', START_MS + 100);
@@ -395,7 +395,7 @@ describe('engine/economy', () => {
   });
 
   it('matches 3600 x 1s foreground ticks to 1 x 3600s analytical settlement and 8h cap', () => {
-    const state = withBalance('5000.00', 123);
+    const state = withBalance('25000.00', 123);
     const bought = buyBusiness(state, 'coffee_chain', 'Drift Cafe', START_MS + 1000);
     expect(bought.ok).toBe(true);
     if (!bought.ok) return;

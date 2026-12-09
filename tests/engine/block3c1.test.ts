@@ -51,8 +51,8 @@ describe('engine/block3c1 (Ranks, Progressive Slots, Non-Destructive Holdings & 
     expect(getEmpireRankProgress(state).currentRank.id).toBe('entrepreneur');
     expect(getMaxBusinessSlots(state)).toBe(5);
 
-    // Give enough money for 5 Coffee Chains without crossing Businessman ($150K)
-    state = withBalance(state, '12000.00');
+    // Give enough money for 5 Coffee Chains ($17.5K) without crossing Businessman ($150K)
+    state = withBalance(state, '30000.00');
     for (let i = 0; i < 5; i += 1) {
       const bought = buyBusiness(state, 'coffee_chain', `Cafe ${i + 1}`, START_MS + i + 1);
       expect(bought.ok).toBe(true);
@@ -106,7 +106,7 @@ describe('engine/block3c1 (Ranks, Progressive Slots, Non-Destructive Holdings & 
   });
 
   it('creates non-destructive Holdings consuming 0 extra slots, prevents double-counting, and supports rename/add/remove/upgrade/dissolve', () => {
-    let state = withBalance(createInitialGameState(202, START_MS, 'HoldingBoss'), '5000000.00');
+    let state = withBalance(createInitialGameState(202, START_MS, 'HoldingBoss'), '50000000.00');
     const c1 = buyBusiness(state, 'coffee_chain', 'Roast One', START_MS + 10);
     expect(c1.ok).toBe(true);
     if (!c1.ok) return;

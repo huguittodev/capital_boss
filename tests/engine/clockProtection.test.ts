@@ -21,8 +21,8 @@ describe('engine/clockProtection (Block 3.0.5)', () => {
       ...base,
       profile: {
         ...base.profile,
-        balance: '5000000.00',
-        totalEarnedLifetime: '5000000.00',
+        balance: '25000000.00',
+        totalEarnedLifetime: '25000000.00',
       },
     };
   }

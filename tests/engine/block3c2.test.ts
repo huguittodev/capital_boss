@@ -387,7 +387,7 @@ describe('engine/block3c2 (Auction & Restoration House)', () => {
   });
 
   it('applies Ecosystem Links bonuses within caps and migrates v7 -> v8 saves cleanly', () => {
-    let state = withBalance(createInitialGameState(999, START_MS, 'EcoMigration'), '2500000.00');
+    let state = withBalance(createInitialGameState(999, START_MS, 'EcoMigration'), '15000000.00');
     const auc = buyBusiness(state, 'auction_house', 'Prestige Auction', START_MS + 10);
     const ev = buyBusiness(auc.ok ? auc.state : state, 'ev_automaker', 'Volt Works', START_MS + 20);
     const coffee = buyBusiness(ev.ok ? ev.state : state, 'coffee_chain', 'Bean Roast', START_MS + 30);
@@ -447,7 +447,7 @@ describe('engine/block3c2 (Auction & Restoration House)', () => {
   });
 
   it('executes unique themed Merger Operations cleanly with deterministic payouts & permanent capped revenue boost', () => {
-    let state = withBalance(createInitialGameState(1212, START_MS, 'MergerExec'), '25000000.00');
+    let state = withBalance(createInitialGameState(1212, START_MS, 'MergerExec'), '150000000.00');
     const c1 = buyBusiness(state, 'coffee_chain', 'Cafe One', START_MS + 1);
     const c2 = buyBusiness(c1.ok ? c1.state : state, 'coffee_chain', 'Cafe Two', START_MS + 2);
     const st1 = buyBusiness(c2.ok ? c2.state : state, 'game_studio', 'Studio One', START_MS + 3);

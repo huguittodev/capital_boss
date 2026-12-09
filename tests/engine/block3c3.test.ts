@@ -36,8 +36,8 @@ function withBalance(state: GameState, balance: string): GameState {
 describe('engine/block3c3 (Global Airline)', () => {
   const START_MS = FIXTURE_BASE_MS;
 
-  it('opens global_airline at $4.5M with Europe unlocked and profitable starter MAD-LHR route', () => {
-    let state = withBalance(createInitialGameState(1001, START_MS, 'SkyBoss'), '50000000.00');
+  it('opens global_airline with Europe unlocked and profitable starter MAD-LHR route', () => {
+    let state = withBalance(createInitialGameState(1001, START_MS, 'SkyBoss'), '500000000.00');
     const opened = buyBusiness(state, 'global_airline', 'Iberia Horizon', START_MS + 10);
     expect(opened.ok).toBe(true);
     if (!opened.ok) return;
@@ -50,21 +50,27 @@ describe('engine/block3c3 (Global Airline)', () => {
     expect(biz.airlineState!.ownedFleet.regional).toBe(1);
 
     const hourly = getBusinessHourlyNumbers(biz, state.economy, START_MS + 10, state.businesses);
-    expect(Number(hourly.hourlyNetProfit)).toBeGreaterThan(10000);
+    expect(Number(hourly.hourlyNetProfit)).toBeGreaterThan(500000);
   });
 
   it('supports batch aircraft buying (x1/x5), hangar capacity caps, and hub upgrades', () => {
-    let state = withBalance(createInitialGameState(1002, START_MS, 'FleetMgr'), '500000000.00');
+    let state = withBalance(createInitialGameState(1002, START_MS, 'FleetMgr'), '5000000000.00');
     const opened = buyBusiness(state, 'global_airline', 'EuroWing', START_MS);
     if (!opened.ok) throw new Error('open failed');
     state = opened.state;
     const bizId = opened.business.id;
 
-    // Lv 1 has capacity 6 (1 starter + 5 room left). Buying 5 succeeds; buying another fails.
+    // Lv 1 has capacity 8 (1 starter + 7 room left). Buying 5 + 1 + 1 succeeds; buying another fails.
     const buy5 = buyAirlineAircraftBatch(state, bizId, 'regional', 5, START_MS + 10);
     expect(buy5.ok).toBe(true);
     if (!buy5.ok) return;
     state = buy5.state;
+
+    const buy2More = buyAirlineAircraftBatch(state, bizId, 'regional', 1, START_MS + 12);
+    const buy3More = buyAirlineAircraftBatch(buy2More.ok ? buy2More.state : state, bizId, 'regional', 1, START_MS + 14);
+    expect(buy2More.ok && buy3More.ok).toBe(true);
+    if (!buy3More.ok) return;
+    state = buy3More.state;
 
     const overflow = buyAirlineAircraftBatch(state, bizId, 'regional', 1, START_MS + 20);
     expect(overflow.ok).toBe(false);
@@ -76,18 +82,18 @@ describe('engine/block3c3 (Global Airline)', () => {
     const earlyWidebody = buyAirlineAircraftBatch(state, bizId, 'widebody', 1, START_MS + 25);
     expect(earlyWidebody.ok).toBe(false);
 
-    // Upgrade Hub Lv 1 -> 2 -> 3 unlocks capacity 18 & widebody jets
+    // Upgrade Hub Lv 1 -> 2 -> 3 unlocks capacity 24 & widebody jets
     state = upgradeBusiness(state, bizId, START_MS + 30).state;
     state = upgradeBusiness(state, bizId, START_MS + 40).state;
     const metrics = getAirlineMetrics(state.businesses[0]!.airlineState!);
-    expect(metrics.fleetCapacity).toBe(18);
+    expect(metrics.fleetCapacity).toBe(24);
 
     const buyWide = buyAirlineAircraftBatch(state, bizId, 'widebody', 2, START_MS + 50);
     expect(buyWide.ok).toBe(true);
   });
 
   it('unlocks regions, enforces route range limits, swaps aircraft & models (freighter cargo bonus)', () => {
-    let state = withBalance(createInitialGameState(1003, START_MS, 'NetworkCEO'), '1000000000.00');
+    let state = withBalance(createInitialGameState(1003, START_MS, 'NetworkCEO'), '10000000000.00');
     const opened = buyBusiness(state, 'global_airline', 'Intercon Air', START_MS);
     if (!opened.ok) throw new Error('open failed');
     state = opened.state;
@@ -144,7 +150,7 @@ describe('engine/block3c3 (Global Airline)', () => {
   });
 
   it('protects offline players with a 65% fleet health floor and supports Operations Director auto-maintenance', () => {
-    let state = withBalance(createInitialGameState(1004, START_MS, 'OfflinePilot'), '200000000.00');
+    let state = withBalance(createInitialGameState(1004, START_MS, 'OfflinePilot'), '2000000000.00');
     const opened = buyBusiness(state, 'global_airline', 'Steady Air', START_MS);
     if (!opened.ok) throw new Error('open failed');
     state = opened.state;
@@ -176,7 +182,7 @@ describe('engine/block3c3 (Global Airline)', () => {
   });
 
   it('activates automatic airline synergies and migrates v8 -> v9 saves cleanly', () => {
-    let state = withBalance(createInitialGameState(1005, START_MS, 'SynergyPilot'), '100000000.00');
+    let state = withBalance(createInitialGameState(1005, START_MS, 'SynergyPilot'), '1000000000.00');
     const air = buyBusiness(state, 'global_airline', 'AeroGlobal', START_MS);
     const cof = buyBusiness(air.ok ? air.state : state, 'coffee_chain', 'SkyCoffee', START_MS + 1);
     if (!air.ok || !cof.ok) throw new Error('open failed');

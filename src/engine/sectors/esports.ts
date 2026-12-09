@@ -51,13 +51,13 @@ export function getEsportsMetrics(esports: EsportsClubState): EsportsMetrics {
 
   const powerBoost = toDecimal(1).plus(toDecimal(teamPower).times('0.015'));
   const sponsorDec = toDecimal(esports.fans)
-    .times('8.00')
-    .plus(toDecimal(esports.trophies).times('15000.00'))
+    .times(ESPORTS_CLUB_CONFIG.SPONSOR_HOURLY_PER_FAN)
+    .plus(toDecimal(esports.trophies).times(ESPORTS_CLUB_CONFIG.TROPHY_HOURLY_BONUS))
     .times(powerBoost);
 
   const attendanceFactor = Math.min(1.5, 0.4 + esports.fans / 40_000);
   const arenaRevDec = toDecimal(esports.arenaLevel)
-    .times('18000.00')
+    .times(ESPORTS_CLUB_CONFIG.ARENA_HOURLY_REVENUE_PER_LEVEL)
     .times(toDecimal(attendanceFactor));
 
   const overheadDec = toDecimal(ESPORTS_CLUB_CONFIG.ARENA_HOURLY_OVERHEAD_PER_LEVEL).times(

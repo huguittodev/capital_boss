@@ -37,7 +37,7 @@ describe('engine/block3c4 (Digital Neobank)', () => {
   const START_MS = FIXTURE_BASE_MS;
 
   it('opens neobank with balanced Assets = Liabilities + Equity and excludes deposits from personal cash & net worth', () => {
-    const startCash = '50000000.00';
+    const startCash = '1000000000.00';
     let state = withBalance(createInitialGameState(2001, START_MS, 'BankFounder'), startCash);
     const netWorthBefore = getNetWorth(state);
 
@@ -58,17 +58,17 @@ describe('engine/block3c4 (Digital Neobank)', () => {
       NEOBANK_CONFIG.MIN_LIQUIDITY_RESERVE_RATIO * 100,
     );
 
-    // Deposits ($36M+) must NOT leak into player balance or inflate net worth above starting cash
-    expect(state.profile.balance).toBe('35000000.00');
+    // Deposits ($850M+) must NOT leak into player balance or inflate net worth above starting cash
+    expect(state.profile.balance).toBe('700000000.00');
     expect(Number(getNetWorth(state))).toBeLessThanOrEqual(Number(netWorthBefore));
 
     // Starter spread yields positive net hourly profit
     const hourly = getBusinessHourlyNumbers(biz, state.economy, START_MS + 10, state.businesses);
-    expect(Number(hourly.hourlyNetProfit)).toBeGreaterThan(50000);
+    expect(Number(hourly.hourlyNetProfit)).toBeGreaterThan(1_000_000);
   });
 
   it('adjusts spread via deposit/loan rates and enforces >=18% reserve floor across credit tiers', () => {
-    let state = withBalance(createInitialGameState(2002, START_MS, 'SpreadMaster'), '50000000.00');
+    let state = withBalance(createInitialGameState(2002, START_MS, 'SpreadMaster'), '1000000000.00');
     const opened = buyBusiness(state, 'neobank', 'SpreadBank', START_MS);
     if (!opened.ok) throw new Error('open failed');
     state = opened.state;
@@ -98,7 +98,7 @@ describe('engine/block3c4 (Digital Neobank)', () => {
   });
 
   it('unlocks fee products gated by charter level and handles voluntary equity injection without net-worth inflation', () => {
-    let state = withBalance(createInitialGameState(2003, START_MS, 'CapitalAllocator'), '200000000.00');
+    let state = withBalance(createInitialGameState(2003, START_MS, 'CapitalAllocator'), '5000000000.00');
     const opened = buyBusiness(state, 'neobank', 'CharterBank', START_MS);
     if (!opened.ok) throw new Error('open failed');
     state = opened.state;
@@ -134,7 +134,7 @@ describe('engine/block3c4 (Digital Neobank)', () => {
   });
 
   it('grows customer deposits offline across ticks and auto-shields subprime during contraction once CRO is hired', () => {
-    let state = withBalance(createInitialGameState(2004, START_MS, 'RiskBoss'), '250000000.00');
+    let state = withBalance(createInitialGameState(2004, START_MS, 'RiskBoss'), '5000000000.00');
     const opened = buyBusiness(state, 'neobank', 'FortressBank', START_MS);
     if (!opened.ok) throw new Error('open failed');
     state = opened.state;
@@ -199,7 +199,7 @@ describe('engine/block3c4 (Digital Neobank)', () => {
   });
 
   it('activates neobank + saas_startup synergy and migrates RAW_V9_SAVE cleanly to v10', () => {
-    let state = withBalance(createInitialGameState(2005, START_MS, 'FintechBoss'), '250000000.00');
+    let state = withBalance(createInitialGameState(2005, START_MS, 'FintechBoss'), '5000000000.00');
     const b1 = buyBusiness(state, 'neobank', 'NeoAlpha', START_MS + 10);
     if (!b1.ok) throw new Error('open bank failed');
     state = b1.state;

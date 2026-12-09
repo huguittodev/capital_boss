@@ -52,22 +52,22 @@ describe('engine/block3e (Business Empire Pacing, Voluntary Ad Boosts & Badges)'
     const lateLv1 = getBusinessUpgradeDurationSeconds('global_airline', 1);
     const lateLv10 = getBusinessUpgradeDurationSeconds('ai_lab', 10);
 
-    expect(starterLv1).toBe(120); // 2 min
-    expect(starterLv5).toBeGreaterThanOrEqual(3600); // >= 1h
+    expect(starterLv1).toBe(300); // 5 min
+    expect(starterLv5).toBeGreaterThanOrEqual(14400); // >= 4h
     expect(starterLv11).toBe(172800); // 48h (2d)
     expect(midLv1).toBeGreaterThan(starterLv1);
     expect(lateLv1).toBeGreaterThan(midLv1);
-    expect(lateLv10).toBe(259200); // 72h (3d)
+    expect(lateLv10).toBe(216000); // 60h (2d 12h)
   });
 
   it('queues timed business upgrades, blocks duplicates, speeds up -50% via rewarded ad, and completes in advanceSimulationTo', () => {
-    let state = withBalance(createInitialGameState(4001, START_MS, 'TimerBoss'), '150000000.00');
+    let state = withBalance(createInitialGameState(4001, START_MS, 'TimerBoss'), '2000000000.00');
     const bought = buyBusiness(state, 'coffee_chain', 'Timer Cafe', START_MS);
     if (!bought.ok) throw new Error(`Expected buyBusiness ok, got ${bought.reason}`);
     state = bought.state;
     const bizId = bought.business.id;
 
-    // First timed upgrade on coffee_chain Lv.1 -> 120s (2m).
+    // First timed upgrade on coffee_chain Lv.1 -> 300s (5m).
     const started1 = startBusinessUpgrade(state, bizId, START_MS);
     if (!started1.ok) throw new Error(`Expected startBusinessUpgrade ok, got ${started1.reason}`);
     expect(started1.business.pendingUpgrade).toBeTruthy();
@@ -87,7 +87,7 @@ describe('engine/block3e (Business Empire Pacing, Voluntary Ad Boosts & Badges)'
     expect(afterLv2.level).toBe(2);
     expect(afterLv2.pendingUpgrade).toBeNull();
 
-    // Verify 30m minimum reduction rule completes a short Lv.2 wait (300s) immediately.
+    // Verify 30m minimum reduction rule completes a short Lv.2 wait (900s) immediately.
     const started2 = startBusinessUpgrade(sim1.state, bizId, completesAt);
     if (!started2.ok) throw new Error(`Expected Lv.2 start ok, got ${started2.reason}`);
     const speedRes = speedUpBusinessUpgrade(started2.state, bizId, 'reward-speedup-1', completesAt + 5000);
@@ -99,7 +99,7 @@ describe('engine/block3e (Business Empire Pacing, Voluntary Ad Boosts & Badges)'
     const replay = speedUpBusinessUpgrade(speedRes.state, bizId, 'reward-speedup-1', completesAt + 6000);
     expect(replay.ok).toBe(false);
 
-    // Test multi-hour upgrade (global_airline Lv.4 -> 14400s = 4h) reduces by -50% rather than completing at once.
+    // Test multi-hour upgrade (global_airline Lv.4 -> 18000s = 5h) reduces by -50% rather than completing at once.
     const airlineBuy = buyBusiness(speedRes.state, 'global_airline', 'SkyOne', completesAt + 7000);
     if (!airlineBuy.ok) throw new Error(`Expected airline buy ok, got ${airlineBuy.reason}`);
     const airlineId = airlineBuy.business.id;
@@ -114,13 +114,13 @@ describe('engine/block3e (Business Empire Pacing, Voluntary Ad Boosts & Badges)'
     const lv4Now = s.lastTickAtMs;
     const lv4Start = startBusinessUpgrade(s, airlineId, lv4Now);
     if (!lv4Start.ok) throw new Error(`Expected airline lv.4 start ok, got ${lv4Start.reason}`);
-    expect(lv4Start.business.pendingUpgrade!.completesAtMs - lv4Now).toBe(14400 * 1000);
+    expect(lv4Start.business.pendingUpgrade!.completesAtMs - lv4Now).toBe(18000 * 1000);
 
     const lv4Speed = speedUpBusinessUpgrade(lv4Start.state, airlineId, 'reward-speedup-lv4', lv4Now);
     if (!lv4Speed.ok) throw new Error(`Expected airline lv.4 speedup ok, got ${lv4Speed.reason}`);
     expect(lv4Speed.completed).toBe(false);
     const halvedEndsAt = lv4Speed.state.businesses.find((b) => b.id === airlineId)!.pendingUpgrade!.completesAtMs;
-    expect(halvedEndsAt - lv4Now).toBe(7200 * 1000);
+    expect(halvedEndsAt - lv4Now).toBe(9000 * 1000);
   });
 
   it('applies non-stackable 6x tap multiplier for 30s, hides during cooldown, and unlocks afterward', () => {
@@ -201,7 +201,7 @@ describe('engine/block3e (Business Empire Pacing, Voluntary Ad Boosts & Badges)'
     );
     expect(
       toDecimal(boostedBizNums.hourlyRevenue).div(toDecimal(baseBizNums.hourlyRevenue)).toNumber(),
-    ).toBeCloseTo(1.3, 4);
+    ).toBeCloseTo(1.4, 4);
 
     // Simulate 5h (4h boosted + 1h normal) and verify income boost stops after 4h.
     const simRes = advanceSimulationTo(boosted.state, START_MS + 5 * 3_600_000);
@@ -264,14 +264,14 @@ describe('engine/block3e (Business Empire Pacing, Voluntary Ad Boosts & Badges)'
     const actionable = getBusinessActionableCount(biz, rich.profile.balance, START_MS);
     expect(actionable).toBeGreaterThanOrEqual(1);
 
-    // Owning coffee_chain, auction_house ($3k) & game_studio ($18k) at $50k hides "New" because next unowned is saas_startup ($85k).
+    // Owning coffee_chain ($3.5k), auction_house ($15k) & game_studio ($65k) at $250k hides "New" because next unowned is saas_startup ($300k).
     const simulatedOwnedEarly = [
       { sectorId: 'coffee_chain' },
       { sectorId: 'auction_house' },
       { sectorId: 'game_studio' },
     ] as const;
-    expect(hasAffordableNewBusiness(simulatedOwnedEarly, '50000.00', 5)).toBe(false);
-    expect(hasAffordableNewBusiness(simulatedOwnedEarly, '85000.00', 5)).toBe(true);
+    expect(hasAffordableNewBusiness(simulatedOwnedEarly, '250000.00', 5)).toBe(false);
+    expect(hasAffordableNewBusiness(simulatedOwnedEarly, '300000.00', 5)).toBe(true);
 
     // Owning all 11 sectors never triggers "New" even with huge wealth & open slots.
     const allOwned = BUSINESS_CATEGORIES.map((c) => ({ sectorId: c.sectorId }));

@@ -57,5 +57,22 @@ Boundaries processed chronologically inside $[t_{\text{start}}, t_{\text{end}}]$
   - `v9`: Block 3C.3 `global_airline` 6 regions, 18 airports, 4 aircraft classes with batch buying, Low-Cost / Executive / Cargo route models, safe offline fleet wear floor (65%), and Operations Director automation.
   - `v10`: Block 3C.4 `neobank` double-entry balance sheet (customer deposits strictly excluded from net worth/player balance), deposit/loan spreads, credit tiers with >=18% liquidity reserve floor, 4 fintech products, equity injections, Charter upgrades, and Lv 2 Chief Risk Officer contraction auto-shield.
   - `v11`: Block 3D `property_developer`, `fashion_house`, `ai_lab` + Coffee Franchise scaling (`0..5`) & EV Market Strategy / Supercharger Network (`0..5`).
-  - `v12`: Block 3E Business Empire pacing (`pendingUpgrade` multi-minute/hour/day upgrade queues with `-50%` rewarded speedup), `adBoosts` (`6x` 30s click boost, `+30%` 4h business income boost, idempotent `2x` offline ad double), actionable badges/selectors, and interactive launch readiness telemetry.
+  - `v12`: Block 3E Business Empire pacing (`pendingUpgrade` multi-minute/hour/day upgrade queues with `-50%` rewarded speedup), `adBoosts` (`6x` 30s click boost with 90s cooldown, `+40%` 4h business income boost, idempotent `2x` offline ad double), hard clicker curve, monotonic 11-sector progression ladder, actionable badges/selectors, and interactive launch readiness telemetry.
 - Pure incremental migrations (`migrateRawGameState` in `src/engine/migrations.ts`) upgrade `v1 -> v2 -> v3 -> v4 -> v5 -> v6 -> v7 -> v8 -> v9 -> v10 -> v11 -> v12` (lossless `platinum_ingot -> silver` `1:20` conversion + fair-anchored `market.commodities` initialization + lossless Block 3B Game Studio & SaaS field normalization + pre-v7 slot preservation + `holdings`/`ecosystemLinks` + `auction_house` + `global_airline` + `neobank` + Block 3D normalization + `pendingUpgrade`/`adBoosts` normalization) and reject future unknown versions (`incompatible_version`) or malformed payloads (`corrupted`).
+
+## 7. Sweet-Spot Difficulty & 11-Sector Progression Ladder
+- **Balanced Clicker Curve (`ECONOMY_CONFIG`):** Starts at `$1.00/tap` (Lv 1 -> Lv 2 costs `$150`, rewarding early Session-1 progress in ~40s without ads; Lv 5 pays `$7.00/tap` at `$10.5K` cumulative cost, capped at Lv 20). One 30s `6x` rewarded click ad yields ~$750–$900 at Lv 1, creating strong voluntary incentive while still taking meaningful progress or smart upgrades to open the `$3,500` first business.
+- **Upgrade Wait Timers (`src/config/upgradeTimers.ts`):** `5m -> 48h` (Starter), `10m -> 72h` (Mid), `15m -> 96h / 4d` (Late / Holdings), paired with `-50%` rewarded ad speedups (minimum 30m cut).
+- **Monotonic 11-Sector Ladder:**
+  1. Coffee Chain (`$3.5K` open, ~$414/h Lv 1 -> ~$54.6K/h max)
+  2. Auction House (`$15K` open, ~$1.32K/h Lv 1 -> ~$162K/h passive + flips)
+  3. Game Studio (`$65K` open, ~$4.4K/h Lv 1 Indie -> ~$2.2M/h max)
+  4. Cloud SaaS (`$300K` open, ~$12K/h Lv 1 -> ~$12.8M/h max)
+  5. EV Automaker (`$1.4M` open, ~$44K/h Lv 1 -> ~$48.5M/h max)
+  6. Esports Club (`$5M` open, ~$98K/h Lv 1 -> ~$67M+/h max)
+  7. Property Developer (`$16M` open, ~$315K/h Lv 1 -> ~$257M/h max)
+  8. Fashion House (`$50M` open, ~$839K/h Lv 1 -> ~$321M–$590M/h max)
+  9. Global Airline (`$125M` open, ~$1.52M/h Lv 1 -> ~$900M+/h max)
+  10. Digital Neobank (`$300M` open, Charter Lv 1..20, ~$1.90M/h Lv 1 -> ~$650M–$1.1B/h mid-late Lv 15–16 -> ~$3.2B+/h max)
+  11. AI Lab (`$900M` open, Cluster Lv 1..15 + Frontier AI, ~$5.9M/h Lv 1 -> ~$10B–$13.9B/h max)
+- **Empire Rank Milestones (`EMPIRE_RANKS_CATALOG`):** `$0` (5 slots) -> `$150K` (8) -> `$10M` (12) -> `$1.5B` (18) -> `$300B` (25 slots).

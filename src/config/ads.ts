@@ -22,10 +22,10 @@ export const AD_BOOST_CONFIG = {
   /** 6x click payout during active 30-second tap boost (non-stackable). */
   TAP_BOOST_MULTIPLIER: 6,
   TAP_BOOST_DURATION_MS: 30_000,
-  /** Cooldown (3 minutes) after tap boost ends during which the tap ad button stays hidden. */
-  TAP_BOOST_COOLDOWN_MS: 180_000,
-  /** +30% business revenue boost for 4 hours. */
-  INCOME_BOOST_BONUS_RATIO: 0.3,
+  /** Cooldown (90 seconds) after tap boost ends during which the tap ad button stays hidden. */
+  TAP_BOOST_COOLDOWN_MS: 90_000,
+  /** +40% business revenue boost for 4 hours. */
+  INCOME_BOOST_BONUS_RATIO: 0.4,
   INCOME_BOOST_DURATION_MS: 4 * 3_600_000,
   /** Cuts remaining business upgrade wait time by 50% (minimum 30 minutes reduction). */
   UPGRADE_SPEEDUP_RATIO: 0.5,

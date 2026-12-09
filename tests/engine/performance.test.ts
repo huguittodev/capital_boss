@@ -26,13 +26,13 @@ import { FIXTURE_BASE_MS } from '../fixtures/saves';
 
 function createHeavyLateGameState(startMs: number): GameState {
   let state = createInitialGameState(4242, startMs, 'MegaTycoon');
-  // Seed $50B balance & lifetime so all 25 business slots unlock cleanly
+  // Seed $600B balance & lifetime so all 25 business slots unlock cleanly (Capital Boss rank >= $500B)
   state = {
     ...state,
     profile: {
       ...state.profile,
-      balance: '50000000000.00',
-      totalEarnedLifetime: '50000000000.00',
+      balance: '600000000000.00',
+      totalEarnedLifetime: '600000000000.00',
     },
   };
   state = syncEmpireProgression(state, startMs);
