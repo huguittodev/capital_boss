@@ -1,3 +1,4 @@
+import { BUSINESS_CATEGORIES } from '@/config/businesses';
 import { ECONOMY_CONFIG } from '@/config/economy';
 import { CYCLE_ORDER } from '@/config/livingEconomy';
 import { findEmpireRankSpec } from '@/config/ranks';
@@ -9,6 +10,7 @@ import {
   buyBusiness,
   claimOfflineAdDouble,
   createInitialGameState,
+  createTapRateLimiterState,
   getBusinessUpgradeCost,
   getBusinessesHourlyNetProfit,
   getNetWorth,
@@ -124,7 +126,7 @@ function advanceHorizonBlock(
 
 /**
  * Deterministic multi-day player progression bot stepping in realistic <= 8h intervals.
- * Compares baseline play vs voluntary AdMob usage (click 6x, +30% business income, -50% speedup, 2x offline).
+ * Compares baseline play vs voluntary AdMob usage (click 6x, +40% business income, -50% speedup, 2x offline).
  */
 function runPlayerSimulation(
   seed: number,
@@ -135,6 +137,7 @@ function runPlayerSimulation(
 ): SimulationResult[] {
   let state: GameState = createInitialGameState(seed, FIXTURE_BASE_MS, `Sim-${seed}`);
   let nowMs = FIXTURE_BASE_MS;
+  let tapLimiter = createTapRateLimiterState();
   let rewardSeq = 0;
   const snapshots: SimulationResult[] = [];
 
@@ -169,12 +172,18 @@ function runPlayerSimulation(
         if (tapBoost.ok) state = tapBoost.state;
       }
 
-      // Active taps during session (25 taps on early days, 5 taps later).
-      const tapsThisSession = day <= 5 ? 25 : 5;
+      // Active taps during session respecting the 10 CPS monotonic token bucket.
+      const tapsThisSession = day <= 5 ? 60 : 10;
       for (let t = 0; t < tapsThisSession; t += 1) {
-        state = performTap(state, nowMs + t * 500).state;
+        const tapMs = nowMs + t * 200;
+        const tapRes = performTap(state, tapMs, {
+          rateLimiter: tapLimiter,
+          monotonicNowMs: tapMs - FIXTURE_BASE_MS,
+        });
+        tapLimiter = tapRes.rateLimiter!;
+        state = tapRes.state;
       }
-      nowMs += tapsThisSession * 500;
+      nowMs += tapsThisSession * 200;
 
       // Upgrade clicker if cheap (< 35% of balance) on early days.
       const tapCost = getTapUpgradeCost(state.profile.tapLevel);
@@ -183,30 +192,23 @@ function runPlayerSimulation(
         if (upTap.ok) state = upTap.state;
       }
 
-      // Voluntary AdMob reward #3: +30% business income boost if owning companies.
+      // Voluntary AdMob reward #3: +40% business income boost if owning companies.
       if (useVoluntaryAds && state.businesses.length > 0 && session === 1) {
         rewardSeq += 1;
         const incBoost = activateBusinessIncomeAdBoost(state, `mc-inc-${rewardSeq}`, nowMs);
         if (incBoost.ok) state = incBoost.state;
       }
 
-      // Buy new company when affordable & within rank slot capacity.
+      // Buy new company when affordable & within rank slot capacity using live catalog prices.
       const maxSlots = state.empireProgression
         ? findEmpireRankSpec(state.empireProgression.unlockedRankId).maxBusinessSlots
         : 5;
       if (state.businesses.length < maxSlots) {
-        const candidates = [
-          { sectorId: 'coffee_chain', cost: '12000.00' },
-          { sectorId: 'game_studio', cost: '85000.00' },
-          { sectorId: 'saas_startup', cost: '450000.00' },
-          { sectorId: 'ev_automaker', cost: '2500000.00' },
-          { sectorId: 'global_airline', cost: '18000000.00' },
-        ] as const;
-        for (const cand of candidates) {
+        for (const cand of BUSINESS_CATEGORIES) {
           if (
             state.businesses.length < maxSlots &&
             state.businesses.filter((b) => b.sectorId === cand.sectorId).length < 2 &&
-            gteMoney(state.profile.balance, cand.cost)
+            gteMoney(state.profile.balance, cand.fromCost)
           ) {
             const opened = buyBusiness(
               state,

@@ -48,6 +48,7 @@ import {
   configureAuctionAutoSeller as engineConfigureAuctionAutoSeller,
   createHolding as engineCreateHolding,
   createInitialGameState,
+  createTapRateLimiterState,
   dismissGameStudioDigest as engineDismissGameStudioDigest,
   dissolveHolding as engineDissolveHolding,
   establishEcosystemLink as engineEstablishEcosystemLink,
@@ -164,6 +165,7 @@ import {
   type SaasExecutiveRole,
   type SaasModuleId,
   type SaasPlanTier,
+  type TapRateLimiterState,
   type TransactionRecord,
   type VaultAssetId,
   type VaultExpansionPackageId,
@@ -202,7 +204,8 @@ interface GameStoreState {
 
   bootstrap: () => Promise<void>;
   clearAdError: () => void;
-  tap: () => MoneyString;
+  tap: () => MoneyString | null;
+  tapBatch: (count: number) => readonly MoneyString[];
   upgradeTap: () => boolean;
   buyBusiness: (sectorId: ActiveBusinessSectorId, customName?: string) => boolean;
   upgradeBusiness: (businessId: string) => boolean;
@@ -378,6 +381,11 @@ const SAVE_DEBOUNCE_MS = 1200;
 let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingSaveTransactions: TransactionRecord[] = [];
 let stateGeneration = 0;
+let tapRateLimiterState: TapRateLimiterState = createTapRateLimiterState();
+
+function resetTapRateLimiter(): void {
+  tapRateLimiterState = createTapRateLimiterState();
+}
 
 function cancelScheduledSave(): void {
   if (saveDebounceTimer !== null) {
@@ -487,6 +495,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       await soundService.init();
+      resetTapRateLimiter();
 
       const nowMs = sessionClock.syncOnResume();
       const [loadedPrefs, loadResult, loadedTx] = await Promise.all([
@@ -565,14 +574,66 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     tap: () => {
       const nowMs = sessionClock.nowMs();
-      const { state, earned } = enginePerformTap(get().gameState, nowMs);
+      const monoMs = sessionClock.monotonicNowMs();
+      const result = enginePerformTap(get().gameState, nowMs, {
+        rateLimiter: tapRateLimiterState,
+        monotonicNowMs: monoMs,
+      });
+      if (result.rateLimiter) {
+        tapRateLimiterState = result.rateLimiter;
+      }
+      if (!result.accepted) {
+        return null;
+      }
       soundService.playSfx('tap_money');
       set({
-        gameState: state,
+        gameState: result.state,
         isDirty: true,
         lastErrorReason: null,
       });
-      return earned;
+      return result.earned;
+    },
+
+    tapBatch: (count) => {
+      const safeCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+      if (safeCount === 0) {
+        return [];
+      }
+
+      const nowMs = sessionClock.nowMs();
+      const monoMs = sessionClock.monotonicNowMs();
+      let nextState = get().gameState;
+      let nextLimiter = tapRateLimiterState;
+      const earnedList: MoneyString[] = [];
+
+      for (let i = 0; i < safeCount; i += 1) {
+        const result = enginePerformTap(nextState, nowMs, {
+          rateLimiter: nextLimiter,
+          monotonicNowMs: monoMs,
+        });
+        if (result.rateLimiter) {
+          nextLimiter = result.rateLimiter;
+        }
+        if (!result.accepted) {
+          break;
+        }
+        nextState = result.state;
+        earnedList.push(result.earned);
+      }
+
+      tapRateLimiterState = nextLimiter;
+
+      if (earnedList.length === 0) {
+        return [];
+      }
+
+      soundService.playSfx('tap_money');
+      set({
+        gameState: nextState,
+        isDirty: true,
+        lastErrorReason: null,
+      });
+      return earnedList;
     },
 
     upgradeTap: () => commitEngineAction(engineUpgradeTapLevel(get().gameState, sessionClock.nowMs()), 'upgrade'),
@@ -1277,6 +1338,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const result = await importSaveData(rawJson, nowMs);
       if (result.ok) {
         stateGeneration += 1;
+        resetTapRateLimiter();
         const settled = settleTimeElapsed(result.state, nowMs);
         const recentTx = await loadRecentTransactions(30);
         set({
@@ -1300,6 +1362,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const result = await restorePreImportBackup(nowMs);
       if (result.ok) {
         stateGeneration += 1;
+        resetTapRateLimiter();
         const settled = settleTimeElapsed(result.state, nowMs);
         const recentTx = await loadRecentTransactions(30);
         set({
@@ -1321,6 +1384,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       pendingSaveTransactions = [];
       await clearAllSaveData();
       stateGeneration += 1;
+      resetTapRateLimiter();
       const nowMs = sessionClock.syncOnResume();
       const freshState = createInitialGameState(nowMs & 0xffffffff, nowMs);
       await saveGameSnapshot(freshState);

@@ -5,6 +5,7 @@
  */
 export interface SessionClock {
   nowMs: () => number;
+  monotonicNowMs: () => number;
   syncOnResume: () => number;
 }
 
@@ -23,12 +24,16 @@ export function createSessionClock(
   let anchorMonoMs = monotonicNow();
   let lastReturnedMs = anchorWallMs;
   let lastRawMonoMs = anchorMonoMs;
+  let lastMonotonicMs = anchorMonoMs;
 
   return {
     nowMs: () => {
       const currentMono = monotonicNow();
       const safeMono = currentMono >= lastRawMonoMs ? currentMono : lastRawMonoMs;
       lastRawMonoMs = safeMono;
+      if (safeMono > lastMonotonicMs) {
+        lastMonotonicMs = safeMono;
+      }
 
       const deltaMs = Math.max(0, Math.floor(safeMono - anchorMonoMs));
       const candidate = anchorWallMs + deltaMs;
@@ -37,9 +42,19 @@ export function createSessionClock(
       }
       return lastReturnedMs;
     },
+    monotonicNowMs: () => {
+      const currentMono = monotonicNow();
+      if (currentMono > lastMonotonicMs) {
+        lastMonotonicMs = currentMono;
+      }
+      return lastMonotonicMs;
+    },
     syncOnResume: () => {
       const nextWall = wallNow();
       const nextMono = monotonicNow();
+      if (nextMono > lastMonotonicMs) {
+        lastMonotonicMs = nextMono;
+      }
       anchorWallMs = nextWall;
       anchorMonoMs = nextMono;
       lastRawMonoMs = nextMono;

@@ -10,5 +10,6 @@ export * from './progression';
 export * from './sectors';
 export * from './selectors';
 export * from './simulation';
+export * from './tapRateLimiter';
 export * from './txHelpers';
 export * from './types';

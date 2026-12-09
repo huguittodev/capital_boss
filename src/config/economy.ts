@@ -23,6 +23,10 @@ export const ECONOMY_CONFIG = {
   TAP_REWARD_LATE_MULTIPLIER: '1.35',
   TAP_COST_LATE_MULTIPLIER: '3.00',
   MAX_TAP_LEVEL: 20,
+  /** Sustained tap rate ceiling enforced via monotonic token bucket. */
+  MAX_TAPS_PER_SECOND: 10,
+  /** Maximum simultaneous tap burst tokens (preserves 4-finger multitouch feel). */
+  TAP_BURST_CAPACITY: 4,
   /** Maximum active businesses in My Companies (expandable in future phases). */
   MAX_BUSINESS_SLOTS: 10,
   /** Resale recovery rate when selling purchased vehicles/yachts/aircraft. */

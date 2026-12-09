@@ -109,7 +109,7 @@ export function EarningsScreen() {
   const adBoosts = useGameStore((s) => s.gameState.adBoosts);
   const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
   const adWatchingPlacement = useGameStore((s) => s.adWatchingPlacement);
-  const tap = useGameStore((s) => s.tap);
+  const tapBatch = useGameStore((s) => s.tapBatch);
   const upgradeTap = useGameStore((s) => s.upgradeTap);
   const watchAdForTapBoost = useGameStore((s) => s.watchAdForTapBoost);
 
@@ -173,8 +173,13 @@ export function EarningsScreen() {
     const changed = event.nativeEvent.changedTouches;
     const touches =
       Array.isArray(changed) && changed.length > 0
-        ? changed.slice(0, 4)
+        ? changed.slice(0, ECONOMY_CONFIG.TAP_BURST_CAPACITY)
         : [event.nativeEvent];
+
+    const earnedList = tapBatch(touches.length);
+    if (earnedList.length === 0) {
+      return;
+    }
 
     const { width, height } = zoneSizeRef.current;
     const maxX = Math.max(20, width - 104);
@@ -182,8 +187,9 @@ export function EarningsScreen() {
 
     const spawned: FloatingCoinParticle[] = [];
 
-    for (const touch of touches) {
-      const earned = tap();
+    for (let i = 0; i < earnedList.length; i += 1) {
+      const touch = touches[i] ?? event.nativeEvent;
+      const earned = earnedList[i]!;
       const rawX = Number.isFinite(touch.locationX) ? touch.locationX : width / 2;
       const rawY = Number.isFinite(touch.locationY) ? touch.locationY : height / 2;
       const clampedX = Math.min(maxX, Math.max(20, rawX - 44));
@@ -195,9 +201,7 @@ export function EarningsScreen() {
       spawned.push({ id, x: clampedX, y: clampedY, label: formatted });
     }
 
-    if (spawned.length > 0) {
-      setParticles((prev) => [...prev, ...spawned].slice(-12));
-    }
+    setParticles((prev) => [...prev, ...spawned].slice(-12));
 
     glowOpacity.stopAnimation();
     Animated.sequence([

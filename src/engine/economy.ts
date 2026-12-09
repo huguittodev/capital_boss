@@ -36,6 +36,11 @@ import {
 } from './selectors';
 import { advanceSimulationTo } from './simulation';
 import {
+  consumeTapToken,
+  type TapRateLimiterConfig,
+  type TapRateLimiterState,
+} from './tapRateLimiter';
+import {
   createSequencedTransaction,
   generateDeterministicId,
   getDomainRng,
@@ -117,10 +122,42 @@ export function createInitialGameState(
   };
 }
 
+export interface PerformTapOptions {
+  readonly rateLimiter?: TapRateLimiterState;
+  readonly monotonicNowMs?: number;
+  readonly rateLimitConfig?: TapRateLimiterConfig;
+}
+
+export interface PerformTapResult {
+  readonly accepted: boolean;
+  readonly state: GameState;
+  readonly earned: MoneyString;
+  readonly rateLimiter?: TapRateLimiterState;
+}
+
 export function performTap(
   state: GameState,
   nowMs: TimestampMs,
-): { readonly state: GameState; readonly earned: MoneyString } {
+  options?: PerformTapOptions,
+): PerformTapResult {
+  let nextRateLimiter: TapRateLimiterState | undefined;
+  if (options?.rateLimiter) {
+    const consumed = consumeTapToken(
+      options.rateLimiter,
+      options.monotonicNowMs ?? nowMs,
+      options.rateLimitConfig,
+    );
+    nextRateLimiter = consumed.state;
+    if (!consumed.accepted) {
+      return {
+        accepted: false,
+        earned: ZERO_MONEY,
+        state,
+        rateLimiter: nextRateLimiter,
+      };
+    }
+  }
+
   const baseReward = getTapReward(state.profile.tapLevel);
   const boostActive = Boolean(state.adBoosts && nowMs < state.adBoosts.tapBoostEndsAtMs);
   const earned = boostActive && state.adBoosts
@@ -129,19 +166,30 @@ export function performTap(
   const nextBalance = addMoney(state.profile.balance, earned);
   const nextLifetime = addMoney(state.profile.totalEarnedLifetime, earned);
 
-  return {
-    earned,
-    state: {
-      ...state,
-      profile: {
-        ...state.profile,
-        balance: nextBalance,
-        totalEarnedLifetime: nextLifetime,
-        totalTaps: state.profile.totalTaps + 1,
-        baseTapReward: baseReward,
-      },
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+  const nextState: GameState = {
+    ...state,
+    profile: {
+      ...state.profile,
+      balance: nextBalance,
+      totalEarnedLifetime: nextLifetime,
+      totalTaps: state.profile.totalTaps + 1,
+      baseTapReward: baseReward,
     },
+  };
+
+  if (nextRateLimiter) {
+    return {
+      accepted: true,
+      earned,
+      state: nextState,
+      rateLimiter: nextRateLimiter,
+    };
+  }
+
+  return {
+    accepted: true,
+    earned,
+    state: nextState,
   };
 }
 
