@@ -1165,9 +1165,7 @@ export function migrateRawGameState(
         totalEarnedLifetime,
         totalTaps,
         tapLevel,
-        baseTapReward: isFiniteDecimalString(candidate.profile.baseTapReward)
-          ? candidate.profile.baseTapReward
-          : getTapReward(tapLevel),
+        baseTapReward: getTapReward(tapLevel),
         accruedFraction,
         claimedRewardIds: Array.isArray(candidate.profile.claimedRewardIds)
           ? candidate.profile.claimedRewardIds.filter((id): id is string => typeof id === 'string')

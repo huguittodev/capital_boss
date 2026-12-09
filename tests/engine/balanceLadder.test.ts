@@ -23,6 +23,7 @@ import {
   getTapUpgradeCost,
   hireCoffeeBarista,
   hireGameStudioStaff,
+  migrateRawGameState,
   performTap,
   releaseGameProject,
   setAiComputeMode,
@@ -41,7 +42,7 @@ import {
   type GameState,
 } from '@/engine';
 
-import { FIXTURE_BASE_MS } from '../fixtures/saves';
+import { FIXTURE_BASE_MS, RAW_V2_SAVE } from '../fixtures/saves';
 
 function withHugeBalance(balance: string, seed = 9001): GameState {
   const base = createInitialGameState(seed, FIXTURE_BASE_MS, 'BalanceBoss');
@@ -61,15 +62,15 @@ describe('engine/balanceLadder (Business Empire Difficulty & Monotonic Scaling)'
   it('enforces balanced clicker pacing where early upgrades feel rewarding and 1 tap ad cannot skip the first shop', () => {
     expect(getTapReward(1)).toBe('1.00');
     expect(getTapUpgradeCost(1)).toBe('150.00');
-    expect(getTapReward(5)).toBe('7.00');
+    expect(getTapReward(5)).toBe('9.00');
     expect(ECONOMY_CONFIG.MAX_TAP_LEVEL).toBe(20);
 
-    // Cumulative cost to reach Lv 5 ($7/click) is $10,500 ($150 + $650 + $2.2K + $7.5K).
+    // Cumulative cost to reach Lv 5 ($9/click) is $9,500 ($150 + $650 + $2.2K + $6.5K).
     let cumulativeCost = 0;
     for (let lv = 1; lv < 5; lv += 1) {
       cumulativeCost += Number(getTapUpgradeCost(lv));
     }
-    expect(cumulativeCost).toBe(10_500);
+    expect(cumulativeCost).toBe(9_500);
 
     // A single 30s 6x rewarded ad at Lv 1 (150 fast taps at 5 taps/s) earns $900, below the $3,500 first shop.
     const boosted = activateTapAdBoost(createInitialGameState(1, START_MS), 'bal-tap-1', START_MS);
@@ -255,5 +256,38 @@ describe('engine/balanceLadder (Business Empire Difficulty & Monotonic Scaling)'
     expect(PROPERTY_DEVELOPER_CONFIG.OPENING_COST).toBe('16000000.00');
     expect(FASHION_HOUSE_CONFIG.OPENING_COST).toBe('50000000.00');
     expect(GLOBAL_AIRLINE_CONFIG.OPENING_COST).toBe('125000000.00');
+  });
+
+  it('synchronizes stored baseTapReward cleanly when migrating or loading existing saves', () => {
+    // Legacy v2 save has tapLevel=5 and stale baseTapReward='14.42'
+    const migratedV2 = migrateRawGameState(RAW_V2_SAVE, START_MS);
+    expect(migratedV2.ok).toBe(true);
+    if (migratedV2.ok) {
+      expect(migratedV2.state.profile.tapLevel).toBe(5);
+      expect(migratedV2.state.profile.baseTapReward).toBe(getTapReward(5));
+      expect(migratedV2.state.profile.baseTapReward).toBe('9.00');
+      expect(migratedV2.state.profile.balance).toBe('125000.00');
+    }
+
+    // Current-schema save with old curve baseTapReward='7.00' at tapLevel=5 also syncs cleanly
+    const currentSave = createInitialGameState(7, START_MS, 'SyncBoss');
+    const staleCurrent = {
+      ...currentSave,
+      profile: {
+        ...currentSave.profile,
+        tapLevel: 5,
+        baseTapReward: '7.00',
+        balance: '42000.00',
+        totalTaps: 950,
+      },
+    };
+    const resynced = migrateRawGameState(staleCurrent, START_MS + 5_000);
+    expect(resynced.ok).toBe(true);
+    if (resynced.ok) {
+      expect(resynced.state.profile.tapLevel).toBe(5);
+      expect(resynced.state.profile.baseTapReward).toBe('9.00');
+      expect(resynced.state.profile.balance).toBe('42000.00');
+      expect(resynced.state.profile.totalTaps).toBe(950);
+    }
   });
 });
