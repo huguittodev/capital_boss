@@ -6,15 +6,17 @@ import {
   useFonts,
 } from '@expo-google-fonts/inter';
 import { NavigationBar } from 'expo-navigation-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AdBannerSlot } from '@/components/AdBannerSlot';
+import { AppLoadingScreen } from '@/components/AppLoadingScreen';
 import { OfflineEarningsModal } from '@/components/OfflineEarningsModal';
 import { OnboardingTutorialModal } from '@/components/OnboardingTutorialModal';
 import { useGameLoop } from '@/hooks/useGameLoop';
@@ -24,20 +26,48 @@ import { preloadAppAssets } from '@/services/assetPreloader';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors } from '@/theme';
 
+const MAX_BOOT_WAIT_MS = 9000;
+
 initI18n();
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   useGameLoop();
   const { t } = useTranslation();
   const adErrorCode = useGameStore((s) => s.adErrorCode);
   const clearAdError = useGameStore((s) => s.clearAdError);
+  const isHydrated = useGameStore((s) => s.isHydrated);
 
-  useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
   });
+
+  const [bootTimeoutReached, setBootTimeoutReached] = useState(false);
+  const [loadingScreenDismissed, setLoadingScreenDismissed] = useState(false);
+  const nativeSplashHiddenRef = useRef(false);
+
+  const hideNativeSplash = useCallback(() => {
+    if (nativeSplashHiddenRef.current) {
+      return;
+    }
+    nativeSplashHiddenRef.current = true;
+    void SplashScreen.hideAsync().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const splashSafetyTimer = setTimeout(hideNativeSplash, 1500);
+    const bootSafetyTimer = setTimeout(() => setBootTimeoutReached(true), MAX_BOOT_WAIT_MS);
+
+    return () => {
+      clearTimeout(splashSafetyTimer);
+      clearTimeout(bootSafetyTimer);
+    };
+  }, [hideNativeSplash]);
+
+  const isAppReady = ((fontsLoaded || Boolean(fontError)) && isHydrated) || bootTimeoutReached;
 
   useEffect(() => {
     void preloadAppAssets();
@@ -132,8 +162,19 @@ export default function RootLayout() {
           <Stack.Screen name="investing/crypto/[id]" />
         </Stack>
         <AdBannerSlot />
-        <OfflineEarningsModal />
-        <OnboardingTutorialModal />
+        {loadingScreenDismissed ? (
+          <>
+            <OfflineEarningsModal />
+            <OnboardingTutorialModal />
+          </>
+        ) : null}
+        {!loadingScreenDismissed ? (
+          <AppLoadingScreen
+            isAppReady={isAppReady}
+            onReadyToHideNativeSplash={hideNativeSplash}
+            onDismissed={() => setLoadingScreenDismissed(true)}
+          />
+        ) : null}
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

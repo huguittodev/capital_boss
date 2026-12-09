@@ -27,7 +27,8 @@
     "comingPhase2": "Disponible en Fase 2",
     "newBadge": "Nuevo",
     "of": "de",
-    "ok": "Entendido"
+    "ok": "Entendido",
+    "loading": "Cargando..."
   },
   "earnings": {
     "balanceLabel": "Saldo:",

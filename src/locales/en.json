@@ -27,7 +27,8 @@
     "comingPhase2": "Coming in Phase 2",
     "newBadge": "New",
     "of": "of",
-    "ok": "OK"
+    "ok": "OK",
+    "loading": "Loading..."
   },
   "earnings": {
     "balanceLabel": "Balance:",
