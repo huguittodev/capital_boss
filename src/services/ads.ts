@@ -14,6 +14,7 @@ import {
   subscribeAdConsent,
   type AdConsentSnapshot,
 } from '@/services/adConsent';
+import { soundService } from '@/services/sound';
 
 export type RewardedAdPlacement =
   | 'tap_boost_30s'
@@ -455,22 +456,27 @@ export class ExpoGoSafeAdsService implements AdsService {
         }
 
         // Expo Go dev-only preview delay + post-watch connectivity check.
-        await new Promise<void>((resolve) => setTimeout(resolve, 1200));
-        const onlineAfter = await this.checkConnectivity();
-        if (!onlineAfter) {
+        soundService.suspendForAd();
+        try {
+          await new Promise<void>((resolve) => setTimeout(resolve, 1200));
+          const onlineAfter = await this.checkConnectivity();
+          if (!onlineAfter) {
+            return {
+              rewarded: false,
+              rewardId,
+              placement,
+              errorCode: 'offline_no_internet',
+            };
+          }
+
           return {
-            rewarded: false,
+            rewarded: true,
             rewardId,
             placement,
-            errorCode: 'offline_no_internet',
           };
+        } finally {
+          soundService.resumeAfterAd();
         }
-
-        return {
-          rewarded: true,
-          rewardId,
-          placement,
-        };
       }
 
       return await new Promise<RewardedAdResult>((resolve) => {
@@ -490,11 +496,20 @@ export class ExpoGoSafeAdsService implements AdsService {
         let loaded = false;
         let earned = false;
         let settled = false;
+        let audioSuspended = false;
         const unsubs: (() => void)[] = [];
         let loadTimeoutHandle: ReturnType<typeof setTimeout> | null = null;
         let presentationTimeoutHandle: ReturnType<typeof setTimeout> | null = null;
 
+        const releaseAdAudio = () => {
+          if (audioSuspended) {
+            audioSuspended = false;
+            soundService.resumeAfterAd();
+          }
+        };
+
         const cleanup = () => {
+          releaseAdAudio();
           if (loadTimeoutHandle !== null) {
             clearTimeout(loadTimeoutHandle);
             loadTimeoutHandle = null;
@@ -545,6 +560,10 @@ export class ExpoGoSafeAdsService implements AdsService {
               finish({ rewarded: false, rewardId, placement, errorCode: 'ad_timeout' });
             }, AD_PRESENTATION_TIMEOUT_MS);
 
+            if (!audioSuspended) {
+              audioSuspended = true;
+              soundService.suspendForAd();
+            }
             void ad.show().catch(() => {
               finish({ rewarded: false, rewardId, placement, errorCode: 'ad_not_ready' });
             });
@@ -561,6 +580,7 @@ export class ExpoGoSafeAdsService implements AdsService {
 
         unsubs.push(
           ad.addAdEventListener(nativeAds.AdEventType.CLOSED, () => {
+            releaseAdAudio();
             if (!loaded || !earned) {
               finish({ rewarded: false, rewardId, placement, errorCode: 'user_dismissed' });
               return;

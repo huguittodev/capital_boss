@@ -23,6 +23,7 @@ import { useGameLoop } from '@/hooks/useGameLoop';
 import { initI18n } from '@/locales/i18n';
 import { bootstrapAdsAndConsent, refreshAdsIfNeeded } from '@/services/ads';
 import { preloadAppAssets } from '@/services/assetPreloader';
+import { soundService } from '@/services/sound';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors } from '@/theme';
 
@@ -74,6 +75,7 @@ export default function RootLayout() {
     void bootstrapAdsAndConsent();
 
     const sub = AppState.addEventListener('change', (nextState) => {
+      soundService.handleAppStateChange(nextState);
       if (nextState === 'active') {
         void refreshAdsIfNeeded();
       }
@@ -172,6 +174,12 @@ export default function RootLayout() {
           <AppLoadingScreen
             isAppReady={isAppReady}
             onReadyToHideNativeSplash={hideNativeSplash}
+            onStudioIntroStart={() => {
+              void soundService.init().then(() => soundService.playBrandIntro());
+            }}
+            onLoadingPhaseStart={() => {
+              void soundService.init().then(() => soundService.startMusic());
+            }}
             onDismissed={() => setLoadingScreenDismissed(true)}
           />
         ) : null}

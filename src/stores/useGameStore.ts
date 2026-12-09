@@ -178,12 +178,18 @@ import {
 } from '@/services/ads';
 import { analyticsService } from '@/services/analytics';
 import { sessionClock } from '@/services/sessionClock';
+import { DEFAULT_AUDIO_PREFERENCES } from '@/config/audio';
 import { soundService, type SfxKey } from '@/services/sound';
 
 const DEFAULT_PREFERENCES: Required<UserPreferences> = {
-  sfxEnabled: true,
-  musicEnabled: true,
-  hapticsEnabled: true,
+  audioEnabled: DEFAULT_AUDIO_PREFERENCES.audioEnabled,
+  sfxEnabled: DEFAULT_AUDIO_PREFERENCES.sfxEnabled,
+  musicEnabled: DEFAULT_AUDIO_PREFERENCES.musicEnabled,
+  introSoundEnabled: DEFAULT_AUDIO_PREFERENCES.introSoundEnabled,
+  hapticsEnabled: DEFAULT_AUDIO_PREFERENCES.hapticsEnabled,
+  masterVolume: DEFAULT_AUDIO_PREFERENCES.masterVolume,
+  musicVolume: DEFAULT_AUDIO_PREFERENCES.musicVolume,
+  sfxVolume: DEFAULT_AUDIO_PREFERENCES.sfxVolume,
   tutorialCompleted: false,
   language: i18n.language === 'es' ? 'es' : 'en',
 };
@@ -410,16 +416,24 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
   const commitEngineAction = (
     result: EngineResult<{ readonly transaction?: TransactionRecord }>,
-    successSfx: SfxKey,
+    successSfx: SfxKey | null,
   ): boolean => {
     if (!result.ok) {
-      soundService.playSfx('error');
+      soundService.playSfx(
+        result.reason === 'insufficient_funds' ? 'insufficient_funds' : 'ui_error',
+      );
       set({ lastErrorReason: result.reason });
       return false;
     }
 
-    soundService.playSfx(successSfx);
+    const prevRank = get().gameState.empireProgression?.unlockedRankId;
     const nextGameState = syncEmpireProgression(result.state, sessionClock.nowMs());
+    const nextRank = nextGameState.empireProgression?.unlockedRankId;
+    if (prevRank && nextRank && nextRank !== prevRank) {
+      soundService.playSfx('rank_up');
+    } else if (successSfx !== null) {
+      soundService.playSfx(successSfx);
+    }
     const txs = result.transaction ? [result.transaction] : [];
     const nextTransactions = prependTransactions(get().recentTransactions, txs);
     const persistBlocked = get().autosaveBlocked;
@@ -460,14 +474,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       if (!res.rewarded || res.placement !== placement || !res.rewardId) {
         set({ adErrorCode: res.errorCode ?? 'network_error' });
-        soundService.playSfx('error');
+        soundService.playSfx(res.errorCode === 'user_dismissed' ? 'ui_cancel' : 'ui_error');
         return false;
       }
       return commitEngineAction(buildResult(res.rewardId, sessionClock.nowMs()), sfx);
     } catch {
       if (stateGeneration === startGen) {
         set({ adErrorCode: 'network_error' });
-        soundService.playSfx('error');
+        soundService.playSfx('ui_error');
       }
       return false;
     } finally {
@@ -505,9 +519,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       ]);
 
       const mergedPrefs: Required<UserPreferences> = {
+        audioEnabled: loadedPrefs.audioEnabled ?? DEFAULT_PREFERENCES.audioEnabled,
         sfxEnabled: loadedPrefs.sfxEnabled ?? DEFAULT_PREFERENCES.sfxEnabled,
         musicEnabled: loadedPrefs.musicEnabled ?? DEFAULT_PREFERENCES.musicEnabled,
+        introSoundEnabled: loadedPrefs.introSoundEnabled ?? DEFAULT_PREFERENCES.introSoundEnabled,
         hapticsEnabled: loadedPrefs.hapticsEnabled ?? DEFAULT_PREFERENCES.hapticsEnabled,
+        masterVolume: loadedPrefs.masterVolume ?? DEFAULT_PREFERENCES.masterVolume,
+        musicVolume: loadedPrefs.musicVolume ?? DEFAULT_PREFERENCES.musicVolume,
+        sfxVolume: loadedPrefs.sfxVolume ?? DEFAULT_PREFERENCES.sfxVolume,
         tutorialCompleted: loadedPrefs.tutorialCompleted ?? DEFAULT_PREFERENCES.tutorialCompleted,
         language: loadedPrefs.language ?? DEFAULT_PREFERENCES.language,
       };
@@ -636,12 +655,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       return earnedList;
     },
 
-    upgradeTap: () => commitEngineAction(engineUpgradeTapLevel(get().gameState, sessionClock.nowMs()), 'upgrade'),
+    upgradeTap: () =>
+      commitEngineAction(engineUpgradeTapLevel(get().gameState, sessionClock.nowMs()), 'tap_upgrade'),
 
     buyBusiness: (sectorId, customName) => {
       const ok = commitEngineAction(
         engineBuyBusiness(get().gameState, sectorId, customName, sessionClock.nowMs()),
-        'buy_business',
+        'business_open',
       );
       if (ok) {
         analyticsService.track({ name: 'business_purchased', params: { sectorId } });
@@ -650,14 +670,17 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     upgradeBusiness: (businessId) =>
-      commitEngineAction(engineUpgradeBusiness(get().gameState, businessId, sessionClock.nowMs()), 'upgrade'),
+      commitEngineAction(
+        engineUpgradeBusiness(get().gameState, businessId, sessionClock.nowMs()),
+        'business_upgrade',
+      ),
 
     startBusinessUpgrade: (businessId) => {
       const nowMs = sessionClock.nowMs();
       const target = get().gameState.businesses.find((b) => b.id === businessId);
       const ok = commitEngineAction(
         engineStartBusinessUpgrade(get().gameState, businessId, nowMs),
-        'upgrade',
+        'project_started',
       );
       if (ok && target) {
         analyticsService.track({
@@ -680,25 +703,25 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!isTapAdBoostAvailable(get().gameState.adBoosts, sessionClock.nowMs())) {
         return false;
       }
-      return runRewardedPlacement('tap_boost_30s', 'offline_claim', (rewardId, nowMs) =>
+      return runRewardedPlacement('tap_boost_30s', 'rewarded_ad_success', (rewardId, nowMs) =>
         engineActivateTapAdBoost(get().gameState, rewardId, nowMs),
       );
     },
 
     watchAdForBusinessIncomeBoost: async () =>
-      runRewardedPlacement('income_boost_30pct_4h', 'offline_claim', (rewardId, nowMs) =>
+      runRewardedPlacement('income_boost_30pct_4h', 'income_boost', (rewardId, nowMs) =>
         engineActivateBusinessIncomeAdBoost(get().gameState, rewardId, nowMs),
       ),
 
     watchAdForUpgradeSpeedup: async (businessId) =>
-      runRewardedPlacement('upgrade_speedup', 'upgrade', (rewardId, nowMs) =>
+      runRewardedPlacement('upgrade_speedup', 'rewarded_ad_success', (rewardId, nowMs) =>
         engineSpeedUpBusinessUpgrade(get().gameState, businessId, rewardId, nowMs),
       ),
 
     watchAdForOfflineDouble: async () => {
       const pending = get().pendingOfflineModal;
       if (!pending) return false;
-      const ok = await runRewardedPlacement('offline_bonus_2x', 'offline_claim', (rewardId, nowMs) => {
+      const ok = await runRewardedPlacement('offline_bonus_2x', 'offline_income_claim', (rewardId, nowMs) => {
         if (get().pendingOfflineModal !== pending) {
           return { ok: false, reason: 'project_not_ready', state: get().gameState };
         }
@@ -730,31 +753,34 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     hireCoffeeBarista: (businessId) =>
-      commitEngineAction(engineHireCoffeeBarista(get().gameState, businessId, sessionClock.nowMs()), 'upgrade'),
+      commitEngineAction(
+        engineHireCoffeeBarista(get().gameState, businessId, sessionClock.nowMs()),
+        'employee_hire',
+      ),
 
     fireCoffeeBarista: (businessId) =>
-      commitEngineAction(engineFireCoffeeBarista(get().gameState, businessId), 'tap_money'),
+      commitEngineAction(engineFireCoffeeBarista(get().gameState, businessId), null),
 
     unlockCoffeeMenuItem: (businessId, itemId) =>
       commitEngineAction(
         engineUnlockCoffeeMenuItem(get().gameState, businessId, itemId, sessionClock.nowMs()),
-        'buy_business',
+        'product_launch',
       ),
 
     upgradeCoffeeFranchise: (businessId) =>
       commitEngineAction(
         engineUpgradeCoffeeFranchise(get().gameState, businessId, sessionClock.nowMs()),
-        'upgrade',
+        'business_upgrade',
       ),
 
     hireGameStudioStaff: (businessId, role) =>
       commitEngineAction(
         engineHireGameStudioStaff(get().gameState, businessId, role, sessionClock.nowMs()),
-        'upgrade',
+        'employee_hire',
       ),
 
     fireGameStudioStaff: (businessId, role) =>
-      commitEngineAction(engineFireGameStudioStaff(get().gameState, businessId, role), 'tap_money'),
+      commitEngineAction(engineFireGameStudioStaff(get().gameState, businessId, role), null),
 
     startGameProject: (businessId, title, genre, scope, focus, franchiseId) =>
       commitEngineAction(
@@ -768,148 +794,158 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           sessionClock.nowMs(),
           { franchiseId },
         ),
-        'buy_business',
+        'project_started',
       ),
 
     releaseGameProject: (businessId) =>
       commitEngineAction(
         engineReleaseGameProject(get().gameState, businessId, sessionClock.nowMs()),
-        'offline_claim',
+        'product_launch',
       ),
 
     patchPublishedGame: (businessId, gameId) =>
       commitEngineAction(
         enginePatchPublishedGame(get().gameState, businessId, gameId, sessionClock.nowMs()),
-        'upgrade',
+        'project_completed',
       ),
 
     boostPublishedGame: (businessId, gameId) =>
       commitEngineAction(
         engineBoostPublishedGame(get().gameState, businessId, gameId, sessionClock.nowMs()),
-        'upgrade',
+        'income_boost',
       ),
 
     releaseGameDlc: (businessId, gameId) =>
       commitEngineAction(
         engineReleaseGameDlc(get().gameState, businessId, gameId, sessionClock.nowMs()),
-        'buy_business',
+        'product_launch',
       ),
 
     retirePublishedGame: (businessId, gameId) =>
       commitEngineAction(
         engineRetirePublishedGame(get().gameState, businessId, gameId, sessionClock.nowMs()),
-        'tap_money',
+        null,
       ),
 
     dismissGameStudioDigest: (businessId) =>
-      commitEngineAction(engineDismissGameStudioDigest(get().gameState, businessId), 'tap_money'),
+      commitEngineAction(engineDismissGameStudioDigest(get().gameState, businessId), null),
 
     shipSaasFeature: (businessId) =>
-      commitEngineAction(engineShipSaasFeature(get().gameState, businessId, sessionClock.nowMs()), 'upgrade'),
+      commitEngineAction(
+        engineShipSaasFeature(get().gameState, businessId, sessionClock.nowMs()),
+        'product_launch',
+      ),
 
     runSaasGrowthCampaign: (businessId) =>
       commitEngineAction(
         engineRunSaasGrowthCampaign(get().gameState, businessId, sessionClock.nowMs()),
-        'buy_business',
+        'income_boost',
       ),
 
     hireSaasEngineer: (businessId) =>
-      commitEngineAction(engineHireSaasEngineer(get().gameState, businessId, sessionClock.nowMs()), 'upgrade'),
+      commitEngineAction(
+        engineHireSaasEngineer(get().gameState, businessId, sessionClock.nowMs()),
+        'employee_hire',
+      ),
 
     setSaasPlanTier: (businessId, planTier) =>
-      commitEngineAction(engineSetSaasPlanTier(get().gameState, businessId, planTier), 'tap_money'),
+      commitEngineAction(engineSetSaasPlanTier(get().gameState, businessId, planTier), null),
 
     unlockSaasModule: (businessId, moduleId) =>
       commitEngineAction(
         engineUnlockSaasModule(get().gameState, businessId, moduleId, sessionClock.nowMs()),
-        'buy_business',
+        'product_launch',
       ),
 
     resolveSaasSprint: (businessId, sprintId) =>
       commitEngineAction(
         engineResolveSaasSprint(get().gameState, businessId, sprintId, sessionClock.nowMs()),
-        'upgrade',
+        'project_completed',
       ),
 
     signSaasB2bContract: (businessId, contractId) =>
       commitEngineAction(
         engineSignSaasB2bContract(get().gameState, businessId, contractId, sessionClock.nowMs()),
-        'buy_business',
+        'contract_signed',
       ),
 
     hireSaasExecutive: (businessId, role) =>
       commitEngineAction(
         engineHireSaasExecutive(get().gameState, businessId, role, sessionClock.nowMs()),
-        'buy_business',
+        'employee_hire',
       ),
 
     setSaasCeoStrategy: (businessId, strategy) =>
-      commitEngineAction(engineSetSaasCeoStrategy(get().gameState, businessId, strategy), 'tap_money'),
+      commitEngineAction(engineSetSaasCeoStrategy(get().gameState, businessId, strategy), null),
 
     setSaasCeoBudgetCap: (businessId, cap) =>
-      commitEngineAction(engineSetSaasCeoBudgetCap(get().gameState, businessId, cap), 'tap_money'),
+      commitEngineAction(engineSetSaasCeoBudgetCap(get().gameState, businessId, cap), null),
 
     upgradeEvBatteryRd: (businessId) =>
-      commitEngineAction(engineUpgradeEvBatteryRd(get().gameState, businessId, sessionClock.nowMs()), 'upgrade'),
+      commitEngineAction(
+        engineUpgradeEvBatteryRd(get().gameState, businessId, sessionClock.nowMs()),
+        'project_completed',
+      ),
 
     unlockEvModel: (businessId, modelId) =>
       commitEngineAction(
         engineUnlockEvModel(get().gameState, businessId, modelId, sessionClock.nowMs()),
-        'buy_business',
+        'product_launch',
       ),
 
     selectEvModel: (businessId, modelId) =>
-      commitEngineAction(engineSelectEvModel(get().gameState, businessId, modelId), 'tap_money'),
+      commitEngineAction(engineSelectEvModel(get().gameState, businessId, modelId), null),
 
     setEvPricingMode: (businessId, pricingMode) =>
-      commitEngineAction(engineSetEvPricingMode(get().gameState, businessId, pricingMode), 'tap_money'),
+      commitEngineAction(engineSetEvPricingMode(get().gameState, businessId, pricingMode), null),
 
     upgradeEvChargerNetwork: (businessId) =>
       commitEngineAction(
         engineUpgradeEvChargerNetwork(get().gameState, businessId, sessionClock.nowMs()),
-        'upgrade',
+        'business_upgrade',
       ),
 
     signEsportsPlayer: (businessId, tier) =>
       commitEngineAction(
         engineSignEsportsPlayer(get().gameState, businessId, tier, sessionClock.nowMs()),
-        'buy_business',
+        'employee_hire',
       ),
 
     releaseEsportsPlayer: (businessId, playerId) =>
       commitEngineAction(
         engineReleaseEsportsPlayer(get().gameState, businessId, playerId),
-        'tap_money',
+        null,
       ),
 
     startEsportsTournament: (businessId, tournamentId) =>
       commitEngineAction(
         engineStartEsportsTournament(get().gameState, businessId, tournamentId, sessionClock.nowMs()),
-        'buy_business',
+        'project_started',
       ),
 
-    claimEsportsTournament: (businessId) =>
-      commitEngineAction(
-        engineClaimEsportsTournament(get().gameState, businessId, sessionClock.nowMs()),
-        'offline_claim',
-      ),
+    claimEsportsTournament: (businessId) => {
+      const res = engineClaimEsportsTournament(get().gameState, businessId, sessionClock.nowMs());
+      const sfx: SfxKey =
+        res.ok && res.placement === 1 ? 'tournament_win' : 'milestone_completed';
+      return commitEngineAction(res, sfx);
+    },
 
     refreshAuctionMarket: (businessId, expressPaid = false) =>
       commitEngineAction(
         engineRefreshAuctionMarket(get().gameState, businessId, sessionClock.nowMs(), expressPaid),
-        expressPaid ? 'buy_business' : 'tap_money',
+        expressPaid ? 'purchase_success' : null,
       ),
 
     inspectAuctionOffer: (businessId, offerId) =>
       commitEngineAction(
         engineInspectAuctionOffer(get().gameState, businessId, offerId, sessionClock.nowMs()),
-        'tap_money',
+        null,
       ),
 
     buyAuctionOfferDirect: (businessId, offerId) =>
       commitEngineAction(
         engineBuyAuctionOfferDirect(get().gameState, businessId, offerId, sessionClock.nowMs()),
-        'buy_business',
+        'auction_won',
       ),
 
     submitAuctionOfferBid: (businessId, offerId, bidPrice) => {
@@ -922,11 +958,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       );
       const ok = commitEngineAction(
         res,
-        res.ok && res.outcome === 'accepted'
-          ? 'buy_business'
-          : res.ok && res.outcome === 'walked_away'
-            ? 'error'
-            : 'tap_money',
+        res.ok && res.outcome === 'accepted' ? 'auction_won' : null,
       );
       return ok && res.ok ? res.outcome : null;
     },
@@ -934,43 +966,43 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     restoreAuctionPart: (businessId, lotId, partKey) =>
       commitEngineAction(
         engineRestoreAuctionPart(get().gameState, businessId, lotId, partKey, sessionClock.nowMs()),
-        'upgrade',
+        'project_completed',
       ),
 
     sellAuctionLotInstant: (businessId, lotId) =>
       commitEngineAction(
         engineSellAuctionLotInstant(get().gameState, businessId, lotId, sessionClock.nowMs()),
-        'offline_claim',
+        'sale_success',
       ),
 
     listAuctionLotForSale: (businessId, lotId) =>
       commitEngineAction(
         engineListAuctionLotForSale(get().gameState, businessId, lotId, sessionClock.nowMs()),
-        'tap_money',
+        null,
       ),
 
     claimAuctionListedLot: (businessId, lotId) =>
       commitEngineAction(
         engineClaimAuctionListedLot(get().gameState, businessId, lotId, sessionClock.nowMs()),
-        'offline_claim',
+        'sale_success',
       ),
 
     collectAuctionLotToGallery: (businessId, lotId) =>
       commitEngineAction(
         engineCollectAuctionLotToGallery(get().gameState, businessId, lotId, sessionClock.nowMs()),
-        'upgrade',
+        'collectible_obtained',
       ),
 
     configureAuctionAutoSeller: (businessId, enabled, minMarginPct) =>
       commitEngineAction(
         engineConfigureAuctionAutoSeller(get().gameState, businessId, enabled, minMarginPct),
-        'tap_money',
+        null,
       ),
 
     unlockAirlineRegion: (businessId, regionId) =>
       commitEngineAction(
         engineUnlockAirlineRegion(get().gameState, businessId, regionId, sessionClock.nowMs()),
-        'buy_business',
+        'business_upgrade',
       ),
 
     buyAirlineAircraftBatch: (businessId, aircraftClass, quantity) =>
@@ -982,7 +1014,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           quantity,
           sessionClock.nowMs(),
         ),
-        'buy_business',
+        'vehicle_purchase',
       ),
 
     openAirlineRoute: (businessId, routeId, serviceModel) =>
@@ -994,130 +1026,130 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           serviceModel,
           sessionClock.nowMs(),
         ),
-        'buy_business',
+        'contract_signed',
       ),
 
     assignAircraftToRoute: (businessId, routeId, aircraftClass, delta) =>
       commitEngineAction(
         engineAssignAircraftToRoute(get().gameState, businessId, routeId, aircraftClass, delta),
-        'tap_money',
+        null,
       ),
 
     setAirlineRouteModel: (businessId, routeId, serviceModel) =>
       commitEngineAction(
         engineSetAirlineRouteModel(get().gameState, businessId, routeId, serviceModel),
-        'tap_money',
+        null,
       ),
 
     maintainAirlineFleet: (businessId) =>
       commitEngineAction(
         engineMaintainAirlineFleet(get().gameState, businessId, sessionClock.nowMs()),
-        'upgrade',
+        'project_completed',
       ),
 
     hireAirlineOpsDirector: (businessId) =>
       commitEngineAction(
         engineHireAirlineOpsDirector(get().gameState, businessId, sessionClock.nowMs()),
-        'upgrade',
+        'employee_hire',
       ),
 
     toggleAirlineOpsDirectorAuto: (businessId, enabled) =>
       commitEngineAction(
         engineToggleAirlineOpsDirectorAuto(get().gameState, businessId, enabled),
-        'tap_money',
+        null,
       ),
 
     setNeobankRates: (businessId, depositRatePct, loanRatePct) =>
       commitEngineAction(
         engineSetNeobankRates(get().gameState, businessId, depositRatePct, loanRatePct),
-        'tap_money',
+        null,
       ),
 
     setNeobankCreditTier: (businessId, creditRiskTier) =>
       commitEngineAction(
         engineSetNeobankCreditTier(get().gameState, businessId, creditRiskTier),
-        'tap_money',
+        null,
       ),
 
     unlockNeobankProduct: (businessId, productId) =>
       commitEngineAction(
         engineUnlockNeobankProduct(get().gameState, businessId, productId, sessionClock.nowMs()),
-        'buy_business',
+        'product_launch',
       ),
 
     injectNeobankCapital: (businessId, amount) =>
       commitEngineAction(
         engineInjectNeobankCapital(get().gameState, businessId, amount, sessionClock.nowMs()),
-        'upgrade',
+        'purchase_success',
       ),
 
     hireNeobankRiskOfficer: (businessId) =>
       commitEngineAction(
         engineHireNeobankRiskOfficer(get().gameState, businessId, sessionClock.nowMs()),
-        'upgrade',
+        'employee_hire',
       ),
 
     toggleNeobankRiskShield: (businessId, enabled) =>
       commitEngineAction(
         engineToggleNeobankRiskShield(get().gameState, businessId, enabled),
-        'tap_money',
+        null,
       ),
 
     startPropertyDevelopment: (businessId, blueprintId) =>
       commitEngineAction(
         engineStartPropertyDevelopment(get().gameState, businessId, blueprintId, sessionClock.nowMs()),
-        'buy_business',
+        'project_started',
       ),
 
     claimPropertyDevelopment: (businessId, disposition) =>
       commitEngineAction(
         engineClaimPropertyDevelopment(get().gameState, businessId, disposition, sessionClock.nowMs()),
-        disposition === 'sell' ? 'offline_claim' : 'upgrade',
+        disposition === 'sell' ? 'sale_success' : 'residence_purchase',
       ),
 
     setFashionPositioning: (businessId, positioning) =>
       commitEngineAction(
         engineSetFashionPositioning(get().gameState, businessId, positioning),
-        'tap_money',
+        null,
       ),
 
     launchFashionCollection: (businessId, dropId) =>
       commitEngineAction(
         engineLaunchFashionCollection(get().gameState, businessId, dropId, sessionClock.nowMs()),
-        'buy_business',
+        'product_launch',
       ),
 
     setAiComputeMode: (businessId, computeMode) =>
-      commitEngineAction(engineSetAiComputeMode(get().gameState, businessId, computeMode), 'tap_money'),
+      commitEngineAction(engineSetAiComputeMode(get().gameState, businessId, computeMode), null),
 
     startAiModelTraining: (businessId, modelId) =>
       commitEngineAction(
         engineStartAiModelTraining(get().gameState, businessId, modelId, sessionClock.nowMs()),
-        'buy_business',
+        'project_started',
       ),
 
     claimAiModelTraining: (businessId) =>
       commitEngineAction(
         engineClaimAiModelTraining(get().gameState, businessId, sessionClock.nowMs()),
-        'offline_claim',
+        'product_launch',
       ),
 
     executeBusinessMerger: (blueprintId, customName) =>
       commitEngineAction(
         engineExecuteBusinessMerger(get().gameState, blueprintId, customName, sessionClock.nowMs()),
-        'buy_business',
+        'holding_created',
       ),
 
     startMergerOperation: (businessId, operationId) =>
       commitEngineAction(
         engineStartMergerOperation(get().gameState, businessId, operationId, sessionClock.nowMs()),
-        'upgrade',
+        'project_started',
       ),
 
     claimMergerOperation: (businessId) =>
       commitEngineAction(
         engineClaimMergerOperation(get().gameState, businessId, sessionClock.nowMs()),
-        'offline_claim',
+        'project_completed',
       ),
 
     createHolding: (blueprintId, customName, initialMemberIds) =>
@@ -1129,32 +1161,32 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           initialMemberIds,
           sessionClock.nowMs(),
         ),
-        'buy_business',
+        'holding_created',
       ),
 
     renameHolding: (holdingId, nextName) =>
-      commitEngineAction(engineRenameHolding(get().gameState, holdingId, nextName), 'tap_money'),
+      commitEngineAction(engineRenameHolding(get().gameState, holdingId, nextName), null),
 
     addBusinessToHolding: (holdingId, businessId) =>
       commitEngineAction(
         engineAddBusinessToHolding(get().gameState, holdingId, businessId),
-        'upgrade',
+        'business_upgrade',
       ),
 
     removeBusinessFromHolding: (holdingId, businessId) =>
       commitEngineAction(
         engineRemoveBusinessFromHolding(get().gameState, holdingId, businessId),
-        'tap_money',
+        null,
       ),
 
     upgradeHoldingTier: (holdingId) =>
       commitEngineAction(
         engineUpgradeHoldingTier(get().gameState, holdingId, sessionClock.nowMs()),
-        'upgrade',
+        'business_upgrade',
       ),
 
     dissolveHolding: (holdingId) =>
-      commitEngineAction(engineDissolveHolding(get().gameState, holdingId), 'offline_claim'),
+      commitEngineAction(engineDissolveHolding(get().gameState, holdingId), null),
 
     establishEcosystemLink: (blueprintId, sourceBusinessId, targetBusinessId) =>
       commitEngineAction(
@@ -1165,85 +1197,85 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           targetBusinessId,
           sessionClock.nowMs(),
         ),
-        'buy_business',
+        'ecosystem_link_created',
       ),
 
     removeEcosystemLink: (linkId) =>
-      commitEngineAction(engineRemoveEcosystemLink(get().gameState, linkId), 'tap_money'),
+      commitEngineAction(engineRemoveEcosystemLink(get().gameState, linkId), null),
 
     sellBusiness: (businessId) =>
-      commitEngineAction(engineSellBusiness(get().gameState, businessId, sessionClock.nowMs()), 'offline_claim'),
+      commitEngineAction(engineSellBusiness(get().gameState, businessId, sessionClock.nowMs()), 'sale_success'),
 
     buyFacility: (facilityId) =>
-      commitEngineAction(engineBuyFacility(get().gameState, facilityId, sessionClock.nowMs()), 'buy_business'),
+      commitEngineAction(engineBuyFacility(get().gameState, facilityId, sessionClock.nowMs()), 'business_open'),
 
     buyVehicleItem: (itemId) =>
-      commitEngineAction(engineBuyVehicleItem(get().gameState, itemId, sessionClock.nowMs()), 'buy_business'),
+      commitEngineAction(engineBuyVehicleItem(get().gameState, itemId, sessionClock.nowMs()), 'vehicle_purchase'),
 
     sellVehicleItem: (ownedItemId) =>
-      commitEngineAction(engineSellVehicleItem(get().gameState, ownedItemId, sessionClock.nowMs()), 'offline_claim'),
+      commitEngineAction(engineSellVehicleItem(get().gameState, ownedItemId, sessionClock.nowMs()), 'sale_success'),
 
     buyCollectionItem: (collectionItemId) =>
       commitEngineAction(
         engineBuyCollectionItem(get().gameState, collectionItemId, sessionClock.nowMs()),
-        'buy_business',
+        'collectible_obtained',
       ),
 
     selectBankCard: (cardId) =>
-      commitEngineAction(engineSelectBankCard(get().gameState, cardId), 'upgrade'),
+      commitEngineAction(engineSelectBankCard(get().gameState, cardId), 'luxury_purchase'),
 
     buyStockShares: (stockId, shares) =>
-      commitEngineAction(engineBuyStockShares(get().gameState, stockId, shares, sessionClock.nowMs()), 'buy_business'),
+      commitEngineAction(engineBuyStockShares(get().gameState, stockId, shares, sessionClock.nowMs()), 'investment_buy'),
 
     sellStockShares: (stockId, shares) =>
-      commitEngineAction(engineSellStockShares(get().gameState, stockId, shares, sessionClock.nowMs()), 'offline_claim'),
+      commitEngineAction(engineSellStockShares(get().gameState, stockId, shares, sessionClock.nowMs()), 'investment_sell'),
 
     buyRealEstateProperty: (propertyId) =>
-      commitEngineAction(engineBuyRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()), 'buy_business'),
+      commitEngineAction(engineBuyRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()), 'residence_purchase'),
 
     upgradeRealEstateProperty: (propertyId) =>
-      commitEngineAction(engineUpgradeRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()), 'upgrade'),
+      commitEngineAction(engineUpgradeRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()), 'business_upgrade'),
 
     sellRealEstateProperty: (propertyId) =>
-      commitEngineAction(engineSellRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()), 'offline_claim'),
+      commitEngineAction(engineSellRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()), 'sale_success'),
 
     buyCryptoUsd: (cryptoId, usdAmount) =>
-      commitEngineAction(engineBuyCryptoUsd(get().gameState, cryptoId, usdAmount, sessionClock.nowMs()), 'buy_business'),
+      commitEngineAction(engineBuyCryptoUsd(get().gameState, cryptoId, usdAmount, sessionClock.nowMs()), 'investment_buy'),
 
     buyCryptoQuantity: (cryptoId, quantity) =>
-      commitEngineAction(engineBuyCryptoQuantity(get().gameState, cryptoId, quantity, sessionClock.nowMs()), 'buy_business'),
+      commitEngineAction(engineBuyCryptoQuantity(get().gameState, cryptoId, quantity, sessionClock.nowMs()), 'investment_buy'),
 
     sellCryptoFraction: (cryptoId, fraction) =>
-      commitEngineAction(engineSellCryptoFraction(get().gameState, cryptoId, fraction, sessionClock.nowMs()), 'offline_claim'),
+      commitEngineAction(engineSellCryptoFraction(get().gameState, cryptoId, fraction, sessionClock.nowMs()), 'investment_sell'),
 
     sellCryptoQuantity: (cryptoId, quantity) =>
-      commitEngineAction(engineSellCryptoQuantity(get().gameState, cryptoId, quantity, sessionClock.nowMs()), 'offline_claim'),
+      commitEngineAction(engineSellCryptoQuantity(get().gameState, cryptoId, quantity, sessionClock.nowMs()), 'investment_sell'),
 
     resolveExecutiveCrisis: (option) =>
-      commitEngineAction(engineResolveExecutiveCrisis(get().gameState, option, sessionClock.nowMs()), 'upgrade'),
+      commitEngineAction(engineResolveExecutiveCrisis(get().gameState, option, sessionClock.nowMs()), 'crisis_resolved'),
 
     buyEstate: (estateId) =>
-      commitEngineAction(engineBuyEstate(get().gameState, estateId, sessionClock.nowMs()), 'buy_business'),
+      commitEngineAction(engineBuyEstate(get().gameState, estateId, sessionClock.nowMs()), 'residence_purchase'),
 
     upgradeResidenceSecurity: () =>
-      commitEngineAction(engineUpgradeResidenceSecurity(get().gameState, sessionClock.nowMs()), 'upgrade'),
+      commitEngineAction(engineUpgradeResidenceSecurity(get().gameState, sessionClock.nowMs()), 'vault_open'),
 
     buyVaultAsset: (assetId, quantity) =>
       commitEngineAction(
         engineBuyVaultAsset(get().gameState, assetId, quantity, sessionClock.nowMs()),
-        'buy_business',
+        'metal_purchase',
       ),
 
     sellVaultAsset: (assetId, quantity) =>
       commitEngineAction(
         engineSellVaultAsset(get().gameState, assetId, quantity, sessionClock.nowMs()),
-        'offline_claim',
+        'sale_success',
       ),
 
     expandVaultChamber: (assetId, packageId) =>
       commitEngineAction(
         engineExpandVaultChamber(get().gameState, assetId, packageId, sessionClock.nowMs()),
-        'upgrade',
+        'vault_open',
       ),
 
     tickForeground: () => {
@@ -1255,9 +1287,30 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const nowMs = sessionClock.nowMs();
       const settled = settleTimeElapsed(gameState, nowMs);
       if (settled.state !== gameState) {
+        const nextState = settled.state;
+        const crisisSpawned = !gameState.pendingCrisis && Boolean(nextState.pendingCrisis);
+        const rankAdvanced =
+          Boolean(gameState.empireProgression?.unlockedRankId) &&
+          Boolean(nextState.empireProgression?.unlockedRankId) &&
+          gameState.empireProgression?.unlockedRankId !== nextState.empireProgression?.unlockedRankId;
+        const upgradeFinished = gameState.businesses.some((prevBiz) => {
+          if (!prevBiz.pendingUpgrade) {
+            return false;
+          }
+          const nextBiz = nextState.businesses.find((b) => b.id === prevBiz.id);
+          return Boolean(nextBiz && !nextBiz.pendingUpgrade && nextBiz.level > prevBiz.level);
+        });
+        if (crisisSpawned) {
+          soundService.playSfx('crisis_warning');
+        } else if (rankAdvanced) {
+          soundService.playSfx('rank_up');
+        } else if (upgradeFinished) {
+          soundService.playSfx('project_completed');
+        }
+
         set({
-          gameState: settled.state,
-          isDirty: isDirty || settled.state !== gameState,
+          gameState: nextState,
+          isDirty: isDirty || nextState !== gameState,
         });
       }
     },

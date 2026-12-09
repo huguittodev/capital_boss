@@ -106,9 +106,14 @@ async function resolveDb(dbOverride?: SqlDatabaseLike): Promise<SqlDatabaseLike>
 }
 
 export interface UserPreferences {
+  readonly audioEnabled?: boolean;
   readonly sfxEnabled: boolean;
   readonly musicEnabled: boolean;
+  readonly introSoundEnabled?: boolean;
   readonly hapticsEnabled: boolean;
+  readonly masterVolume?: number;
+  readonly musicVolume?: number;
+  readonly sfxVolume?: number;
   readonly tutorialCompleted?: boolean;
   readonly language?: SupportedLanguage;
 }
@@ -472,6 +477,17 @@ export async function loadRecentTransactions(
   }
 }
 
+function parseUnitVolume(raw: string | undefined): number | undefined {
+  if (raw === undefined) {
+    return undefined;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed)) {
+    return undefined;
+  }
+  return Math.min(1, Math.max(0, parsed));
+}
+
 export async function loadPreferences(
   dbOverride?: SqlDatabaseLike,
 ): Promise<Partial<UserPreferences>> {
@@ -481,21 +497,44 @@ export async function loadPreferences(
     const map = new Map(rows.map((r) => [r.key, r.value]));
 
     const result: {
+      audioEnabled?: boolean;
       sfxEnabled?: boolean;
       musicEnabled?: boolean;
+      introSoundEnabled?: boolean;
       hapticsEnabled?: boolean;
+      masterVolume?: number;
+      musicVolume?: number;
+      sfxVolume?: number;
       tutorialCompleted?: boolean;
       language?: SupportedLanguage;
     } = {};
 
+    if (map.has('audioEnabled')) {
+      result.audioEnabled = map.get('audioEnabled') === 'true';
+    }
     if (map.has('sfxEnabled')) {
       result.sfxEnabled = map.get('sfxEnabled') === 'true';
     }
     if (map.has('musicEnabled')) {
       result.musicEnabled = map.get('musicEnabled') === 'true';
     }
+    if (map.has('introSoundEnabled')) {
+      result.introSoundEnabled = map.get('introSoundEnabled') === 'true';
+    }
     if (map.has('hapticsEnabled')) {
       result.hapticsEnabled = map.get('hapticsEnabled') === 'true';
+    }
+    const masterVol = parseUnitVolume(map.get('masterVolume'));
+    if (masterVol !== undefined) {
+      result.masterVolume = masterVol;
+    }
+    const musicVol = parseUnitVolume(map.get('musicVolume'));
+    if (musicVol !== undefined) {
+      result.musicVolume = musicVol;
+    }
+    const sfxVol = parseUnitVolume(map.get('sfxVolume'));
+    if (sfxVol !== undefined) {
+      result.sfxVolume = sfxVol;
     }
     if (map.has('tutorialCompleted')) {
       result.tutorialCompleted = map.get('tutorialCompleted') === 'true';
@@ -523,6 +562,21 @@ export function savePreferences(
         ['musicEnabled', String(prefs.musicEnabled)],
         ['hapticsEnabled', String(prefs.hapticsEnabled)],
       ];
+      if (prefs.audioEnabled !== undefined) {
+        entries.push(['audioEnabled', String(prefs.audioEnabled)]);
+      }
+      if (prefs.introSoundEnabled !== undefined) {
+        entries.push(['introSoundEnabled', String(prefs.introSoundEnabled)]);
+      }
+      if (prefs.masterVolume !== undefined && Number.isFinite(prefs.masterVolume)) {
+        entries.push(['masterVolume', String(Math.min(1, Math.max(0, prefs.masterVolume)))]);
+      }
+      if (prefs.musicVolume !== undefined && Number.isFinite(prefs.musicVolume)) {
+        entries.push(['musicVolume', String(Math.min(1, Math.max(0, prefs.musicVolume)))]);
+      }
+      if (prefs.sfxVolume !== undefined && Number.isFinite(prefs.sfxVolume)) {
+        entries.push(['sfxVolume', String(Math.min(1, Math.max(0, prefs.sfxVolume)))]);
+      }
       if (prefs.tutorialCompleted !== undefined) {
         entries.push(['tutorialCompleted', String(prefs.tutorialCompleted)]);
       }

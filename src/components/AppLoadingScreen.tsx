@@ -15,6 +15,8 @@ const MIN_LOADING_PHASE_MS = 1200;
 interface AppLoadingScreenProps {
   readonly isAppReady: boolean;
   readonly onReadyToHideNativeSplash: () => void;
+  readonly onStudioIntroStart?: () => void;
+  readonly onLoadingPhaseStart?: () => void;
   readonly onDismissed: () => void;
 }
 
@@ -26,6 +28,8 @@ interface AppLoadingScreenProps {
 export function AppLoadingScreen({
   isAppReady,
   onReadyToHideNativeSplash,
+  onStudioIntroStart,
+  onLoadingPhaseStart,
   onDismissed,
 }: AppLoadingScreenProps) {
   const { t } = useTranslation();
@@ -43,6 +47,8 @@ export function AppLoadingScreen({
   const [overlayOpacity] = useState(() => new Animated.Value(1));
 
   const nativeSplashNotifiedRef = useRef(false);
+  const studioAudioTriggeredRef = useRef(false);
+  const loadingAudioTriggeredRef = useRef(false);
   const dismissedSentRef = useRef(false);
 
   const startStudioIntro = () => {
@@ -68,6 +74,11 @@ export function AppLoadingScreen({
   useEffect(() => {
     if (!studioStarted || phase !== 'studio') {
       return;
+    }
+
+    if (!studioAudioTriggeredRef.current) {
+      studioAudioTriggeredRef.current = true;
+      onStudioIntroStart?.();
     }
 
     let cancelled = false;
@@ -135,11 +146,23 @@ export function AppLoadingScreen({
       cancelled = true;
       introSequence.stop();
     };
-  }, [phase, studioBlurOpacity, studioScale, studioSharpOpacity, studioStarted]);
+  }, [
+    onStudioIntroStart,
+    phase,
+    studioBlurOpacity,
+    studioScale,
+    studioSharpOpacity,
+    studioStarted,
+  ]);
 
   useEffect(() => {
     if (phase !== 'loading') {
       return;
+    }
+
+    if (!loadingAudioTriggeredRef.current) {
+      loadingAudioTriggeredRef.current = true;
+      onLoadingPhaseStart?.();
     }
 
     const fadeInAnim = Animated.timing(loadingLayerOpacity, {
@@ -169,7 +192,7 @@ export function AppLoadingScreen({
       spinLoop.stop();
       clearTimeout(minTimer);
     };
-  }, [loadingLayerOpacity, phase, spinAnim]);
+  }, [loadingLayerOpacity, onLoadingPhaseStart, phase, spinAnim]);
 
   const readyToDismiss = phase === 'loading' && isAppReady && loadingMinElapsed;
 

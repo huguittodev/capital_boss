@@ -6,12 +6,17 @@ import {
   Globe,
   Landmark,
   MessageSquare,
+  Minus,
+  Music,
+  Plus,
   RotateCcw,
   Shield,
   Smartphone,
+  Sparkles,
   Trophy,
   UserCircle2,
   Volume2,
+  VolumeX,
 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +43,7 @@ import {
 } from '@/engine';
 import { showAdPrivacyOptionsForm } from '@/services/adConsent';
 import { refreshAdsIfNeeded } from '@/services/ads';
+import { soundService } from '@/services/sound';
 import { useGameStore } from '@/stores/useGameStore';
 import {
   borderWidths,
@@ -50,6 +56,80 @@ import {
   typography,
 } from '@/theme';
 import { formatMoney } from '@/utils/format';
+
+const VOLUME_SEGMENTS = [0.2, 0.4, 0.6, 0.8, 1.0] as const;
+
+function VolumeControlRow({
+  label,
+  value,
+  disabled,
+  accentColor,
+  onChange,
+}: {
+  readonly label: string;
+  readonly value: number;
+  readonly disabled?: boolean;
+  readonly accentColor: string;
+  readonly onChange: (next: number) => void;
+}) {
+  const { t } = useTranslation();
+  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  const stepDown = () => {
+    const next = Math.max(0, Math.round((value - 0.05) * 100) / 100);
+    onChange(next);
+  };
+  const stepUp = () => {
+    const next = Math.min(1, Math.round((value + 0.05) * 100) / 100);
+    onChange(next);
+  };
+
+  return (
+    <View style={[styles.volumeBlock, disabled && styles.volumeBlockDisabled]}>
+      <View style={styles.volumeHeaderRow}>
+        <Text style={styles.volumeLabel}>{label}</Text>
+        <Text style={styles.volumeValue}>{pct}%</Text>
+      </View>
+      <View style={styles.volumeControlsRow}>
+        <Pressable
+          onPress={stepDown}
+          disabled={disabled || pct <= 0}
+          accessibilityLabel={t('profile.volumeDecrease', { label })}
+          style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}
+        >
+          <Minus size={14} color={colors.textPrimary} />
+        </Pressable>
+
+        <View style={styles.volumeSegments}>
+          {VOLUME_SEGMENTS.map((threshold) => {
+            const active = value + 0.001 >= threshold;
+            const segPct = Math.round(threshold * 100);
+            return (
+              <Pressable
+                key={threshold}
+                onPress={() => onChange(threshold)}
+                disabled={disabled}
+                accessibilityLabel={t('profile.volumeSet', { label, percent: segPct })}
+                style={[
+                  styles.volumeSegment,
+                  active && { backgroundColor: accentColor, borderColor: accentColor },
+                ]}
+              />
+            );
+          })}
+        </View>
+
+        <Pressable
+          onPress={stepUp}
+          disabled={disabled || pct >= 100}
+          accessibilityLabel={t('profile.volumeIncrease', { label })}
+          style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}
+        >
+          <Plus size={14} color={colors.textPrimary} />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
 
 export function ProfileScreen() {
   const { t, i18n } = useTranslation();
@@ -373,12 +453,86 @@ export function ProfileScreen() {
 
         <View style={styles.settingRow}>
           <View style={styles.settingLabelGroup}>
+            {preferences.audioEnabled ? (
+              <Volume2 size={18} color={colors.primaryAccent} />
+            ) : (
+              <VolumeX size={18} color={colors.textMuted} />
+            )}
+            <Text style={styles.settingLabel}>{t('profile.masterAudio')}</Text>
+          </View>
+          <Switch
+            value={preferences.audioEnabled}
+            onValueChange={(value) => void updatePreferences({ audioEnabled: value })}
+            trackColor={{ false: colors.surfaceInteractive, true: colors.primary }}
+            thumbColor={colors.textPrimary}
+          />
+        </View>
+
+        <VolumeControlRow
+          label={t('profile.masterVolume')}
+          value={preferences.masterVolume}
+          disabled={!preferences.audioEnabled}
+          accentColor={colors.primaryGlow}
+          onChange={(next) => void updatePreferences({ masterVolume: next })}
+        />
+
+        <View style={styles.settingRow}>
+          <View style={styles.settingLabelGroup}>
+            <Music size={18} color={colors.information} />
+            <Text style={styles.settingLabel}>{t('profile.music')}</Text>
+          </View>
+          <Switch
+            value={preferences.musicEnabled}
+            disabled={!preferences.audioEnabled}
+            onValueChange={(value) => void updatePreferences({ musicEnabled: value })}
+            trackColor={{ false: colors.surfaceInteractive, true: colors.primary }}
+            thumbColor={colors.textPrimary}
+          />
+        </View>
+
+        <VolumeControlRow
+          label={t('profile.musicVolume')}
+          value={preferences.musicVolume}
+          disabled={!preferences.audioEnabled || !preferences.musicEnabled}
+          accentColor={colors.information}
+          onChange={(next) => void updatePreferences({ musicVolume: next })}
+        />
+
+        <View style={styles.settingRow}>
+          <View style={styles.settingLabelGroup}>
             <Volume2 size={18} color={colors.successAccent} />
             <Text style={styles.settingLabel}>{t('profile.sfx')}</Text>
           </View>
           <Switch
             value={preferences.sfxEnabled}
+            disabled={!preferences.audioEnabled}
             onValueChange={(value) => void updatePreferences({ sfxEnabled: value })}
+            trackColor={{ false: colors.surfaceInteractive, true: colors.primary }}
+            thumbColor={colors.textPrimary}
+          />
+        </View>
+
+        <VolumeControlRow
+          label={t('profile.sfxVolume')}
+          value={preferences.sfxVolume}
+          disabled={!preferences.audioEnabled || !preferences.sfxEnabled}
+          accentColor={colors.successAccent}
+          onChange={(next) => {
+            void updatePreferences({ sfxVolume: next }).then(() => {
+              soundService.playSfx('ui_confirm');
+            });
+          }}
+        />
+
+        <View style={styles.settingRow}>
+          <View style={styles.settingLabelGroup}>
+            <Sparkles size={18} color={colors.primaryAccent} />
+            <Text style={styles.settingLabel}>{t('profile.introSound')}</Text>
+          </View>
+          <Switch
+            value={preferences.introSoundEnabled}
+            disabled={!preferences.audioEnabled}
+            onValueChange={(value) => void updatePreferences({ introSoundEnabled: value })}
             trackColor={{ false: colors.surfaceInteractive, true: colors.primary }}
             thumbColor={colors.textPrimary}
           />
@@ -777,6 +931,57 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textPrimary,
     flexShrink: 1,
+  },
+  volumeBlock: {
+    gap: spacing.xs,
+    paddingBottom: spacing.xs,
+  },
+  volumeBlockDisabled: {
+    opacity: opacities.disabled,
+  },
+  volumeHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  volumeLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  volumeValue: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    ...financialStyles.tabularValue,
+  },
+  volumeControlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  stepBtn: {
+    width: 30,
+    height: 28,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  volumeSegments: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  volumeSegment: {
+    flex: 1,
+    height: 10,
+    borderRadius: radii.xs,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
   },
   langToggle: {
     flexDirection: 'row',
