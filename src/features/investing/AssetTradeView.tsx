@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandLogo, type BrandAssetKind } from '@/components/BrandLogo';
 import type { MoneyString } from '@/engine';
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { getPriceDeltaInfo } from './marketFormatters';
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   },
   assetName: {
     ...typography.body,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontSize: 16,
     color: colors.textPrimary,
   },
@@ -298,14 +298,14 @@ const styles = StyleSheet.create({
   },
   assetPrice: {
     ...typography.body,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontSize: 16,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   assetDelta: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     fontVariant: ['tabular-nums'],
   },
   fieldLabel: {
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 22,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     color: colors.textPrimary,
     paddingVertical: 4,
     fontVariant: ['tabular-nums'],
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   },
   maxBtnText: {
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontSize: 14,
   },
   availableText: {
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.danger,
     marginBottom: spacing.sm,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   submitBtn: {
     backgroundColor: colors.primary,
@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
   },
   submitBtnText: {
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontSize: 16,
   },
   submitBtnTextDisabled: {

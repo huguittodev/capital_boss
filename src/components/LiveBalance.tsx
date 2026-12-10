@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { gteMoney, type MoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, spacing, typography } from '@/theme';
+import { colors, fontFamilies, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 /**
@@ -85,12 +85,12 @@ const styles = StyleSheet.create({
   stickyBalanceLabel: {
     ...typography.body,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   stickyBalanceValue: {
     ...typography.bodyMedium,
     color: colors.successAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     flexShrink: 1,
     minWidth: 0,

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, shadows, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, shadows, spacing, typography } from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
 
 export function OfflineEarningsModal() {
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   badgeText: {
     ...typography.caption,
     color: colors.successAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     letterSpacing: 0.8,
   },
   title: {
@@ -189,6 +189,6 @@ const styles = StyleSheet.create({
   claimButtonText: {
     ...typography.h2,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
 });

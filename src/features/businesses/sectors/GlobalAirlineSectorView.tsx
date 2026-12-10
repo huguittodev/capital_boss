@@ -31,7 +31,7 @@ import {
   type AirlineServiceModelId,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { AirlineRouteMap } from '../components/AirlineRouteMap';
@@ -252,7 +252,7 @@ export function GlobalAirlineSectorView({
                         <Text
                           style={[
                             localStyles.optionPillText,
-                            selected && { color: modelSpec.accentColor, fontWeight: '700' },
+                            selected && { color: modelSpec.accentColor, fontFamily: fontFamilies.bold },
                           ]}
                         >
                           {t(modelSpec.nameKey)}
@@ -348,7 +348,7 @@ export function GlobalAirlineSectorView({
               <Text
                 style={[
                   localStyles.optionPillText,
-                  regionFilter === 'all' && { color: accentColor, fontWeight: '700' },
+                  regionFilter === 'all' && { color: accentColor, fontFamily: fontFamilies.bold },
                 ]}
               >
                 {t('businesses.detail.airline.filterAllRegions')}
@@ -371,7 +371,7 @@ export function GlobalAirlineSectorView({
                   <Text
                     style={[
                       localStyles.optionPillText,
-                      selected && { color: reg.accentColor, fontWeight: '700' },
+                      selected && { color: reg.accentColor, fontFamily: fontFamilies.bold },
                     ]}
                   >
                     {t(reg.nameKey)}
@@ -716,7 +716,7 @@ const localStyles = StyleSheet.create({
   maintBtnText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   routeNetText: {
     ...typography.h2,
@@ -754,7 +754,7 @@ const localStyles = StyleSheet.create({
   batchSmallText: {
     ...typography.caption,
     color: colors.primary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   filterRow: {
     gap: spacing.xs,
@@ -772,7 +772,7 @@ const localStyles = StyleSheet.create({
   primaryActionText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   togglePill: {
     borderRadius: radii.full,
@@ -782,7 +782,7 @@ const localStyles = StyleSheet.create({
   togglePillText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   lockedRow: {
     flexDirection: 'row',
@@ -813,6 +813,6 @@ const localStyles = StyleSheet.create({
   optionPillText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
 });

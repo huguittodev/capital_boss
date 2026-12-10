@@ -15,7 +15,7 @@ import {
   type OwnedProperty,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { getPropertyPhoto } from './propertyPhotos';
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     ...typography.body,
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   list: {
     gap: spacing.md,
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   upgradeBtnText: {
     ...typography.body,
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     width: '100%',
     textAlign: 'center',
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
   sellBtnText: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     fontVariant: ['tabular-nums'],
     width: '100%',
     textAlign: 'center',

@@ -14,7 +14,7 @@ import { ExecutiveCrisisModal } from '@/components/ExecutiveCrisisModal';
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatDuration } from '@/utils/format';
 
 function formatMultiplierPct(mult: number): string {
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   crisisBannerTitle: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   crisisBannerSub: {
     ...typography.caption,
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   crisisBannerCta: {
     ...typography.caption,
     color: colors.prestige,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flexShrink: 0,
   },
   flex1: {
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   cycleImpact: {
     ...typography.caption,
     color: colors.successAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   macroStatsRow: {
     flexDirection: 'row',
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   eventTitle: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flex: 1,
     minWidth: 0,
   },
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   sectorPillText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   effectPill: {
     borderRadius: radii.full,
@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
   },
   effectPillText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   emeraldText: {
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
   countdownText: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   newsCard: {
@@ -463,7 +463,7 @@ const styles = StyleSheet.create({
   newsTitle: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flex: 1,
     minWidth: 0,
   },

@@ -13,7 +13,7 @@ import {
 } from '@/config/businesses';
 import { gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { SectorBadgeIcon, StickyBalanceFooter } from './BusinessesScreen';
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   reqName: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   reqMetaRow: {
     flexDirection: 'row',
@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
   investLabel: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   investAmount: {
     ...typography.h2,
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   mergeBtnText: {
     ...typography.body,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   expandedPanel: {
     backgroundColor: colors.surfaceElevated,
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
   expandedHeading: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   expandedIncomeRow: {
     flexDirection: 'row',
@@ -407,6 +407,7 @@ const styles = StyleSheet.create({
   },
   expandedTriangle: {
     color: colors.successAccent,
+    fontFamily: fontFamilies.regular,
     fontSize: 13,
   },
   expandedIncomeVal: {
@@ -421,7 +422,7 @@ const styles = StyleSheet.create({
   expandedPerk: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     textAlign: 'center',
     marginTop: 4,
   },
@@ -439,7 +440,7 @@ const styles = StyleSheet.create({
   potentialBarText: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   potentialChevron: {
     position: 'absolute',
@@ -495,7 +496,7 @@ const styles = StyleSheet.create({
   cancelBtnText: {
     ...typography.body,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   confirmBtn: {
     flex: 1,
@@ -507,7 +508,7 @@ const styles = StyleSheet.create({
   confirmBtnText: {
     ...typography.body,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   pressed: {
     opacity: 0.85,

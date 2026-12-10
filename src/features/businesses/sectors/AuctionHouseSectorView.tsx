@@ -40,7 +40,7 @@ import {
   type AuctionLotOffer,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
@@ -979,7 +979,7 @@ const localStyles = StyleSheet.create({
   },
   rarityText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   demandPill: {
     flexDirection: 'row',
@@ -1001,12 +1001,12 @@ const localStyles = StyleSheet.create({
   demandText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   appraisalText: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   partMiniChip: {
@@ -1020,7 +1020,7 @@ const localStyles = StyleSheet.create({
   partMiniText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   secondaryActionBtn: {
     flexDirection: 'row',
@@ -1034,7 +1034,7 @@ const localStyles = StyleSheet.create({
   secondaryActionText: {
     ...typography.caption,
     color: colors.primary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   primaryActionBtn: {
     flexDirection: 'row',
@@ -1047,7 +1047,7 @@ const localStyles = StyleSheet.create({
   primaryActionText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   galleryBtn: {
     flexDirection: 'row',
@@ -1061,7 +1061,7 @@ const localStyles = StyleSheet.create({
   galleryBtnText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   togglePill: {
     borderRadius: radii.full,
@@ -1071,7 +1071,7 @@ const localStyles = StyleSheet.create({
   togglePillText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   marginPill: {
     borderWidth: 1,
@@ -1084,7 +1084,7 @@ const localStyles = StyleSheet.create({
   marginPillText: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   partRow: {
     flexDirection: 'row',
@@ -1102,12 +1102,12 @@ const localStyles = StyleSheet.create({
   partTitle: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   partPct: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   progressTrack: {
@@ -1122,7 +1122,7 @@ const localStyles = StyleSheet.create({
   },
   roiHint: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   amberText: {
@@ -1131,7 +1131,7 @@ const localStyles = StyleSheet.create({
   lowRoiBadge: {
     ...typography.caption,
     color: '#B45309',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   restoreBtn: {
     flexDirection: 'row',
@@ -1145,7 +1145,7 @@ const localStyles = StyleSheet.create({
   restoreBtnText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   modalBackdrop: {
     flex: 1,

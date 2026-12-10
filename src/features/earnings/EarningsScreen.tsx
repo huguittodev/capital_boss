@@ -594,6 +594,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   tapCenterContent: {
+    width: '100%',
     alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: spacing.xl,
@@ -610,6 +611,7 @@ const styles = StyleSheet.create({
   },
   tapHint: {
     ...typography.secondary,
+    width: '100%',
     color: colors.textMuted,
     textAlign: 'center',
   },

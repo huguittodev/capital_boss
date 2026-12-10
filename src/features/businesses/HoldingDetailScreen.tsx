@@ -38,7 +38,7 @@ import {
   isNegative,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { SectorBadgeIcon } from './BusinessesScreen';
@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
   heroActionText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   heroIdentity: {
     alignItems: 'center',
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
   heroSubtitle: {
     ...typography.caption,
     color: 'rgba(255,255,255,0.86)',
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   floatingCard: {
     marginHorizontal: spacing.lg,
@@ -570,7 +570,7 @@ const styles = StyleSheet.create({
   splitVal: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   contentColumn: {
@@ -632,7 +632,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
     borderRadius: radii.full,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   bodyText: {
@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     ...typography.body,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   maxPill: {
@@ -665,7 +665,7 @@ const styles = StyleSheet.create({
   maxPillText: {
     ...typography.caption,
     color: colors.emeraldDark,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   memberRow: {
     flexDirection: 'row',
@@ -683,7 +683,7 @@ const styles = StyleSheet.create({
   memberName: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   memberSub: {
     ...typography.caption,
@@ -708,7 +708,7 @@ const styles = StyleSheet.create({
   manageBtnText: {
     ...typography.caption,
     color: colors.primary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   removeBtn: {
     backgroundColor: colors.background,
@@ -721,7 +721,7 @@ const styles = StyleSheet.create({
   removeBtnText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   addBtn: {
     flexDirection: 'row',
@@ -736,7 +736,7 @@ const styles = StyleSheet.create({
   addBtnText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   disabledBtn: {
     backgroundColor: colors.borderAccent,
@@ -785,7 +785,7 @@ const styles = StyleSheet.create({
   saveBtnText: {
     ...typography.body,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     width: '100%',
     textAlign: 'center',
   },

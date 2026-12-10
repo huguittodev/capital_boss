@@ -10,7 +10,7 @@ import { StableImage } from '@/components/StableImage';
 import { REAL_ESTATE_CATALOG, type RealEstateSpec } from '@/config/markets';
 import { toDecimal, type MoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatInteger, formatMoney } from '@/utils/format';
 
 import { getPropertyPhoto } from './propertyPhotos';
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   },
   balanceVal: {
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   pillsRow: {
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   pillText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     fontSize: 13.5,
     textAlign: 'center',
   },
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   rentBadge: {
     ...typography.caption,
     color: colors.successAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     marginTop: 2,
   },
   buyBtn: {
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
   },
   buyBtnText: {
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontSize: 15,
     textAlign: 'center',
   },
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   },
   ownedBadgeText: {
     color: colors.successAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontSize: 14,
     textAlign: 'center',
   },

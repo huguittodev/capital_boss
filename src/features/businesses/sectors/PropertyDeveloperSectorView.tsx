@@ -11,7 +11,7 @@ import {
   gteMoney,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
@@ -251,7 +251,7 @@ const localStyles = StyleSheet.create({
   },
   badgePillText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   statusChip: {
@@ -268,7 +268,7 @@ const localStyles = StyleSheet.create({
   statusChipText: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   decisionCol: {
@@ -286,6 +286,6 @@ const localStyles = StyleSheet.create({
   lockedBadgeText: {
     ...typography.caption,
     color: colors.textMuted,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
 });

@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { getForbsLeaderboard } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 export function ForbsScreen() {
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   podiumRank: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   podiumRankFirst: {
     color: colors.prestige,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   podiumName: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   podiumFortune: {
     ...typography.caption,
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     width: 34,
     ...typography.body,
     color: colors.textSecondary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   playerRankText: {
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   nameText: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flexShrink: 1,
   },
   youPill: {
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   youPillText: {
     fontSize: 10,
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   industryText: {
     ...typography.caption,
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   fortuneText: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     flexShrink: 0,
   },

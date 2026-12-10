@@ -19,6 +19,7 @@ import {
   borderWidths,
   colors,
   financialStyles,
+  fontFamilies,
   opacities,
   radii,
   spacing,
@@ -315,7 +316,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 14,
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     textAlign: 'center',
   },
   sectionTitle: {
@@ -372,7 +373,7 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.primaryAccent,
     flex: 1,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   pressed: {
     opacity: opacities.pressed,

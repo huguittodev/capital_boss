@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AI_LAB_CONFIG, findAiModelSpec } from '@/config/block3dSectors';
 import { getAiLabMetrics, gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
@@ -266,7 +266,7 @@ const localStyles = StyleSheet.create({
   },
   badgePillText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   statusChip: {
@@ -283,7 +283,7 @@ const localStyles = StyleSheet.create({
   statusChipText: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   equalRow: {
@@ -305,7 +305,7 @@ const localStyles = StyleSheet.create({
   equalPillText: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     width: '100%',
     textAlign: 'center',
   },
@@ -324,7 +324,7 @@ const localStyles = StyleSheet.create({
   activeBadgeText: {
     ...typography.caption,
     color: colors.emeraldDark,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   lockedBadge: {
@@ -339,6 +339,6 @@ const localStyles = StyleSheet.create({
   lockedBadgeText: {
     ...typography.caption,
     color: colors.textMuted,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
 });

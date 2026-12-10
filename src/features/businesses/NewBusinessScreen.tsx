@@ -12,7 +12,7 @@ import {
 } from '@/config/businesses';
 import { gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { SectorBadgeIcon, StickyBalanceFooter } from './BusinessesScreen';
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   gridPrice: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     fontVariant: ['tabular-nums'],
   },
   gridDesc: {
@@ -253,13 +253,13 @@ const styles = StyleSheet.create({
   balanceHintLabel: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     flexShrink: 0,
   },
   balanceHintValue: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     flexShrink: 1,
   },
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   cancelBtnText: {
     ...typography.body,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   confirmBtn: {
     width: '100%',
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   confirmBtnText: {
     ...typography.body,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     width: '100%',
     textAlign: 'center',

@@ -68,7 +68,8 @@ export default function RootLayout() {
     };
   }, [hideNativeSplash]);
 
-  const isAppReady = ((fontsLoaded || Boolean(fontError)) && isHydrated) || bootTimeoutReached;
+  const fontsReady = fontsLoaded || Boolean(fontError) || bootTimeoutReached;
+  const isAppReady = (fontsReady && isHydrated) || bootTimeoutReached;
 
   useEffect(() => {
     void preloadAppAssets();
@@ -129,42 +130,46 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <NavigationBar hidden style="dark" />
         <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            presentation: 'transparentModal',
-            animation: 'none',
-            contentStyle: { backgroundColor: 'transparent' },
-            freezeOnBlur: true,
-          }}
-        >
-          <Stack.Screen
-            name="(tabs)"
-            options={{
-              headerShown: false,
-              presentation: 'card',
-              contentStyle: { backgroundColor: colors.background },
-            }}
-          />
-          <Stack.Screen name="cards" />
-          <Stack.Screen name="forbs" />
-          <Stack.Screen name="newspaper" />
-          <Stack.Screen name="residence" />
-          <Stack.Screen name="residence/[assetId]" />
-          <Stack.Screen name="business/new" />
-          <Stack.Screen name="business/mergers" />
-          <Stack.Screen name="business/holding/[id]" />
-          <Stack.Screen name="business/[id]" />
-          <Stack.Screen name="items/[category]" />
-          <Stack.Screen name="investing/stocks" />
-          <Stack.Screen name="investing/stock/[id]" />
-          <Stack.Screen name="investing/real-estate" />
-          <Stack.Screen name="investing/my-properties" />
-          <Stack.Screen name="investing/crypto" />
-          <Stack.Screen name="investing/crypto/[id]" />
-        </Stack>
-        <AdBannerSlot />
-        {loadingScreenDismissed ? (
+        {fontsReady ? (
+          <>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                presentation: 'transparentModal',
+                animation: 'none',
+                contentStyle: { backgroundColor: 'transparent' },
+                freezeOnBlur: true,
+              }}
+            >
+              <Stack.Screen
+                name="(tabs)"
+                options={{
+                  headerShown: false,
+                  presentation: 'card',
+                  contentStyle: { backgroundColor: colors.background },
+                }}
+              />
+              <Stack.Screen name="cards" />
+              <Stack.Screen name="forbs" />
+              <Stack.Screen name="newspaper" />
+              <Stack.Screen name="residence" />
+              <Stack.Screen name="residence/[assetId]" />
+              <Stack.Screen name="business/new" />
+              <Stack.Screen name="business/mergers" />
+              <Stack.Screen name="business/holding/[id]" />
+              <Stack.Screen name="business/[id]" />
+              <Stack.Screen name="items/[category]" />
+              <Stack.Screen name="investing/stocks" />
+              <Stack.Screen name="investing/stock/[id]" />
+              <Stack.Screen name="investing/real-estate" />
+              <Stack.Screen name="investing/my-properties" />
+              <Stack.Screen name="investing/crypto" />
+              <Stack.Screen name="investing/crypto/[id]" />
+            </Stack>
+            <AdBannerSlot />
+          </>
+        ) : null}
+        {fontsReady && loadingScreenDismissed ? (
           <>
             <OfflineEarningsModal />
             <OnboardingTutorialModal />

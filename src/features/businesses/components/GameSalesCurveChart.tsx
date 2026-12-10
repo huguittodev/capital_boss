@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop, Line } from 'react-native-svg';
 
 import type { MoneyString } from '@/engine';
-import { chartTheme, colors, radii, spacing, typography } from '@/theme';
+import { chartTheme, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 interface GameSalesCurveChartProps {
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   title: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flex: 1,
     minWidth: 0,
   },

@@ -21,7 +21,7 @@ import {
   type MoneyString,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { getEstatePhoto } from './residencePhotos';
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   vaultStatsText: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   chamberTile: {
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
   chamberName: {
     ...typography.body,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   managePill: {
     flexDirection: 'row',
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
   managePillText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   chamberMetricsRow: {
     flexDirection: 'row',
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   mutedText: {
     ...typography.caption,
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
   slotsBadge: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flexShrink: 1,
   },
   ownedPill: {
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
   ownedPillText: {
     ...typography.caption,
     color: colors.successAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   primaryBtn: {
     backgroundColor: colors.primary,
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     ...typography.body,
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     width: '100%',
     textAlign: 'center',
@@ -518,7 +518,7 @@ const styles = StyleSheet.create({
   smallPrimaryText: {
     ...typography.caption,
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
   },

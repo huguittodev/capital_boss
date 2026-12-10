@@ -31,7 +31,7 @@ import {
 } from '@/engine';
 import { StickyBalanceFooter } from '@/features/businesses/BusinessesScreen';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { VaultBlockGrid } from './components/VaultBlockGrid';
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
   heroTitle: {
     ...typography.h2,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   heroValue: {
     ...typography.display,
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
   pnlText: {
     ...typography.caption,
     color: '#DCFCE7',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   pnlNegText: {
     color: '#FEE2E2',
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   heroPriceVal: {
     ...typography.body,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   body: {
@@ -534,7 +534,7 @@ const styles = StyleSheet.create({
   },
   tierBadgeText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     color: colors.primaryAccent,
   },
   modeToggleRow: {
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
   },
   modePillText: {
     ...typography.body,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     color: colors.textSecondary,
   },
   modePillTextActive: {
@@ -574,7 +574,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 10,
     ...typography.body,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontSize: 16,
     color: colors.textPrimary,
     textAlign: 'center',
@@ -595,7 +595,7 @@ const styles = StyleSheet.create({
   },
   presetText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     color: colors.textPrimary,
   },
   tradeMetaRow: {
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
   tradeEstimate: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   tradeCta: {
@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
   tradeCtaText: {
     ...typography.body,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     width: '100%',
     textAlign: 'center',
   },
@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
   expansionUnits: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   expansionCostPill: {
     backgroundColor: colors.surfaceElevated,
@@ -657,7 +657,7 @@ const styles = StyleSheet.create({
   },
   expansionCostText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   maxCapRow: {
@@ -668,13 +668,13 @@ const styles = StyleSheet.create({
   },
   maxCapValue: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     color: colors.textPrimary,
   },
   vizPct: {
     ...typography.h2,
     textAlign: 'center',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   progressTrack: {

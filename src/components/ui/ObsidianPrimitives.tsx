@@ -16,6 +16,7 @@ import {
   chartTheme,
   colors,
   financialStyles,
+  fontFamilies,
   iconSizes,
   opacities,
   radii,
@@ -850,7 +851,7 @@ const styles = StyleSheet.create({
   btnPrimaryText: {
     ...typography.bodyMedium,
     color: colors.textOnPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   btnSecondary: {
     backgroundColor: colors.surfaceElevated,
@@ -864,7 +865,7 @@ const styles = StyleSheet.create({
   btnSecondaryText: {
     ...typography.bodyMedium,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   btnGhost: {
     backgroundColor: 'transparent',
@@ -874,7 +875,7 @@ const styles = StyleSheet.create({
   btnGhostText: {
     ...typography.bodyMedium,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   iconBtn: {
     width: 44,
@@ -933,7 +934,7 @@ const styles = StyleSheet.create({
   segmentedText: {
     ...typography.secondary,
     color: colors.textMuted,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   segmentedTextActive: {
     color: colors.textPrimary,
@@ -970,7 +971,7 @@ const styles = StyleSheet.create({
   },
   txAmount: {
     ...typography.bodyMedium,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   emptyStateBox: {
     padding: spacing.xl,

@@ -16,7 +16,7 @@ import {
   hasAffordableNewBusiness,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, navTheme, radii, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, navTheme, radii, typography } from '@/theme';
 
 function ObsidianTabIcon({
   focused,
@@ -127,7 +127,8 @@ export default function TabsLayout() {
         tabBarLabelStyle: {
           fontFamily: typography.micro.fontFamily,
           fontSize: 11,
-          fontWeight: '600',
+          width: '100%',
+          textAlign: 'center',
         },
       }}
     >
@@ -229,8 +230,8 @@ const styles = StyleSheet.create({
   },
   newBadgeText: {
     color: colors.textPrimary,
+    fontFamily: fontFamilies.bold,
     fontSize: 8.5,
-    fontWeight: '700',
     lineHeight: 10,
   },
   countBadge: {
@@ -249,8 +250,8 @@ const styles = StyleSheet.create({
   },
   countBadgeText: {
     color: colors.textPrimary,
+    fontFamily: fontFamilies.bold,
     fontSize: 10,
-    fontWeight: '700',
     lineHeight: 12,
   },
 });

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FASHION_HOUSE_CONFIG } from '@/config/block3dSectors';
 import { getFashionHouseMetrics, gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
@@ -223,7 +223,7 @@ const localStyles = StyleSheet.create({
   hypeBadgeText: {
     ...typography.caption,
     color: colors.emeraldDark,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   equalRow: {
@@ -245,7 +245,7 @@ const localStyles = StyleSheet.create({
   equalPillText: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     width: '100%',
     textAlign: 'center',
   },
@@ -264,6 +264,6 @@ const localStyles = StyleSheet.create({
   lockedBadgeText: {
     ...typography.caption,
     color: colors.textMuted,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
 });

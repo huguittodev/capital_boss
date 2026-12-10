@@ -34,7 +34,7 @@ import {
   type SectorId,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
 
 import { StickyBalanceFooter } from './BusinessesScreen';
@@ -438,13 +438,13 @@ const upgradeStyles = StyleSheet.create({
   title: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flexShrink: 1,
   },
   timerText: {
     ...typography.body,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     flexShrink: 0,
   },
@@ -472,7 +472,7 @@ const upgradeStyles = StyleSheet.create({
   adBtnText: {
     ...typography.bodyMedium,
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   waitHintRow: {
     marginHorizontal: spacing.lg,
@@ -484,6 +484,6 @@ const upgradeStyles = StyleSheet.create({
   waitHintText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
 });

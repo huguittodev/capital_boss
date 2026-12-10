@@ -7,7 +7,7 @@ import { EV_AUTOMAKER_CONFIG } from '@/config/businesses';
 import { getEvAutomakerMetrics, gteMoney } from '@/engine';
 import { getEvModelPhoto } from '@/features/items/itemPhotos';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
@@ -281,7 +281,7 @@ const localStyles = StyleSheet.create({
   equalPillText: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     width: '100%',
     textAlign: 'center',
   },

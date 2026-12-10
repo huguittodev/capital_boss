@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, shadows, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, shadows, spacing, typography } from '@/theme';
 
 const STEPS = [
   { key: 'step1', Icon: Coins, color: colors.successAccent },
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   badgeText: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   iconCircle: {
     width: 68,
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   skipBtnText: {
     ...typography.body,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   nextBtn: {
     flex: 2,
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   nextBtnText: {
     ...typography.body,
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   pressed: {
     opacity: 0.85,

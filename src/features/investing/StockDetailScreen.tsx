@@ -12,7 +12,7 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { findStockSpec } from '@/config/markets';
 import { ZERO_MONEY, gteMoney, toDecimal, toMoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { AssetTradeView } from './AssetTradeView';
@@ -348,13 +348,13 @@ const styles = StyleSheet.create({
   },
   holdingPillMain: {
     ...typography.body,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   holdingPillDelta: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     fontVariant: ['tabular-nums'],
   },
   chartWrap: {
@@ -394,12 +394,12 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     color: colors.textOnPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     fontSize: 16,
   },
   softSplitBtnText: {
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     fontSize: 16,
   },
   detailsHeading: {
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   },
   detailVal: {
     ...typography.body,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
     flexShrink: 0,

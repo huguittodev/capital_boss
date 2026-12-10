@@ -30,7 +30,7 @@ import {
   type VehicleCategory,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import {
@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
   },
   balanceVal: {
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   facilityHero: {
@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
   facilityHeroText: {
     ...typography.body,
     color: '#FFFFFF',
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   collectionTabsRow: {
     flexDirection: 'row',
@@ -687,7 +687,7 @@ const styles = StyleSheet.create({
   collectionTabText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontSize: 13.5,
     width: '100%',
     textAlign: 'center',
@@ -724,7 +724,7 @@ const styles = StyleSheet.create({
   lockTitle: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     textAlign: 'center',
   },
   primaryBtn: {
@@ -738,7 +738,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     ...typography.body,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     width: '100%',
     textAlign: 'center',
   },
@@ -769,7 +769,7 @@ const styles = StyleSheet.create({
     ...typography.h2,
     fontSize: 17,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   itemSubtitle: {
     ...typography.caption,
@@ -779,7 +779,7 @@ const styles = StyleSheet.create({
   priceSubtitle: {
     ...typography.body,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     fontVariant: ['tabular-nums'],
   },
   buyBtn: {
@@ -794,7 +794,7 @@ const styles = StyleSheet.create({
   buyBtnText: {
     ...typography.body,
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontSize: 14,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
@@ -816,14 +816,14 @@ const styles = StyleSheet.create({
     ...typography.caption,
     fontSize: 11.5,
     color: colors.successAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     textAlign: 'center',
   },
   sellBtnPrice: {
     ...typography.body,
     fontSize: 14,
     color: colors.successAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
   },
@@ -842,7 +842,7 @@ const styles = StyleSheet.create({
   ownedPillText: {
     ...typography.caption,
     color: colors.successAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   disabledBtn: {
     backgroundColor: colors.surfaceInteractive,

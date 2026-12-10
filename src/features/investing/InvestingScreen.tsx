@@ -21,6 +21,7 @@ import {
   borderWidths,
   colors,
   financialStyles,
+  fontFamilies,
   opacities,
   radii,
   spacing,
@@ -672,7 +673,7 @@ const styles = StyleSheet.create({
   },
   pnlInlineValue: {
     ...typography.secondary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   pnlAllTime: {
     ...typography.caption,
@@ -809,11 +810,11 @@ const styles = StyleSheet.create({
   featureBuyBtnText: {
     ...typography.bodyMedium,
     color: colors.textOnPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   showAllText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   realEstateBody: {
     flex: 1,
@@ -872,7 +873,7 @@ const styles = StyleSheet.create({
   propCountText: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   realEstateCardTitle: {
     ...typography.h1,
@@ -912,7 +913,7 @@ const styles = StyleSheet.create({
   },
   cryptoHeroDelta: {
     ...typography.secondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     flex: 1,
     minWidth: 0,
   },
@@ -928,7 +929,7 @@ const styles = StyleSheet.create({
   cryptoBuyPillText: {
     ...typography.bodyMedium,
     color: colors.textOnPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   coinsHeading: {
     ...typography.h2,
@@ -950,7 +951,7 @@ const styles = StyleSheet.create({
   emptyCoinsAction: {
     ...typography.bodyMedium,
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   coinsList: {
     borderTopWidth: borderWidths.hairline,
@@ -991,7 +992,7 @@ const styles = StyleSheet.create({
   },
   coinDelta: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   pressed: {
     opacity: opacities.pressed,

@@ -69,7 +69,9 @@ Its aesthetic combines deep obsidian dark surfaces, 1px architectural hairline f
 
 ## 3. Typography (`Inter`) & Tabular Numerals
 
-Loaded globally in `src/app/_layout.tsx` via `@expo-google-fonts/inter` (`Inter_400Regular`, `Inter_500Medium`, `Inter_600SemiBold`, `Inter_700Bold`).
+Bundled natively in `app.json` via the `expo-font` config plugin (XML font definitions on Android for synchronous `ReactFontManager` registration + iOS plist registration) and loaded in `src/app/_layout.tsx` via `@expo-google-fonts/inter` (`Inter_400Regular`, `Inter_500Medium`, `Inter_600SemiBold`, `Inter_700Bold`). `<Stack>` mounting is gated on `fontsReady` in `src/app/_layout.tsx` so Android Fabric never measures initial `<Text>` bounds against fallback system metrics before Inter is active.
+
+> **Android Clipping Safety Rule**: Static `Inter_*` faces must **never** be paired with React Native `fontWeight` style properties (which trigger synthetic faux-bold glyph stretching and horizontal clipping on Samsung, OnePlus, Xiaomi, and Android 15+ devices). Always select weights solely via `typography.*` presets or `fontFamilies.regular | medium | semibold | bold`, and ensure every text style with `fontSize` specifies a typography preset or explicit `fontFamily`.
 
 | Preset | Font Family | Size / Line Height | Notes |
 | :--- | :--- | :--- | :--- |

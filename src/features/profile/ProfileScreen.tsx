@@ -49,6 +49,7 @@ import {
   borderWidths,
   colors,
   financialStyles,
+  fontFamilies,
   opacities,
   radii,
   shadows,
@@ -706,7 +707,7 @@ const styles = StyleSheet.create({
   connectText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   fortuneBlock: {
     gap: 4,
@@ -765,7 +766,7 @@ const styles = StyleSheet.create({
   breakdownValue: {
     ...typography.bodyMedium,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     ...financialStyles.tabularValue,
   },
   rankCard: {
@@ -804,7 +805,7 @@ const styles = StyleSheet.create({
   rankSlotsSub: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     ...financialStyles.tabularValue,
   },
   rankTrack: {
@@ -821,7 +822,7 @@ const styles = StyleSheet.create({
   rankNote: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   rankHint: {
     ...typography.caption,
@@ -856,12 +857,12 @@ const styles = StyleSheet.create({
   forbsRank: {
     ...typography.caption,
     color: colors.prestige,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   residenceSummaryText: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   statsCard: {
     backgroundColor: colors.surface,
@@ -898,7 +899,7 @@ const styles = StyleSheet.create({
     ...typography.bodyMedium,
     color: colors.textPrimary,
     flexShrink: 0,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     ...financialStyles.tabularValue,
   },
   settingsCard: {
@@ -947,12 +948,11 @@ const styles = StyleSheet.create({
   volumeLabel: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '500',
   },
   volumeValue: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     ...financialStyles.tabularValue,
   },
   volumeControlsRow: {
@@ -1003,7 +1003,7 @@ const styles = StyleSheet.create({
   langBtnText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   langBtnTextActive: {
     color: colors.textOnPrimary,
@@ -1036,7 +1036,7 @@ const styles = StyleSheet.create({
   resetBtnText: {
     ...typography.bodyMedium,
     color: colors.dangerAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   modalBackdrop: {
     flex: 1,
@@ -1081,7 +1081,7 @@ const styles = StyleSheet.create({
   feedbackCatText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   feedbackCatTextActive: {
     color: colors.textOnPrimary,
@@ -1100,7 +1100,7 @@ const styles = StyleSheet.create({
   feedbackThankYou: {
     ...typography.caption,
     color: colors.successAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     textAlign: 'center',
   },
   feedbackBtns: {
@@ -1120,7 +1120,7 @@ const styles = StyleSheet.create({
   feedbackCancelText: {
     ...typography.bodyMedium,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   feedbackSendBtn: {
     flex: 1,
@@ -1138,7 +1138,7 @@ const styles = StyleSheet.create({
   feedbackSendText: {
     ...typography.bodyMedium,
     color: colors.textOnPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   pressed: {
     opacity: opacities.pressed,

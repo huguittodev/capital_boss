@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 
 export const businessDetailStyles = StyleSheet.create({
   root: {
@@ -48,7 +48,7 @@ export const businessDetailStyles = StyleSheet.create({
   heroSellText: {
     ...typography.caption,
     color: colors.dangerAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   heroIdentity: {
@@ -107,7 +107,7 @@ export const businessDetailStyles = StyleSheet.create({
   synergyFooterText: {
     ...typography.caption,
     color: colors.successAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flexShrink: 1,
     textAlign: 'center',
   },
@@ -125,7 +125,7 @@ export const businessDetailStyles = StyleSheet.create({
   holdingFooterText: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flexShrink: 1,
     textAlign: 'center',
   },
@@ -187,13 +187,13 @@ export const businessDetailStyles = StyleSheet.create({
   tabPillText: {
     ...typography.body,
     color: colors.textMuted,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     width: '100%',
     textAlign: 'center',
   },
   tabPillTextActive: {
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   contentColumn: {
     marginHorizontal: spacing.lg,
@@ -262,7 +262,7 @@ export const businessDetailStyles = StyleSheet.create({
   synergyText: {
     ...typography.caption,
     color: colors.emeraldDark,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flex: 1,
     minWidth: 0,
   },
@@ -287,7 +287,7 @@ export const businessDetailStyles = StyleSheet.create({
   statValue: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   activeProjectCard: {
@@ -305,7 +305,7 @@ export const businessDetailStyles = StyleSheet.create({
   subTitle: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   mutedText: {
     ...typography.caption,
@@ -352,7 +352,7 @@ export const businessDetailStyles = StyleSheet.create({
   primaryBtnCompactText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     width: '100%',
     textAlign: 'center',
@@ -380,7 +380,7 @@ export const businessDetailStyles = StyleSheet.create({
   primaryBtnText: {
     ...typography.body,
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     width: '100%',
     textAlign: 'center',
@@ -388,7 +388,7 @@ export const businessDetailStyles = StyleSheet.create({
   claimBtnText: {
     ...typography.body,
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   secondaryBtn: {
@@ -405,7 +405,7 @@ export const businessDetailStyles = StyleSheet.create({
   secondaryBtnText: {
     ...typography.body,
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     width: '100%',
     textAlign: 'center',
   },
@@ -472,18 +472,18 @@ export const businessDetailStyles = StyleSheet.create({
   listItemTitle: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   emeraldCaption: {
     ...typography.caption,
     color: colors.emeraldDark,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   dangerCaption: {
     ...typography.caption,
     color: colors.danger,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     fontVariant: ['tabular-nums'],
   },
   smallActionBtn: {
@@ -499,7 +499,7 @@ export const businessDetailStyles = StyleSheet.create({
   smallActionText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   smallSecondaryBtn: {
@@ -514,7 +514,7 @@ export const businessDetailStyles = StyleSheet.create({
   smallSecondaryText: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
   },
@@ -550,7 +550,7 @@ export const businessDetailStyles = StyleSheet.create({
   unlockedPillText: {
     ...typography.caption,
     color: colors.emeraldDark,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   textInput: {
     backgroundColor: colors.surfaceElevated,
@@ -582,7 +582,7 @@ export const businessDetailStyles = StyleSheet.create({
   chipText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   chipTextActive: {
     color: colors.textOnPrimary,
@@ -655,7 +655,7 @@ export const businessDetailStyles = StyleSheet.create({
   phaseBadgeText: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   actionWrapRow: {
     flexDirection: 'row',
@@ -683,7 +683,7 @@ export const businessDetailStyles = StyleSheet.create({
   sectorTabText: {
     ...typography.caption,
     color: colors.textMuted,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     width: '100%',
     textAlign: 'center',
   },
@@ -699,7 +699,7 @@ export const businessDetailStyles = StyleSheet.create({
   infoTipText: {
     ...typography.caption,
     color: colors.primary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     flex: 1,
     minWidth: 0,
   },
@@ -712,7 +712,7 @@ export const businessDetailStyles = StyleSheet.create({
   reqChipOkText: {
     ...typography.caption,
     color: colors.emeraldDark,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   reqChipMiss: {
     backgroundColor: colors.dangerSoft,
@@ -723,7 +723,7 @@ export const businessDetailStyles = StyleSheet.create({
   reqChipMissText: {
     ...typography.caption,
     color: colors.danger,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   headerTitleRow: {
     flexDirection: 'row',

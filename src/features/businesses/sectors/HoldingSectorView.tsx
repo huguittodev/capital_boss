@@ -9,7 +9,7 @@ import {
 } from '@/config/businesses';
 import { MAX_MERGER_PERMANENT_BONUS_PCT, gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
@@ -243,7 +243,7 @@ const localStyles = StyleSheet.create({
     borderRadius: radii.full,
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   opBonusPill: {
     ...typography.caption,
@@ -252,7 +252,7 @@ const localStyles = StyleSheet.create({
     borderRadius: radii.full,
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   launchBtn: {
     flexDirection: 'row',
@@ -267,6 +267,6 @@ const localStyles = StyleSheet.create({
   launchBtnText: {
     ...typography.caption,
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
 });

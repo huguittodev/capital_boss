@@ -9,7 +9,7 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { CRYPTO_CATALOG, type CryptoSpec } from '@/config/markets';
 import { toDecimal, type MoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { formatCryptoDisplayQuantity, getPriceDeltaInfo } from './marketFormatters';
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   pillText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     fontSize: 13.5,
   },
   pillTextActive: {
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   },
   name: {
     ...typography.body,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     color: colors.textPrimary,
     fontSize: 16.5,
   },
@@ -275,14 +275,14 @@ const styles = StyleSheet.create({
   },
   price: {
     ...typography.body,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     color: colors.textPrimary,
     fontSize: 16.5,
     fontVariant: ['tabular-nums'],
   },
   delta: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     fontSize: 13,
     fontVariant: ['tabular-nums'],
   },

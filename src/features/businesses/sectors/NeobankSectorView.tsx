@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NEOBANK_CONFIG, findNeobankCreditTierSpec } from '@/config/neobank';
 import { getNeobankMetrics, gteMoney, isNegative, toDecimal } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
@@ -375,7 +375,7 @@ const localStyles = StyleSheet.create({
   },
   badgePillText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   capProgressBlock: {
@@ -384,7 +384,7 @@ const localStyles = StyleSheet.create({
   capAmountText: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
   },
   progressTrack: {
@@ -419,7 +419,7 @@ const localStyles = StyleSheet.create({
   equalPillText: {
     ...typography.caption,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     width: '100%',
     textAlign: 'center',
@@ -430,7 +430,7 @@ const localStyles = StyleSheet.create({
   warningNote: {
     ...typography.caption,
     color: colors.danger,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   activeBadge: {
     flexDirection: 'row',
@@ -444,7 +444,7 @@ const localStyles = StyleSheet.create({
   activeBadgeText: {
     ...typography.caption,
     color: colors.emeraldDark,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   lockedBadge: {
     flexDirection: 'row',
@@ -458,6 +458,6 @@ const localStyles = StyleSheet.create({
   lockedBadgeText: {
     ...typography.caption,
     color: colors.textMuted,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
 });

@@ -5,7 +5,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { EXECUTIVE_CRISIS_TEMPLATES } from '@/config/livingEconomy';
 import { ZERO_MONEY, gtMoney, gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, shadows, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, shadows, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 interface ExecutiveCrisisModalProps {
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   badgeText: {
     ...typography.caption,
     color: colors.prestige,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   closeBtn: {
     padding: 4,
@@ -227,14 +227,14 @@ const styles = StyleSheet.create({
   optionTitlePrimary: {
     ...typography.body,
     color: colors.textOnPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flex: 1,
     minWidth: 0,
   },
   optionCostPrimary: {
     ...typography.caption,
     color: '#F3E8FF',
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     flexShrink: 0,
   },
@@ -245,14 +245,14 @@ const styles = StyleSheet.create({
   optionTitleSecondary: {
     ...typography.body,
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flex: 1,
     minWidth: 0,
   },
   optionCostSecondary: {
     ...typography.caption,
     color: colors.successAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     flexShrink: 0,
   },
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   insufficientHint: {
     ...typography.caption,
     color: colors.dangerAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   balanceRow: {
     flexDirection: 'row',
@@ -283,12 +283,12 @@ const styles = StyleSheet.create({
   balanceLabel: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   balanceValue: {
     ...typography.body,
     color: colors.successAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
     flexShrink: 1,
   },

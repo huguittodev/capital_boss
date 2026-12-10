@@ -56,6 +56,7 @@ import {
   borderWidths,
   colors,
   financialStyles,
+  fontFamilies,
   opacities,
   radii,
   spacing,
@@ -791,7 +792,7 @@ const styles = StyleSheet.create({
   balancePillText: {
     ...typography.secondary,
     ...financialStyles.positiveText,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flexShrink: 1,
   },
   stickyBalanceBar: {
@@ -814,12 +815,12 @@ const styles = StyleSheet.create({
   stickyBalanceLabel: {
     ...typography.body,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   stickyBalanceValue: {
     ...typography.bodyMedium,
     ...financialStyles.positiveText,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flexShrink: 1,
   },
   incomeHeroCard: {
@@ -857,7 +858,7 @@ const styles = StyleSheet.create({
   incomeAdLabel: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   incomeAdLabelActive: {
     color: colors.successAccent,
@@ -870,7 +871,7 @@ const styles = StyleSheet.create({
   incomeAdText: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     flexShrink: 1,
   },
   incomeAdTextActive: {
@@ -880,7 +881,6 @@ const styles = StyleSheet.create({
     fontFamily: typography.display.fontFamily,
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: '700',
     letterSpacing: -0.5,
     color: colors.textPrimary,
     ...financialStyles.tabularValue,
@@ -934,13 +934,13 @@ const styles = StyleSheet.create({
   newStartBadgeText: {
     color: colors.textOnPrimary,
     fontSize: 9.5,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   primaryBtnText: {
     ...typography.bodyMedium,
     fontSize: 14,
     color: colors.textOnPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     flexShrink: 1,
   },
   secondaryBtn: {
@@ -959,7 +959,7 @@ const styles = StyleSheet.create({
     ...typography.bodyMedium,
     fontSize: 14,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     flexShrink: 1,
   },
   disabledBtn: {
@@ -983,7 +983,7 @@ const styles = StyleSheet.create({
   slotCounter: {
     ...typography.secondary,
     color: colors.textMuted,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     ...financialStyles.tabularValue,
     flexShrink: 0,
   },
@@ -1015,7 +1015,7 @@ const styles = StyleSheet.create({
   filterChipText: {
     ...typography.caption,
     color: colors.textSecondary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   filterChipTextActive: {
     color: colors.primaryAccent,
@@ -1035,7 +1035,7 @@ const styles = StyleSheet.create({
   sortCycleText: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   emptyText: {
     ...typography.secondary,
@@ -1071,7 +1071,7 @@ const styles = StyleSheet.create({
   cardActionBadgeText: {
     color: colors.textPrimary,
     fontSize: 10.5,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   companyTopRow: {
     flexDirection: 'row',
@@ -1146,7 +1146,7 @@ const styles = StyleSheet.create({
   companyNet: {
     ...typography.bodyMedium,
     fontSize: 14.5,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     ...financialStyles.tabularValue,
     flexShrink: 0,
   },
@@ -1157,12 +1157,12 @@ const styles = StyleSheet.create({
   activeProjectTag: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   warningTag: {
     ...typography.caption,
     color: colors.dangerAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   pressed: {
     opacity: opacities.pressed,
@@ -1191,7 +1191,7 @@ const styles = StyleSheet.create({
     ...typography.secondary,
     fontSize: 13.5,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   tickerImpact: {
     ...typography.caption,
@@ -1234,12 +1234,12 @@ const styles = StyleSheet.create({
     ...typography.secondary,
     fontSize: 13.5,
     color: colors.textPrimary,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
   },
   crisisAlertCta: {
     ...typography.caption,
     color: colors.warning,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
     flexShrink: 0,
   },
 });

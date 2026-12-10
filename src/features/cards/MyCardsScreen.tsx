@@ -8,7 +8,7 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { BANK_CARDS } from '@/config/cards';
 import { getNetWorth, gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 export function MyCardsScreen() {
@@ -155,12 +155,12 @@ const styles = StyleSheet.create({
   equippedText: {
     ...typography.caption,
     color: colors.successAccent,
-    fontWeight: '700',
+    fontFamily: fontFamilies.bold,
   },
   equipHint: {
     ...typography.caption,
     color: colors.primaryAccent,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     flexShrink: 0,
   },
   visualCard: {
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   },
   cardMeta: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: fontFamilies.semibold,
     letterSpacing: 1.1,
   },
   cardBalanceLabel: {

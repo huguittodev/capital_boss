@@ -9,7 +9,7 @@ import Svg, {
 } from 'react-native-svg';
 
 import type { MoneyString } from '@/engine';
-import { chartTheme, colors, typography } from '@/theme';
+import { chartTheme, colors, fontFamilies, typography } from '@/theme';
 
 interface DetailedPriceChartProps {
   readonly history: readonly MoneyString[];
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     right: 8,
     color: colors.textMuted,
     fontSize: 12,
-    fontWeight: '400',
+    fontFamily: fontFamilies.regular,
     fontVariant: ['tabular-nums'],
   },
   xAxisRow: {
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textMuted,
     fontSize: 12,
-    fontWeight: '400',
+    fontFamily: fontFamilies.regular,
     fontVariant: ['tabular-nums'],
   },
 });
