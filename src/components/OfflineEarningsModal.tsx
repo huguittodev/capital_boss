@@ -1,6 +1,6 @@
 import { Clock, Coins, PlaySquare } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, shadows, spacing, typography } from '@/theme';
@@ -38,47 +38,72 @@ export function OfflineEarningsModal() {
     >
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <View style={styles.badge}>
-            <Clock size={14} color={colors.successAccent} />
-            <Text style={styles.badgeText}>{t('offlineModal.badge')}</Text>
-          </View>
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.cardScrollContent}
+          >
+            <View style={styles.badge}>
+              <Clock size={14} color={colors.successAccent} />
+              <Text style={styles.badgeText}>{t('offlineModal.badge')}</Text>
+            </View>
 
-          <Text style={styles.title}>{t('offlineModal.title')}</Text>
-          <Text style={styles.subtitle}>
-            {t('offlineModal.subtitle', { duration: durationText })}
-          </Text>
+            <Text style={styles.title}>{t('offlineModal.title')}</Text>
+            <Text style={styles.subtitle}>
+              {t('offlineModal.subtitle', { duration: durationText })}
+            </Text>
 
-          <View style={styles.amountBox}>
-            <Coins size={26} color={colors.successAccent} />
-            <Text style={styles.amountText}>{formattedEarned}</Text>
-          </View>
-
-          {pendingOfflineModal.wasCapped ? (
-            <Text style={styles.cappedNote}>{t('offlineModal.cappedNote')}</Text>
-          ) : null}
-
-          <View style={styles.actionsCol}>
-            <Pressable
-              onPress={() => {
-                void watchAdForOfflineDouble();
-              }}
-              disabled={adWatchingPlacement !== null}
-              style={({ pressed }) => [styles.adDoubleButton, pressed && styles.claimButtonPressed]}
-            >
-              <PlaySquare size={18} color={colors.textOnPrimary} />
-              <Text style={styles.claimButtonText}>
-                {isWatchingAd ? t('ads.loadingAd') : t('offlineModal.doubleAdCta')}
+            <View style={styles.amountBox}>
+              <Coins size={26} color={colors.successAccent} />
+              <Text
+                style={styles.amountText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.62}
+              >
+                {formattedEarned}
               </Text>
-            </Pressable>
+            </View>
 
-            <Pressable
-              onPress={dismissOfflineModal}
-              disabled={adWatchingPlacement !== null}
-              style={({ pressed }) => [styles.claimButton, pressed && styles.claimButtonPressed]}
-            >
-              <Text style={styles.claimButtonText}>{t('offlineModal.claimCta')}</Text>
-            </Pressable>
-          </View>
+            {pendingOfflineModal.wasCapped ? (
+              <Text style={styles.cappedNote}>{t('offlineModal.cappedNote')}</Text>
+            ) : null}
+
+            <View style={styles.actionsCol}>
+              <Pressable
+                onPress={() => {
+                  void watchAdForOfflineDouble();
+                }}
+                disabled={adWatchingPlacement !== null}
+                style={({ pressed }) => [styles.adDoubleButton, pressed && styles.claimButtonPressed]}
+              >
+                <PlaySquare size={18} color={colors.textOnPrimary} />
+                <Text
+                  style={styles.claimButtonText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                >
+                  {isWatchingAd ? t('ads.loadingAd') : t('offlineModal.doubleAdCta')}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={dismissOfflineModal}
+                disabled={adWatchingPlacement !== null}
+                style={({ pressed }) => [styles.claimButton, pressed && styles.claimButtonPressed]}
+              >
+                <Text
+                  style={styles.claimButtonText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                >
+                  {t('offlineModal.claimCta')}
+                </Text>
+              </Pressable>
+            </View>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -96,14 +121,18 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 380,
+    maxHeight: '88%',
     backgroundColor: colors.surfaceElevated,
     borderColor: colors.borderStrong,
     borderWidth: borderWidths.hairline,
     borderRadius: radii.xl,
+    overflow: 'hidden',
+    ...shadows.elevated,
+  },
+  cardScrollContent: {
     padding: spacing.xl,
     gap: spacing.md,
     alignItems: 'center',
-    ...shadows.elevated,
   },
   badge: {
     flexDirection: 'row',
@@ -150,6 +179,7 @@ const styles = StyleSheet.create({
     ...typography.display,
     color: colors.successAccent,
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   cappedNote: {
     ...typography.caption,
@@ -169,6 +199,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingVertical: 14,
+    paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -180,6 +211,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: radii.md,
     paddingVertical: 14,
+    paddingHorizontal: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -190,5 +222,6 @@ const styles = StyleSheet.create({
     ...typography.h2,
     color: colors.textPrimary,
     fontFamily: fontFamilies.bold,
+    flexShrink: 1,
   },
 });

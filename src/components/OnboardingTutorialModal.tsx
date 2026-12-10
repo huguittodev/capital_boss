@@ -1,7 +1,7 @@
 import { Building2, Coins, PlayCircle, Sparkles, TrendingUp } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, shadows, spacing, typography } from '@/theme';
@@ -42,52 +42,70 @@ export function OnboardingTutorialModal() {
     >
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <View style={styles.badge}>
-            <Sparkles size={14} color={colors.primaryAccent} />
-            <Text style={styles.badgeText}>
-              {t('tutorial.stepCounter', { current: stepIdx + 1, total: STEPS.length })}
-            </Text>
-          </View>
-
-          <View style={[styles.iconCircle, { backgroundColor: `${step.color}1F`, borderColor: `${step.color}40` }]}>
-            <Icon size={32} color={step.color} />
-          </View>
-
-          <Text style={styles.title}>{t(`tutorial.steps.${step.key}.title`)}</Text>
-          <Text style={styles.desc}>{t(`tutorial.steps.${step.key}.desc`)}</Text>
-
-          <View style={styles.dotsRow}>
-            {STEPS.map((item, idx) => (
-              <View
-                key={item.key}
-                style={[styles.dot, idx === stepIdx && styles.dotActive]}
-              />
-            ))}
-          </View>
-
-          <View style={styles.btnRow}>
-            <Pressable
-              onPress={() => handleClose(true)}
-              style={({ pressed }) => [styles.skipBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.skipBtnText}>{t('tutorial.skipBtn')}</Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                if (isLast) {
-                  handleClose(false);
-                } else {
-                  setStepIdx((prev) => Math.min(STEPS.length - 1, prev + 1));
-                }
-              }}
-              style={({ pressed }) => [styles.nextBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.nextBtnText}>
-                {isLast ? t('tutorial.finishBtn') : t('tutorial.nextBtn')}
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.cardScrollContent}
+          >
+            <View style={styles.badge}>
+              <Sparkles size={14} color={colors.primaryAccent} />
+              <Text style={styles.badgeText}>
+                {t('tutorial.stepCounter', { current: stepIdx + 1, total: STEPS.length })}
               </Text>
-            </Pressable>
-          </View>
+            </View>
+
+            <View style={[styles.iconCircle, { backgroundColor: `${step.color}1F`, borderColor: `${step.color}40` }]}>
+              <Icon size={32} color={step.color} />
+            </View>
+
+            <Text style={styles.title}>{t(`tutorial.steps.${step.key}.title`)}</Text>
+            <Text style={styles.desc}>{t(`tutorial.steps.${step.key}.desc`)}</Text>
+
+            <View style={styles.dotsRow}>
+              {STEPS.map((item, idx) => (
+                <View
+                  key={item.key}
+                  style={[styles.dot, idx === stepIdx && styles.dotActive]}
+                />
+              ))}
+            </View>
+
+            <View style={styles.btnRow}>
+              <Pressable
+                onPress={() => handleClose(true)}
+                style={({ pressed }) => [styles.skipBtn, pressed && styles.pressed]}
+              >
+                <Text
+                  style={styles.skipBtnText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                >
+                  {t('tutorial.skipBtn')}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  if (isLast) {
+                    handleClose(false);
+                  } else {
+                    setStepIdx((prev) => Math.min(STEPS.length - 1, prev + 1));
+                  }
+                }}
+                style={({ pressed }) => [styles.nextBtn, pressed && styles.pressed]}
+              >
+                <Text
+                  style={styles.nextBtnText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.78}
+                >
+                  {isLast ? t('tutorial.finishBtn') : t('tutorial.nextBtn')}
+                </Text>
+              </Pressable>
+            </View>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -105,14 +123,18 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 380,
+    maxHeight: '88%',
     backgroundColor: colors.surfaceElevated,
     borderRadius: radii.xl,
     borderWidth: borderWidths.hairline,
     borderColor: colors.borderStrong,
+    overflow: 'hidden',
+    ...shadows.elevated,
+  },
+  cardScrollContent: {
     padding: spacing.xl,
     gap: spacing.md,
     alignItems: 'center',
-    ...shadows.elevated,
   },
   badge: {
     flexDirection: 'row',
@@ -173,8 +195,9 @@ const styles = StyleSheet.create({
   },
   skipBtn: {
     flex: 1,
-    minHeight: 46,
+    minHeight: 48,
     paddingVertical: 13,
+    paddingHorizontal: spacing.sm,
     borderRadius: radii.lg,
     backgroundColor: colors.surfaceInteractive,
     borderWidth: borderWidths.hairline,
@@ -189,8 +212,9 @@ const styles = StyleSheet.create({
   },
   nextBtn: {
     flex: 2,
-    minHeight: 46,
+    minHeight: 48,
     paddingVertical: 13,
+    paddingHorizontal: spacing.sm,
     borderRadius: radii.lg,
     backgroundColor: colors.primary,
     alignItems: 'center',

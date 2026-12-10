@@ -11,7 +11,6 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -31,11 +30,13 @@ import {
   gtMoney,
   gteMoney,
   isNegative,
+  toDecimal,
   type SectorId,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
+import { useSafeTopInset } from '@/utils/safeArea';
 
 import { StickyBalanceFooter } from './BusinessesScreen';
 import { businessDetailStyles as styles } from './components/businessDetailStyles';
@@ -52,7 +53,7 @@ const CUSTOM_TAB_SECTORS = new Set<SectorId>([
 export function BusinessDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const safeTop = useSafeTopInset();
   const { t, i18n } = useTranslation();
 
   const businesses = useGameStore((s) => s.gameState.businesses);
@@ -231,7 +232,7 @@ export function BusinessDetailScreen() {
           colors={[...gradientColors]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.heroGradient, { paddingTop: insets.top + spacing.sm }]}
+          style={[styles.heroGradient, { paddingTop: safeTop + spacing.sm }]}
         >
           <View style={styles.heroNavRow}>
             <Pressable
@@ -275,7 +276,9 @@ export function BusinessDetailScreen() {
               adjustsFontSizeToFit
               minimumFontScale={0.62}
             >
-              {formatMoney(hourly.hourlyNetProfit, i18n.language, { compact: false })}
+              {formatMoney(hourly.hourlyNetProfit, i18n.language, {
+                compact: toDecimal(hourly.hourlyNetProfit).abs().gte('1000000000000'),
+              })}
             </Text>
             <Text style={styles.floatingIncomeCaption}>
               {t('businesses.detail.incomePerHour')}
@@ -316,8 +319,8 @@ export function BusinessDetailScreen() {
           <View style={upgradeStyles.card}>
             <View style={upgradeStyles.header}>
               <View style={upgradeStyles.titleWrap}>
-                <Clock size={18} color={colors.primary} />
-                <Text style={upgradeStyles.title} numberOfLines={1}>
+                <Clock size={18} color={colors.primaryAccent} />
+                <Text style={upgradeStyles.title} numberOfLines={2}>
                   {t('businesses.detail.upgradingToStage', { level: pendingUpgrade.targetLevel })}
                 </Text>
               </View>

@@ -454,7 +454,12 @@ export function AchievementsScreen() {
               onPress={() => setStatusFilter(st)}
               style={[styles.statusPill, active && styles.statusPillActive]}
             >
-              <Text style={[styles.statusPillText, active && styles.statusPillTextActive]}>
+              <Text
+                style={[styles.statusPillText, active && styles.statusPillTextActive]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
+              >
                 {t(`achievements.statusFilters.${st}`)}
               </Text>
             </Pressable>
@@ -603,12 +608,16 @@ const styles = StyleSheet.create({
   },
   statusPill: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 36,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
     borderRadius: radii.md,
-    paddingVertical: 6,
+    paddingVertical: 7,
+    paddingHorizontal: spacing.xs,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   statusPillActive: {
     backgroundColor: colors.surfaceElevated,

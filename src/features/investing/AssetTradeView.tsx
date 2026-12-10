@@ -15,6 +15,7 @@ import { BrandLogo, type BrandAssetKind } from '@/components/BrandLogo';
 import type { MoneyString } from '@/engine';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
+import { useSafeTopInset } from '@/utils/safeArea';
 
 import { getPriceDeltaInfo } from './marketFormatters';
 
@@ -76,6 +77,7 @@ export function AssetTradeView({
   language,
 }: AssetTradeViewProps) {
   const insets = useSafeAreaInsets();
+  const safeTop = useSafeTopInset();
   const delta = getPriceDeltaInfo(currentPrice, previousPrice);
 
   return (
@@ -87,7 +89,7 @@ export function AssetTradeView({
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.xl },
+          { paddingTop: safeTop + spacing.sm, paddingBottom: insets.bottom + spacing.xl },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

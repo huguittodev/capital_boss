@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { gteMoney, type MoneyString } from '@/engine';
+import { gteMoney, toDecimal, type MoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, fontFamilies, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
@@ -44,6 +44,8 @@ export const LiveStickyBalanceFooter = memo(function LiveStickyBalanceFooter() {
   const insets = useSafeAreaInsets();
   const balance = useGameStore((s) => s.gameState.profile.balance);
 
+  const useCompact = toDecimal(balance).abs().gte('1000000000000');
+
   return (
     <View style={[styles.stickyBalanceBar, { paddingBottom: Math.max(spacing.md, insets.bottom) }]}>
       <View style={styles.stickyBalanceLeft}>
@@ -58,7 +60,7 @@ export const LiveStickyBalanceFooter = memo(function LiveStickyBalanceFooter() {
         adjustsFontSizeToFit
         minimumFontScale={0.62}
       >
-        {formatMoney(balance, i18n.language, { compact: false })}
+        {formatMoney(balance, i18n.language, { compact: useCompact })}
       </Text>
     </View>
   );

@@ -4,7 +4,7 @@ import { Briefcase, ChevronRight, Flame, Scale } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandLogo } from '@/components/BrandLogo';
 import { StableImage } from '@/components/StableImage';
@@ -28,6 +28,7 @@ import {
   typography,
 } from '@/theme';
 import { formatMoney } from '@/utils/format';
+import { useSafeTopInset } from '@/utils/safeArea';
 
 import { formatCryptoDisplayQuantity, getHoldingDeltaInfo } from './marketFormatters';
 import { REAL_ESTATE_BANNERS } from './propertyPhotos';
@@ -38,6 +39,7 @@ export function InvestingScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const safeTop = useSafeTopInset();
   const [activeTab, setActiveTab] = useState<InvestingTab>('shares');
 
   const market = useGameStore((s) => s.gameState.market);
@@ -127,7 +129,16 @@ export function InvestingScreen() {
   ];
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+    <View
+      style={[
+        styles.safeArea,
+        {
+          paddingTop: safeTop,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
       <View style={styles.headerBlock}>
         <Text style={styles.pageTitle}>{t('investing.title')}</Text>
         <View style={styles.tabRow}>
@@ -535,7 +546,9 @@ export function InvestingScreen() {
                       adjustsFontSizeToFit
                       minimumFontScale={0.7}
                     >
-                      {formatMoney(row.value, i18n.language, { compact: false })}
+                      {formatMoney(row.value, i18n.language, {
+                        compact: toDecimal(row.value).abs().gte('1000000000'),
+                      })}
                     </Text>
                     <Text
                       style={[
@@ -553,7 +566,7 @@ export function InvestingScreen() {
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -780,7 +793,7 @@ const styles = StyleSheet.create({
     ...financialStyles.tabularValue,
   },
   featureActionCol: {
-    width: 118,
+    width: 104,
     flexShrink: 0,
     alignItems: 'center',
     gap: spacing.xs,

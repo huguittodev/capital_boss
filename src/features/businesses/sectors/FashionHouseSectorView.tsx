@@ -81,7 +81,7 @@ export function FashionHouseSectorView({
 
           <View style={styles.statsStrip}>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel} numberOfLines={1}>
+              <Text style={styles.statLabel} numberOfLines={2}>
                 {t('businesses.detail.fashionPrestigeLabel')}
               </Text>
               <Text style={styles.statValue} numberOfLines={1}>
@@ -89,7 +89,7 @@ export function FashionHouseSectorView({
               </Text>
             </View>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel} numberOfLines={1}>
+              <Text style={styles.statLabel} numberOfLines={2}>
                 {t('businesses.detail.fashionCollectionsLabel')}
               </Text>
               <Text style={styles.statValue} numberOfLines={1}>
@@ -128,6 +128,9 @@ export function FashionHouseSectorView({
                     localStyles.equalPillText,
                     selected && localStyles.equalPillTextActive,
                   ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.74}
                 >
                   {t(pos.shortKey)}
                 </Text>
@@ -233,6 +236,7 @@ const localStyles = StyleSheet.create({
   equalPill: {
     flex: 1,
     minWidth: 0,
+    minHeight: 40,
     paddingVertical: 10,
     paddingHorizontal: spacing.xs,
     borderRadius: radii.md,

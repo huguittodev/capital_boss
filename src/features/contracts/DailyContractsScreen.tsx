@@ -329,8 +329,10 @@ const styles = StyleSheet.create({
   },
   progressRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.xs,
     marginTop: spacing.xs,
   },
   progressLabel: {
@@ -371,6 +373,7 @@ const styles = StyleSheet.create({
   },
   streakCta: {
     marginTop: spacing.xs,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -505,11 +508,14 @@ const styles = StyleSheet.create({
   },
   claimBtn: {
     marginTop: spacing.xs,
+    minHeight: 46,
+    justifyContent: 'center',
     backgroundColor: colors.primary,
     borderWidth: borderWidths.hairline,
     borderColor: colors.primaryBorder,
     borderRadius: radii.md,
-    paddingVertical: 10,
+    paddingVertical: 11,
+    paddingHorizontal: spacing.md,
     alignItems: 'center',
   },
   claimBtnText: {

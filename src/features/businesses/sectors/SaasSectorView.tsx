@@ -165,7 +165,7 @@ export function SaasSectorView({
             </View>
 
             <View style={styles.rowBetween}>
-              <Text style={[styles.subTitle, styles.flexTitle]} numberOfLines={1}>
+              <Text style={[styles.subTitle, styles.flexTitle]} numberOfLines={2}>
                 {t('businesses.detail.serverLoadLabel', {
                   used: saas.subscribers.toLocaleString(i18n.language),
                   cap: metrics.capacity.toLocaleString(i18n.language),
@@ -192,7 +192,7 @@ export function SaasSectorView({
             </View>
 
             <View style={styles.infoTipBox}>
-              <Info size={15} color={colors.primary} />
+              <Info size={15} color={colors.primaryAccent} />
               <Text style={styles.infoTipText}>{t(adviceKey)}</Text>
             </View>
 
@@ -216,7 +216,7 @@ export function SaasSectorView({
           <View style={styles.elevatedCard}>
             <View style={styles.rowBetween}>
               <View style={styles.headerTitleRow}>
-                <Zap size={17} color={liveSprints.length > 0 ? colors.primary : colors.emeraldDark} />
+                <Zap size={17} color={liveSprints.length > 0 ? colors.primaryAccent : colors.emeraldDark} />
                 <Text
                   style={[styles.cardTitle, styles.flexTitle]}
                   numberOfLines={1}
@@ -240,10 +240,10 @@ export function SaasSectorView({
               liveSprints.map((sp) => (
                 <View key={sp.id} style={styles.listItemRow}>
                   <View style={styles.listItemMeta}>
-                    <Text style={styles.listItemTitle} numberOfLines={1}>
+                    <Text style={styles.listItemTitle} numberOfLines={2}>
                       {t(`businesses.detail.saasSprints.${sp.kind}.title`)}
                     </Text>
-                    <Text style={styles.mutedText} numberOfLines={1}>
+                    <Text style={styles.mutedText} numberOfLines={2}>
                       {t(`businesses.detail.saasSprints.${sp.kind}.reward`)} •{' '}
                       {formatDuration(Math.max(0, sp.expiresAtMs - nowMs))}
                     </Text>
@@ -352,31 +352,37 @@ export function SaasSectorView({
               const canUnlock = !unlocked && gteMoney(balance, mod.unlockCost);
               return (
                 <View key={mod.id} style={styles.stackedListItem}>
-                  <View style={styles.stackedTopRow}>
-                    <View style={styles.listItemMeta}>
-                      <Text style={styles.listItemTitle} numberOfLines={1}>
+                  <View style={styles.listItemMeta}>
+                    <View style={styles.rowBetween}>
+                      <Text style={[styles.listItemTitle, styles.flexTitle]} numberOfLines={2}>
                         {t(mod.nameKey)}
                       </Text>
-                      <Text style={styles.mutedText}>{t(mod.descriptionKey)}</Text>
+                      {unlocked ? (
+                        <View style={styles.unlockedPill}>
+                          <Text style={styles.unlockedPillText}>{t('common.unlocked')}</Text>
+                        </View>
+                      ) : null}
                     </View>
-                    {unlocked ? (
-                      <View style={styles.unlockedPill}>
-                        <Text style={styles.unlockedPillText}>{t('common.unlocked')}</Text>
-                      </View>
-                    ) : (
-                      <Pressable
-                        onPress={() => unlockSaasModule(business.id, mod.id)}
-                        disabled={!canUnlock}
-                        style={[styles.smallActionBtn, !canUnlock && styles.disabledBtn]}
-                      >
-                        <Text style={styles.smallActionText}>
-                          {t('businesses.detail.unlockModuleBtn', {
-                            cost: formatMoney(mod.unlockCost, i18n.language, { compact: true }),
-                          })}
-                        </Text>
-                      </Pressable>
-                    )}
+                    <Text style={styles.mutedText}>{t(mod.descriptionKey)}</Text>
                   </View>
+                  {!unlocked ? (
+                    <Pressable
+                      onPress={() => unlockSaasModule(business.id, mod.id)}
+                      disabled={!canUnlock}
+                      style={[styles.primaryBtnCompact, !canUnlock && styles.disabledBtn]}
+                    >
+                      <Text
+                        style={styles.primaryBtnCompactText}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.78}
+                      >
+                        {t('businesses.detail.unlockModuleBtn', {
+                          cost: formatMoney(mod.unlockCost, i18n.language, { compact: true }),
+                        })}
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               );
             })}

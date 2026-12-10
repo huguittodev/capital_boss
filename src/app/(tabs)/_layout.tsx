@@ -205,7 +205,7 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   iconWrap: {
     position: 'relative',
-    minWidth: 62,
+    minWidth: 48,
     overflow: 'visible',
     alignItems: 'center',
     justifyContent: 'center',
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   profileDotBadge: {
     position: 'absolute',
     top: -1,
-    right: 14,
+    right: 8,
     width: 8,
     height: 8,
     borderRadius: radii.full,

@@ -22,6 +22,7 @@ import {
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
+import { useSafeTopInset } from '@/utils/safeArea';
 
 import { AssetTradeView } from './AssetTradeView';
 import { formatCryptoDisplayQuantity, getHoldingDeltaInfo } from './marketFormatters';
@@ -43,6 +44,7 @@ export function CryptoDetailScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const safeTop = useSafeTopInset();
 
   const [tradeMode, setTradeMode] = useState<CryptoTradeMode>('overview');
   const [quantityText, setQuantityText] = useState<string>('1');
@@ -157,7 +159,7 @@ export function CryptoDetailScreen() {
       style={styles.scroll}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.xl },
+        { paddingTop: safeTop + spacing.sm, paddingBottom: insets.bottom + spacing.xl },
       ]}
       showsVerticalScrollIndicator={false}
     >
@@ -214,6 +216,7 @@ export function CryptoDetailScreen() {
         <DetailedPriceChart
           history={priceState.history}
           lastUpdatedAtMs={lastUpdatedAtMs}
+          locale={i18n.language}
         />
       </View>
 
@@ -443,7 +446,9 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.bold,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
-    flexShrink: 0,
+    flexShrink: 1,
+    maxWidth: '58%',
+    textAlign: 'right',
   },
   pressed: {
     opacity: 0.85,

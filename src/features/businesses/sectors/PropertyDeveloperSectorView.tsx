@@ -95,15 +95,20 @@ export function PropertyDeveloperSectorView({
 
           <View style={styles.statsStrip}>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel} numberOfLines={1}>
+              <Text style={styles.statLabel} numberOfLines={2}>
                 {t('businesses.detail.developerHeldRentLabel')}
               </Text>
-              <Text style={[styles.statValue, styles.emeraldText]} numberOfLines={1}>
+              <Text
+                style={[styles.statValue, styles.emeraldText]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.72}
+              >
                 +{formatMoney(metrics.heldHourlyRent, i18n.language)}
               </Text>
             </View>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel} numberOfLines={1}>
+              <Text style={styles.statLabel} numberOfLines={2}>
                 {t('businesses.detail.developerCompletedLabel')}
               </Text>
               <Text style={styles.statValue} numberOfLines={1}>
@@ -122,7 +127,7 @@ export function PropertyDeveloperSectorView({
         <View style={styles.activeProjectCard}>
           <View style={styles.rowBetween}>
             <View style={[localStyles.titleRow, styles.flexTitle]}>
-              <HardHat size={18} color={colors.primary} />
+              <HardHat size={18} color={colors.primaryAccent} />
               <Text style={[styles.cardTitle, styles.flexTitle]} numberOfLines={2}>
                 {t(activeSpec.nameKey)}
               </Text>
@@ -131,7 +136,7 @@ export function PropertyDeveloperSectorView({
               {projectReady ? (
                 <CheckCircle2 size={14} color={colors.emeraldDark} />
               ) : (
-                <Clock size={14} color={colors.primary} />
+                <Clock size={14} color={colors.primaryAccent} />
               )}
               <Text style={localStyles.statusChipText}>
                 {projectReady

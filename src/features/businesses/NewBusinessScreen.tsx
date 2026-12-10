@@ -1,7 +1,17 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -97,67 +107,77 @@ export function NewBusinessScreen() {
         animationType="fade"
         onRequestClose={() => setConfirmSector(null)}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{t('businesses.launchTitle')}</Text>
+            <ScrollView
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.modalScrollContent}
+            >
+              <Text style={styles.modalTitle}>{t('businesses.launchTitle')}</Text>
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>{t('businesses.nameLabel')}</Text>
-              <TextInput
-                value={companyName}
-                onChangeText={setCompanyName}
-                placeholder={t('businesses.namePlaceholder')}
-                placeholderTextColor={colors.textMuted}
-                maxLength={32}
-                style={styles.textInput}
-              />
-            </View>
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>{t('businesses.nameLabel')}</Text>
+                <TextInput
+                  value={companyName}
+                  onChangeText={setCompanyName}
+                  placeholder={t('businesses.namePlaceholder')}
+                  placeholderTextColor={colors.textMuted}
+                  maxLength={32}
+                  style={styles.textInput}
+                />
+              </View>
 
-            <View style={styles.balanceHintRow}>
-              <Text style={styles.balanceHintLabel}>{t('earnings.balanceLabel')}</Text>
-              <Text
-                style={[
-                  styles.balanceHintValue,
-                  !canAffordLaunch && styles.balanceHintInsufficient,
-                ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-              >
-                {formatMoney(balance, i18n.language, { compact: true })}
-              </Text>
-            </View>
-
-            <View style={styles.modalActions}>
-              <Pressable
-                onPress={handleConfirmLaunch}
-                disabled={!canAffordLaunch}
-                style={({ pressed }) => [
-                  styles.confirmBtn,
-                  !canAffordLaunch && styles.confirmBtnDisabled,
-                  pressed && canAffordLaunch && styles.pressed,
-                ]}
-              >
+              <View style={styles.balanceHintRow}>
+                <Text style={styles.balanceHintLabel}>{t('earnings.balanceLabel')}</Text>
                 <Text
-                  style={styles.confirmBtnText}
+                  style={[
+                    styles.balanceHintValue,
+                    !canAffordLaunch && styles.balanceHintInsufficient,
+                  ]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  minimumFontScale={0.78}
+                  minimumFontScale={0.75}
                 >
-                  {t('businesses.launchBtn', {
-                    cost: formatMoney(launchCost, i18n.language, { compact: true }),
-                  })}
+                  {formatMoney(balance, i18n.language, { compact: true })}
                 </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setConfirmSector(null)}
-                style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
-              >
-                <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
-              </Pressable>
-            </View>
+              </View>
+
+              <View style={styles.modalActions}>
+                <Pressable
+                  onPress={handleConfirmLaunch}
+                  disabled={!canAffordLaunch}
+                  style={({ pressed }) => [
+                    styles.confirmBtn,
+                    !canAffordLaunch && styles.confirmBtnDisabled,
+                    pressed && canAffordLaunch && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={styles.confirmBtnText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                  >
+                    {t('businesses.launchBtn', {
+                      cost: formatMoney(launchCost, i18n.language, { compact: true }),
+                    })}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setConfirmSector(null)}
+                  style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
+                >
+                  <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -212,10 +232,14 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   modalCard: {
+    maxHeight: '88%',
     backgroundColor: colors.glassElevated,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: radii.xxl,
+    overflow: 'hidden',
+  },
+  modalScrollContent: {
     padding: spacing.xl,
     gap: spacing.md,
   },

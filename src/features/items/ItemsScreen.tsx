@@ -184,7 +184,12 @@ export function ItemsScreen() {
           >
             <View style={styles.shopIconBox}>{shop.icon}</View>
             <View style={styles.shopBarItem}>
-              <Text style={styles.shopBarText} numberOfLines={1}>
+              <Text
+                style={styles.shopBarText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.74}
+              >
                 {shop.label}
               </Text>
             </View>
@@ -304,7 +309,8 @@ const styles = StyleSheet.create({
   },
   shopBarItem: {
     paddingVertical: 10,
-    paddingHorizontal: 2,
+    paddingHorizontal: 4,
+    minHeight: 36,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceElevated,
@@ -318,6 +324,7 @@ const styles = StyleSheet.create({
     color: colors.primaryAccent,
     fontFamily: fontFamilies.semibold,
     textAlign: 'center',
+    width: '100%',
   },
   sectionTitle: {
     ...typography.h2,

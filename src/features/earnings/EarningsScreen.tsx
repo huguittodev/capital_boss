@@ -13,7 +13,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { AD_BOOST_CONFIG } from '@/config/ads';
@@ -33,6 +33,7 @@ import {
   typography,
 } from '@/theme';
 import { formatMoney } from '@/utils/format';
+import { useSafeTopInset } from '@/utils/safeArea';
 
 interface FloatingCoinParticle {
   readonly id: number;
@@ -103,6 +104,8 @@ function FloatingTapParticle({
 export function EarningsScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const safeTop = useSafeTopInset();
 
   const balance = useGameStore((s) => s.gameState.profile.balance);
   const tapLevel = useGameStore((s) => s.gameState.profile.tapLevel);
@@ -244,7 +247,16 @@ export function EarningsScreen() {
     <View style={styles.root}>
       {/* Executive Obsidian Terminal Header */}
       <LinearGradient colors={[...colors.heroGradient]} style={styles.heroContainer}>
-        <SafeAreaView edges={['top', 'left', 'right']} style={styles.heroSafe}>
+        <View
+          style={[
+            styles.heroSafe,
+            {
+              paddingTop: safeTop + spacing.sm,
+              paddingLeft: insets.left,
+              paddingRight: insets.right,
+            },
+          ]}
+        >
           {/* Tappable Executive Bank Card -> My Cards */}
           <Pressable
             onPress={() => router.push('/cards')}
@@ -356,7 +368,7 @@ export function EarningsScreen() {
               )}
             </View>
           </View>
-        </SafeAreaView>
+        </View>
       </LinearGradient>
 
       {/* Rewarded Ad 30s Tap Boost Bar (non-stackable; hides during post-boost cooldown) */}
@@ -637,7 +649,7 @@ const styles = StyleSheet.create({
     ...financialStyles.positiveText,
   },
   adBoostPill: {
-    marginHorizontal: spacing.xl,
+    marginHorizontal: spacing.lg,
     marginTop: -spacing.md,
     zIndex: 4,
     minHeight: 52,

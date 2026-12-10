@@ -17,7 +17,9 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -25,7 +27,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LiveStickyBalanceFooter, useCanAfford } from '@/components/LiveBalance';
 import { PageHeader } from '@/components/PageHeader';
@@ -40,13 +41,14 @@ import {
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
+import { useSafeTopInset } from '@/utils/safeArea';
 
 import { SectorBadgeIcon } from './BusinessesScreen';
 
 export function HoldingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const safeTop = useSafeTopInset();
   const { t, i18n } = useTranslation();
 
   const gameState = useGameStore((s) => s.gameState);
@@ -136,7 +138,7 @@ export function HoldingDetailScreen() {
           colors={[colors.surfaceElevated, colors.background]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}
+          style={[styles.hero, { paddingTop: safeTop + spacing.sm }]}
         >
           <View style={styles.heroNavRow}>
             <Pressable
@@ -343,7 +345,7 @@ export function HoldingDetailScreen() {
                       <Text style={styles.manageBtnText}>
                         {t('businesses.holdings.manageSubsidiaryBtn')}
                       </Text>
-                      <ChevronRight size={14} color={colors.primary} />
+                      <ChevronRight size={14} color={colors.primaryAccent} />
                     </Pressable>
 
                     {canRemoveMember ? (
@@ -415,34 +417,44 @@ export function HoldingDetailScreen() {
         animationType="fade"
         onRequestClose={() => setRenameModalVisible(false)}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.modalCard}>
-            <View style={styles.cardHeaderRow}>
-              <Text style={styles.cardTitle}>{t('businesses.holdings.renameTitle')}</Text>
-              <Pressable onPress={() => setRenameModalVisible(false)} hitSlop={8}>
-                <X size={20} color={colors.textSecondary} />
-              </Pressable>
-            </View>
-            <TextInput
-              value={draftName}
-              onChangeText={setDraftName}
-              placeholder={t('businesses.holdings.holdingNamePlaceholder')}
-              placeholderTextColor={colors.textMuted}
-              maxLength={36}
-              style={styles.textInput}
-            />
-            <Pressable
-              onPress={handleSaveRename}
-              disabled={draftName.trim().length === 0}
-              style={[
-                styles.saveBtn,
-                draftName.trim().length === 0 && styles.disabledBtn,
-              ]}
+            <ScrollView
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.modalScrollContent}
             >
-              <Text style={styles.saveBtnText}>{t('businesses.holdings.saveNameBtn')}</Text>
-            </Pressable>
+              <View style={styles.cardHeaderRow}>
+                <Text style={styles.cardTitle}>{t('businesses.holdings.renameTitle')}</Text>
+                <Pressable onPress={() => setRenameModalVisible(false)} hitSlop={8}>
+                  <X size={20} color={colors.textSecondary} />
+                </Pressable>
+              </View>
+              <TextInput
+                value={draftName}
+                onChangeText={setDraftName}
+                placeholder={t('businesses.holdings.holdingNamePlaceholder')}
+                placeholderTextColor={colors.textMuted}
+                maxLength={36}
+                style={styles.textInput}
+              />
+              <Pressable
+                onPress={handleSaveRename}
+                disabled={draftName.trim().length === 0}
+                style={[
+                  styles.saveBtn,
+                  draftName.trim().length === 0 && styles.disabledBtn,
+                ]}
+              >
+                <Text style={styles.saveBtnText}>{t('businesses.holdings.saveNameBtn')}</Text>
+              </Pressable>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -669,6 +681,7 @@ const styles = StyleSheet.create({
   },
   memberRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.sm,
     paddingVertical: spacing.xs,
@@ -677,7 +690,7 @@ const styles = StyleSheet.create({
   },
   memberMeta: {
     flex: 1,
-    minWidth: 0,
+    minWidth: 130,
     gap: 2,
   },
   memberName: {
@@ -697,8 +710,10 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   manageBtn: {
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 2,
     backgroundColor: colors.primarySoft,
     borderRadius: radii.md,
@@ -707,10 +722,12 @@ const styles = StyleSheet.create({
   },
   manageBtnText: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     fontFamily: fontFamilies.bold,
   },
   removeBtn: {
+    minHeight: 36,
+    justifyContent: 'center',
     backgroundColor: colors.background,
     borderColor: colors.borderAccent,
     borderWidth: 1,
@@ -759,10 +776,14 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   modalCard: {
+    maxHeight: '88%',
     backgroundColor: colors.glassElevated,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: radii.xxl,
+    overflow: 'hidden',
+  },
+  modalScrollContent: {
     padding: spacing.lg,
     gap: spacing.md,
   },

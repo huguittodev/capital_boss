@@ -62,7 +62,7 @@ export function EsportsSectorView({
         <View style={styles.elevatedCard}>
           <View style={styles.statsStrip}>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel} numberOfLines={1}>
+              <Text style={styles.statLabel} numberOfLines={2}>
                 {t('businesses.detail.fansLabel')}
               </Text>
               <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
@@ -70,7 +70,7 @@ export function EsportsSectorView({
               </Text>
             </View>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel} numberOfLines={1}>
+              <Text style={styles.statLabel} numberOfLines={2}>
                 {t('businesses.detail.trophiesLabel')}
               </Text>
               <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>

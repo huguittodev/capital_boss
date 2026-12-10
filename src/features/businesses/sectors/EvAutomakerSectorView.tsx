@@ -73,7 +73,7 @@ export function EvAutomakerSectorView({
 
           <View style={styles.statsStrip}>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel} numberOfLines={1}>
+              <Text style={styles.statLabel} numberOfLines={2}>
                 {t('businesses.detail.salePriceLabel')}
               </Text>
               <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
@@ -81,7 +81,7 @@ export function EvAutomakerSectorView({
               </Text>
             </View>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel} numberOfLines={1}>
+              <Text style={styles.statLabel} numberOfLines={2}>
                 {t('businesses.detail.mfgCostLabel')}
               </Text>
               <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
@@ -122,6 +122,9 @@ export function EvAutomakerSectorView({
                     localStyles.equalPillText,
                     selected && localStyles.equalPillTextActive,
                   ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.74}
                 >
                   {t(mode.shortKey)}
                 </Text>
@@ -269,6 +272,7 @@ const localStyles = StyleSheet.create({
   equalPill: {
     flex: 1,
     minWidth: 0,
+    minHeight: 40,
     paddingVertical: 10,
     paddingHorizontal: spacing.xs,
     borderRadius: radii.md,

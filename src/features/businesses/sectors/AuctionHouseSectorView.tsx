@@ -16,7 +16,17 @@ import {
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import {
   AUCTION_HOUSE_CONFIG,
@@ -166,7 +176,7 @@ export function AuctionHouseSectorView({
       <View style={styles.elevatedCard}>
         <View style={styles.statsStrip}>
           <View style={styles.statCell}>
-            <Text style={styles.statLabel} numberOfLines={1}>
+            <Text style={styles.statLabel} numberOfLines={2}>
               {t('businesses.detail.auction.baysLabel')}
             </Text>
             <Text
@@ -179,7 +189,7 @@ export function AuctionHouseSectorView({
             </Text>
           </View>
           <View style={styles.statCell}>
-            <Text style={styles.statLabel} numberOfLines={1}>
+            <Text style={styles.statLabel} numberOfLines={2}>
               {t('businesses.detail.auction.reputationLabel')}
             </Text>
             <Text
@@ -192,7 +202,7 @@ export function AuctionHouseSectorView({
             </Text>
           </View>
           <View style={styles.statCell}>
-            <Text style={styles.statLabel} numberOfLines={1}>
+            <Text style={styles.statLabel} numberOfLines={2}>
               {t('businesses.detail.auction.profitLabel')}
             </Text>
             <Text
@@ -246,11 +256,11 @@ export function AuctionHouseSectorView({
                           : localStyles.demandNormal,
                     ]}
                   >
-                    {offer.demandLevel === 'hot' ? <Flame size={12} color="#B45309" /> : null}
+                    {offer.demandLevel === 'hot' ? <Flame size={12} color={colors.warning} /> : null}
                     <Text
                       style={[
                         localStyles.demandText,
-                        offer.demandLevel === 'hot' && { color: '#B45309' },
+                        offer.demandLevel === 'hot' && { color: colors.warning },
                         offer.demandLevel === 'low' && { color: colors.textMuted },
                       ]}
                     >
@@ -267,7 +277,7 @@ export function AuctionHouseSectorView({
                 </View>
 
                 <View style={styles.infoTipBox}>
-                  <Info size={14} color={colors.primary} />
+                  <Info size={14} color={colors.primaryAccent} />
                   <Text style={styles.infoTipText}>
                     {t(`businesses.detail.auctionClues.${offer.clueId}`)}
                   </Text>
@@ -298,13 +308,20 @@ export function AuctionHouseSectorView({
                 ) : null}
 
                 <View style={styles.rowBetween}>
-                  <Text style={styles.mutedText}>
+                  <Text style={[styles.mutedText, styles.flexTitle]} numberOfLines={2}>
                     {offer.negotiationStatus === 'countered' && offer.counterPrice
                       ? t('businesses.detail.auction.counterLabel')
                       : t('businesses.detail.auction.askingLabel')}
                   </Text>
-                  <Text style={[styles.badgeValue, { color: accentColor }]}>
-                    {formatMoney(effectivePrice, i18n.language, { compact: false })}
+                  <Text
+                    style={[styles.badgeValue, localStyles.priceValueRight, { color: accentColor }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.68}
+                  >
+                    {formatMoney(effectivePrice, i18n.language, {
+                      compact: toDecimal(effectivePrice).abs().gte('1000000000000'),
+                    })}
                   </Text>
                 </View>
 
@@ -315,58 +332,84 @@ export function AuctionHouseSectorView({
                     </Text>
                   </View>
                 ) : (
-                  <View style={styles.actionWrapRow}>
-                    {!offer.inspected ? (
+                  <View style={localStyles.offerActionsStack}>
+                    <View style={localStyles.offerSecondaryRow}>
+                      {!offer.inspected ? (
+                        <Pressable
+                          disabled={!canAffordInspect}
+                          onPress={() => inspectAuctionOffer(business.id, offer.id)}
+                          style={[
+                            localStyles.secondaryActionBtn,
+                            localStyles.equalRowAction,
+                            !canAffordInspect && styles.disabledBtn,
+                          ]}
+                        >
+                          <Search size={14} color={colors.primaryAccent} />
+                          <Text
+                            style={localStyles.secondaryActionText}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.78}
+                          >
+                            {t('businesses.detail.auction.inspectBtn', {
+                              cost: formatMoney(offer.inspectionCost, i18n.language, {
+                                compact: true,
+                              }),
+                            })}
+                          </Text>
+                        </Pressable>
+                      ) : (
+                        <View style={[localStyles.inspectedStatusBadge, localStyles.equalRowAction]}>
+                          <CheckCircle2 size={14} color={colors.emeraldDark} />
+                          <Text
+                            style={localStyles.inspectedStatusText}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.82}
+                          >
+                            {t('businesses.detail.auction.inspectedTag')}
+                          </Text>
+                        </View>
+                      )}
+
                       <Pressable
-                        disabled={!canAffordInspect}
-                        onPress={() => inspectAuctionOffer(business.id, offer.id)}
+                        disabled={baysFull}
+                        onPress={() => openNegotiationModal(offer)}
                         style={[
                           localStyles.secondaryActionBtn,
-                          !canAffordInspect && styles.disabledBtn,
+                          localStyles.equalRowAction,
+                          baysFull && styles.disabledBtn,
                         ]}
                       >
-                        <Search size={14} color={colors.primary} />
-                        <Text style={localStyles.secondaryActionText}>
-                          {t('businesses.detail.auction.inspectBtn', {
-                            cost: formatMoney(offer.inspectionCost, i18n.language, {
-                              compact: true,
-                            }),
-                          })}
+                        <Handshake size={14} color={colors.primaryAccent} />
+                        <Text
+                          style={localStyles.secondaryActionText}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.78}
+                        >
+                          {t('businesses.detail.auction.negotiateBtn')}
                         </Text>
                       </Pressable>
-                    ) : (
-                      <View style={styles.reqChipOk}>
-                        <Text style={styles.reqChipOkText}>
-                          {t('businesses.detail.auction.inspectedTag')}
-                        </Text>
-                      </View>
-                    )}
-
-                    <Pressable
-                      disabled={baysFull}
-                      onPress={() => openNegotiationModal(offer)}
-                      style={[
-                        localStyles.secondaryActionBtn,
-                        baysFull && styles.disabledBtn,
-                      ]}
-                    >
-                      <Handshake size={14} color={colors.primary} />
-                      <Text style={localStyles.secondaryActionText}>
-                        {t('businesses.detail.auction.negotiateBtn')}
-                      </Text>
-                    </Pressable>
+                    </View>
 
                     <Pressable
                       disabled={!canAffordBuy}
                       onPress={() => buyAuctionOfferDirect(business.id, offer.id)}
                       style={[
                         localStyles.primaryActionBtn,
+                        localStyles.fullWidthActionBtn,
                         { backgroundColor: accentColor },
                         !canAffordBuy && styles.disabledBtn,
                       ]}
                     >
-                      <Gavel size={14} color="#FFFFFF" />
-                      <Text style={localStyles.primaryActionText}>
+                      <Gavel size={15} color="#FFFFFF" />
+                      <Text
+                        style={localStyles.primaryActionText}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.78}
+                      >
                         {t('businesses.detail.auction.buyDirectBtn', {
                           price: formatMoney(effectivePrice, i18n.language, { compact: true }),
                         })}
@@ -586,85 +629,108 @@ export function AuctionHouseSectorView({
                         const canRestore = part.condition < 100 && gteMoney(balance, partCost);
 
                         return (
-                          <View key={part.key} style={localStyles.partRow}>
-                            <View style={localStyles.partInfo}>
-                              <View style={styles.rowBetween}>
-                                <Text style={localStyles.partTitle}>
-                                  {t(`businesses.detail.auctionParts.${part.key}`)}
-                                </Text>
-                                <Text style={localStyles.partPct}>{part.condition}%</Text>
-                              </View>
-                              <View style={localStyles.progressTrack}>
-                                <View
-                                  style={[
-                                    localStyles.progressFill,
-                                    {
-                                      width: `${Math.min(100, part.condition)}%`,
-                                      backgroundColor:
-                                        part.condition >= 85
-                                          ? colors.emeraldDark
-                                          : part.condition >= 55
-                                            ? accentColor
-                                            : colors.danger,
-                                    },
-                                  ]}
-                                />
-                              </View>
-                              {part.condition < 100 ? (
-                                <View style={styles.actionWrapRow}>
-                                  <Text
-                                    style={[
-                                      localStyles.roiHint,
-                                      isProfitable ? styles.emeraldText : localStyles.amberText,
-                                    ]}
-                                  >
-                                    {t('businesses.detail.auction.gainHint', {
-                                      gain: formatMoney(partGain, i18n.language, { compact: true }),
-                                    })}
-                                  </Text>
-                                  {!isProfitable ? (
-                                    <Text style={localStyles.lowRoiBadge}>
-                                      • {t('businesses.detail.auction.lowRoiTag')}
-                                    </Text>
-                                  ) : null}
-                                </View>
-                              ) : null}
+                          <View key={part.key} style={localStyles.partCard}>
+                            <View style={localStyles.partHeaderRow}>
+                              <Text style={localStyles.partTitle} numberOfLines={2}>
+                                {t(`businesses.detail.auctionParts.${part.key}`)}
+                              </Text>
+                              <Text style={localStyles.partPct}>{part.condition}%</Text>
                             </View>
 
-                            {part.condition >= 100 ? (
-                              <View style={styles.reqChipOk}>
-                                <Text style={styles.reqChipOkText}>
-                                  {t('businesses.detail.auction.restoredTag')}
-                                </Text>
-                              </View>
-                            ) : (
-                              <Pressable
-                                disabled={!canRestore}
-                                onPress={() => restoreAuctionPart(business.id, lot.id, part.key)}
+                            <View style={localStyles.progressTrack}>
+                              <View
                                 style={[
-                                  localStyles.restoreBtn,
-                                  !canRestore && styles.disabledBtn,
+                                  localStyles.progressFill,
+                                  {
+                                    width: `${Math.min(100, part.condition)}%`,
+                                    backgroundColor:
+                                      part.condition >= 85
+                                        ? colors.emeraldDark
+                                        : part.condition >= 55
+                                          ? accentColor
+                                          : colors.danger,
+                                  },
                                 ]}
-                              >
-                                <Wrench size={13} color="#FFFFFF" />
-                                <Text style={localStyles.restoreBtnText}>
-                                  {t('businesses.detail.auction.restoreBtn', {
-                                    cost: formatMoney(partCost, i18n.language, { compact: true }),
-                                  })}
-                                </Text>
-                              </Pressable>
-                            )}
+                              />
+                            </View>
+
+                            <View style={localStyles.partFooterRow}>
+                              <View style={localStyles.partRoiWrap}>
+                                {part.condition < 100 ? (
+                                  <>
+                                    <Text
+                                      style={[
+                                        localStyles.roiHint,
+                                        isProfitable ? styles.emeraldText : localStyles.amberText,
+                                      ]}
+                                    >
+                                      {t('businesses.detail.auction.gainHint', {
+                                        gain: formatMoney(partGain, i18n.language, { compact: true }),
+                                      })}
+                                    </Text>
+                                    {!isProfitable ? (
+                                      <Text style={localStyles.lowRoiBadge}>
+                                        • {t('businesses.detail.auction.lowRoiTag')}
+                                      </Text>
+                                    ) : null}
+                                  </>
+                                ) : (
+                                  <Text style={localStyles.restoredCaption}>
+                                    {t('businesses.detail.auction.restoredTag')}
+                                  </Text>
+                                )}
+                              </View>
+
+                              {part.condition >= 100 ? (
+                                <View style={localStyles.partRestoredPill}>
+                                  <CheckCircle2 size={13} color={colors.emeraldDark} />
+                                  <Text style={styles.reqChipOkText}>
+                                    {t('businesses.detail.auction.restoredTag')}
+                                  </Text>
+                                </View>
+                              ) : (
+                                <Pressable
+                                  disabled={!canRestore}
+                                  onPress={() => restoreAuctionPart(business.id, lot.id, part.key)}
+                                  style={[
+                                    localStyles.restoreBtn,
+                                    !canRestore && styles.disabledBtn,
+                                  ]}
+                                >
+                                  <Wrench size={13} color="#FFFFFF" />
+                                  <Text
+                                    style={localStyles.restoreBtnText}
+                                    numberOfLines={1}
+                                    adjustsFontSizeToFit
+                                    minimumFontScale={0.8}
+                                  >
+                                    {t('businesses.detail.auction.restoreBtn', {
+                                      cost: formatMoney(partCost, i18n.language, { compact: true }),
+                                    })}
+                                  </Text>
+                                </Pressable>
+                              )}
+                            </View>
                           </View>
                         );
                       })}
 
-                      <View style={styles.actionWrapRow}>
+                      <View style={localStyles.offerActionsStack}>
                         <Pressable
                           onPress={() => listAuctionLotForSale(business.id, lot.id)}
-                          style={[localStyles.primaryActionBtn, { backgroundColor: accentColor }]}
+                          style={[
+                            localStyles.primaryActionBtn,
+                            localStyles.fullWidthActionBtn,
+                            { backgroundColor: accentColor },
+                          ]}
                         >
-                          <Gavel size={14} color="#FFFFFF" />
-                          <Text style={localStyles.primaryActionText}>
+                          <Gavel size={15} color="#FFFFFF" />
+                          <Text
+                            style={localStyles.primaryActionText}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.78}
+                          >
                             {t('businesses.detail.auction.listAuctionBtn', {
                               price: formatMoney(listedEstimate, i18n.language, { compact: true }),
                               duration: formatDuration(catSpec.listingDurationMs),
@@ -672,29 +738,41 @@ export function AuctionHouseSectorView({
                           </Text>
                         </Pressable>
 
-                        <Pressable
-                          onPress={() => sellAuctionLotInstant(business.id, lot.id)}
-                          style={localStyles.secondaryActionBtn}
-                        >
-                          <Tag size={14} color={colors.primary} />
-                          <Text style={localStyles.secondaryActionText}>
-                            {t('businesses.detail.auction.instantSellBtn', {
-                              price: formatMoney(instantPrice, i18n.language, { compact: true }),
-                            })}
-                          </Text>
-                        </Pressable>
-
-                        {lot.canCollect ? (
+                        <View style={localStyles.offerSecondaryRow}>
                           <Pressable
-                            onPress={() => collectAuctionLotToGallery(business.id, lot.id)}
-                            style={localStyles.galleryBtn}
+                            onPress={() => sellAuctionLotInstant(business.id, lot.id)}
+                            style={[localStyles.secondaryActionBtn, localStyles.equalRowAction]}
                           >
-                            <Crown size={14} color="#FFFFFF" />
-                            <Text style={localStyles.galleryBtnText}>
-                              {t('businesses.detail.auction.collectGalleryBtn')}
+                            <Tag size={14} color={colors.primaryAccent} />
+                            <Text
+                              style={localStyles.secondaryActionText}
+                              numberOfLines={1}
+                              adjustsFontSizeToFit
+                              minimumFontScale={0.78}
+                            >
+                              {t('businesses.detail.auction.instantSellBtn', {
+                                price: formatMoney(instantPrice, i18n.language, { compact: true }),
+                              })}
                             </Text>
                           </Pressable>
-                        ) : null}
+
+                          {lot.canCollect ? (
+                            <Pressable
+                              onPress={() => collectAuctionLotToGallery(business.id, lot.id)}
+                              style={[localStyles.galleryBtn, localStyles.equalRowAction]}
+                            >
+                              <Crown size={14} color="#FFFFFF" />
+                              <Text
+                                style={localStyles.galleryBtnText}
+                                numberOfLines={1}
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.78}
+                              >
+                                {t('businesses.detail.auction.collectGalleryBtn')}
+                              </Text>
+                            </Pressable>
+                          ) : null}
+                        </View>
                       </View>
                     </>
                   ) : listingReady ? (
@@ -715,7 +793,7 @@ export function AuctionHouseSectorView({
                     </Pressable>
                   ) : (
                     <View style={styles.infoTipBox}>
-                      <Clock size={15} color={colors.primary} />
+                      <Clock size={15} color={colors.primaryAccent} />
                       <Text style={styles.infoTipText}>
                         {t('businesses.detail.auction.listedCountdown', {
                           duration: formatDuration(listingRemainingMs),
@@ -783,8 +861,15 @@ export function AuctionHouseSectorView({
               </Text>
             </View>
             <Text style={styles.mutedText}>{t('businesses.detail.auction.galleryDesc')}</Text>
-            <Text style={[styles.badgeValue, styles.emeraldText]}>
-              {formatMoney(auction.curatedGalleryValue, i18n.language, { compact: false })}
+            <Text
+              style={[styles.badgeValue, styles.emeraldText]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.68}
+            >
+              {formatMoney(auction.curatedGalleryValue, i18n.language, {
+                compact: toDecimal(auction.curatedGalleryValue).abs().gte('1000000000000'),
+              })}
             </Text>
           </View>
 
@@ -832,139 +917,161 @@ export function AuctionHouseSectorView({
         animationType="fade"
         onRequestClose={() => setNegotiatingOfferId(null)}
       >
-        <View style={localStyles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={localStyles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={localStyles.modalCard}>
-            {activeOffer ? (
-              <>
-                <View style={styles.rowBetween}>
-                  <Text style={[styles.cardTitle, styles.flexTitle]}>
-                    {t('businesses.detail.auction.negotiateTitle')}
+            <ScrollView
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={localStyles.modalScrollContent}
+            >
+              {activeOffer ? (
+                <>
+                  <View style={styles.rowBetween}>
+                    <Text style={[styles.cardTitle, styles.flexTitle]}>
+                      {t('businesses.detail.auction.negotiateTitle')}
+                    </Text>
+                    <Pressable onPress={() => setNegotiatingOfferId(null)} hitSlop={10}>
+                      <X size={20} color={colors.textSecondary} />
+                    </Pressable>
+                  </View>
+
+                  <Text style={styles.subTitle}>{t(activeOffer.nameKey)}</Text>
+                  <Text style={styles.mutedText}>
+                    {t('businesses.detail.auction.attemptsStatus', {
+                      used: activeOffer.attemptsUsed,
+                      max: activeOffer.maxAttempts,
+                    })}
                   </Text>
-                  <Pressable onPress={() => setNegotiatingOfferId(null)} hitSlop={10}>
-                    <X size={20} color={colors.textSecondary} />
-                  </Pressable>
-                </View>
 
-                <Text style={styles.subTitle}>{t(activeOffer.nameKey)}</Text>
-                <Text style={styles.mutedText}>
-                  {t('businesses.detail.auction.attemptsStatus', {
-                    used: activeOffer.attemptsUsed,
-                    max: activeOffer.maxAttempts,
-                  })}
-                </Text>
+                  {activeOffer.negotiationStatus === 'countered' && activeOffer.counterPrice ? (
+                    <View style={styles.infoTipBox}>
+                      <Handshake size={15} color={colors.primaryAccent} />
+                      <Text style={styles.infoTipText}>
+                        {t('businesses.detail.auction.counterNotice', {
+                          price: formatMoney(activeOffer.counterPrice, i18n.language, {
+                            compact: false,
+                          }),
+                        })}
+                      </Text>
+                    </View>
+                  ) : null}
 
-                {activeOffer.negotiationStatus === 'countered' && activeOffer.counterPrice ? (
-                  <View style={styles.infoTipBox}>
-                    <Handshake size={15} color={colors.primary} />
-                    <Text style={styles.infoTipText}>
-                      {t('businesses.detail.auction.counterNotice', {
-                        price: formatMoney(activeOffer.counterPrice, i18n.language, {
-                          compact: false,
-                        }),
-                      })}
-                    </Text>
-                  </View>
-                ) : null}
+                  {negotiationOutcome === 'walked_away' ||
+                  activeOffer.negotiationStatus === 'walked_away' ? (
+                    <View style={styles.reqChipMiss}>
+                      <Text style={styles.reqChipMissText}>
+                        {t('businesses.detail.auction.walkedAwayNotice')}
+                      </Text>
+                    </View>
+                  ) : (
+                    <>
+                      <Text style={styles.mutedText}>
+                        {t('businesses.detail.auction.bidPresetLabel')}
+                      </Text>
+                      <View style={styles.actionWrapRow}>
+                        {(['0.75', '0.85', '0.92'] as const).map((ratio) => {
+                          const anchor =
+                            activeOffer.negotiationStatus === 'countered' && activeOffer.counterPrice
+                              ? activeOffer.counterPrice
+                              : activeOffer.askingPrice;
+                          const presetBid = toMoneyString(toDecimal(anchor).times(ratio));
+                          const pctOff = Math.round((1 - Number(ratio)) * 100);
+                          const affordable = gteMoney(balance, presetBid);
+                          return (
+                            <Pressable
+                              key={ratio}
+                              disabled={!affordable}
+                              onPress={() => handleSubmitBid(activeOffer.id, presetBid)}
+                              style={[
+                                localStyles.secondaryActionBtn,
+                                !affordable && styles.disabledBtn,
+                              ]}
+                            >
+                              <Text style={localStyles.secondaryActionText}>
+                                -{pctOff}% ({formatMoney(presetBid, i18n.language, { compact: true })})
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
 
-                {negotiationOutcome === 'walked_away' ||
-                activeOffer.negotiationStatus === 'walked_away' ? (
-                  <View style={styles.reqChipMiss}>
-                    <Text style={styles.reqChipMissText}>
-                      {t('businesses.detail.auction.walkedAwayNotice')}
-                    </Text>
-                  </View>
-                ) : (
-                  <>
-                    <Text style={styles.mutedText}>
-                      {t('businesses.detail.auction.bidPresetLabel')}
-                    </Text>
-                    <View style={styles.actionWrapRow}>
-                      {(['0.75', '0.85', '0.92'] as const).map((ratio) => {
-                        const anchor =
-                          activeOffer.negotiationStatus === 'countered' && activeOffer.counterPrice
-                            ? activeOffer.counterPrice
-                            : activeOffer.askingPrice;
-                        const presetBid = toMoneyString(toDecimal(anchor).times(ratio));
-                        const pctOff = Math.round((1 - Number(ratio)) * 100);
-                        const affordable = gteMoney(balance, presetBid);
-                        return (
+                      <Text style={styles.mutedText}>
+                        {t('businesses.detail.auction.bidCustomInputLabel')}
+                      </Text>
+                      <TextInput
+                        value={customBidInput}
+                        onChangeText={setCustomBidInput}
+                        keyboardType="numeric"
+                        style={localStyles.inputBox}
+                      />
+
+                      <View style={localStyles.offerSecondaryRow}>
+                        {activeOffer.negotiationStatus === 'countered' && activeOffer.counterPrice ? (
                           <Pressable
-                            key={ratio}
-                            disabled={!affordable}
-                            onPress={() => handleSubmitBid(activeOffer.id, presetBid)}
+                            disabled={!gteMoney(balance, activeOffer.counterPrice)}
+                            onPress={() => {
+                              if (buyAuctionOfferDirect(business.id, activeOffer.id)) {
+                                setNegotiatingOfferId(null);
+                                setTab('workshop');
+                              }
+                            }}
                             style={[
-                              localStyles.secondaryActionBtn,
-                              !affordable && styles.disabledBtn,
+                              localStyles.galleryBtn,
+                              localStyles.equalRowAction,
+                              !gteMoney(balance, activeOffer.counterPrice) && styles.disabledBtn,
                             ]}
                           >
-                            <Text style={localStyles.secondaryActionText}>
-                              -{pctOff}% ({formatMoney(presetBid, i18n.language, { compact: true })})
+                            <Text
+                              style={localStyles.galleryBtnText}
+                              numberOfLines={1}
+                              adjustsFontSizeToFit
+                              minimumFontScale={0.78}
+                            >
+                              {t('businesses.detail.auction.acceptCounterBtn', {
+                                price: formatMoney(activeOffer.counterPrice, i18n.language, {
+                                  compact: true,
+                                }),
+                              })}
                             </Text>
                           </Pressable>
-                        );
-                      })}
-                    </View>
+                        ) : null}
 
-                    <Text style={styles.mutedText}>
-                      {t('businesses.detail.auction.bidCustomInputLabel')}
-                    </Text>
-                    <TextInput
-                      value={customBidInput}
-                      onChangeText={setCustomBidInput}
-                      keyboardType="numeric"
-                      style={localStyles.inputBox}
-                    />
-
-                    <View style={styles.actionWrapRow}>
-                      {activeOffer.negotiationStatus === 'countered' && activeOffer.counterPrice ? (
                         <Pressable
-                          disabled={!gteMoney(balance, activeOffer.counterPrice)}
+                          disabled={!parsedCustomBid || !gteMoney(balance, parsedCustomBid)}
                           onPress={() => {
-                            if (buyAuctionOfferDirect(business.id, activeOffer.id)) {
-                              setNegotiatingOfferId(null);
-                              setTab('workshop');
+                            if (parsedCustomBid) {
+                              handleSubmitBid(activeOffer.id, parsedCustomBid);
                             }
                           }}
                           style={[
-                            localStyles.galleryBtn,
-                            !gteMoney(balance, activeOffer.counterPrice) && styles.disabledBtn,
+                            localStyles.primaryActionBtn,
+                            localStyles.equalRowAction,
+                            { backgroundColor: accentColor },
+                            (!parsedCustomBid || !gteMoney(balance, parsedCustomBid)) &&
+                              styles.disabledBtn,
                           ]}
                         >
-                          <Text style={localStyles.galleryBtnText}>
-                            {t('businesses.detail.auction.acceptCounterBtn', {
-                              price: formatMoney(activeOffer.counterPrice, i18n.language, {
-                                compact: true,
-                              }),
-                            })}
+                          <Text
+                            style={localStyles.primaryActionText}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.78}
+                          >
+                            {t('businesses.detail.auction.submitCustomBidBtn')}
                           </Text>
                         </Pressable>
-                      ) : null}
-
-                      <Pressable
-                        disabled={!parsedCustomBid || !gteMoney(balance, parsedCustomBid)}
-                        onPress={() => {
-                          if (parsedCustomBid) {
-                            handleSubmitBid(activeOffer.id, parsedCustomBid);
-                          }
-                        }}
-                        style={[
-                          localStyles.primaryActionBtn,
-                          { backgroundColor: accentColor },
-                          (!parsedCustomBid || !gteMoney(balance, parsedCustomBid)) &&
-                            styles.disabledBtn,
-                        ]}
-                      >
-                        <Text style={localStyles.primaryActionText}>
-                          {t('businesses.detail.auction.submitCustomBidBtn')}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </>
-                )}
-              </>
-            ) : null}
+                      </View>
+                    </>
+                  )}
+                </>
+              ) : null}
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </>
   );
@@ -1023,47 +1130,113 @@ const localStyles = StyleSheet.create({
     fontFamily: fontFamilies.semibold,
   },
   secondaryActionBtn: {
+    minHeight: 42,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    justifyContent: 'center',
+    gap: 6,
     backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 9,
+    paddingVertical: 10,
   },
   secondaryActionText: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     fontFamily: fontFamilies.bold,
+    flexShrink: 1,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   primaryActionBtn: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    justifyContent: 'center',
+    gap: 6,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 9,
+    paddingVertical: 10,
   },
   primaryActionText: {
     ...typography.caption,
     color: '#FFFFFF',
     fontFamily: fontFamilies.bold,
+    flexShrink: 1,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   galleryBtn: {
+    minHeight: 42,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: '#7C3AED',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.primary,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 9,
+    paddingVertical: 10,
   },
   galleryBtnText: {
     ...typography.caption,
     color: '#FFFFFF',
     fontFamily: fontFamilies.bold,
+    flexShrink: 1,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+  },
+  offerActionsStack: {
+    gap: spacing.xs,
+  },
+  offerSecondaryRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  equalRowAction: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    minWidth: 120,
+  },
+  fullWidthActionBtn: {
+    width: '100%',
+    minHeight: 46,
+  },
+  inspectedStatusBadge: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.emeraldSoft,
+    borderWidth: 1,
+    borderColor: colors.successBorder,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+  },
+  inspectedStatusText: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontFamily: fontFamilies.bold,
+    flexShrink: 1,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+  },
+  priceValueRight: {
+    flexShrink: 0,
+    maxWidth: '58%',
+    textAlign: 'right',
   },
   togglePill: {
+    minHeight: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: radii.full,
     paddingHorizontal: spacing.md,
     paddingVertical: 6,
@@ -1072,8 +1245,13 @@ const localStyles = StyleSheet.create({
     ...typography.caption,
     color: '#FFFFFF',
     fontFamily: fontFamilies.bold,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   marginPill: {
+    minHeight: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: radii.full,
@@ -1085,33 +1263,74 @@ const localStyles = StyleSheet.create({
     ...typography.caption,
     color: colors.textPrimary,
     fontFamily: fontFamilies.bold,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
-  partRow: {
+  partCard: {
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+    gap: spacing.xs,
+  },
+  partHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  partInfo: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
   },
   partTitle: {
     ...typography.caption,
     color: colors.textPrimary,
     fontFamily: fontFamilies.bold,
+    flex: 1,
+    minWidth: 0,
   },
   partPct: {
     ...typography.caption,
     color: colors.textSecondary,
     fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
+    flexShrink: 0,
+  },
+  partFooterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+    marginTop: 2,
+  },
+  partRoiWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 4,
+    flex: 1,
+    minWidth: 110,
+  },
+  restoredCaption: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontFamily: fontFamilies.semibold,
+  },
+  partRestoredPill: {
+    minHeight: 34,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: colors.emeraldSoft,
+    borderWidth: 1,
+    borderColor: colors.successBorder,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    flexShrink: 0,
   },
   progressTrack: {
-    height: 6,
+    height: 7,
     backgroundColor: colors.surfaceInteractive,
     borderRadius: radii.full,
     overflow: 'hidden',
@@ -1126,26 +1345,34 @@ const localStyles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   amberText: {
-    color: '#D97706',
+    color: colors.warning,
   },
   lowRoiBadge: {
     ...typography.caption,
-    color: '#B45309',
+    color: colors.warning,
     fontFamily: fontFamilies.bold,
   },
   restoreBtn: {
+    minHeight: 38,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'center',
+    gap: 5,
     backgroundColor: colors.primary,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
     borderRadius: radii.md,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: 8,
+    flexShrink: 0,
   },
   restoreBtnText: {
     ...typography.caption,
     color: '#FFFFFF',
     fontFamily: fontFamilies.bold,
+    fontVariant: ['tabular-nums'],
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   modalBackdrop: {
     flex: 1,
@@ -1154,10 +1381,14 @@ const localStyles = StyleSheet.create({
     padding: spacing.lg,
   },
   modalCard: {
+    maxHeight: '88%',
     backgroundColor: colors.glassElevated,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: radii.xxl,
+    overflow: 'hidden',
+  },
+  modalScrollContent: {
     padding: spacing.lg,
     gap: spacing.md,
   },

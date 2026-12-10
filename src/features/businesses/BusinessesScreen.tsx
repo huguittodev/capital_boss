@@ -339,6 +339,8 @@ export function StickyBalanceFooter({ balance }: { readonly balance: string }) {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
 
+  const useCompact = toDecimal(balance).abs().gte('1000000000000');
+
   return (
     <View style={[styles.stickyBalanceBar, { paddingBottom: Math.max(spacing.md, insets.bottom) }]}>
       <View style={styles.stickyBalanceLeft}>
@@ -353,7 +355,7 @@ export function StickyBalanceFooter({ balance }: { readonly balance: string }) {
         adjustsFontSizeToFit
         minimumFontScale={0.62}
       >
-        {formatMoney(balance, i18n.language, { compact: false })}
+        {formatMoney(balance, i18n.language, { compact: useCompact })}
       </Text>
     </View>
   );
@@ -989,15 +991,17 @@ const styles = StyleSheet.create({
   },
   filterSortRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.xs,
   },
   filterChipsGroup: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
-    flex: 1,
+    flexShrink: 1,
     minWidth: 0,
   },
   filterChip: {

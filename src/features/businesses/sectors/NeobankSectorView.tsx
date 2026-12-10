@@ -91,13 +91,18 @@ export function NeobankSectorView({
           </View>
 
           <View style={localStyles.capProgressBlock}>
-            <View style={styles.rowBetween}>
-              <Text style={[styles.mutedText, styles.flexTitle]} numberOfLines={1}>
+            <View style={localStyles.capHeaderRow}>
+              <Text style={[styles.mutedText, styles.flexTitle]} numberOfLines={2}>
                 {t('businesses.detail.neobankCustomerDeposits')}
               </Text>
-              <Text style={[localStyles.capAmountText, styles.noShrink]}>
-                {formatMoney(metrics.customerDeposits, i18n.language)} /{' '}
-                {formatMoney(metrics.maxDepositCap, i18n.language)}
+              <Text
+                style={[localStyles.capAmountText, styles.noShrink]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.78}
+              >
+                {formatMoney(metrics.customerDeposits, i18n.language, { compact: true })} /{' '}
+                {formatMoney(metrics.maxDepositCap, i18n.language, { compact: true })}
               </Text>
             </View>
             <View style={localStyles.progressTrack}>
@@ -112,18 +117,28 @@ export function NeobankSectorView({
 
           <View style={styles.statsStrip}>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel} numberOfLines={1}>
+              <Text style={styles.statLabel} numberOfLines={2}>
                 {t('businesses.detail.neobankActiveLoans')}
               </Text>
-              <Text style={styles.statValue} numberOfLines={1}>
+              <Text
+                style={styles.statValue}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.72}
+              >
                 {formatMoney(metrics.activeLoans, i18n.language)}
               </Text>
             </View>
             <View style={styles.statCell}>
-              <Text style={styles.statLabel} numberOfLines={1}>
+              <Text style={styles.statLabel} numberOfLines={2}>
                 {t('businesses.detail.neobankBankEquity')}
               </Text>
-              <Text style={styles.statValue} numberOfLines={1}>
+              <Text
+                style={styles.statValue}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.72}
+              >
                 {formatMoney(metrics.bankEquity, i18n.language)}
               </Text>
             </View>
@@ -190,6 +205,9 @@ export function NeobankSectorView({
                       localStyles.equalPillText,
                       selected && localStyles.equalPillTextActive,
                     ]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.72}
                   >
                     {rate.toFixed(1)}%
                   </Text>
@@ -223,6 +241,9 @@ export function NeobankSectorView({
                       localStyles.equalPillText,
                       selected && localStyles.equalPillTextActive,
                     ]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.72}
                   >
                     {rate.toFixed(1)}%
                   </Text>
@@ -256,6 +277,9 @@ export function NeobankSectorView({
                       localStyles.equalPillText,
                       selected && localStyles.equalPillTextActive,
                     ]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.72}
                   >
                     {t(`businesses.detail.neobankTiers.${tier.id}.shortName`)}
                   </Text>
@@ -381,6 +405,13 @@ const localStyles = StyleSheet.create({
   capProgressBlock: {
     gap: 6,
   },
+  capHeaderRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
   capAmountText: {
     ...typography.caption,
     color: colors.textPrimary,
@@ -407,6 +438,7 @@ const localStyles = StyleSheet.create({
   equalPill: {
     flex: 1,
     minWidth: 0,
+    minHeight: 40,
     paddingVertical: 10,
     paddingHorizontal: spacing.xs,
     borderRadius: radii.md,

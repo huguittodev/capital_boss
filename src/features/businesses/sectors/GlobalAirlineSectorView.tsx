@@ -140,7 +140,7 @@ export function GlobalAirlineSectorView({
 
             <View style={styles.statsStrip}>
               <View style={styles.statCell}>
-                <Text style={styles.statLabel} numberOfLines={1}>
+                <Text style={styles.statLabel} numberOfLines={2}>
                   {t('businesses.detail.airline.healthLabel')}
                 </Text>
                 <Text
@@ -154,7 +154,7 @@ export function GlobalAirlineSectorView({
                 </Text>
               </View>
               <View style={styles.statCell}>
-                <Text style={styles.statLabel} numberOfLines={1}>
+                <Text style={styles.statLabel} numberOfLines={2}>
                   {t('businesses.detail.airline.fleetFlyLabel')}
                 </Text>
                 <Text style={styles.statValue} numberOfLines={1}>
@@ -162,7 +162,7 @@ export function GlobalAirlineSectorView({
                 </Text>
               </View>
               <View style={styles.statCell}>
-                <Text style={styles.statLabel} numberOfLines={1}>
+                <Text style={styles.statLabel} numberOfLines={2}>
                   {t('businesses.detail.airline.idleLabel')}
                 </Text>
                 <Text style={styles.statValue} numberOfLines={1}>
@@ -304,7 +304,7 @@ export function GlobalAirlineSectorView({
                             !canAdd1 && styles.disabledBtn,
                           ]}
                         >
-                          <Plus size={14} color={colors.primary} />
+                          <Plus size={14} color={colors.primaryAccent} />
                         </Pressable>
                         <Pressable
                           disabled={!canAdd5}
@@ -442,7 +442,7 @@ export function GlobalAirlineSectorView({
         <>
           <View style={styles.elevatedCard}>
             <View style={styles.rowBetween}>
-              <Text style={styles.cardTitle}>
+              <Text style={[styles.cardTitle, styles.flexTitle]}>
                 {t('businesses.detail.airline.fleetCapacityTitle', {
                   used: metrics.totalAircraft,
                   cap: metrics.fleetCapacity,
@@ -624,7 +624,7 @@ export function GlobalAirlineSectorView({
           <View style={styles.elevatedCard}>
             <View style={styles.headerTitleRow}>
               <Globe size={18} color={accentColor} />
-              <Text style={styles.cardTitle}>
+              <Text style={[styles.cardTitle, styles.flexTitle]}>
                 {t('businesses.detail.airline.regionsTitle', {
                   count: airline.unlockedRegions.length,
                   total: GLOBAL_AIRLINE_CONFIG.REGIONS.length,
@@ -701,14 +701,15 @@ const localStyles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   amberText: {
-    color: '#D97706',
+    color: colors.warning,
   },
   maintBtn: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#D97706',
+    backgroundColor: '#B45309',
     borderRadius: radii.md,
     paddingVertical: 10,
     paddingHorizontal: spacing.md,
@@ -737,23 +738,23 @@ const localStyles = StyleSheet.create({
     gap: 6,
   },
   stepBtn: {
-    width: 34,
-    height: 34,
+    width: 38,
+    height: 38,
     borderRadius: radii.md,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   batchSmallBtn: {
-    paddingHorizontal: 10,
-    height: 34,
+    paddingHorizontal: 12,
+    height: 38,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
   batchSmallText: {
     ...typography.caption,
-    color: colors.primary,
+    color: colors.primaryAccent,
     fontFamily: fontFamilies.bold,
   },
   filterRow: {

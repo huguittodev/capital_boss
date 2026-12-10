@@ -47,8 +47,8 @@ export const colors = {
   // Typography
   textPrimary: '#FAFAFA',
   textSecondary: '#A1A1AA',
-  textMuted: '#71717A',
-  textDisabled: '#52525B',
+  textMuted: '#8E8E99',
+  textDisabled: '#6E6E7A',
   textOnPrimary: '#FAFAFA',
 
   // Selective glass & obsidian backdrops

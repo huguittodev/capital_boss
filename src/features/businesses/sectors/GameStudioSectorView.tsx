@@ -132,7 +132,7 @@ export function GameStudioSectorView({
             <View style={styles.activeProjectCard}>
               <View style={styles.rowBetween}>
                 <View style={styles.headerTitleRow}>
-                  <Sparkles size={18} color={colors.primary} />
+                  <Sparkles size={18} color={colors.primaryAccent} />
                   <Text
                     style={[styles.cardTitle, styles.flexTitle]}
                     numberOfLines={1}
@@ -240,7 +240,7 @@ export function GameStudioSectorView({
 
           <View style={styles.elevatedCard}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.cardTitle, styles.flexTitle]} numberOfLines={1}>
+              <Text style={[styles.cardTitle, styles.flexTitle]}>
                 {t('businesses.detail.activeCatalogLimit', {
                   active: metrics.activeTitlesCount,
                   max: metrics.maxActiveTitles,
@@ -657,18 +657,19 @@ function LiveGameSpotlightCard({
 
   return (
     <View style={styles.subCardBox}>
-      <View style={styles.rowBetween}>
-        <View style={styles.listItemMeta}>
-          <Text style={styles.listItemTitle} numberOfLines={1}>
-            {game.title}
-          </Text>
-          <Text style={styles.mutedText} numberOfLines={1}>
-            {t('businesses.detail.copiesSold', {
-              copies: game.copiesSold.toLocaleString(locale),
-              score: game.score.toFixed(1),
-            })}
-          </Text>
-        </View>
+      <View style={styles.listItemMeta}>
+        <Text style={styles.listItemTitle} numberOfLines={2}>
+          {game.title}
+        </Text>
+        <Text style={styles.mutedText} numberOfLines={2}>
+          {t('businesses.detail.copiesSold', {
+            copies: game.copiesSold.toLocaleString(locale),
+            score: game.score.toFixed(1),
+          })}
+        </Text>
+      </View>
+
+      <View style={styles.actionWrapRow}>
         {game.wasTrendingLaunch ? (
           <View style={styles.unlockedPill}>
             <Text style={styles.unlockedPillText}>{t('businesses.detail.trendingLaunchTag')}</Text>

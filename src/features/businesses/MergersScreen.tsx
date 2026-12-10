@@ -2,7 +2,17 @@ import { useRouter } from 'expo-router';
 import { Check, ChevronDown, ChevronUp, Info, Sparkles } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -150,7 +160,12 @@ export function MergersScreen() {
                   <View style={styles.investmentRow}>
                     <View style={styles.flexTitle}>
                       <Text style={styles.investLabel}>{t('businesses.mergers.investment')}</Text>
-                      <Text style={styles.investAmount}>
+                      <Text
+                        style={styles.investAmount}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.72}
+                      >
                         {formatMoney(bp.openingInvestment, i18n.language, { compact: false })}
                       </Text>
                     </View>
@@ -187,7 +202,12 @@ export function MergersScreen() {
                     </Text>
                     <View style={styles.expandedIncomeRow}>
                       <Text style={styles.expandedTriangle}>▲</Text>
-                      <Text style={styles.expandedIncomeVal}>
+                      <Text
+                        style={styles.expandedIncomeVal}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.72}
+                      >
                         {formatMoney(bp.potentialHourlyIncome, i18n.language, { compact: false })}
                       </Text>
                     </View>
@@ -202,14 +222,16 @@ export function MergersScreen() {
                   onPress={() => toggleExpand(bp.id)}
                   style={({ pressed }) => [styles.potentialBar, pressed && styles.pressed]}
                 >
-                  <Info size={16} color={colors.primary} />
-                  <Text style={styles.potentialBarText}>
-                    {t('businesses.mergers.potentialEffectBtn')}
-                  </Text>
+                  <View style={styles.potentialBarLeft}>
+                    <Info size={16} color={colors.primaryAccent} />
+                    <Text style={styles.potentialBarText} numberOfLines={2}>
+                      {t('businesses.mergers.potentialEffectBtn')}
+                    </Text>
+                  </View>
                   {expanded ? (
-                    <ChevronUp size={16} color={colors.primary} style={styles.potentialChevron} />
+                    <ChevronUp size={16} color={colors.primaryAccent} />
                   ) : (
-                    <ChevronDown size={16} color={colors.primary} style={styles.potentialChevron} />
+                    <ChevronDown size={16} color={colors.primaryAccent} />
                   )}
                 </Pressable>
               </View>
@@ -227,40 +249,50 @@ export function MergersScreen() {
         animationType="fade"
         onRequestClose={() => setSelectedBlueprint(null)}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{t('businesses.mergers.launchModalTitle')}</Text>
-            <Text style={styles.modalDesc}>
-              {selectedBlueprint ? t(selectedBlueprint.descriptionKey) : ''}
-            </Text>
+            <ScrollView
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.modalScrollContent}
+            >
+              <Text style={styles.modalTitle}>{t('businesses.mergers.launchModalTitle')}</Text>
+              <Text style={styles.modalDesc}>
+                {selectedBlueprint ? t(selectedBlueprint.descriptionKey) : ''}
+              </Text>
 
-            <TextInput
-              value={customName}
-              onChangeText={setCustomName}
-              placeholder={t('businesses.namePlaceholder')}
-              placeholderTextColor={colors.textMuted}
-              maxLength={32}
-              style={styles.textInput}
-            />
+              <TextInput
+                value={customName}
+                onChangeText={setCustomName}
+                placeholder={t('businesses.namePlaceholder')}
+                placeholderTextColor={colors.textMuted}
+                maxLength={32}
+                style={styles.textInput}
+              />
 
-            <View style={styles.modalActions}>
-              <Pressable onPress={() => setSelectedBlueprint(null)} style={styles.cancelBtn}>
-                <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
-              </Pressable>
-              <Pressable
-                onPress={handleConfirmMerge}
-                style={[
-                  styles.confirmBtn,
-                  selectedBlueprint ? { backgroundColor: selectedBlueprint.accentColor } : null,
-                ]}
-              >
-                <Text style={styles.confirmBtnText}>
-                  {t('businesses.mergers.launchConfirmBtn')}
-                </Text>
-              </Pressable>
-            </View>
+              <View style={styles.modalActions}>
+                <Pressable onPress={() => setSelectedBlueprint(null)} style={styles.cancelBtn}>
+                  <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleConfirmMerge}
+                  style={[
+                    styles.confirmBtn,
+                    selectedBlueprint ? { backgroundColor: selectedBlueprint.accentColor } : null,
+                  ]}
+                >
+                  <Text style={styles.confirmBtnText}>
+                    {t('businesses.mergers.launchConfirmBtn')}
+                  </Text>
+                </Pressable>
+              </View>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -429,22 +461,27 @@ const styles = StyleSheet.create({
   potentialBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     gap: 8,
     backgroundColor: colors.primarySubtle,
     borderTopWidth: 1,
     borderTopColor: colors.primaryBorder,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
+    minHeight: 42,
+  },
+  potentialBarLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+    minWidth: 0,
   },
   potentialBarText: {
     ...typography.caption,
     color: colors.primaryAccent,
     fontFamily: fontFamilies.bold,
-  },
-  potentialChevron: {
-    position: 'absolute',
-    right: spacing.md,
+    flexShrink: 1,
   },
   modalBackdrop: {
     flex: 1,
@@ -453,10 +490,14 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   modalCard: {
+    maxHeight: '88%',
     backgroundColor: colors.glassElevated,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     borderRadius: radii.xxl,
+    overflow: 'hidden',
+  },
+  modalScrollContent: {
     padding: spacing.lg,
     gap: spacing.md,
   },

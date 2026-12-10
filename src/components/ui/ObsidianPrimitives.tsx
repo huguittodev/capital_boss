@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -10,6 +13,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   borderWidths,
@@ -724,9 +728,21 @@ export function ObsidianModal({
 }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onRequestClose}>
-      <View style={styles.modalBackdrop}>
-        <View style={[styles.modalCard, shadows.modal]}>{children}</View>
-      </View>
+      <KeyboardAvoidingView
+        style={styles.modalBackdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <View style={[styles.modalCard, shadows.modal]}>
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.modalScrollContent}
+          >
+            {children}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -740,14 +756,31 @@ export function BottomSheet({
   readonly onRequestClose?: () => void;
   readonly children: ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onRequestClose}>
-      <View style={styles.sheetBackdrop}>
-        <View style={[styles.sheetCard, shadows.modal]}>
+      <KeyboardAvoidingView
+        style={styles.sheetBackdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <View
+          style={[
+            styles.sheetCard,
+            shadows.modal,
+            { paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md) },
+          ]}
+        >
           <View style={styles.sheetHandle} />
-          {children}
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.sheetScrollContent}
+          >
+            {children}
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -890,6 +923,7 @@ const styles = StyleSheet.create({
   badgePill: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: spacing.xs,
     borderRadius: radii.sm,
     borderWidth: borderWidths.hairline,
@@ -898,6 +932,8 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     ...typography.micro,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   progressTrack: {
     width: '100%',
@@ -1033,10 +1069,14 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 400,
+    maxHeight: '88%',
     backgroundColor: colors.glassElevated,
     borderWidth: borderWidths.hairline,
     borderColor: colors.borderStrong,
     borderRadius: radii.xxl,
+    overflow: 'hidden',
+  },
+  modalScrollContent: {
     padding: spacing.xl,
     gap: spacing.md,
   },
@@ -1046,6 +1086,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheetCard: {
+    maxHeight: '88%',
     backgroundColor: colors.glassElevated,
     borderTopLeftRadius: radii.xxl,
     borderTopRightRadius: radii.xxl,
@@ -1053,7 +1094,11 @@ const styles = StyleSheet.create({
     borderLeftWidth: borderWidths.hairline,
     borderRightWidth: borderWidths.hairline,
     borderColor: colors.borderStrong,
-    padding: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingHorizontal: spacing.xl,
+    gap: spacing.md,
+  },
+  sheetScrollContent: {
     gap: spacing.md,
   },
   sheetHandle: {

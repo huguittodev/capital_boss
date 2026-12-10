@@ -175,7 +175,7 @@ export const DailyContractsSummaryCard = memo(function DailyContractsSummaryCard
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: spacing.xl,
+    marginHorizontal: spacing.lg,
     marginTop: spacing.sm,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,

@@ -25,8 +25,11 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -99,6 +102,7 @@ function VolumeControlRow({
         <Pressable
           onPress={stepDown}
           disabled={disabled || pct <= 0}
+          hitSlop={6}
           accessibilityLabel={t('profile.volumeDecrease', { label })}
           style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}
         >
@@ -127,6 +131,7 @@ function VolumeControlRow({
         <Pressable
           onPress={stepUp}
           disabled={disabled || pct >= 100}
+          hitSlop={6}
           accessibilityLabel={t('profile.volumeIncrease', { label })}
           style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}
         >
@@ -679,72 +684,85 @@ export function ProfileScreen() {
         animationType="fade"
         onRequestClose={() => setFeedbackOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={[styles.modalCard, shadows.modal]}>
-            <Text style={styles.settingsTitle}>{t('feedback.title')}</Text>
-            <Text style={styles.feedbackSubtitle}>{t('feedback.subtitle')}</Text>
+            <ScrollView
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.modalScrollContent}
+            >
+              <Text style={styles.settingsTitle}>{t('feedback.title')}</Text>
+              <Text style={styles.feedbackSubtitle}>{t('feedback.subtitle')}</Text>
 
-            <View style={styles.feedbackCatRow}>
-              {(['bug', 'idea', 'balance'] as const).map((cat) => {
-                const selected = feedbackCategory === cat;
-                return (
-                  <Pressable
-                    key={cat}
-                    onPress={() => setFeedbackCategory(cat)}
-                    style={[styles.feedbackCatPill, selected && styles.feedbackCatPillActive]}
-                  >
-                    <Text
-                      style={[
-                        styles.feedbackCatText,
-                        selected && styles.feedbackCatTextActive,
-                      ]}
+              <View style={styles.feedbackCatRow}>
+                {(['bug', 'idea', 'balance'] as const).map((cat) => {
+                  const selected = feedbackCategory === cat;
+                  return (
+                    <Pressable
+                      key={cat}
+                      onPress={() => setFeedbackCategory(cat)}
+                      style={[styles.feedbackCatPill, selected && styles.feedbackCatPillActive]}
                     >
-                      {t(`feedback.categories.${cat}`)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                      <Text
+                        style={[
+                          styles.feedbackCatText,
+                          selected && styles.feedbackCatTextActive,
+                        ]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.78}
+                      >
+                        {t(`feedback.categories.${cat}`)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
 
-            <TextInput
-              value={feedbackText}
-              onChangeText={setFeedbackText}
-              placeholder={t('feedback.placeholder')}
-              placeholderTextColor={colors.textMuted}
-              multiline
-              numberOfLines={4}
-              style={styles.feedbackInput}
-            />
+              <TextInput
+                value={feedbackText}
+                onChangeText={setFeedbackText}
+                placeholder={t('feedback.placeholder')}
+                placeholderTextColor={colors.textMuted}
+                multiline
+                numberOfLines={4}
+                style={styles.feedbackInput}
+              />
 
-            {feedbackSent ? (
-              <Text style={styles.feedbackThankYou}>{t('feedback.sentToast')}</Text>
-            ) : null}
+              {feedbackSent ? (
+                <Text style={styles.feedbackThankYou}>{t('feedback.sentToast')}</Text>
+              ) : null}
 
-            <View style={styles.feedbackBtns}>
-              <Pressable
-                onPress={() => setFeedbackOpen(false)}
-                style={({ pressed }) => [styles.feedbackCancelBtn, pressed && styles.pressed]}
-              >
-                <Text style={styles.feedbackCancelText}>{t('common.cancel')}</Text>
-              </Pressable>
-              <Pressable
-                disabled={feedbackText.trim().length < 3}
-                onPress={() => {
-                  submitFeedback(feedbackCategory, feedbackText);
-                  setFeedbackText('');
-                  setFeedbackSent(true);
-                  setTimeout(() => setFeedbackOpen(false), 900);
-                }}
-                style={[
-                  styles.feedbackSendBtn,
-                  feedbackText.trim().length < 3 && styles.disabledSendBtn,
-                ]}
-              >
-                <Text style={styles.feedbackSendText}>{t('feedback.submitBtn')}</Text>
-              </Pressable>
-            </View>
+              <View style={styles.feedbackBtns}>
+                <Pressable
+                  onPress={() => setFeedbackOpen(false)}
+                  style={({ pressed }) => [styles.feedbackCancelBtn, pressed && styles.pressed]}
+                >
+                  <Text style={styles.feedbackCancelText}>{t('common.cancel')}</Text>
+                </Pressable>
+                <Pressable
+                  disabled={feedbackText.trim().length < 3}
+                  onPress={() => {
+                    submitFeedback(feedbackCategory, feedbackText);
+                    setFeedbackText('');
+                    setFeedbackSent(true);
+                    setTimeout(() => setFeedbackOpen(false), 900);
+                  }}
+                  style={[
+                    styles.feedbackSendBtn,
+                    feedbackText.trim().length < 3 && styles.disabledSendBtn,
+                  ]}
+                >
+                  <Text style={styles.feedbackSendText}>{t('feedback.submitBtn')}</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </ScreenContainer>
   );
@@ -1055,8 +1073,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   stepBtn: {
-    width: 30,
-    height: 28,
+    width: 36,
+    height: 34,
     borderRadius: radii.sm,
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
@@ -1142,10 +1160,14 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 380,
+    maxHeight: '88%',
     backgroundColor: colors.glassElevated,
     borderWidth: borderWidths.hairline,
     borderColor: colors.borderStrong,
     borderRadius: radii.xxl,
+    overflow: 'hidden',
+  },
+  modalScrollContent: {
     padding: spacing.xl,
     gap: spacing.md,
   },

@@ -3,7 +3,7 @@ import { Award, CreditCard } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeTopInset } from '@/utils/safeArea';
 
 import { findAchievementSpec } from '@/config/achievements';
 import { findBankCardSpec } from '@/config/cards';
@@ -24,7 +24,7 @@ const DISPLAY_DURATION_MS = 3800;
 export function AchievementToast() {
   const { t } = useTranslation();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const safeTop = useSafeTopInset();
   const pendingToast = useGameStore((s) => s.pendingAchievementToast);
   const dismissToast = useGameStore((s) => s.dismissAchievementToast);
 
@@ -150,7 +150,7 @@ export function AchievementToast() {
       style={[
         styles.wrapper,
         {
-          top: insets.top + spacing.sm,
+          top: safeTop + spacing.sm,
           opacity,
           transform: [{ translateY }, { scale: pulseScale }],
         },

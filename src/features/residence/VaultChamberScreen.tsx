@@ -13,7 +13,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DetailedPriceChart } from '@/components/DetailedPriceChart';
 import { ECONOMY_CONFIG } from '@/config/economy';
@@ -33,6 +32,7 @@ import { StickyBalanceFooter } from '@/features/businesses/BusinessesScreen';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
+import { useSafeTopInset } from '@/utils/safeArea';
 
 import { VaultBlockGrid } from './components/VaultBlockGrid';
 
@@ -43,7 +43,7 @@ interface VaultChamberScreenProps {
 export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const safeTop = useSafeTopInset();
 
   const residence = useGameStore((s) => s.gameState.residence);
   const market = useGameStore((s) => s.gameState.market);
@@ -135,7 +135,7 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
           {/* Thematic Chamber Hero Header */}
           <LinearGradient
             colors={[spec.gradientColors[0], spec.gradientColors[1]]}
-            style={[styles.hero, { paddingTop: insets.top + spacing.sm }]}
+            style={[styles.hero, { paddingTop: safeTop + spacing.sm }]}
           >
             <View style={styles.heroNavRow}>
               <Pressable onPress={() => router.back()} hitSlop={12} style={styles.backBtn}>
@@ -299,8 +299,15 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
                     ? t('residence.chamber.freeSpace', { count: availableSlots })
                     : t('residence.chamber.liquidationRate', { rate: liquidationPct })}
                 </Text>
-                <Text style={styles.tradeEstimate}>
-                  {formatMoney(estimatedTradeMoney, i18n.language, { compact: false })}
+                <Text
+                  style={styles.tradeEstimate}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.72}
+                >
+                  {formatMoney(estimatedTradeMoney, i18n.language, {
+                    compact: toDecimal(estimatedTradeMoney).abs().gte('1000000000000'),
+                  })}
                 </Text>
               </View>
 
@@ -510,16 +517,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+    flex: 1,
+    minWidth: 0,
   },
   cardTitle: {
     ...typography.h2,
     fontSize: 17,
     color: colors.textPrimary,
+    flexShrink: 1,
   },
   rowBetween: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   tierBadge: {
     flexDirection: 'row',
@@ -609,6 +620,9 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
+    maxWidth: '58%',
+    textAlign: 'right',
   },
   tradeCta: {
     borderRadius: radii.lg,
@@ -662,8 +676,10 @@ const styles = StyleSheet.create({
   },
   maxCapRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.xs,
     paddingTop: 4,
   },
   maxCapValue: {

@@ -14,6 +14,7 @@ import { ZERO_MONEY, gteMoney, toDecimal, toMoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
+import { useSafeTopInset } from '@/utils/safeArea';
 
 import { AssetTradeView } from './AssetTradeView';
 import { formatIntegerCount, getHoldingDeltaInfo } from './marketFormatters';
@@ -25,6 +26,7 @@ export function StockDetailScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const safeTop = useSafeTopInset();
 
   const [tradeMode, setTradeMode] = useState<TradeMode>(
     initialModeParam === 'buy' ? 'buy' : 'overview',
@@ -144,7 +146,7 @@ export function StockDetailScreen() {
       style={styles.scroll}
       contentContainerStyle={[
         styles.content,
-        { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom + spacing.xl },
+        { paddingTop: safeTop + spacing.sm, paddingBottom: insets.bottom + spacing.xl },
       ]}
       showsVerticalScrollIndicator={false}
     >
@@ -198,6 +200,7 @@ export function StockDetailScreen() {
         <DetailedPriceChart
           history={priceState.history}
           lastUpdatedAtMs={lastUpdatedAtMs}
+          locale={i18n.language}
         />
       </View>
 
@@ -442,7 +445,9 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.bold,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
-    flexShrink: 0,
+    flexShrink: 1,
+    maxWidth: '58%',
+    textAlign: 'right',
   },
   pressed: {
     opacity: 0.85,

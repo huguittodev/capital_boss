@@ -79,7 +79,7 @@ export function HoldingSectorView({
 
         <View style={styles.statsStrip}>
           <View style={styles.statCell}>
-            <Text style={styles.statLabel} numberOfLines={1}>
+            <Text style={styles.statLabel} numberOfLines={2}>
               {t('businesses.detail.mergerOps.prestigeLabel')}
             </Text>
             <Text style={styles.statValue} numberOfLines={1}>
@@ -87,7 +87,7 @@ export function HoldingSectorView({
             </Text>
           </View>
           <View style={styles.statCell}>
-            <Text style={styles.statLabel} numberOfLines={1}>
+            <Text style={styles.statLabel} numberOfLines={2}>
               {t('businesses.detail.mergerOps.bonusLabel')}
             </Text>
             <Text style={[styles.statValue, styles.emeraldText]} numberOfLines={1}>
@@ -95,7 +95,7 @@ export function HoldingSectorView({
             </Text>
           </View>
           <View style={styles.statCell}>
-            <Text style={styles.statLabel} numberOfLines={1}>
+            <Text style={styles.statLabel} numberOfLines={2}>
               {t('businesses.detail.mergerOps.completedLabel')}
             </Text>
             <Text style={styles.statValue} numberOfLines={1}>
@@ -109,8 +109,8 @@ export function HoldingSectorView({
       {activeOp ? (
         <View style={styles.activeProjectCard}>
           <View style={styles.rowBetween}>
-            <Text style={styles.cardTitle}>{t('businesses.detail.mergerOps.activeTitle')}</Text>
-            <Clock size={18} color={colors.primary} />
+            <Text style={[styles.cardTitle, styles.flexTitle]}>{t('businesses.detail.mergerOps.activeTitle')}</Text>
+            <Clock size={18} color={colors.primaryAccent} />
           </View>
           <Text style={styles.subTitle}>{t(activeOp.titleKey)}</Text>
           {readyToClaim ? (
@@ -150,7 +150,7 @@ export function HoldingSectorView({
       <View style={styles.elevatedCard}>
         <View style={styles.headerTitleRow}>
           <Sparkles size={18} color={accentColor} />
-          <Text style={styles.cardTitle}>{t('businesses.detail.mergerOps.sectionTitle')}</Text>
+          <Text style={[styles.cardTitle, styles.flexTitle]}>{t('businesses.detail.mergerOps.sectionTitle')}</Text>
         </View>
         <Text style={styles.mutedText}>{t('businesses.detail.mergerOps.sectionSubtitle')}</Text>
 
