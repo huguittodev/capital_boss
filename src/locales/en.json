@@ -43,14 +43,23 @@
   },
   "cards": {
     "title": "My cards",
+    "wealthSection": "Wealth Cards",
+    "exclusiveSection": "Exclusive Achievement Cards",
     "requiredFortune": "Required fortune",
+    "requiredAchievement": "Unlock via achievement",
     "equipped": "Equipped",
     "tapToEquip": "Tap to equip",
     "base": "Base",
     "silver": "Silver",
     "gold": "Gold",
     "platinum": "Platinum",
-    "diamond": "Diamond"
+    "diamond": "Diamond",
+    "obsidian_apex": "Obsidian Apex",
+    "gilded_gavel": "Gilded Gavel",
+    "bullion_noir": "Bullion Noir",
+    "crimson_executive": "Crimson Executive",
+    "royal_amethyst": "Royal Amethyst",
+    "aurora_obsidian": "Aurora Obsidian"
   },
   "businesses": {
     "title": "Business",
@@ -1343,6 +1352,12 @@
     },
     "forbsTitle": "Forbs List",
     "forbsRank": "#{{rank}} • Your rating",
+    "dailyContractsTitle": "Daily Contracts",
+    "dailyContractsSummary": "{{done}}/{{total}} claimed today • {{streak}}d streak",
+    "achievementsTitle": "Achievements & Exclusive Cards",
+    "achievementsSummary": "{{done}} of {{total}} unlocked",
+    "playGamesTitle": "Google Play Games (Launch Ready)",
+    "playGamesPending": "{{count}} achievements queued locally for Play Games & Cloud Save",
     "residenceTitle": "Residence Vault",
     "residenceEmpty": "No estate owned • Buy a penthouse & vault bullion",
     "residenceSummary": "Security Lv.{{level}} • {{used}}/{{max}} vault slots",
@@ -1783,6 +1798,165 @@
       "bug": "Bug",
       "idea": "Idea",
       "balance": "Balance"
+    }
+  },
+  "contracts": {
+    "title": "Daily Contracts",
+    "streakTitle": "{{days}}/{{max}}-Day Streak",
+    "bestStreak": "Best streak: {{days}} days",
+    "dayProgress": "Daily progress: {{done}}/{{total}}",
+    "streakClaimed": "Daily streak bonus claimed",
+    "claimStreakBtn": "Claim Streak Bonus • +{{amount}}",
+    "claimBtn": "Claim Reward",
+    "claimed": "Claimed",
+    "allDoneClaimStreak": "All daily contracts completed! Claim your streak bonus above.",
+    "allDoneNextReset": "All daily contracts completed for today. New contracts arrive in {{time}}.",
+    "dynamicScaleNote": "Contracts and rewards automatically scale with your net worth and empire stage upon each daily UTC reset.",
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "templates": {
+      "tap_sprint": {
+        "title": "Terminal Warmup",
+        "description": "Complete {{target}} manual income taps."
+      },
+      "tap_endurance": {
+        "title": "High-Speed Session",
+        "description": "Complete {{target}} manual income taps today."
+      },
+      "tap_focus_hard": {
+        "title": "Executive Sprint",
+        "description": "Complete {{target}} manual income taps today."
+      },
+      "cash_surge_early": {
+        "title": "Cash Flow Surge",
+        "description": "Generate {{target}} in total earnings today."
+      },
+      "cash_flow_medium": {
+        "title": "Operating Revenue",
+        "description": "Generate {{target}} in total earnings today."
+      },
+      "cash_flow_hard": {
+        "title": "Empire Cash Goal",
+        "description": "Generate {{target}} in total earnings today."
+      },
+      "market_accumulation": {
+        "title": "Capital Allocation",
+        "description": "Execute {{target}} purchase in stocks, crypto, or real estate."
+      },
+      "market_portfolio_hard": {
+        "title": "Portfolio Expansion",
+        "description": "Execute {{target}} purchases in stocks, crypto, or real estate."
+      },
+      "portfolio_expansion": {
+        "title": "Operational Growth",
+        "description": "Open a new company or start {{target}} business upgrade."
+      },
+      "portfolio_expansion_hard": {
+        "title": "Corporate Scaling",
+        "description": "Open or upgrade {{target}} companies today."
+      },
+      "sector_innovation": {
+        "title": "Executive Launch",
+        "description": "Launch {{target}} sector project (game, AI, collection, route, or build)."
+      },
+      "auction_flip": {
+        "title": "Auction Closing",
+        "description": "Sell {{target}} lot from your Auction House."
+      },
+      "boardroom_crisis": {
+        "title": "Decisive Leadership",
+        "description": "Resolve {{target}} executive crisis dilemma."
+      }
+    }
+  },
+  "achievements": {
+    "title": "Achievements",
+    "summaryProgress": "{{done}} / {{total}} Unlocked",
+    "summaryCards": "{{done}} / {{total}} Exclusive Cards Unlocked",
+    "playGamesReadyNote": "Progress is saved locally and queued for Google Play Games sync.",
+    "toastUnlocked": "Achievement Unlocked",
+    "toastCardUnlocked": "Achievement & Card Unlocked",
+    "cardRewardTag": "Unlocks card: {{card}}",
+    "categories": {
+      "all": "All",
+      "empire": "Empire",
+      "businesses": "Businesses",
+      "markets": "Markets",
+      "luxury": "Luxury",
+      "mastery": "Mastery"
+    },
+    "items": {
+      "first_business": {
+        "title": "First Venture",
+        "description": "Open your first operating business."
+      },
+      "rank_investor": {
+        "title": "Institutional Investor",
+        "description": "Reach the Investor Empire Rank."
+      },
+      "rank_tycoon": {
+        "title": "Industrial Tycoon",
+        "description": "Reach the Tycoon Empire Rank."
+      },
+      "rank_capital_boss": {
+        "title": "Capital Boss",
+        "description": "Reach the ultimate Capital Boss rank."
+      },
+      "diversified_portfolio": {
+        "title": "Sector Strategist",
+        "description": "Operate 5 distinct business sectors at the same time."
+      },
+      "holding_architect": {
+        "title": "Conglomerate Architect",
+        "description": "Form your first corporate Holding group."
+      },
+      "ecosystem_builder": {
+        "title": "Synergy Network",
+        "description": "Establish 2 active ecosystem links between companies."
+      },
+      "auction_master": {
+        "title": "Master Auctioneer",
+        "description": "Sell 3 lots through your Auction House."
+      },
+      "esports_champion": {
+        "title": "Arena Champion",
+        "description": "Win your first Esports Club trophy."
+      },
+      "first_investor": {
+        "title": "Market Debut",
+        "description": "Acquire any stock, cryptocurrency, or real estate asset."
+      },
+      "stock_monopolist": {
+        "title": "100% Buyout",
+        "description": "Acquire 100% controlling shares of a public stock company."
+      },
+      "real_estate_mogul": {
+        "title": "Skyline Baron",
+        "description": "Own 3 investment properties simultaneously."
+      },
+      "first_estate": {
+        "title": "Private Residence",
+        "description": "Acquire your first luxury estate in Residence Vault."
+      },
+      "vault_titan": {
+        "title": "Vault Sovereign",
+        "description": "Store 30 ingots or diamond carats inside your private vault."
+      },
+      "collector_elite": {
+        "title": "Curator Elite",
+        "description": "Acquire 4 rare pieces across your luxury collections."
+      },
+      "crisis_proof": {
+        "title": "Steel Nerves",
+        "description": "Resolve 3 executive crisis dilemmas."
+      },
+      "daily_streak_7": {
+        "title": "Unbroken Discipline",
+        "description": "Complete a 7-day Daily Contracts streak."
+      }
     }
   }
 }

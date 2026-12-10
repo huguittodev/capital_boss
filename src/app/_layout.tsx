@@ -15,6 +15,7 @@ import { Alert, AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AchievementToast } from '@/components/AchievementToast';
 import { AdBannerSlot } from '@/components/AdBannerSlot';
 import { AppLoadingScreen } from '@/components/AppLoadingScreen';
 import { OfflineEarningsModal } from '@/components/OfflineEarningsModal';
@@ -150,6 +151,8 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen name="cards" />
+              <Stack.Screen name="contracts" />
+              <Stack.Screen name="achievements" />
               <Stack.Screen name="forbs" />
               <Stack.Screen name="newspaper" />
               <Stack.Screen name="residence" />
@@ -171,6 +174,7 @@ export default function RootLayout() {
         ) : null}
         {fontsReady && loadingScreenDismissed ? (
           <>
+            <AchievementToast />
             <OfflineEarningsModal />
             <OnboardingTutorialModal />
           </>

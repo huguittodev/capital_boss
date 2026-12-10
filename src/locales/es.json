@@ -43,14 +43,23 @@
   },
   "cards": {
     "title": "Mis tarjetas",
+    "wealthSection": "Tarjetas por Patrimonio",
+    "exclusiveSection": "Tarjetas Exclusivas por Logros",
     "requiredFortune": "Fortuna requerida",
+    "requiredAchievement": "Desbloqueo por logro",
     "equipped": "Equipada",
     "tapToEquip": "Tocar para equipar",
     "base": "Base",
     "silver": "Plata",
     "gold": "Oro",
     "platinum": "Platino",
-    "diamond": "Diamante"
+    "diamond": "Diamante",
+    "obsidian_apex": "Obsidian Apex",
+    "gilded_gavel": "Mazo Dorado",
+    "bullion_noir": "Lingote Noir",
+    "crimson_executive": "Ejecutiva Carmesí",
+    "royal_amethyst": "Amatista Real",
+    "aurora_obsidian": "Aurora Obsidian"
   },
   "businesses": {
     "title": "Negocio",
@@ -1343,6 +1352,12 @@
     },
     "forbsTitle": "Lista de Forbs",
     "forbsRank": "#{{rank}} • Tu calificación",
+    "dailyContractsTitle": "Contratos Diarios",
+    "dailyContractsSummary": "{{done}}/{{total}} completados hoy • Racha {{streak}} d",
+    "achievementsTitle": "Logros y Tarjetas Exclusivas",
+    "achievementsSummary": "{{done}} de {{total}} desbloqueados",
+    "playGamesTitle": "Google Play Games (Fase 2)",
+    "playGamesPending": "{{count}} logros listos en local para sincronizar al publicar",
     "residenceTitle": "Bóveda y Residencia",
     "residenceEmpty": "Sin residencia • Compra un ático y guarda lingotes",
     "residenceSummary": "Seguridad Nv.{{level}} • {{used}}/{{max}} espacios",
@@ -1783,6 +1798,165 @@
       "bug": "Fallo",
       "idea": "Idea",
       "balance": "Equilibrio"
+    }
+  },
+  "contracts": {
+    "title": "Contratos Diarios",
+    "streakTitle": "Racha {{days}}/{{max}} días",
+    "bestStreak": "Mejor racha: {{days}} días",
+    "dayProgress": "Progreso diario: {{done}}/{{total}}",
+    "streakClaimed": "Bono de racha diaria reclamado",
+    "claimStreakBtn": "Reclamar Bono de Racha • +{{amount}}",
+    "claimBtn": "Reclamar Recompensa",
+    "claimed": "Reclamado",
+    "allDoneClaimStreak": "¡Todos los contratos diarios completados! Reclama tu bono de racha arriba.",
+    "allDoneNextReset": "Todos los contratos de hoy están completados. Nuevos contratos en {{time}}.",
+    "dynamicScaleNote": "Los contratos y sus recompensas se adaptan automáticamente a tu patrimonio neto y etapa empresarial en cada reinicio diario UTC.",
+    "difficulty": {
+      "easy": "Fácil",
+      "medium": "Media",
+      "hard": "Difícil"
+    },
+    "templates": {
+      "tap_sprint": {
+        "title": "Arranque del Terminal",
+        "description": "Realiza {{target}} clics manuales de ingresos."
+      },
+      "tap_endurance": {
+        "title": "Sesión Intensiva",
+        "description": "Realiza {{target}} clics manuales hoy."
+      },
+      "tap_focus_hard": {
+        "title": "Sprint Ejecutivo",
+        "description": "Realiza {{target}} clics manuales hoy."
+      },
+      "cash_surge_early": {
+        "title": "Impulso de Caja",
+        "description": "Genera {{target}} en ingresos totales hoy."
+      },
+      "cash_flow_medium": {
+        "title": "Flujo Operativo",
+        "description": "Genera {{target}} en ingresos totales hoy."
+      },
+      "cash_flow_hard": {
+        "title": "Objetivo de Caja",
+        "description": "Genera {{target}} en ingresos totales hoy."
+      },
+      "market_accumulation": {
+        "title": "Asignación de Capital",
+        "description": "Ejecuta {{target}} compra en bolsa, cripto o inmuebles."
+      },
+      "market_portfolio_hard": {
+        "title": "Expansión Bursátil",
+        "description": "Ejecuta {{target}} compras en bolsa, cripto o inmuebles."
+      },
+      "portfolio_expansion": {
+        "title": "Expansión Operativa",
+        "description": "Abre una empresa nueva o inicia {{target}} mejora empresarial."
+      },
+      "portfolio_expansion_hard": {
+        "title": "Escalado Corporativo",
+        "description": "Abre o mejora {{target}} empresas hoy."
+      },
+      "sector_innovation": {
+        "title": "Lanzamiento Ejecutivo",
+        "description": "Lanza {{target}} proyecto sectorial (juego, IA, colección, ruta u obra)."
+      },
+      "auction_flip": {
+        "title": "Cierre de Subasta",
+        "description": "Vende {{target}} lote en tu Casa de Subastas."
+      },
+      "boardroom_crisis": {
+        "title": "Liderazgo Firme",
+        "description": "Resuelve {{target}} dilema de crisis ejecutiva."
+      }
+    }
+  },
+  "achievements": {
+    "title": "Logros",
+    "summaryProgress": "{{done}} / {{total}} Desbloqueados",
+    "summaryCards": "{{done}} / {{total}} Tarjetas Exclusivas",
+    "playGamesReadyNote": "Tu progreso se guarda en local y queda listo para Google Play Games.",
+    "toastUnlocked": "Logro Desbloqueado",
+    "toastCardUnlocked": "Logro y Tarjeta Desbloqueados",
+    "cardRewardTag": "Desbloquea tarjeta: {{card}}",
+    "categories": {
+      "all": "Todos",
+      "empire": "Imperio",
+      "businesses": "Empresas",
+      "markets": "Mercados",
+      "luxury": "Lujo",
+      "mastery": "Maestría"
+    },
+    "items": {
+      "first_business": {
+        "title": "Primera Empresa",
+        "description": "Abre tu primer negocio operativo."
+      },
+      "rank_investor": {
+        "title": "Inversor Institucional",
+        "description": "Alcanza el rango Inversor."
+      },
+      "rank_tycoon": {
+        "title": "Magnate Industrial",
+        "description": "Alcanza el rango Magnate."
+      },
+      "rank_capital_boss": {
+        "title": "Capital Boss",
+        "description": "Alcanza el rango máximo Capital Boss."
+      },
+      "diversified_portfolio": {
+        "title": "Estratega Sectorial",
+        "description": "Opera 5 sectores empresariales distintos a la vez."
+      },
+      "holding_architect": {
+        "title": "Arquitecto de Holdings",
+        "description": "Crea tu primer grupo Holding corporativo."
+      },
+      "ecosystem_builder": {
+        "title": "Red de Sinergias",
+        "description": "Crea 2 vínculos de ecosistema activos entre tus empresas."
+      },
+      "auction_master": {
+        "title": "Maestro Subastador",
+        "description": "Vende 3 lotes en tu Casa de Subastas."
+      },
+      "esports_champion": {
+        "title": "Campeón de Arena",
+        "description": "Consigue tu primer trofeo en el Club de Esports."
+      },
+      "first_investor": {
+        "title": "Estreno en Mercados",
+        "description": "Compra cualquier acción, criptomoneda o inmueble."
+      },
+      "stock_monopolist": {
+        "title": "Control del 100%",
+        "description": "Adquiere el 100% de las acciones de una empresa cotizada."
+      },
+      "real_estate_mogul": {
+        "title": "Barón Inmobiliario",
+        "description": "Posee 3 inmuebles en cartera simultáneamente."
+      },
+      "first_estate": {
+        "title": "Residencia Privada",
+        "description": "Adquiere tu primera propiedad en Bóveda y Residencia."
+      },
+      "vault_titan": {
+        "title": "Titán de la Bóveda",
+        "description": "Guarda 30 lingotes o quilates de diamante en tu bóveda privada."
+      },
+      "collector_elite": {
+        "title": "Coleccionista de Élite",
+        "description": "Consigue 4 piezas exclusivas en tus colecciones de lujo."
+      },
+      "crisis_proof": {
+        "title": "Nervios de Acero",
+        "description": "Resuelve 3 crisis ejecutivas."
+      },
+      "daily_streak_7": {
+        "title": "Disciplina Inquebrantable",
+        "description": "Completa una racha de 7 días en Contratos Diarios."
+      }
     }
   }
 }

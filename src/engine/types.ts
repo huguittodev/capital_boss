@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 12 as const;
+export const SAVE_SCHEMA_VERSION = 13 as const;
 
 export type EmpireRankId =
   | 'entrepreneur'
@@ -62,7 +62,18 @@ export type SectorId =
 export type GrowthStrategy = 'conservative' | 'balanced' | 'aggressive';
 export type FacilityId = 'garage' | 'hangar' | 'harbor';
 export type VehicleCategory = 'car' | 'aircraft' | 'yacht';
-export type BankCardId = 'base' | 'silver' | 'gold' | 'platinum' | 'diamond';
+export type BankCardId =
+  | 'base'
+  | 'silver'
+  | 'gold'
+  | 'platinum'
+  | 'diamond'
+  | 'obsidian_apex'
+  | 'gilded_gavel'
+  | 'bullion_noir'
+  | 'crimson_executive'
+  | 'royal_amethyst'
+  | 'aurora_obsidian';
 
 export type CoffeeMenuItemId = 'pastries' | 'cold_brew' | 'specialty_roast';
 
@@ -711,7 +722,9 @@ export type TransactionType =
   | 'residence_upgrade'
   | 'vault_buy'
   | 'vault_sell'
-  | 'vault_expand';
+  | 'vault_expand'
+  | 'daily_contract_reward'
+  | 'daily_streak_reward';
 
 export interface NewsFeedItem {
   readonly id: string;
@@ -783,6 +796,72 @@ export interface PlayerProfile {
   readonly nextTxSeq: number;
 }
 
+export type DailyContractDifficulty = 'easy' | 'medium' | 'hard';
+
+export type DailyContractMetricId =
+  | 'taps_performed'
+  | 'cash_earned'
+  | 'business_opened_or_upgraded'
+  | 'investments_bought'
+  | 'sector_projects_launched'
+  | 'auctions_sold'
+  | 'crisis_resolved';
+
+export interface DailyContractItem {
+  readonly id: string;
+  readonly templateId: string;
+  readonly difficulty?: DailyContractDifficulty;
+  readonly metric: DailyContractMetricId;
+  readonly titleKey: string;
+  readonly descriptionKey: string;
+  readonly targetValue: number;
+  readonly progressValue: number;
+  readonly targetMoney?: MoneyString;
+  readonly progressMoney?: MoneyString;
+  readonly referenceNetWorth?: MoneyString;
+  readonly rewardCash: MoneyString;
+  readonly claimed: boolean;
+}
+
+export interface DailyContractsState {
+  readonly utcDayKey: string;
+  readonly contracts: readonly DailyContractItem[];
+  readonly allCompletedClaimed: boolean;
+  readonly streakBonusCash: MoneyString;
+  readonly streakBonusRatio?: string;
+  readonly referenceNetWorth?: MoneyString;
+  readonly referenceHourlyNet?: MoneyString;
+  readonly streakDays: number;
+  readonly bestStreakDays: number;
+  readonly lastCompletedDayKey: string | null;
+  readonly totalContractsClaimed: number;
+}
+
+export type AchievementCategoryId =
+  | 'empire'
+  | 'businesses'
+  | 'markets'
+  | 'luxury'
+  | 'mastery';
+
+export interface UnlockedAchievementRecord {
+  readonly id: string;
+  readonly unlockedAtMs: TimestampMs;
+  readonly syncedToPlayGames: boolean;
+}
+
+export interface AchievementsCounters {
+  readonly crisesResolved: number;
+  readonly auctionsWonAndSold: number;
+  readonly projectsCompletedOrLaunched: number;
+  readonly esportsTournamentsWon: number;
+}
+
+export interface AchievementsState {
+  readonly unlocked: readonly UnlockedAchievementRecord[];
+  readonly counters: AchievementsCounters;
+}
+
 export interface ClockMeta {
   readonly maxObservedWallClockMs: TimestampMs;
   readonly totalClockRollbacks: number;
@@ -812,6 +891,8 @@ export interface GameState {
   readonly lastCrisisAtMs: TimestampMs;
   readonly residence: ResidenceState;
   readonly adBoosts?: ActiveAdBoostsState;
+  readonly dailyContracts?: DailyContractsState;
+  readonly achievements?: AchievementsState;
   /** Legacy/gameplay-mirrored PRNG state preserved for compatibility. */
   readonly rng: SeededRngState;
   /** Domain-isolated PRNG streams for market, macro economy, and gameplay actions. */

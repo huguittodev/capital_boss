@@ -1,8 +1,11 @@
 import { useRouter } from 'expo-router';
 import {
+  Award,
   BookOpen,
+  CalendarCheck2,
   ChevronRight,
   Crown,
+  Gamepad2,
   Globe,
   Landmark,
   MessageSquare,
@@ -31,9 +34,11 @@ import {
   View,
 } from 'react-native';
 
+import { ACHIEVEMENTS_CATALOG } from '@/config/achievements';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { REAL_ESTATE_CATALOG, STOCK_CATALOG } from '@/config/markets';
 import {
+  getDailyContractsActionableCount,
   getEmpireRankProgress,
   getForbsLeaderboard,
   getFortuneBreakdown,
@@ -326,6 +331,58 @@ export function ProfileScreen() {
         </Text>
       </View>
 
+      {/* Daily Contracts & Achievements Hub */}
+      <Pressable
+        onPress={() => router.push('/contracts')}
+        style={({ pressed }) => [styles.forbsCard, pressed && styles.pressed]}
+      >
+        <View style={styles.forbsLeft}>
+          <View style={styles.primaryIconBox}>
+            <CalendarCheck2 size={18} color={colors.primaryAccent} />
+          </View>
+          <View style={styles.forbsTextWrap}>
+            <Text style={styles.forbsTitle} numberOfLines={1}>
+              {t('profile.dailyContractsTitle')}
+            </Text>
+            <Text style={styles.residenceSummaryText} numberOfLines={2}>
+              {t('profile.dailyContractsSummary', {
+                done:
+                  gameState.dailyContracts?.contracts.filter((c) => c.claimed).length ?? 0,
+                total: gameState.dailyContracts?.contracts.length ?? 3,
+                streak: gameState.dailyContracts?.streakDays ?? 0,
+              })}
+            </Text>
+          </View>
+        </View>
+        {getDailyContractsActionableCount(gameState) > 0 ? (
+          <View style={styles.actionDot} />
+        ) : null}
+        <ChevronRight size={18} color={colors.textMuted} />
+      </Pressable>
+
+      <Pressable
+        onPress={() => router.push('/achievements')}
+        style={({ pressed }) => [styles.forbsCard, pressed && styles.pressed]}
+      >
+        <View style={styles.forbsLeft}>
+          <View style={styles.prestigeIconBox}>
+            <Award size={18} color={colors.prestige} />
+          </View>
+          <View style={styles.forbsTextWrap}>
+            <Text style={styles.forbsTitle} numberOfLines={1}>
+              {t('profile.achievementsTitle')}
+            </Text>
+            <Text style={styles.forbsRank} numberOfLines={2}>
+              {t('profile.achievementsSummary', {
+                done: gameState.achievements?.unlocked.length ?? 0,
+                total: ACHIEVEMENTS_CATALOG.length,
+              })}
+            </Text>
+          </View>
+        </View>
+        <ChevronRight size={18} color={colors.textMuted} />
+      </Pressable>
+
       {/* Forbs List Entry Card */}
       <Pressable
         onPress={() => router.push('/forbs')}
@@ -592,6 +649,20 @@ export function ProfileScreen() {
           </View>
           <ChevronRight size={18} color={colors.textMuted} />
         </Pressable>
+
+        <View style={styles.playGamesBox}>
+          <View style={styles.settingLabelGroup}>
+            <Gamepad2 size={18} color={colors.successAccent} />
+            <View style={styles.playGamesTextWrap}>
+              <Text style={styles.settingLabel}>{t('profile.playGamesTitle')}</Text>
+              <Text style={styles.playGamesSub}>
+                {t('profile.playGamesPending', {
+                  count: gameState.achievements?.unlocked.length ?? 0,
+                })}
+              </Text>
+            </View>
+          </View>
+        </View>
 
         <Pressable
           onPress={confirmReset}
@@ -863,6 +934,29 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.primaryAccent,
     fontFamily: fontFamilies.semibold,
+  },
+  actionDot: {
+    width: 9,
+    height: 9,
+    borderRadius: radii.full,
+    backgroundColor: colors.primaryGlow,
+  },
+  playGamesBox: {
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderSubtle,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  playGamesTextWrap: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  playGamesSub: {
+    ...typography.caption,
+    color: colors.textMuted,
   },
   statsCard: {
     backgroundColor: colors.surface,

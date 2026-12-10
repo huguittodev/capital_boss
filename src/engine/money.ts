@@ -75,6 +75,12 @@ export function maxMoney(a: MoneyString, b: MoneyString): MoneyString {
   return toMoneyString(da.greaterThanOrEqualTo(db) ? da : db);
 }
 
+export function minMoney(a: MoneyString, b: MoneyString): MoneyString {
+  const da = toDecimal(a);
+  const db = toDecimal(b);
+  return toMoneyString(da.lessThanOrEqualTo(db) ? da : db);
+}
+
 export function isNegative(value: MoneyString): boolean {
   return toDecimal(value).isNegative() && !toDecimal(value).isZero();
 }

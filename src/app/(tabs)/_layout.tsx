@@ -13,6 +13,7 @@ import { type ColorValue, StyleSheet, Text, View } from 'react-native';
 import { findEmpireRankSpec } from '@/config/ranks';
 import {
   getBusinessActionableCount,
+  getDailyContractsActionableCount,
   hasAffordableNewBusiness,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
@@ -102,6 +103,24 @@ function EarningsTabIcon({ focused }: { readonly focused: boolean }) {
   );
 }
 
+function ProfileTabIcon({
+  color,
+  size,
+  focused,
+}: {
+  readonly color: ColorValue;
+  readonly size: number;
+  readonly focused: boolean;
+}) {
+  const actionable = useGameStore((s) => getDailyContractsActionableCount(s.gameState));
+  return (
+    <ObsidianTabIcon focused={focused}>
+      <UserCircle2 color={color} size={size} strokeWidth={focused ? 2.1 : 1.8} />
+      {actionable > 0 ? <View style={styles.profileDotBadge} /> : null}
+    </ObsidianTabIcon>
+  );
+}
+
 export default function TabsLayout() {
   const { t } = useTranslation();
 
@@ -175,9 +194,7 @@ export default function TabsLayout() {
         options={{
           title: t('tabs.profile'),
           tabBarIcon: ({ color, size, focused }) => (
-            <ObsidianTabIcon focused={focused}>
-              <UserCircle2 color={color} size={size} strokeWidth={focused ? 2.1 : 1.8} />
-            </ObsidianTabIcon>
+            <ProfileTabIcon color={color} size={size} focused={focused} />
           ),
         }}
       />
@@ -253,5 +270,16 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.bold,
     fontSize: 10,
     lineHeight: 12,
+  },
+  profileDotBadge: {
+    position: 'absolute',
+    top: -1,
+    right: 14,
+    width: 8,
+    height: 8,
+    borderRadius: radii.full,
+    backgroundColor: colors.primaryGlow,
+    borderWidth: 1.5,
+    borderColor: colors.backgroundDeep,
   },
 });

@@ -11,6 +11,9 @@ export type AnalyticsEvent =
   | { readonly name: 'offline_income_claimed'; readonly params: { readonly elapsedSeconds: number; readonly boosted: boolean } }
   | { readonly name: 'rewarded_ad_started'; readonly params: { readonly placement: string } }
   | { readonly name: 'rewarded_ad_completed'; readonly params: { readonly placement: string; readonly rewarded: boolean } }
+  | { readonly name: 'daily_contract_claimed'; readonly params: { readonly templateId: string; readonly streakDays: number } }
+  | { readonly name: 'daily_streak_claimed'; readonly params: { readonly streakDays: number } }
+  | { readonly name: 'achievement_unlocked'; readonly params: { readonly achievementId: string; readonly unlockedCardId?: string } }
   | { readonly name: 'feedback_submitted'; readonly params: { readonly category: string; readonly length: number } };
 
 export interface RecordedAnalyticsEntry {

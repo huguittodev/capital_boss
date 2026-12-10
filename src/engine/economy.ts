@@ -1,6 +1,6 @@
 import { AD_BOOST_CONFIG } from '@/config/ads';
 import { type ActiveBusinessSectorId } from '@/config/businesses';
-import { findBankCardSpec } from '@/config/cards';
+import { findBankCardSpec, type BankCardSpec } from '@/config/cards';
 import { ECONOMY_CONFIG } from '@/config/economy';
 import {
   FACILITIES_CATALOG,
@@ -9,8 +9,10 @@ import {
 } from '@/config/items';
 import { getBusinessUpgradeDurationSeconds } from '@/config/upgradeTimers';
 
+import { createInitialAchievementsState, isAchievementUnlocked } from './achievements';
 import { createInitialClockMeta } from './clockGuard';
 import { detachBusinessFromCorporateStructures } from './corporateGroup';
+import { createInitialDailyContractsState } from './dailyContracts';
 import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState } from './markets';
 import {
@@ -114,6 +116,8 @@ export function createInitialGameState(
     lastEventSpawnAtMs: nowMs,
     lastCrisisAtMs: nowMs,
     residence: createInitialResidenceState(),
+    dailyContracts: createInitialDailyContractsState(nowMs, rngStreams.gameplay.seed),
+    achievements: createInitialAchievementsState(),
     rng: rngStreams.gameplay,
     rngStreams,
     clockMeta: createInitialClockMeta(nowMs),
@@ -854,13 +858,19 @@ export function buyCollectionItem(
   };
 }
 
+export function isBankCardUnlockedForState(state: GameState, card: BankCardSpec): boolean {
+  if (card.unlockType === 'achievement' && card.requiredAchievementId) {
+    return isAchievementUnlocked(state, card.requiredAchievementId);
+  }
+  return gteMoney(getNetWorth(state), card.requiredFortune);
+}
+
 export function selectBankCard(
   state: GameState,
   cardId: BankCardId,
 ): EngineResult<{ readonly selectedCardId: BankCardId }> {
   const card = findBankCardSpec(cardId);
-  const fortune = getNetWorth(state);
-  if (!gteMoney(fortune, card.requiredFortune)) {
+  if (!isBankCardUnlockedForState(state, card)) {
     return { ok: false, reason: 'requirements_not_met', state };
   }
   return {

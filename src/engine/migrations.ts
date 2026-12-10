@@ -1,9 +1,11 @@
+import { ACHIEVEMENTS_CATALOG } from '@/config/achievements';
 import { AUCTION_HOUSE_CONFIG } from '@/config/auctionHouse';
 import {
   AI_LAB_CONFIG,
   FASHION_HOUSE_CONFIG,
   PROPERTY_DEVELOPER_CONFIG,
 } from '@/config/block3dSectors';
+import { BANK_CARDS } from '@/config/cards';
 import { GLOBAL_AIRLINE_CONFIG, createZeroFleetCounts } from '@/config/globalAirline';
 import { NEOBANK_CONFIG } from '@/config/neobank';
 import {
@@ -18,7 +20,13 @@ import {
 import { ESTATE_CATALOG } from '@/config/livingEconomy';
 import { EMPIRE_RANKS_CATALOG } from '@/config/ranks';
 
+import {
+  DEFAULT_ACHIEVEMENTS_COUNTERS,
+  createInitialAchievementsState,
+  evaluateAchievements,
+} from './achievements';
 import { createInitialClockMeta } from './clockGuard';
+import { createInitialDailyContractsState, ensureDailyContractsCurrent } from './dailyContracts';
 import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState, ensureCatalogMarketEntries } from './markets';
 import { ZERO_MONEY, addMoney, toDecimal, toMoneyString, type MoneyString } from './money';
@@ -38,9 +46,15 @@ import { createInitialSaasExecutivesState } from './sectors/saas';
 import { getNetWorth, getTapReward } from './selectors';
 import {
   SAVE_SCHEMA_VERSION,
+  type AchievementsState,
   type AiLabState,
   type AuctionHouseState,
+  type BankCardId,
   type BusinessEntity,
+  type DailyContractDifficulty,
+  type DailyContractItem,
+  type DailyContractMetricId,
+  type DailyContractsState,
   type EconomicCyclePhase,
   type EcosystemLinkInstance,
   type EmpireProgressionState,
@@ -59,6 +73,7 @@ import {
   type ResidenceState,
   type SaasStartupState,
   type TimestampMs,
+  type UnlockedAchievementRecord,
   type VaultAssetId,
   type VaultChamberState,
 } from './types';
@@ -952,8 +967,165 @@ function normalizeEmpireProgressionState(
   };
 }
 
+const VALID_BANK_CARD_IDS = new Set<BankCardId>(BANK_CARDS.map((c) => c.id));
+const VALID_ACHIEVEMENT_IDS = new Set<string>(ACHIEVEMENTS_CATALOG.map((a) => a.id));
+const VALID_DAILY_METRICS = new Set<DailyContractMetricId>([
+  'taps_performed',
+  'cash_earned',
+  'business_opened_or_upgraded',
+  'investments_bought',
+  'sector_projects_launched',
+  'auctions_sold',
+  'crisis_resolved',
+]);
+
+function normalizeSelectedCardId(rawCardId: unknown): BankCardId {
+  if (typeof rawCardId === 'string' && VALID_BANK_CARD_IDS.has(rawCardId as BankCardId)) {
+    return rawCardId as BankCardId;
+  }
+  return 'base';
+}
+
+function normalizeAchievementsState(raw: unknown, safeNowMs: TimestampMs): AchievementsState {
+  if (!raw || typeof raw !== 'object') {
+    return createInitialAchievementsState();
+  }
+  const obj = raw as Partial<AchievementsState>;
+  const seen = new Set<string>();
+  const unlocked: UnlockedAchievementRecord[] = [];
+  if (Array.isArray(obj.unlocked)) {
+    for (const item of obj.unlocked) {
+      if (
+        item &&
+        typeof item === 'object' &&
+        typeof item.id === 'string' &&
+        VALID_ACHIEVEMENT_IDS.has(item.id) &&
+        !seen.has(item.id)
+      ) {
+        seen.add(item.id);
+        unlocked.push({
+          id: item.id,
+          unlockedAtMs:
+            typeof item.unlockedAtMs === 'number' && Number.isFinite(item.unlockedAtMs)
+              ? item.unlockedAtMs
+              : safeNowMs,
+          syncedToPlayGames: Boolean(item.syncedToPlayGames),
+        });
+      }
+    }
+  }
+  const rawCounters = obj.counters;
+  const clampCount = (val: unknown): number =>
+    typeof val === 'number' && Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+
+  return {
+    unlocked,
+    counters: {
+      crisesResolved: clampCount(rawCounters?.crisesResolved ?? DEFAULT_ACHIEVEMENTS_COUNTERS.crisesResolved),
+      auctionsWonAndSold: clampCount(rawCounters?.auctionsWonAndSold ?? DEFAULT_ACHIEVEMENTS_COUNTERS.auctionsWonAndSold),
+      projectsCompletedOrLaunched: clampCount(rawCounters?.projectsCompletedOrLaunched ?? DEFAULT_ACHIEVEMENTS_COUNTERS.projectsCompletedOrLaunched),
+      esportsTournamentsWon: clampCount(rawCounters?.esportsTournamentsWon ?? DEFAULT_ACHIEVEMENTS_COUNTERS.esportsTournamentsWon),
+    },
+  };
+}
+
+const VALID_DAILY_DIFFICULTIES = new Set<DailyContractDifficulty>(['easy', 'medium', 'hard']);
+const FALLBACK_DIFFICULTY_BY_INDEX: readonly DailyContractDifficulty[] = [
+  'easy',
+  'medium',
+  'hard',
+];
+
+function normalizeDailyContractsState(
+  raw: unknown,
+  safeNowMs: TimestampMs,
+  seed: number,
+): DailyContractsState {
+  if (!raw || typeof raw !== 'object') {
+    return createInitialDailyContractsState(safeNowMs, seed);
+  }
+  const obj = raw as Partial<DailyContractsState>;
+  if (typeof obj.utcDayKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(obj.utcDayKey)) {
+    return createInitialDailyContractsState(safeNowMs, seed);
+  }
+  const contracts: DailyContractItem[] = [];
+  if (Array.isArray(obj.contracts)) {
+    for (let idx = 0; idx < obj.contracts.length; idx += 1) {
+      const c = obj.contracts[idx];
+      if (
+        c &&
+        typeof c === 'object' &&
+        typeof c.id === 'string' &&
+        typeof c.templateId === 'string' &&
+        typeof c.metric === 'string' &&
+        VALID_DAILY_METRICS.has(c.metric as DailyContractMetricId) &&
+        typeof c.titleKey === 'string' &&
+        typeof c.descriptionKey === 'string' &&
+        typeof c.targetValue === 'number' &&
+        Number.isFinite(c.targetValue) &&
+        c.targetValue >= 1 &&
+        isFiniteDecimalString(c.rewardCash)
+      ) {
+        const target = Math.floor(c.targetValue);
+        const progress =
+          typeof c.progressValue === 'number' && Number.isFinite(c.progressValue) && c.progressValue >= 0
+            ? Math.min(target, Math.floor(c.progressValue))
+            : 0;
+        const difficulty: DailyContractDifficulty =
+          typeof c.difficulty === 'string' &&
+          VALID_DAILY_DIFFICULTIES.has(c.difficulty as DailyContractDifficulty)
+            ? (c.difficulty as DailyContractDifficulty)
+            : (FALLBACK_DIFFICULTY_BY_INDEX[idx] ?? 'medium');
+        contracts.push({
+          id: c.id,
+          templateId: c.templateId,
+          difficulty,
+          metric: c.metric as DailyContractMetricId,
+          titleKey: c.titleKey,
+          descriptionKey: c.descriptionKey,
+          targetValue: target,
+          progressValue: progress,
+          ...(isFiniteDecimalString(c.targetMoney) ? { targetMoney: c.targetMoney } : {}),
+          ...(isFiniteDecimalString(c.progressMoney) ? { progressMoney: c.progressMoney } : {}),
+          ...(isFiniteDecimalString(c.referenceNetWorth)
+            ? { referenceNetWorth: c.referenceNetWorth }
+            : {}),
+          rewardCash: c.rewardCash,
+          claimed: Boolean(c.claimed),
+        });
+      }
+    }
+  }
+  const clampInt = (val: unknown): number =>
+    typeof val === 'number' && Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+  const streakDays = clampInt(obj.streakDays);
+  const bestStreakDays = Math.max(streakDays, clampInt(obj.bestStreakDays));
+  return {
+    utcDayKey: obj.utcDayKey,
+    contracts,
+    allCompletedClaimed: Boolean(obj.allCompletedClaimed),
+    streakBonusCash: isFiniteDecimalString(obj.streakBonusCash) ? obj.streakBonusCash : '250.00',
+    ...(typeof obj.streakBonusRatio === 'string' && isFiniteDecimalString(obj.streakBonusRatio)
+      ? { streakBonusRatio: obj.streakBonusRatio }
+      : {}),
+    ...(isFiniteDecimalString(obj.referenceNetWorth)
+      ? { referenceNetWorth: obj.referenceNetWorth }
+      : {}),
+    ...(isFiniteDecimalString(obj.referenceHourlyNet)
+      ? { referenceHourlyNet: obj.referenceHourlyNet }
+      : {}),
+    streakDays,
+    bestStreakDays,
+    lastCompletedDayKey:
+      typeof obj.lastCompletedDayKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(obj.lastCompletedDayKey)
+        ? obj.lastCompletedDayKey
+        : null,
+    totalContractsClaimed: clampInt(obj.totalContractsClaimed),
+  };
+}
+
 /**
- * Pure incremental save migrator handling v1 -> v2 -> v3 -> v4 -> v5 -> v6 -> v7 normalization.
+ * Pure incremental save migrator handling v1 -> v2 -> v3 -> v4 -> v5 -> v6 -> v7 -> v13 normalization.
  * Rejects future schema versions and malformed payloads explicitly instead of dropping data.
  */
 export function migrateRawGameState(
@@ -1181,7 +1353,7 @@ export function migrateRawGameState(
       ownedCollectionIds: Array.isArray(candidate.ownedCollectionIds)
         ? candidate.ownedCollectionIds
         : [],
-      selectedCardId: candidate.selectedCardId ?? 'base',
+      selectedCardId: normalizeSelectedCardId(candidate.selectedCardId),
       market,
       stockHoldings: Array.isArray(candidate.stockHoldings) ? candidate.stockHoldings : [],
       ownedProperties: Array.isArray(candidate.ownedProperties) ? candidate.ownedProperties : [],
@@ -1215,6 +1387,12 @@ export function migrateRawGameState(
           ? candidate.lastCrisisAtMs
           : safeNowMs,
       residence,
+      dailyContracts: normalizeDailyContractsState(
+        candidate.dailyContracts,
+        safeNowMs,
+        rngStreams.gameplay.seed,
+      ),
+      achievements: normalizeAchievementsState(candidate.achievements, safeNowMs),
       ...(candidate.adBoosts && typeof candidate.adBoosts === 'object'
         ? {
             adBoosts: {
@@ -1259,10 +1437,12 @@ export function migrateRawGameState(
       supportedBusinesses.length,
       safeNowMs,
     );
-    const normalized: GameState =
+    const withProgression: GameState =
       syncedProgression === draftNormalized.empireProgression
         ? draftNormalized
         : { ...draftNormalized, empireProgression: syncedProgression };
+    const withDaily = ensureDailyContractsCurrent(withProgression, safeNowMs);
+    const normalized = evaluateAchievements(withDaily, safeNowMs).state;
 
     return {
       ok: true,

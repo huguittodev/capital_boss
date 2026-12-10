@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 
+import { findAchievementSpec } from '@/config/achievements';
 import type { ActiveBusinessSectorId, GameStudioStaffRole } from '@/config/businesses';
+import { DAILY_CONTRACTS_CONFIG } from '@/config/dailyContracts';
 import { ECONOMY_CONFIG } from '@/config/economy';
 import {
   clearAllSaveData,
@@ -20,6 +22,8 @@ import {
 import { getBusinessUpgradeDurationSeconds } from '@/config/upgradeTimers';
 import {
   ZERO_MONEY,
+  gteMoney,
+  subMoney,
   activateBusinessIncomeAdBoost as engineActivateBusinessIncomeAdBoost,
   activateTapAdBoost as engineActivateTapAdBoost,
   addBusinessToHolding as engineAddBusinessToHolding,
@@ -39,6 +43,8 @@ import {
   buyVaultAsset as engineBuyVaultAsset,
   buyVehicleItem as engineBuyVehicleItem,
   claimAuctionListedLot as engineClaimAuctionListedLot,
+  claimDailyContractReward as engineClaimDailyContractReward,
+  claimDailyStreakBonus as engineClaimDailyStreakBonus,
   claimOfflineAdDouble as engineClaimOfflineAdDouble,
   claimAiModelTraining as engineClaimAiModelTraining,
   claimEsportsTournament as engineClaimEsportsTournament,
@@ -51,7 +57,9 @@ import {
   createTapRateLimiterState,
   dismissGameStudioDigest as engineDismissGameStudioDigest,
   dissolveHolding as engineDissolveHolding,
+  ensureDailyContractsCurrent,
   establishEcosystemLink as engineEstablishEcosystemLink,
+  evaluateAchievements,
   executeBusinessMerger as engineExecuteBusinessMerger,
   expandVaultChamber as engineExpandVaultChamber,
   fireCoffeeBarista as engineFireCoffeeBarista,
@@ -62,6 +70,7 @@ import {
   hireNeobankRiskOfficer as engineHireNeobankRiskOfficer,
   hireSaasEngineer as engineHireSaasEngineer,
   hireSaasExecutive as engineHireSaasExecutive,
+  incrementAchievementCounter,
   injectNeobankCapital as engineInjectNeobankCapital,
   inspectAuctionOffer as engineInspectAuctionOffer,
   isTapAdBoostAvailable,
@@ -71,6 +80,8 @@ import {
   openAirlineRoute as engineOpenAirlineRoute,
   patchPublishedGame as enginePatchPublishedGame,
   performTap as enginePerformTap,
+  recordDailyContractMoneyProgress,
+  recordDailyContractProgress,
   refreshAuctionMarket as engineRefreshAuctionMarket,
   releaseEsportsPlayer as engineReleaseEsportsPlayer,
   releaseGameDlc as engineReleaseGameDlc,
@@ -137,9 +148,11 @@ import {
   type AirlineRegionId,
   type AirlineServiceModelId,
   type AuctionPartKey,
+  type AchievementsCounters,
   type BankCardId,
   type CoffeeMenuItemId,
   type CrisisOptionId,
+  type DailyContractMetricId,
   type EngineFailureReason,
   type EngineResult,
   type EsportsPlayerTier,
@@ -177,6 +190,7 @@ import {
   type RewardedAdPlacement,
 } from '@/services/ads';
 import { analyticsService } from '@/services/analytics';
+import { playGamesService, resolvePlayGamesAchievementId } from '@/services/playGames';
 import { sessionClock } from '@/services/sessionClock';
 import { DEFAULT_AUDIO_PREFERENCES } from '@/config/audio';
 import { soundService, type SfxKey } from '@/services/sound';
@@ -200,6 +214,10 @@ interface GameStoreState {
   readonly recentTransactions: readonly TransactionRecord[];
   readonly preferences: Required<UserPreferences>;
   readonly pendingOfflineModal: OfflineSettlementSummary | null;
+  readonly pendingAchievementToast: {
+    readonly achievementId: string;
+    readonly unlockedCardId?: BankCardId;
+  } | null;
   readonly adWatchingPlacement: RewardedAdPlacement | null;
   readonly adErrorCode: RewardedAdErrorCode | null;
   readonly lastErrorReason: EngineFailureReason | null;
@@ -360,6 +378,10 @@ interface GameStoreState {
   flushSave: (force?: boolean) => Promise<void>;
   handleResume: () => Promise<void>;
   dismissOfflineModal: () => void;
+  dismissAchievementToast: () => void;
+  claimDailyContract: (contractId: string) => boolean;
+  claimDailyStreakBonus: () => boolean;
+  refreshDailyContracts: () => void;
   clearError: () => void;
   updatePreferences: (partial: Partial<UserPreferences>) => Promise<void>;
   exportBackupJson: () => Promise<ExportSaveResult>;
@@ -414,9 +436,100 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     }, SAVE_DEBOUNCE_MS);
   };
 
+  const hasQualifyingInvestmentSpend = (
+    prevState: GameState,
+    result: EngineResult<unknown>,
+  ): boolean => {
+    if (!result.ok) {
+      return false;
+    }
+    const spent = subMoney(prevState.profile.balance, result.state.profile.balance);
+    return gteMoney(spent, DAILY_CONTRACTS_CONFIG.MIN_INVESTMENT_TRADE_USD);
+  };
+
+  const syncDailyAndAchievements = (
+    prevState: GameState,
+    rawNextState: GameState,
+    nowMs: number,
+    options?: {
+      readonly metric?: DailyContractMetricId;
+      readonly metricDelta?: number;
+      readonly counter?: keyof AchievementsCounters;
+      readonly counterDelta?: number;
+      readonly ignoreCashEarnedProgress?: boolean;
+    },
+  ): { readonly state: GameState; readonly unlockedIds: readonly string[] } => {
+    let working = ensureDailyContractsCurrent(rawNextState, nowMs);
+
+    if (!options?.ignoreCashEarnedProgress) {
+      const earnedDelta = subMoney(
+        working.profile.totalEarnedLifetime,
+        prevState.profile.totalEarnedLifetime,
+      );
+      if (gtMoney(earnedDelta, ZERO_MONEY)) {
+        working = recordDailyContractMoneyProgress(working, earnedDelta, nowMs);
+      }
+    }
+
+    if (options?.metric) {
+      working = recordDailyContractProgress(
+        working,
+        options.metric,
+        options.metricDelta ?? 1,
+        nowMs,
+      );
+    }
+    if (options?.counter) {
+      working = incrementAchievementCounter(
+        working,
+        options.counter,
+        options.counterDelta ?? 1,
+      );
+    }
+
+    const evalRes = evaluateAchievements(working, nowMs);
+    working = evalRes.state;
+
+    if (evalRes.newlyUnlockedIds.length > 0) {
+      let toastCandidateId = evalRes.newlyUnlockedIds[0]!;
+      let toastCardId: BankCardId | undefined;
+      for (const achId of evalRes.newlyUnlockedIds) {
+        const spec = findAchievementSpec(achId);
+        if (spec?.rewardCardId && !toastCardId) {
+          toastCandidateId = achId;
+          toastCardId = spec.rewardCardId;
+        }
+        analyticsService.track({
+          name: 'achievement_unlocked',
+          params: { achievementId: achId, unlockedCardId: spec?.rewardCardId },
+        });
+        const pgId = resolvePlayGamesAchievementId(achId);
+        if (pgId) {
+          void playGamesService.unlockAchievement(pgId);
+        }
+      }
+      soundService.playSfx('achievement_unlocked');
+      set({
+        pendingAchievementToast: {
+          achievementId: toastCandidateId,
+          unlockedCardId: toastCardId,
+        },
+      });
+    }
+
+    return { state: working, unlockedIds: evalRes.newlyUnlockedIds };
+  };
+
   const commitEngineAction = (
     result: EngineResult<{ readonly transaction?: TransactionRecord }>,
     successSfx: SfxKey | null,
+    progressOptions?: {
+      readonly metric?: DailyContractMetricId;
+      readonly metricDelta?: number;
+      readonly counter?: keyof AchievementsCounters;
+      readonly counterDelta?: number;
+      readonly ignoreCashEarnedProgress?: boolean;
+    },
   ): boolean => {
     if (!result.ok) {
       soundService.playSfx(
@@ -426,8 +539,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       return false;
     }
 
-    const prevRank = get().gameState.empireProgression?.unlockedRankId;
-    const nextGameState = syncEmpireProgression(result.state, sessionClock.nowMs());
+    const nowMs = sessionClock.nowMs();
+    const prevState = get().gameState;
+    const prevRank = prevState.empireProgression?.unlockedRankId;
+    const rankedState = syncEmpireProgression(result.state, nowMs);
+    const { state: nextGameState } = syncDailyAndAchievements(
+      prevState,
+      rankedState,
+      nowMs,
+      progressOptions,
+    );
     const nextRank = nextGameState.empireProgression?.unlockedRankId;
     if (prevRank && nextRank && nextRank !== prevRank) {
       soundService.playSfx('rank_up');
@@ -495,6 +616,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     recentTransactions: [],
     preferences: DEFAULT_PREFERENCES,
     pendingOfflineModal: null,
+    pendingAchievementToast: null,
     adWatchingPlacement: null,
     adErrorCode: null,
     lastErrorReason: null,
@@ -594,7 +716,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     tap: () => {
       const nowMs = sessionClock.nowMs();
       const monoMs = sessionClock.monotonicNowMs();
-      const result = enginePerformTap(get().gameState, nowMs, {
+      const prevState = get().gameState;
+      const result = enginePerformTap(prevState, nowMs, {
         rateLimiter: tapRateLimiterState,
         monotonicNowMs: monoMs,
       });
@@ -604,9 +727,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (!result.accepted) {
         return null;
       }
+      const { state: syncedState } = syncDailyAndAchievements(prevState, result.state, nowMs, {
+        metric: 'taps_performed',
+        metricDelta: 1,
+      });
       soundService.playSfx('tap_money');
       set({
-        gameState: result.state,
+        gameState: syncedState,
         isDirty: true,
         lastErrorReason: null,
       });
@@ -621,7 +748,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       const nowMs = sessionClock.nowMs();
       const monoMs = sessionClock.monotonicNowMs();
-      let nextState = get().gameState;
+      const prevState = get().gameState;
+      let nextState = prevState;
       let nextLimiter = tapRateLimiterState;
       const earnedList: MoneyString[] = [];
 
@@ -646,9 +774,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return [];
       }
 
+      const { state: syncedState } = syncDailyAndAchievements(prevState, nextState, nowMs, {
+        metric: 'taps_performed',
+        metricDelta: earnedList.length,
+      });
       soundService.playSfx('tap_money');
       set({
-        gameState: nextState,
+        gameState: syncedState,
         isDirty: true,
         lastErrorReason: null,
       });
@@ -662,6 +794,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const ok = commitEngineAction(
         engineBuyBusiness(get().gameState, sectorId, customName, sessionClock.nowMs()),
         'business_open',
+        { metric: 'business_opened_or_upgraded', metricDelta: 1 },
       );
       if (ok) {
         analyticsService.track({ name: 'business_purchased', params: { sectorId } });
@@ -673,6 +806,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       commitEngineAction(
         engineUpgradeBusiness(get().gameState, businessId, sessionClock.nowMs()),
         'business_upgrade',
+        { metric: 'business_opened_or_upgraded', metricDelta: 1 },
       ),
 
     startBusinessUpgrade: (businessId) => {
@@ -681,6 +815,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const ok = commitEngineAction(
         engineStartBusinessUpgrade(get().gameState, businessId, nowMs),
         'project_started',
+        { metric: 'business_opened_or_upgraded', metricDelta: 1 },
       );
       if (ok && target) {
         analyticsService.track({
@@ -795,12 +930,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           { franchiseId },
         ),
         'project_started',
+        { metric: 'sector_projects_launched', metricDelta: 1, counter: 'projectsCompletedOrLaunched', counterDelta: 1 },
       ),
 
     releaseGameProject: (businessId) =>
       commitEngineAction(
         engineReleaseGameProject(get().gameState, businessId, sessionClock.nowMs()),
         'product_launch',
+        { metric: 'sector_projects_launched', metricDelta: 1, counter: 'projectsCompletedOrLaunched', counterDelta: 1 },
       ),
 
     patchPublishedGame: (businessId, gameId) =>
@@ -855,6 +992,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       commitEngineAction(
         engineUnlockSaasModule(get().gameState, businessId, moduleId, sessionClock.nowMs()),
         'product_launch',
+        { metric: 'sector_projects_launched', metricDelta: 1, counter: 'projectsCompletedOrLaunched', counterDelta: 1 },
       ),
 
     resolveSaasSprint: (businessId, sprintId) =>
@@ -891,6 +1029,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       commitEngineAction(
         engineUnlockEvModel(get().gameState, businessId, modelId, sessionClock.nowMs()),
         'product_launch',
+        { metric: 'sector_projects_launched', metricDelta: 1, counter: 'projectsCompletedOrLaunched', counterDelta: 1 },
       ),
 
     selectEvModel: (businessId, modelId) =>
@@ -925,9 +1064,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     claimEsportsTournament: (businessId) => {
       const res = engineClaimEsportsTournament(get().gameState, businessId, sessionClock.nowMs());
-      const sfx: SfxKey =
-        res.ok && res.placement === 1 ? 'tournament_win' : 'milestone_completed';
-      return commitEngineAction(res, sfx);
+      const won = res.ok && res.placement === 1;
+      const sfx: SfxKey = won ? 'tournament_win' : 'milestone_completed';
+      return commitEngineAction(
+        res,
+        sfx,
+        won ? { counter: 'esportsTournamentsWon', counterDelta: 1 } : undefined,
+      );
     },
 
     refreshAuctionMarket: (businessId, expressPaid = false) =>
@@ -973,6 +1116,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       commitEngineAction(
         engineSellAuctionLotInstant(get().gameState, businessId, lotId, sessionClock.nowMs()),
         'sale_success',
+        { metric: 'auctions_sold', metricDelta: 1, counter: 'auctionsWonAndSold', counterDelta: 1 },
       ),
 
     listAuctionLotForSale: (businessId, lotId) =>
@@ -985,6 +1129,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       commitEngineAction(
         engineClaimAuctionListedLot(get().gameState, businessId, lotId, sessionClock.nowMs()),
         'sale_success',
+        { metric: 'auctions_sold', metricDelta: 1, counter: 'auctionsWonAndSold', counterDelta: 1 },
       ),
 
     collectAuctionLotToGallery: (businessId, lotId) =>
@@ -1027,6 +1172,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           sessionClock.nowMs(),
         ),
         'contract_signed',
+        { metric: 'sector_projects_launched', metricDelta: 1, counter: 'projectsCompletedOrLaunched', counterDelta: 1 },
       ),
 
     assignAircraftToRoute: (businessId, routeId, aircraftClass, delta) =>
@@ -1099,6 +1245,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       commitEngineAction(
         engineStartPropertyDevelopment(get().gameState, businessId, blueprintId, sessionClock.nowMs()),
         'project_started',
+        { metric: 'sector_projects_launched', metricDelta: 1, counter: 'projectsCompletedOrLaunched', counterDelta: 1 },
       ),
 
     claimPropertyDevelopment: (businessId, disposition) =>
@@ -1117,6 +1264,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       commitEngineAction(
         engineLaunchFashionCollection(get().gameState, businessId, dropId, sessionClock.nowMs()),
         'product_launch',
+        { metric: 'sector_projects_launched', metricDelta: 1, counter: 'projectsCompletedOrLaunched', counterDelta: 1 },
       ),
 
     setAiComputeMode: (businessId, computeMode) =>
@@ -1126,6 +1274,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       commitEngineAction(
         engineStartAiModelTraining(get().gameState, businessId, modelId, sessionClock.nowMs()),
         'project_started',
+        { metric: 'sector_projects_launched', metricDelta: 1, counter: 'projectsCompletedOrLaunched', counterDelta: 1 },
       ),
 
     claimAiModelTraining: (businessId) =>
@@ -1224,14 +1373,30 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     selectBankCard: (cardId) =>
       commitEngineAction(engineSelectBankCard(get().gameState, cardId), 'luxury_purchase'),
 
-    buyStockShares: (stockId, shares) =>
-      commitEngineAction(engineBuyStockShares(get().gameState, stockId, shares, sessionClock.nowMs()), 'investment_buy'),
+    buyStockShares: (stockId, shares) => {
+      const prev = get().gameState;
+      const res = engineBuyStockShares(prev, stockId, shares, sessionClock.nowMs());
+      const qualifies = hasQualifyingInvestmentSpend(prev, res);
+      return commitEngineAction(
+        res,
+        'investment_buy',
+        qualifies ? { metric: 'investments_bought', metricDelta: 1 } : undefined,
+      );
+    },
 
     sellStockShares: (stockId, shares) =>
       commitEngineAction(engineSellStockShares(get().gameState, stockId, shares, sessionClock.nowMs()), 'investment_sell'),
 
-    buyRealEstateProperty: (propertyId) =>
-      commitEngineAction(engineBuyRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()), 'residence_purchase'),
+    buyRealEstateProperty: (propertyId) => {
+      const prev = get().gameState;
+      const res = engineBuyRealEstateProperty(prev, propertyId, sessionClock.nowMs());
+      const qualifies = hasQualifyingInvestmentSpend(prev, res);
+      return commitEngineAction(
+        res,
+        'residence_purchase',
+        qualifies ? { metric: 'investments_bought', metricDelta: 1 } : undefined,
+      );
+    },
 
     upgradeRealEstateProperty: (propertyId) =>
       commitEngineAction(engineUpgradeRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()), 'business_upgrade'),
@@ -1239,11 +1404,27 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     sellRealEstateProperty: (propertyId) =>
       commitEngineAction(engineSellRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()), 'sale_success'),
 
-    buyCryptoUsd: (cryptoId, usdAmount) =>
-      commitEngineAction(engineBuyCryptoUsd(get().gameState, cryptoId, usdAmount, sessionClock.nowMs()), 'investment_buy'),
+    buyCryptoUsd: (cryptoId, usdAmount) => {
+      const prev = get().gameState;
+      const res = engineBuyCryptoUsd(prev, cryptoId, usdAmount, sessionClock.nowMs());
+      const qualifies = hasQualifyingInvestmentSpend(prev, res);
+      return commitEngineAction(
+        res,
+        'investment_buy',
+        qualifies ? { metric: 'investments_bought', metricDelta: 1 } : undefined,
+      );
+    },
 
-    buyCryptoQuantity: (cryptoId, quantity) =>
-      commitEngineAction(engineBuyCryptoQuantity(get().gameState, cryptoId, quantity, sessionClock.nowMs()), 'investment_buy'),
+    buyCryptoQuantity: (cryptoId, quantity) => {
+      const prev = get().gameState;
+      const res = engineBuyCryptoQuantity(prev, cryptoId, quantity, sessionClock.nowMs());
+      const qualifies = hasQualifyingInvestmentSpend(prev, res);
+      return commitEngineAction(
+        res,
+        'investment_buy',
+        qualifies ? { metric: 'investments_bought', metricDelta: 1 } : undefined,
+      );
+    },
 
     sellCryptoFraction: (cryptoId, fraction) =>
       commitEngineAction(engineSellCryptoFraction(get().gameState, cryptoId, fraction, sessionClock.nowMs()), 'investment_sell'),
@@ -1252,7 +1433,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       commitEngineAction(engineSellCryptoQuantity(get().gameState, cryptoId, quantity, sessionClock.nowMs()), 'investment_sell'),
 
     resolveExecutiveCrisis: (option) =>
-      commitEngineAction(engineResolveExecutiveCrisis(get().gameState, option, sessionClock.nowMs()), 'crisis_resolved'),
+      commitEngineAction(
+        engineResolveExecutiveCrisis(get().gameState, option, sessionClock.nowMs()),
+        'crisis_resolved',
+        { metric: 'crisis_resolved', metricDelta: 1, counter: 'crisesResolved', counterDelta: 1 },
+      ),
 
     buyEstate: (estateId) =>
       commitEngineAction(engineBuyEstate(get().gameState, estateId, sessionClock.nowMs()), 'residence_purchase'),
@@ -1286,31 +1471,37 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       const nowMs = sessionClock.nowMs();
       const settled = settleTimeElapsed(gameState, nowMs);
-      if (settled.state !== gameState) {
-        const nextState = settled.state;
-        const crisisSpawned = !gameState.pendingCrisis && Boolean(nextState.pendingCrisis);
+      const { state: syncedNext, unlockedIds } = syncDailyAndAchievements(
+        gameState,
+        settled.state,
+        nowMs,
+      );
+      if (syncedNext !== gameState) {
+        const crisisSpawned = !gameState.pendingCrisis && Boolean(syncedNext.pendingCrisis);
         const rankAdvanced =
           Boolean(gameState.empireProgression?.unlockedRankId) &&
-          Boolean(nextState.empireProgression?.unlockedRankId) &&
-          gameState.empireProgression?.unlockedRankId !== nextState.empireProgression?.unlockedRankId;
+          Boolean(syncedNext.empireProgression?.unlockedRankId) &&
+          gameState.empireProgression?.unlockedRankId !== syncedNext.empireProgression?.unlockedRankId;
         const upgradeFinished = gameState.businesses.some((prevBiz) => {
           if (!prevBiz.pendingUpgrade) {
             return false;
           }
-          const nextBiz = nextState.businesses.find((b) => b.id === prevBiz.id);
+          const nextBiz = syncedNext.businesses.find((b) => b.id === prevBiz.id);
           return Boolean(nextBiz && !nextBiz.pendingUpgrade && nextBiz.level > prevBiz.level);
         });
-        if (crisisSpawned) {
-          soundService.playSfx('crisis_warning');
-        } else if (rankAdvanced) {
-          soundService.playSfx('rank_up');
-        } else if (upgradeFinished) {
-          soundService.playSfx('project_completed');
+        if (unlockedIds.length === 0) {
+          if (crisisSpawned) {
+            soundService.playSfx('crisis_warning');
+          } else if (rankAdvanced) {
+            soundService.playSfx('rank_up');
+          } else if (upgradeFinished) {
+            soundService.playSfx('project_completed');
+          }
         }
 
         set({
-          gameState: nextState,
-          isDirty: isDirty || nextState !== gameState,
+          gameState: syncedNext,
+          isDirty: isDirty || syncedNext !== gameState,
         });
       }
     },
@@ -1335,7 +1526,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       const nowMs = sessionClock.syncOnResume();
       const settled = settleTimeElapsed(gameState, nowMs);
-      const nextState = applyStudioOfflineDigests(settled.state, settled.summary);
+      const nextWithDigests = applyStudioOfflineDigests(settled.state, settled.summary);
+      const { state: nextState } = syncDailyAndAchievements(gameState, nextWithDigests, nowMs);
       const newTxs = settled.transaction ? [settled.transaction] : [];
       const combinedTxs = [...pendingSaveTransactions, ...newTxs];
       pendingSaveTransactions = [];
@@ -1361,6 +1553,57 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       soundService.playSfx('offline_claim');
       set({ pendingOfflineModal: null });
+    },
+
+    dismissAchievementToast: () => {
+      set({ pendingAchievementToast: null });
+    },
+
+    claimDailyContract: (contractId) => {
+      const target = get().gameState.dailyContracts?.contracts.find((c) => c.id === contractId);
+      const res = engineClaimDailyContractReward(
+        get().gameState,
+        contractId,
+        sessionClock.nowMs(),
+      );
+      const ok = commitEngineAction(res, 'milestone_completed', {
+        ignoreCashEarnedProgress: true,
+      });
+      if (ok && target) {
+        analyticsService.track({
+          name: 'daily_contract_claimed',
+          params: {
+            templateId: target.templateId,
+            streakDays: get().gameState.dailyContracts?.streakDays ?? 0,
+          },
+        });
+        void get().flushSave(true);
+      }
+      return ok;
+    },
+
+    claimDailyStreakBonus: () => {
+      const res = engineClaimDailyStreakBonus(get().gameState, sessionClock.nowMs());
+      const ok = commitEngineAction(res, 'rank_up', {
+        ignoreCashEarnedProgress: true,
+      });
+      if (ok && res.ok) {
+        analyticsService.track({
+          name: 'daily_streak_claimed',
+          params: { streakDays: res.streakDays },
+        });
+        void get().flushSave(true);
+      }
+      return ok;
+    },
+
+    refreshDailyContracts: () => {
+      const nowMs = sessionClock.nowMs();
+      const prev = get().gameState;
+      const next = ensureDailyContractsCurrent(prev, nowMs);
+      if (next !== prev) {
+        set({ gameState: next, isDirty: true });
+      }
     },
 
     clearError: () => {
@@ -1398,6 +1641,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           gameState: settled.state,
           recentTransactions: recentTx,
           pendingOfflineModal: null,
+          pendingAchievementToast: null,
           lastErrorReason: null,
           isDirty: false,
           persistenceStatus: 'ok',
@@ -1422,6 +1666,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           gameState: settled.state,
           recentTransactions: recentTx,
           pendingOfflineModal: null,
+          pendingAchievementToast: null,
           lastErrorReason: null,
           isDirty: false,
           persistenceStatus: 'ok',
@@ -1445,6 +1690,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         gameState: freshState,
         recentTransactions: [],
         pendingOfflineModal: null,
+        pendingAchievementToast: null,
         lastErrorReason: null,
         isDirty: false,
         persistenceStatus: 'ok',

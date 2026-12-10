@@ -297,11 +297,11 @@ describe('engine/block3e (Business Empire Pacing, Voluntary Ad Boosts & Badges)'
     expect(dropRes.errorCode).toBe('offline_no_internet');
   });
 
-  it('migrates v11 saves losslessly to SAVE_SCHEMA_VERSION = 12 and shifts clock guard anchors', () => {
+  it('migrates v11 saves losslessly to current SAVE_SCHEMA_VERSION and shifts clock guard anchors', () => {
     const migrated = migrateRawGameState(RAW_V11_SAVE);
     if (!migrated.ok) throw new Error(`Expected v11 migration ok, got ${migrated.reason}`);
     expect(migrated.state.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
-    expect(migrated.state.schemaVersion).toBe(12);
+    expect(SAVE_SCHEMA_VERSION).toBeGreaterThanOrEqual(12);
     expect(migrated.state.profile.balance).toBe('75000000.00');
 
     // Verify clockGuard shifts pendingUpgrade & adBoosts timestamps cleanly on backward clock skew.
