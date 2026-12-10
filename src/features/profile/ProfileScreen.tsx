@@ -1,10 +1,13 @@
 import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import {
   Award,
   BookOpen,
   CalendarCheck2,
   ChevronRight,
   Crown,
+  ExternalLink,
+  FileText,
   Gamepad2,
   Globe,
   Landmark,
@@ -26,6 +29,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Alert,
   KeyboardAvoidingView,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -39,6 +43,7 @@ import {
 
 import { ACHIEVEMENTS_CATALOG } from '@/config/achievements';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { LEGAL_CONFIG } from '@/config/legal';
 import { REAL_ESTATE_CATALOG, STOCK_CATALOG } from '@/config/markets';
 import {
   getDailyContractsActionableCount,
@@ -205,6 +210,27 @@ export function ProfileScreen() {
       Alert.alert(t('profile.privacyOptionsTitle'), t(messageKey));
     } finally {
       setPrivacyOpening(false);
+    }
+  };
+
+  const handleOpenPrivacyPolicy = async () => {
+    const url = LEGAL_CONFIG.PRIVACY_POLICY_URL;
+    try {
+      await WebBrowser.openBrowserAsync(url);
+    } catch {
+      try {
+        const supported = await Linking.canOpenURL(url);
+        if (supported) {
+          await Linking.openURL(url);
+          return;
+        }
+      } catch {
+        // Fall through to localized alert below.
+      }
+      Alert.alert(
+        t('profile.privacyPolicyTitle'),
+        t('profile.privacyPolicyOpenError', { url }),
+      );
     }
   };
 
@@ -653,6 +679,20 @@ export function ProfileScreen() {
             <Text style={styles.settingLabel}>{t('profile.privacyOptionsBtn')}</Text>
           </View>
           <ChevronRight size={18} color={colors.textMuted} />
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            void handleOpenPrivacyPolicy();
+          }}
+          accessibilityRole="link"
+          style={({ pressed }) => [styles.actionRowBtn, pressed && styles.pressed]}
+        >
+          <View style={styles.settingLabelGroup}>
+            <FileText size={18} color={colors.information} />
+            <Text style={styles.settingLabel}>{t('profile.privacyPolicyBtn')}</Text>
+          </View>
+          <ExternalLink size={16} color={colors.textMuted} />
         </Pressable>
 
         <View style={styles.playGamesBox}>

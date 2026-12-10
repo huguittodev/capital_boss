@@ -19,7 +19,12 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "static",
@@ -125,6 +130,10 @@
         "expo-build-properties",
         {
           "android": {
+            "minSdkVersion": 24,
+            "compileSdkVersion": 36,
+            "targetSdkVersion": 36,
+            "useLegacyPackaging": false,
             "enableMinifyInReleaseBuilds": false,
             "extraProguardRules": "-keep class io.invertase.googlemobileads.** { *; }\n-dontwarn io.invertase.googlemobileads.**\n-keep class com.google.android.gms.ads.** { *; }\n-keep class com.google.android.gms.internal.ads.** { *; }\n-keep class com.google.android.gms.internal.consent_sdk.** { *; }\n-keep class com.google.android.ump.** { *; }\n-keep class com.google.ads.mediation.** { *; }\n-keep class androidx.work.** { *; }\n-keep class androidx.room.** { *; }\n-keep class com.facebook.fbreact.specs.** { *; }"
           }

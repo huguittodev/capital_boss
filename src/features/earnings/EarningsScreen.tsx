@@ -604,6 +604,8 @@ const styles = StyleSheet.create({
   },
   tapZone: {
     flex: 1,
+    marginTop: spacing.xs,
+    paddingBottom: spacing.sm,
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
@@ -651,6 +653,7 @@ const styles = StyleSheet.create({
   adBoostPill: {
     marginHorizontal: spacing.lg,
     marginTop: -spacing.md,
+    marginBottom: spacing.sm,
     zIndex: 4,
     minHeight: 52,
     backgroundColor: colors.surfaceElevated,

@@ -20,8 +20,22 @@ module.exports = ({ config }) => {
     return entry;
   });
 
+  const baseBlocked = Array.isArray(config.android?.blockedPermissions)
+    ? [...config.android.blockedPermissions]
+    : [];
+  if (
+    admob.appEnv !== 'development' &&
+    !baseBlocked.includes('android.permission.SYSTEM_ALERT_WINDOW')
+  ) {
+    baseBlocked.push('android.permission.SYSTEM_ALERT_WINDOW');
+  }
+
   return {
     ...config,
+    android: {
+      ...(config.android || {}),
+      blockedPermissions: baseBlocked,
+    },
     plugins,
     extra: {
       ...(config.extra || {}),
