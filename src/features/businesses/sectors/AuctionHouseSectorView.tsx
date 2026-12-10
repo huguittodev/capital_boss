@@ -85,6 +85,7 @@ export function AuctionHouseSectorView({
   const configureAuctionAutoSeller = useGameStore((s) => s.configureAuctionAutoSeller);
 
   const [tab, setTab] = useState<AuctionTab>('market');
+  const [showGalleryInfo, setShowGalleryInfo] = useState(false);
   const [negotiatingOfferId, setNegotiatingOfferId] = useState<string | null>(null);
   const [customBidInput, setCustomBidInput] = useState('');
   const [negotiationOutcome, setNegotiationOutcome] = useState<
@@ -853,13 +854,37 @@ export function AuctionHouseSectorView({
                 <Text style={[styles.cardTitle, styles.flexTitle]}>
                   {t('businesses.detail.auction.galleryTitle')}
                 </Text>
+                <Pressable
+                  onPress={() => setShowGalleryInfo((prev) => !prev)}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('businesses.detail.auction.galleryInfoTitle')}
+                  style={localStyles.infoIconBtn}
+                >
+                  <Info size={16} color={colors.primaryAccent} />
+                </Pressable>
               </View>
-              <Text style={[styles.badgeValue, { color: '#D97706' }]}>
+              <Text style={[styles.badgeValue, styles.noShrink, { color: '#D97706' }]}>
                 {t('businesses.detail.auction.galleryPieces', {
                   count: auction.collectedCount,
                 })}
               </Text>
             </View>
+            {showGalleryInfo ? (
+              <View style={localStyles.galleryInfoBox}>
+                <View style={styles.rowBetween}>
+                  <Text style={localStyles.galleryInfoTitle}>
+                    {t('businesses.detail.auction.galleryInfoTitle')}
+                  </Text>
+                  <Pressable onPress={() => setShowGalleryInfo(false)} hitSlop={8}>
+                    <X size={16} color={colors.textSecondary} />
+                  </Pressable>
+                </View>
+                <Text style={localStyles.galleryInfoBody}>
+                  {t('businesses.detail.auction.galleryInfoBody')}
+                </Text>
+              </View>
+            ) : null}
             <Text style={styles.mutedText}>{t('businesses.detail.auction.galleryDesc')}</Text>
             <Text
               style={[styles.badgeValue, styles.emeraldText]}
@@ -1402,5 +1427,34 @@ const localStyles = StyleSheet.create({
     ...typography.body,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
+  },
+  infoIconBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: radii.full,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  galleryInfoBox: {
+    backgroundColor: colors.primarySubtle,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+    gap: spacing.xs,
+  },
+  galleryInfoTitle: {
+    ...typography.caption,
+    color: colors.primaryAccent,
+    fontFamily: fontFamilies.bold,
+  },
+  galleryInfoBody: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    lineHeight: 18,
   },
 });

@@ -981,7 +981,9 @@
         "conditionSummary": "Condition {{pct}}%",
         "historyMeta": "Cost {{cost}} • Return {{sale}}",
         "galleryValueLabel": "Gallery Value",
-        "lotsSoldLabel": "Flips Completed"
+        "lotsSoldLabel": "Flips Completed",
+        "galleryInfoTitle": "Private Curated Gallery",
+        "galleryInfoBody": "Keep exclusive pieces to increase your auction house's valuation and reputation (+2 rep up to 100). Higher reputation improves future sales and passive showroom revenue. Storing a piece frees a workshop bay immediately and pays $0 immediate cash."
       }
     },
     "mergers": {

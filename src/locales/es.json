@@ -981,7 +981,9 @@
         "conditionSummary": "Estado {{pct}}%",
         "historyMeta": "Coste {{cost}} • Retorno {{sale}}",
         "galleryValueLabel": "Valor Galería",
-        "lotsSoldLabel": "Ventas Cerradas"
+        "lotsSoldLabel": "Ventas Cerradas",
+        "galleryInfoTitle": "Galería Privada",
+        "galleryInfoBody": "Conserva piezas exclusivas para aumentar la valoración y la reputación de tu casa de subastas (+2 de reputación hasta 100). Una mayor reputación mejora las futuras operaciones y los ingresos de la sala. Guardar una pieza libera una bahía al instante y no proporciona dinero líquido inmediato."
       }
     },
     "mergers": {
