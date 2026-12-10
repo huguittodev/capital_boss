@@ -22,6 +22,7 @@ export type StoredSaveParseResult =
       readonly state: GameState;
       readonly fromVersion: number;
       readonly migrated: boolean;
+      readonly retroactiveUnlockedIds?: readonly string[];
     }
   | {
       readonly ok: false;
@@ -96,6 +97,7 @@ export function parseStoredSaveJson(rawJson: string, nowMs: number): StoredSaveP
     state: migrated.state,
     fromVersion: migrated.fromVersion,
     migrated: migrated.migrated,
+    retroactiveUnlockedIds: migrated.retroactiveUnlockedIds,
   };
 }
 

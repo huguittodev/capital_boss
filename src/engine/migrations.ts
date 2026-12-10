@@ -89,6 +89,7 @@ export type RawMigrationResult =
       readonly state: GameState;
       readonly fromVersion: number;
       readonly migrated: boolean;
+      readonly retroactiveUnlockedIds?: readonly string[];
     }
   | {
       readonly ok: false;
@@ -1017,14 +1018,55 @@ function normalizeAchievementsState(raw: unknown, safeNowMs: TimestampMs): Achie
   const rawCounters = obj.counters;
   const clampCount = (val: unknown): number =>
     typeof val === 'number' && Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+  const clampMoney = (val: unknown, fallback: string): string =>
+    isFiniteDecimalString(val) && toDecimal(val).greaterThanOrEqualTo(0)
+      ? toMoneyString(toDecimal(val))
+      : fallback;
 
   return {
     unlocked,
     counters: {
       crisesResolved: clampCount(rawCounters?.crisesResolved ?? DEFAULT_ACHIEVEMENTS_COUNTERS.crisesResolved),
+      positiveCrisesResolved: clampCount(
+        rawCounters?.positiveCrisesResolved ?? DEFAULT_ACHIEVEMENTS_COUNTERS.positiveCrisesResolved,
+      ),
       auctionsWonAndSold: clampCount(rawCounters?.auctionsWonAndSold ?? DEFAULT_ACHIEVEMENTS_COUNTERS.auctionsWonAndSold),
-      projectsCompletedOrLaunched: clampCount(rawCounters?.projectsCompletedOrLaunched ?? DEFAULT_ACHIEVEMENTS_COUNTERS.projectsCompletedOrLaunched),
-      esportsTournamentsWon: clampCount(rawCounters?.esportsTournamentsWon ?? DEFAULT_ACHIEVEMENTS_COUNTERS.esportsTournamentsWon),
+      profitableRestoredAuctions: clampCount(
+        rawCounters?.profitableRestoredAuctions ?? DEFAULT_ACHIEVEMENTS_COUNTERS.profitableRestoredAuctions,
+      ),
+      projectsCompletedOrLaunched: clampCount(
+        rawCounters?.projectsCompletedOrLaunched ?? DEFAULT_ACHIEVEMENTS_COUNTERS.projectsCompletedOrLaunched,
+      ),
+      esportsTournamentsWon: clampCount(
+        rawCounters?.esportsTournamentsWon ?? DEFAULT_ACHIEVEMENTS_COUNTERS.esportsTournamentsWon,
+      ),
+      excellentGamesReleased: clampCount(
+        rawCounters?.excellentGamesReleased ?? DEFAULT_ACHIEVEMENTS_COUNTERS.excellentGamesReleased,
+      ),
+      propertyProjectsCompleted: clampCount(
+        rawCounters?.propertyProjectsCompleted ?? DEFAULT_ACHIEVEMENTS_COUNTERS.propertyProjectsCompleted,
+      ),
+      fashionCollectionsLaunched: clampCount(
+        rawCounters?.fashionCollectionsLaunched ?? DEFAULT_ACHIEVEMENTS_COUNTERS.fashionCollectionsLaunched,
+      ),
+      fullContractDaysCompleted: clampCount(
+        rawCounters?.fullContractDaysCompleted ?? DEFAULT_ACHIEVEMENTS_COUNTERS.fullContractDaysCompleted,
+      ),
+      profitableInvestmentSales: clampCount(
+        rawCounters?.profitableInvestmentSales ?? DEFAULT_ACHIEVEMENTS_COUNTERS.profitableInvestmentSales,
+      ),
+      realizedInvestmentProfit: clampMoney(
+        rawCounters?.realizedInvestmentProfit,
+        DEFAULT_ACHIEVEMENTS_COUNTERS.realizedInvestmentProfit,
+      ),
+      peakRealizedInvestmentProfit: clampMoney(
+        rawCounters?.peakRealizedInvestmentProfit,
+        DEFAULT_ACHIEVEMENTS_COUNTERS.peakRealizedInvestmentProfit,
+      ),
+      peakNetWorth: clampMoney(
+        rawCounters?.peakNetWorth,
+        DEFAULT_ACHIEVEMENTS_COUNTERS.peakNetWorth,
+      ),
     },
   };
 }
@@ -1442,13 +1484,15 @@ export function migrateRawGameState(
         ? draftNormalized
         : { ...draftNormalized, empireProgression: syncedProgression };
     const withDaily = ensureDailyContractsCurrent(withProgression, safeNowMs);
-    const normalized = evaluateAchievements(withDaily, safeNowMs).state;
+    const evalRes = evaluateAchievements(withDaily, safeNowMs);
+    const normalized = evalRes.state;
 
     return {
       ok: true,
       state: normalized,
       fromVersion,
       migrated: fromVersion < SAVE_SCHEMA_VERSION || !candidate.rngStreams || !candidate.profile.nextTxSeq,
+      retroactiveUnlockedIds: evalRes.newlyUnlockedIds,
     };
   } catch (err) {
     return {

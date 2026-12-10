@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 13 as const;
+export const SAVE_SCHEMA_VERSION = 14 as const;
 
 export type EmpireRankId =
   | 'entrepreneur'
@@ -397,6 +397,7 @@ export interface AuctionHouseState {
   readonly autoSellerEnabled: boolean;
   readonly autoSellerMinMarginPct: number;
   readonly lotsSold: number;
+  readonly profitableRestoredLotsSold?: number;
   readonly totalRealizedProfit: MoneyString;
   readonly recentHistory: readonly AuctionHistoryEntry[];
 }
@@ -841,8 +842,29 @@ export type AchievementCategoryId =
   | 'empire'
   | 'businesses'
   | 'markets'
+  | 'mastery'
   | 'luxury'
-  | 'mastery';
+  | 'earnings'
+  | 'contracts'
+  | 'secrets';
+
+export type AchievementRarityId =
+  | 'common'
+  | 'uncommon'
+  | 'rare'
+  | 'epic'
+  | 'legendary'
+  | 'mythic';
+
+export type AchievementProgressMode =
+  | 'current_state'
+  | 'peak_milestone'
+  | 'cumulative_counter'
+  | 'one_time'
+  | 'composite'
+  | 'meta_catalog';
+
+export type AchievementDomain = AchievementCategoryId;
 
 export interface UnlockedAchievementRecord {
   readonly id: string;
@@ -852,9 +874,19 @@ export interface UnlockedAchievementRecord {
 
 export interface AchievementsCounters {
   readonly crisesResolved: number;
+  readonly positiveCrisesResolved: number;
   readonly auctionsWonAndSold: number;
+  readonly profitableRestoredAuctions: number;
   readonly projectsCompletedOrLaunched: number;
   readonly esportsTournamentsWon: number;
+  readonly excellentGamesReleased: number;
+  readonly propertyProjectsCompleted: number;
+  readonly fashionCollectionsLaunched: number;
+  readonly fullContractDaysCompleted: number;
+  readonly profitableInvestmentSales: number;
+  readonly realizedInvestmentProfit: MoneyString;
+  readonly peakRealizedInvestmentProfit: MoneyString;
+  readonly peakNetWorth: MoneyString;
 }
 
 export interface AchievementsState {

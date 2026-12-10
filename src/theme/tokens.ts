@@ -82,6 +82,39 @@ export const colors = {
     crypto: '#4ADE80',
     residence: '#818CF8',
   },
+
+  rarity: {
+    common: {
+      color: '#A1A1AA',
+      bg: 'rgba(161, 161, 170, 0.12)',
+      border: 'rgba(161, 161, 170, 0.28)',
+    },
+    uncommon: {
+      color: '#22C55E',
+      bg: 'rgba(34, 197, 94, 0.12)',
+      border: 'rgba(34, 197, 94, 0.30)',
+    },
+    rare: {
+      color: '#3B82F6',
+      bg: 'rgba(59, 130, 246, 0.12)',
+      border: 'rgba(59, 130, 246, 0.30)',
+    },
+    epic: {
+      color: '#A855F7',
+      bg: 'rgba(168, 85, 247, 0.12)',
+      border: 'rgba(168, 85, 247, 0.32)',
+    },
+    legendary: {
+      color: '#EAB308',
+      bg: 'rgba(234, 179, 8, 0.14)',
+      border: 'rgba(234, 179, 8, 0.35)',
+    },
+    mythic: {
+      color: '#F43F5E',
+      bg: 'rgba(244, 63, 94, 0.14)',
+      border: 'rgba(244, 63, 94, 0.38)',
+    },
+  },
 } as const;
 
 export const spacing = {

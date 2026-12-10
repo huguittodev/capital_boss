@@ -634,7 +634,11 @@ export function sellStockShares(
   stockId: string,
   shares: number,
   nowMs: TimestampMs,
-): EngineResult<{ readonly proceeds: MoneyString; readonly transaction: TransactionRecord }> {
+): EngineResult<{
+  readonly proceeds: MoneyString;
+  readonly realizedProfit: MoneyString;
+  readonly transaction: TransactionRecord;
+}> {
   if (!Number.isInteger(shares) || shares <= 0) {
     return { ok: false, reason: 'invalid_input', state };
   }
@@ -648,6 +652,8 @@ export function sellStockShares(
   }
 
   const proceeds = toMoneyString(toDecimal(priceState.currentPrice).times(shares));
+  const soldBasis = toMoneyString(toDecimal(existing.averageBuyPrice).times(shares));
+  const realizedProfit = subMoney(proceeds, soldBasis);
   const remaining = existing.shares - shares;
 
   const nextHoldings =
@@ -670,6 +676,7 @@ export function sellStockShares(
   return {
     ok: true,
     proceeds,
+    realizedProfit,
     transaction,
     state: {
       ...state,
@@ -891,7 +898,11 @@ export function sellCryptoFraction(
   cryptoId: string,
   fraction: number,
   nowMs: TimestampMs,
-): EngineResult<{ readonly proceeds: MoneyString; readonly transaction: TransactionRecord }> {
+): EngineResult<{
+  readonly proceeds: MoneyString;
+  readonly realizedProfit: MoneyString;
+  readonly transaction: TransactionRecord;
+}> {
   if (!Number.isFinite(fraction) || fraction <= 0 || fraction > 1) {
     return { ok: false, reason: 'invalid_input', state };
   }
@@ -914,14 +925,17 @@ export function sellCryptoFraction(
 
   const proceeds = toMoneyString(soldQty.times(toDecimal(priceState.currentPrice)));
 
+  let soldBasis: MoneyString;
   let nextHoldings: readonly CryptoHolding[];
   if (isFullExit) {
+    soldBasis = existing.totalCostBasis;
     nextHoldings = state.cryptoHoldings.filter((h) => h.cryptoId !== cryptoId);
   } else {
     const remainingQty = heldQty.minus(soldQty);
     const remainingBasis = toMoneyString(
       toDecimal(existing.totalCostBasis).times(toDecimal(1 - fraction)),
     );
+    soldBasis = subMoney(existing.totalCostBasis, remainingBasis);
     nextHoldings = state.cryptoHoldings.map((h) =>
       h.cryptoId === cryptoId
         ? {
@@ -933,6 +947,7 @@ export function sellCryptoFraction(
     );
   }
 
+  const realizedProfit = subMoney(proceeds, soldBasis);
   const nextBalance = addMoney(state.profile.balance, proceeds);
   const [transaction, nextTxSeq] = createSequencedTransaction(
     state.profile.nextTxSeq,
@@ -946,6 +961,7 @@ export function sellCryptoFraction(
   return {
     ok: true,
     proceeds,
+    realizedProfit,
     transaction,
     state: {
       ...state,
@@ -1062,7 +1078,11 @@ export function sellCryptoQuantity(
   cryptoId: string,
   quantityStr: string,
   nowMs: TimestampMs,
-): EngineResult<{ readonly proceeds: MoneyString; readonly transaction: TransactionRecord }> {
+): EngineResult<{
+  readonly proceeds: MoneyString;
+  readonly realizedProfit: MoneyString;
+  readonly transaction: TransactionRecord;
+}> {
   const existing = state.cryptoHoldings.find((h) => h.cryptoId === cryptoId);
   const priceState = state.market.crypto[cryptoId];
   if (!existing || !priceState) {
@@ -1086,13 +1106,16 @@ export function sellCryptoQuantity(
   const effectiveSoldQty = isFullExit ? heldQty : soldQty;
   const proceeds = toMoneyString(effectiveSoldQty.times(toDecimal(priceState.currentPrice)));
 
+  let soldBasis: MoneyString;
   let nextHoldings: readonly CryptoHolding[];
   if (isFullExit) {
+    soldBasis = existing.totalCostBasis;
     nextHoldings = state.cryptoHoldings.filter((h) => h.cryptoId !== cryptoId);
   } else {
     const remainingQty = heldQty.minus(effectiveSoldQty);
     const remainingFraction = remainingQty.dividedBy(heldQty);
     const remainingBasis = toMoneyString(toDecimal(existing.totalCostBasis).times(remainingFraction));
+    soldBasis = subMoney(existing.totalCostBasis, remainingBasis);
     nextHoldings = state.cryptoHoldings.map((h) =>
       h.cryptoId === cryptoId
         ? {
@@ -1104,6 +1127,7 @@ export function sellCryptoQuantity(
     );
   }
 
+  const realizedProfit = subMoney(proceeds, soldBasis);
   const nextBalance = addMoney(state.profile.balance, proceeds);
   const [transaction, nextTxSeq] = createSequencedTransaction(
     state.profile.nextTxSeq,
@@ -1117,6 +1141,7 @@ export function sellCryptoQuantity(
   return {
     ok: true,
     proceeds,
+    realizedProfit,
     transaction,
     state: {
       ...state,

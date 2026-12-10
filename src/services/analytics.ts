@@ -12,8 +12,19 @@ export type AnalyticsEvent =
   | { readonly name: 'rewarded_ad_started'; readonly params: { readonly placement: string } }
   | { readonly name: 'rewarded_ad_completed'; readonly params: { readonly placement: string; readonly rewarded: boolean } }
   | { readonly name: 'daily_contract_claimed'; readonly params: { readonly templateId: string; readonly streakDays: number } }
+  | { readonly name: 'daily_contract_completed'; readonly params: { readonly templateId: string; readonly difficulty: string } }
+  | { readonly name: 'daily_contracts_card_opened'; readonly params: { readonly status: string; readonly claimableCount: number } }
   | { readonly name: 'daily_streak_claimed'; readonly params: { readonly streakDays: number } }
-  | { readonly name: 'achievement_unlocked'; readonly params: { readonly achievementId: string; readonly unlockedCardId?: string } }
+  | {
+      readonly name: 'achievement_unlocked';
+      readonly params: {
+        readonly achievementId: string;
+        readonly category?: string;
+        readonly rarity?: string;
+        readonly unlockedCardId?: string;
+      };
+    }
+  | { readonly name: 'achievement_screen_opened' }
   | { readonly name: 'feedback_submitted'; readonly params: { readonly category: string; readonly length: number } };
 
 export interface RecordedAnalyticsEntry {

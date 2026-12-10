@@ -1,62 +1,315 @@
-import type { AchievementCategoryId, BankCardId } from '@/engine/types';
+import { ECONOMY_CONFIG } from '@/config/economy';
+import type { MoneyString } from '@/engine/money';
+import type {
+  AchievementCategoryId,
+  AchievementProgressMode,
+  AchievementRarityId,
+  BankCardId,
+} from '@/engine/types';
+
+export type AchievementIconId =
+  | 'crown'
+  | 'trending_up'
+  | 'building'
+  | 'layers'
+  | 'network'
+  | 'sparkles'
+  | 'candlestick'
+  | 'coins'
+  | 'home'
+  | 'coffee'
+  | 'gamepad'
+  | 'cloud'
+  | 'car'
+  | 'trophy'
+  | 'gavel'
+  | 'plane'
+  | 'landmark'
+  | 'hammer'
+  | 'shirt'
+  | 'brain'
+  | 'shield'
+  | 'anchor'
+  | 'gem'
+  | 'award'
+  | 'pointer'
+  | 'zap'
+  | 'calendar'
+  | 'flame'
+  | 'eye'
+  | 'star';
 
 export interface AchievementSpec {
   readonly id: string;
   readonly category: AchievementCategoryId;
+  readonly rarity: AchievementRarityId;
+  readonly progressMode: AchievementProgressMode;
+  readonly icon: AchievementIconId;
   readonly titleKey: string;
   readonly descriptionKey: string;
   readonly target: number;
+  readonly targetMoney?: MoneyString;
+  readonly isSecret?: boolean;
   readonly rewardCardId?: BankCardId;
   readonly playGamesEnvKey: string;
 }
 
+export const ACHIEVEMENT_RARITY_ORDER: readonly AchievementRarityId[] = [
+  'common',
+  'uncommon',
+  'rare',
+  'epic',
+  'legendary',
+  'mythic',
+];
+
+export const ACHIEVEMENT_CATEGORY_ORDER: readonly AchievementCategoryId[] = [
+  'empire',
+  'businesses',
+  'markets',
+  'mastery',
+  'luxury',
+  'earnings',
+  'contracts',
+  'secrets',
+];
+
+export const GAME_STUDIO_EXCELLENT_SCORE = 8.2 as const;
+
+export const EXCLUSIVE_LUXURY_VEHICLE_IDS: readonly string[] = [
+  'air_boing_vip',
+  'yacht_lurssena',
+];
+
+export const EXCLUSIVE_LUXURY_COLLECTION_IDS: readonly string[] = [
+  'island_emerald_isle',
+];
+
+export const EXCLUSIVE_LUXURY_ESTATE_IDS: readonly string[] = [
+  'private_citadel',
+];
+
 export const ACHIEVEMENTS_CATALOG: readonly AchievementSpec[] = [
-  // Empire progression
+  // =========================================================================
+  // A. EMPIRE PROGRESSION (12)
+  // =========================================================================
   {
-    id: 'first_business',
+    id: 'net_worth_1k',
     category: 'empire',
-    titleKey: 'achievements.items.first_business.title',
-    descriptionKey: 'achievements.items.first_business.description',
-    target: 1,
-    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_FIRST_BUSINESS',
+    rarity: 'common',
+    progressMode: 'peak_milestone',
+    icon: 'trending_up',
+    titleKey: 'achievements.items.net_worth_1k.title',
+    descriptionKey: 'achievements.items.net_worth_1k.description',
+    target: 1000,
+    targetMoney: '1000.00',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_NET_WORTH_1K',
+  },
+  {
+    id: 'net_worth_10k',
+    category: 'empire',
+    rarity: 'common',
+    progressMode: 'peak_milestone',
+    icon: 'trending_up',
+    titleKey: 'achievements.items.net_worth_10k.title',
+    descriptionKey: 'achievements.items.net_worth_10k.description',
+    target: 10000,
+    targetMoney: '10000.00',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_NET_WORTH_10K',
+  },
+  {
+    id: 'net_worth_100k',
+    category: 'empire',
+    rarity: 'uncommon',
+    progressMode: 'peak_milestone',
+    icon: 'trending_up',
+    titleKey: 'achievements.items.net_worth_100k.title',
+    descriptionKey: 'achievements.items.net_worth_100k.description',
+    target: 100000,
+    targetMoney: '100000.00',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_NET_WORTH_100K',
+  },
+  {
+    id: 'net_worth_1m',
+    category: 'empire',
+    rarity: 'uncommon',
+    progressMode: 'peak_milestone',
+    icon: 'crown',
+    titleKey: 'achievements.items.net_worth_1m.title',
+    descriptionKey: 'achievements.items.net_worth_1m.description',
+    target: 1000000,
+    targetMoney: '1000000.00',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_NET_WORTH_1M',
   },
   {
     id: 'rank_investor',
     category: 'empire',
+    rarity: 'rare',
+    progressMode: 'peak_milestone',
+    icon: 'award',
     titleKey: 'achievements.items.rank_investor.title',
     descriptionKey: 'achievements.items.rank_investor.description',
     target: 1,
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_RANK_INVESTOR',
   },
   {
+    id: 'net_worth_100m',
+    category: 'empire',
+    rarity: 'rare',
+    progressMode: 'peak_milestone',
+    icon: 'crown',
+    titleKey: 'achievements.items.net_worth_100m.title',
+    descriptionKey: 'achievements.items.net_worth_100m.description',
+    target: 100000000,
+    targetMoney: '100000000.00',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_NET_WORTH_100M',
+  },
+  {
+    id: 'net_worth_1b',
+    category: 'empire',
+    rarity: 'epic',
+    progressMode: 'peak_milestone',
+    icon: 'crown',
+    titleKey: 'achievements.items.net_worth_1b.title',
+    descriptionKey: 'achievements.items.net_worth_1b.description',
+    target: 1000000000,
+    targetMoney: '1000000000.00',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_NET_WORTH_1B',
+  },
+  {
     id: 'rank_tycoon',
     category: 'empire',
+    rarity: 'epic',
+    progressMode: 'peak_milestone',
+    icon: 'award',
     titleKey: 'achievements.items.rank_tycoon.title',
     descriptionKey: 'achievements.items.rank_tycoon.description',
     target: 1,
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_RANK_TYCOON',
   },
   {
+    id: 'net_worth_10b',
+    category: 'empire',
+    rarity: 'epic',
+    progressMode: 'peak_milestone',
+    icon: 'crown',
+    titleKey: 'achievements.items.net_worth_10b.title',
+    descriptionKey: 'achievements.items.net_worth_10b.description',
+    target: 10000000000,
+    targetMoney: '10000000000.00',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_NET_WORTH_10B',
+  },
+  {
+    id: 'net_worth_100b',
+    category: 'empire',
+    rarity: 'legendary',
+    progressMode: 'peak_milestone',
+    icon: 'crown',
+    titleKey: 'achievements.items.net_worth_100b.title',
+    descriptionKey: 'achievements.items.net_worth_100b.description',
+    target: 100000000000,
+    targetMoney: '100000000000.00',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_NET_WORTH_100B',
+  },
+  {
     id: 'rank_capital_boss',
     category: 'empire',
+    rarity: 'legendary',
+    progressMode: 'peak_milestone',
+    icon: 'crown',
     titleKey: 'achievements.items.rank_capital_boss.title',
     descriptionKey: 'achievements.items.rank_capital_boss.description',
     target: 1,
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_RANK_CAPITAL_BOSS',
   },
+  {
+    id: 'net_worth_1t',
+    category: 'empire',
+    rarity: 'mythic',
+    progressMode: 'peak_milestone',
+    icon: 'crown',
+    titleKey: 'achievements.items.net_worth_1t.title',
+    descriptionKey: 'achievements.items.net_worth_1t.description',
+    target: 1000000000000,
+    targetMoney: '1000000000000.00',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_NET_WORTH_1T',
+  },
 
-  // Businesses & Conglomerates
+  // =========================================================================
+  // B. BUSINESS MANAGEMENT (9)
+  // =========================================================================
+  {
+    id: 'first_business',
+    category: 'businesses',
+    rarity: 'common',
+    progressMode: 'one_time',
+    icon: 'building',
+    titleKey: 'achievements.items.first_business.title',
+    descriptionKey: 'achievements.items.first_business.description',
+    target: 1,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_FIRST_BUSINESS',
+  },
+  {
+    id: 'business_portfolio_5',
+    category: 'businesses',
+    rarity: 'uncommon',
+    progressMode: 'current_state',
+    icon: 'building',
+    titleKey: 'achievements.items.business_portfolio_5.title',
+    descriptionKey: 'achievements.items.business_portfolio_5.description',
+    target: 5,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_BUSINESS_PORTFOLIO_5',
+  },
+  {
+    id: 'corporate_emperor_15',
+    category: 'businesses',
+    rarity: 'epic',
+    progressMode: 'current_state',
+    icon: 'building',
+    titleKey: 'achievements.items.corporate_emperor_15.title',
+    descriptionKey: 'achievements.items.corporate_emperor_15.description',
+    target: 15,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_CORPORATE_EMPEROR_15',
+  },
   {
     id: 'diversified_portfolio',
     category: 'businesses',
+    rarity: 'rare',
+    progressMode: 'current_state',
+    icon: 'layers',
     titleKey: 'achievements.items.diversified_portfolio.title',
     descriptionKey: 'achievements.items.diversified_portfolio.description',
     target: 5,
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_DIVERSIFIED_PORTFOLIO',
   },
   {
+    id: 'diversified_empire_all',
+    category: 'businesses',
+    rarity: 'legendary',
+    progressMode: 'current_state',
+    icon: 'layers',
+    titleKey: 'achievements.items.diversified_empire_all.title',
+    descriptionKey: 'achievements.items.diversified_empire_all.description',
+    target: 11,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_DIVERSIFIED_EMPIRE_ALL',
+  },
+  {
+    id: 'business_perfection',
+    category: 'businesses',
+    rarity: 'rare',
+    progressMode: 'one_time',
+    icon: 'sparkles',
+    titleKey: 'achievements.items.business_perfection.title',
+    descriptionKey: 'achievements.items.business_perfection.description',
+    target: 1,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_BUSINESS_PERFECTION',
+  },
+  {
     id: 'holding_architect',
     category: 'businesses',
+    rarity: 'rare',
+    progressMode: 'one_time',
+    icon: 'landmark',
     titleKey: 'achievements.items.holding_architect.title',
     descriptionKey: 'achievements.items.holding_architect.description',
     target: 1,
@@ -66,41 +319,57 @@ export const ACHIEVEMENTS_CATALOG: readonly AchievementSpec[] = [
   {
     id: 'ecosystem_builder',
     category: 'businesses',
+    rarity: 'uncommon',
+    progressMode: 'current_state',
+    icon: 'network',
     titleKey: 'achievements.items.ecosystem_builder.title',
     descriptionKey: 'achievements.items.ecosystem_builder.description',
     target: 2,
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_ECOSYSTEM_BUILDER',
   },
   {
-    id: 'auction_master',
+    id: 'everything_connected',
     category: 'businesses',
-    titleKey: 'achievements.items.auction_master.title',
-    descriptionKey: 'achievements.items.auction_master.description',
-    target: 3,
-    rewardCardId: 'gilded_gavel',
-    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_AUCTION_MASTER',
-  },
-  {
-    id: 'esports_champion',
-    category: 'businesses',
-    titleKey: 'achievements.items.esports_champion.title',
-    descriptionKey: 'achievements.items.esports_champion.description',
-    target: 1,
-    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_ESPORTS_CHAMPION',
+    rarity: 'epic',
+    progressMode: 'current_state',
+    icon: 'network',
+    titleKey: 'achievements.items.everything_connected.title',
+    descriptionKey: 'achievements.items.everything_connected.description',
+    target: 5,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_EVERYTHING_CONNECTED',
   },
 
-  // Financial Markets
+  // =========================================================================
+  // C. FINANCIAL MARKETS & INVESTMENTS (10)
+  // =========================================================================
   {
     id: 'first_investor',
     category: 'markets',
+    rarity: 'common',
+    progressMode: 'one_time',
+    icon: 'candlestick',
     titleKey: 'achievements.items.first_investor.title',
     descriptionKey: 'achievements.items.first_investor.description',
     target: 1,
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_FIRST_INVESTOR',
   },
   {
+    id: 'shareholder_5',
+    category: 'markets',
+    rarity: 'uncommon',
+    progressMode: 'current_state',
+    icon: 'candlestick',
+    titleKey: 'achievements.items.shareholder_5.title',
+    descriptionKey: 'achievements.items.shareholder_5.description',
+    target: 5,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_SHAREHOLDER_5',
+  },
+  {
     id: 'stock_monopolist',
     category: 'markets',
+    rarity: 'epic',
+    progressMode: 'one_time',
+    icon: 'crown',
     titleKey: 'achievements.items.stock_monopolist.title',
     descriptionKey: 'achievements.items.stock_monopolist.description',
     target: 1,
@@ -108,26 +377,320 @@ export const ACHIEVEMENTS_CATALOG: readonly AchievementSpec[] = [
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_STOCK_MONOPOLIST',
   },
   {
+    id: 'intelligent_investor',
+    category: 'markets',
+    rarity: 'uncommon',
+    progressMode: 'cumulative_counter',
+    icon: 'trending_up',
+    titleKey: 'achievements.items.intelligent_investor.title',
+    descriptionKey: 'achievements.items.intelligent_investor.description',
+    target: 1,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_INTELLIGENT_INVESTOR',
+  },
+  {
+    id: 'market_wolf_1m',
+    category: 'markets',
+    rarity: 'rare',
+    progressMode: 'peak_milestone',
+    icon: 'trending_up',
+    titleKey: 'achievements.items.market_wolf_1m.title',
+    descriptionKey: 'achievements.items.market_wolf_1m.description',
+    target: 1000000,
+    targetMoney: '1000000.00',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_MARKET_WOLF_1M',
+  },
+  {
+    id: 'wall_street_master_100m',
+    category: 'markets',
+    rarity: 'epic',
+    progressMode: 'peak_milestone',
+    icon: 'crown',
+    titleKey: 'achievements.items.wall_street_master_100m.title',
+    descriptionKey: 'achievements.items.wall_street_master_100m.description',
+    target: 100000000,
+    targetMoney: '100000000.00',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_WALL_STREET_MASTER_100M',
+  },
+  {
+    id: 'digital_revolution',
+    category: 'markets',
+    rarity: 'common',
+    progressMode: 'one_time',
+    icon: 'coins',
+    titleKey: 'achievements.items.digital_revolution.title',
+    descriptionKey: 'achievements.items.digital_revolution.description',
+    target: 1,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_DIGITAL_REVOLUTION',
+  },
+  {
     id: 'real_estate_mogul',
     category: 'markets',
+    rarity: 'uncommon',
+    progressMode: 'current_state',
+    icon: 'home',
     titleKey: 'achievements.items.real_estate_mogul.title',
     descriptionKey: 'achievements.items.real_estate_mogul.description',
     target: 3,
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_REAL_ESTATE_MOGUL',
   },
+  {
+    id: 'real_estate_king_10',
+    category: 'markets',
+    rarity: 'legendary',
+    progressMode: 'current_state',
+    icon: 'home',
+    titleKey: 'achievements.items.real_estate_king_10.title',
+    descriptionKey: 'achievements.items.real_estate_king_10.description',
+    target: 10,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_REAL_ESTATE_KING_10',
+  },
+  {
+    id: 'diversified_investor',
+    category: 'markets',
+    rarity: 'rare',
+    progressMode: 'composite',
+    icon: 'layers',
+    titleKey: 'achievements.items.diversified_investor.title',
+    descriptionKey: 'achievements.items.diversified_investor.description',
+    target: 3,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_DIVERSIFIED_INVESTOR',
+  },
 
-  // Residence, Vault & Collections
+  // =========================================================================
+  // D. SECTOR MASTERY & EXECUTIVE CRISES (14)
+  // =========================================================================
+  {
+    id: 'coffee_empire',
+    category: 'mastery',
+    rarity: 'rare',
+    progressMode: 'current_state',
+    icon: 'coffee',
+    titleKey: 'achievements.items.coffee_empire.title',
+    descriptionKey: 'achievements.items.coffee_empire.description',
+    target: 5,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_COFFEE_EMPIRE',
+  },
+  {
+    id: 'gaming_legend',
+    category: 'mastery',
+    rarity: 'epic',
+    progressMode: 'cumulative_counter',
+    icon: 'gamepad',
+    titleKey: 'achievements.items.gaming_legend.title',
+    descriptionKey: 'achievements.items.gaming_legend.description',
+    target: 10,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_GAMING_LEGEND',
+  },
+  {
+    id: 'software_giant',
+    category: 'mastery',
+    rarity: 'rare',
+    progressMode: 'current_state',
+    icon: 'cloud',
+    titleKey: 'achievements.items.software_giant.title',
+    descriptionKey: 'achievements.items.software_giant.description',
+    target: 6,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_SOFTWARE_GIANT',
+  },
+  {
+    id: 'future_mobility',
+    category: 'mastery',
+    rarity: 'epic',
+    progressMode: 'current_state',
+    icon: 'car',
+    titleKey: 'achievements.items.future_mobility.title',
+    descriptionKey: 'achievements.items.future_mobility.description',
+    target: 4,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_FUTURE_MOBILITY',
+  },
+  {
+    id: 'esports_champion',
+    category: 'mastery',
+    rarity: 'uncommon',
+    progressMode: 'cumulative_counter',
+    icon: 'trophy',
+    titleKey: 'achievements.items.esports_champion.title',
+    descriptionKey: 'achievements.items.esports_champion.description',
+    target: 1,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_ESPORTS_CHAMPION',
+  },
+  {
+    id: 'esports_king_10',
+    category: 'mastery',
+    rarity: 'epic',
+    progressMode: 'cumulative_counter',
+    icon: 'trophy',
+    titleKey: 'achievements.items.esports_king_10.title',
+    descriptionKey: 'achievements.items.esports_king_10.description',
+    target: 10,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_ESPORTS_KING_10',
+  },
+  {
+    id: 'auction_master',
+    category: 'mastery',
+    rarity: 'rare',
+    progressMode: 'cumulative_counter',
+    icon: 'gavel',
+    titleKey: 'achievements.items.auction_master.title',
+    descriptionKey: 'achievements.items.auction_master.description',
+    target: 3,
+    rewardCardId: 'gilded_gavel',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_AUCTION_MASTER',
+  },
+  {
+    id: 'collectors_eye_10',
+    category: 'mastery',
+    rarity: 'epic',
+    progressMode: 'cumulative_counter',
+    icon: 'gavel',
+    titleKey: 'achievements.items.collectors_eye_10.title',
+    descriptionKey: 'achievements.items.collectors_eye_10.description',
+    target: 10,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_COLLECTORS_EYE_10',
+  },
+  {
+    id: 'master_of_skies',
+    category: 'mastery',
+    rarity: 'epic',
+    progressMode: 'current_state',
+    icon: 'plane',
+    titleKey: 'achievements.items.master_of_skies.title',
+    descriptionKey: 'achievements.items.master_of_skies.description',
+    target: 6,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_MASTER_OF_SKIES',
+  },
+  {
+    id: 'elite_banker',
+    category: 'mastery',
+    rarity: 'legendary',
+    progressMode: 'composite',
+    icon: 'landmark',
+    titleKey: 'achievements.items.elite_banker.title',
+    descriptionKey: 'achievements.items.elite_banker.description',
+    target: 6,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_ELITE_BANKER',
+  },
+  {
+    id: 'city_builder_10',
+    category: 'mastery',
+    rarity: 'epic',
+    progressMode: 'cumulative_counter',
+    icon: 'hammer',
+    titleKey: 'achievements.items.city_builder_10.title',
+    descriptionKey: 'achievements.items.city_builder_10.description',
+    target: 10,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_CITY_BUILDER_10',
+  },
+  {
+    id: 'fashion_icon_10',
+    category: 'mastery',
+    rarity: 'epic',
+    progressMode: 'cumulative_counter',
+    icon: 'shirt',
+    titleKey: 'achievements.items.fashion_icon_10.title',
+    descriptionKey: 'achievements.items.fashion_icon_10.description',
+    target: 10,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_FASHION_ICON_10',
+  },
+  {
+    id: 'ai_pioneer',
+    category: 'mastery',
+    rarity: 'legendary',
+    progressMode: 'current_state',
+    icon: 'brain',
+    titleKey: 'achievements.items.ai_pioneer.title',
+    descriptionKey: 'achievements.items.ai_pioneer.description',
+    target: 4,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_AI_PIONEER',
+  },
+  {
+    id: 'crisis_proof',
+    category: 'mastery',
+    rarity: 'rare',
+    progressMode: 'cumulative_counter',
+    icon: 'shield',
+    titleKey: 'achievements.items.crisis_proof.title',
+    descriptionKey: 'achievements.items.crisis_proof.description',
+    target: 3,
+    rewardCardId: 'crimson_executive',
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_CRISIS_PROOF',
+  },
+
+  // =========================================================================
+  // E. LUXURY, VAULT & COLLECTIONS (9)
+  // =========================================================================
+  {
+    id: 'first_car',
+    category: 'luxury',
+    rarity: 'common',
+    progressMode: 'one_time',
+    icon: 'car',
+    titleKey: 'achievements.items.first_car.title',
+    descriptionKey: 'achievements.items.first_car.description',
+    target: 1,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_FIRST_CAR',
+  },
+  {
+    id: 'dream_garage_10',
+    category: 'luxury',
+    rarity: 'rare',
+    progressMode: 'current_state',
+    icon: 'car',
+    titleKey: 'achievements.items.dream_garage_10.title',
+    descriptionKey: 'achievements.items.dream_garage_10.description',
+    target: 10,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_DREAM_GARAGE_10',
+  },
+  {
+    id: 'master_of_seas',
+    category: 'luxury',
+    rarity: 'rare',
+    progressMode: 'one_time',
+    icon: 'anchor',
+    titleKey: 'achievements.items.master_of_seas.title',
+    descriptionKey: 'achievements.items.master_of_seas.description',
+    target: 1,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_MASTER_OF_SEAS',
+  },
+  {
+    id: 'executive_class',
+    category: 'luxury',
+    rarity: 'rare',
+    progressMode: 'one_time',
+    icon: 'plane',
+    titleKey: 'achievements.items.executive_class.title',
+    descriptionKey: 'achievements.items.executive_class.description',
+    target: 1,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_EXECUTIVE_CLASS',
+  },
   {
     id: 'first_estate',
     category: 'luxury',
+    rarity: 'rare',
+    progressMode: 'one_time',
+    icon: 'home',
     titleKey: 'achievements.items.first_estate.title',
     descriptionKey: 'achievements.items.first_estate.description',
     target: 1,
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_FIRST_ESTATE',
   },
   {
+    id: 'wealth_sanctuary',
+    category: 'luxury',
+    rarity: 'epic',
+    progressMode: 'composite',
+    icon: 'gem',
+    titleKey: 'achievements.items.wealth_sanctuary.title',
+    descriptionKey: 'achievements.items.wealth_sanctuary.description',
+    target: 3,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_WEALTH_SANCTUARY',
+  },
+  {
     id: 'vault_titan',
     category: 'luxury',
+    rarity: 'epic',
+    progressMode: 'current_state',
+    icon: 'gem',
     titleKey: 'achievements.items.vault_titan.title',
     descriptionKey: 'achievements.items.vault_titan.description',
     target: 30,
@@ -137,32 +700,225 @@ export const ACHIEVEMENTS_CATALOG: readonly AchievementSpec[] = [
   {
     id: 'collector_elite',
     category: 'luxury',
+    rarity: 'rare',
+    progressMode: 'current_state',
+    icon: 'gem',
     titleKey: 'achievements.items.collector_elite.title',
     descriptionKey: 'achievements.items.collector_elite.description',
     target: 4,
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_COLLECTOR_ELITE',
   },
-
-  // Executive Mastery
   {
-    id: 'crisis_proof',
-    category: 'mastery',
-    titleKey: 'achievements.items.crisis_proof.title',
-    descriptionKey: 'achievements.items.crisis_proof.description',
-    target: 3,
-    rewardCardId: 'crimson_executive',
-    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_CRISIS_PROOF',
+    id: 'legendary_collector',
+    category: 'luxury',
+    rarity: 'epic',
+    progressMode: 'one_time',
+    icon: 'sparkles',
+    titleKey: 'achievements.items.legendary_collector.title',
+    descriptionKey: 'achievements.items.legendary_collector.description',
+    target: 1,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_LEGENDARY_COLLECTOR',
+  },
+
+  // =========================================================================
+  // F. EARNINGS & CLICKER (6)
+  // =========================================================================
+  {
+    id: 'taps_100',
+    category: 'earnings',
+    rarity: 'common',
+    progressMode: 'cumulative_counter',
+    icon: 'pointer',
+    titleKey: 'achievements.items.taps_100.title',
+    descriptionKey: 'achievements.items.taps_100.description',
+    target: 100,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_TAPS_100',
+  },
+  {
+    id: 'taps_1000',
+    category: 'earnings',
+    rarity: 'uncommon',
+    progressMode: 'cumulative_counter',
+    icon: 'pointer',
+    titleKey: 'achievements.items.taps_1000.title',
+    descriptionKey: 'achievements.items.taps_1000.description',
+    target: 1000,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_TAPS_1000',
+  },
+  {
+    id: 'taps_10000',
+    category: 'earnings',
+    rarity: 'rare',
+    progressMode: 'cumulative_counter',
+    icon: 'zap',
+    titleKey: 'achievements.items.taps_10000.title',
+    descriptionKey: 'achievements.items.taps_10000.description',
+    target: 10000,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_TAPS_10000',
+  },
+  {
+    id: 'tap_level_5',
+    category: 'earnings',
+    rarity: 'uncommon',
+    progressMode: 'current_state',
+    icon: 'zap',
+    titleKey: 'achievements.items.tap_level_5.title',
+    descriptionKey: 'achievements.items.tap_level_5.description',
+    target: 5,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_TAP_LEVEL_5',
+  },
+  {
+    id: 'tap_level_10',
+    category: 'earnings',
+    rarity: 'rare',
+    progressMode: 'current_state',
+    icon: 'zap',
+    titleKey: 'achievements.items.tap_level_10.title',
+    descriptionKey: 'achievements.items.tap_level_10.description',
+    target: 10,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_TAP_LEVEL_10',
+  },
+  {
+    id: 'tap_level_max',
+    category: 'earnings',
+    rarity: 'epic',
+    progressMode: 'current_state',
+    icon: 'crown',
+    titleKey: 'achievements.items.tap_level_max.title',
+    descriptionKey: 'achievements.items.tap_level_max.description',
+    target: ECONOMY_CONFIG.MAX_TAP_LEVEL,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_TAP_LEVEL_MAX',
+  },
+
+  // =========================================================================
+  // G. DAILY CONTRACTS & CONSISTENCY (6)
+  // =========================================================================
+  {
+    id: 'contracts_claimed_1',
+    category: 'contracts',
+    rarity: 'common',
+    progressMode: 'cumulative_counter',
+    icon: 'calendar',
+    titleKey: 'achievements.items.contracts_claimed_1.title',
+    descriptionKey: 'achievements.items.contracts_claimed_1.description',
+    target: 1,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_CONTRACTS_CLAIMED_1',
+  },
+  {
+    id: 'contracts_full_day_1',
+    category: 'contracts',
+    rarity: 'uncommon',
+    progressMode: 'cumulative_counter',
+    icon: 'calendar',
+    titleKey: 'achievements.items.contracts_full_day_1.title',
+    descriptionKey: 'achievements.items.contracts_full_day_1.description',
+    target: 1,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_CONTRACTS_FULL_DAY_1',
+  },
+  {
+    id: 'contracts_claimed_10',
+    category: 'contracts',
+    rarity: 'uncommon',
+    progressMode: 'cumulative_counter',
+    icon: 'calendar',
+    titleKey: 'achievements.items.contracts_claimed_10.title',
+    descriptionKey: 'achievements.items.contracts_claimed_10.description',
+    target: 10,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_CONTRACTS_CLAIMED_10',
   },
   {
     id: 'daily_streak_7',
-    category: 'mastery',
+    category: 'contracts',
+    rarity: 'epic',
+    progressMode: 'peak_milestone',
+    icon: 'flame',
     titleKey: 'achievements.items.daily_streak_7.title',
     descriptionKey: 'achievements.items.daily_streak_7.description',
     target: 7,
     rewardCardId: 'aurora_obsidian',
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_DAILY_STREAK_7',
   },
+  {
+    id: 'contracts_claimed_50',
+    category: 'contracts',
+    rarity: 'rare',
+    progressMode: 'cumulative_counter',
+    icon: 'calendar',
+    titleKey: 'achievements.items.contracts_claimed_50.title',
+    descriptionKey: 'achievements.items.contracts_claimed_50.description',
+    target: 50,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_CONTRACTS_CLAIMED_50',
+  },
+  {
+    id: 'contracts_claimed_100',
+    category: 'contracts',
+    rarity: 'legendary',
+    progressMode: 'cumulative_counter',
+    icon: 'flame',
+    titleKey: 'achievements.items.contracts_claimed_100.title',
+    descriptionKey: 'achievements.items.contracts_claimed_100.description',
+    target: 100,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_CONTRACTS_CLAIMED_100',
+  },
+
+  // =========================================================================
+  // H. SECRET ACHIEVEMENTS (4)
+  // =========================================================================
+  {
+    id: 'against_all_odds',
+    category: 'secrets',
+    rarity: 'epic',
+    progressMode: 'cumulative_counter',
+    icon: 'shield',
+    titleKey: 'achievements.items.against_all_odds.title',
+    descriptionKey: 'achievements.items.against_all_odds.description',
+    target: 5,
+    isSecret: true,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_AGAINST_ALL_ODDS',
+  },
+  {
+    id: 'exclusive_acquisition',
+    category: 'secrets',
+    rarity: 'legendary',
+    progressMode: 'one_time',
+    icon: 'eye',
+    titleKey: 'achievements.items.exclusive_acquisition.title',
+    descriptionKey: 'achievements.items.exclusive_acquisition.description',
+    target: 1,
+    isSecret: true,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_EXCLUSIVE_ACQUISITION',
+  },
+  {
+    id: 'ultimate_rival',
+    category: 'secrets',
+    rarity: 'legendary',
+    progressMode: 'one_time',
+    icon: 'crown',
+    titleKey: 'achievements.items.ultimate_rival.title',
+    descriptionKey: 'achievements.items.ultimate_rival.description',
+    target: 1,
+    isSecret: true,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_ULTIMATE_RIVAL',
+  },
+  {
+    id: 'obsidian_legend',
+    category: 'secrets',
+    rarity: 'mythic',
+    progressMode: 'meta_catalog',
+    icon: 'star',
+    titleKey: 'achievements.items.obsidian_legend.title',
+    descriptionKey: 'achievements.items.obsidian_legend.description',
+    target: 69,
+    isSecret: true,
+    playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_OBSIDIAN_LEGEND',
+  },
 ];
+
+export const OBSIDIAN_LEGEND_ACHIEVEMENT_ID = 'obsidian_legend' as const;
+
+export const ACHIEVEMENT_NON_META_COUNT = ACHIEVEMENTS_CATALOG.filter(
+  (a) => a.progressMode !== 'meta_catalog',
+).length;
 
 export function findAchievementSpec(id: string): AchievementSpec | undefined {
   return ACHIEVEMENTS_CATALOG.find((a) => a.id === id);

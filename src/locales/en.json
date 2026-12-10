@@ -1811,6 +1811,15 @@
     "claimed": "Claimed",
     "allDoneClaimStreak": "All daily contracts completed! Claim your streak bonus above.",
     "allDoneNextReset": "All daily contracts completed for today. New contracts arrive in {{time}}.",
+    "summaryCard": {
+      "title": "Daily Contracts",
+      "completedOf": "{{done}} of {{total}} completed",
+      "availableReward": "+{{amount}} ready to claim",
+      "allClaimed": "All contracts claimed",
+      "renewsIn": "Resets {{time}}",
+      "loading": "Syncing daily contracts...",
+      "streakShort": "{{days}}d"
+    },
     "dynamicScaleNote": "Contracts and rewards automatically scale with your net worth and empire stage upon each daily UTC reset.",
     "difficulty": {
       "easy": "Easy",
@@ -1875,71 +1884,246 @@
   "achievements": {
     "title": "Achievements",
     "summaryProgress": "{{done}} / {{total}} Unlocked",
+    "summaryPercent": "{{pct}}% of catalog unlocked",
     "summaryCards": "{{done}} / {{total}} Exclusive Cards Unlocked",
     "playGamesReadyNote": "Progress is saved locally and queued for Google Play Games sync.",
     "toastUnlocked": "Achievement Unlocked",
     "toastCardUnlocked": "Achievement & Card Unlocked",
+    "toastBatchUnlocked": "{{count}} Achievements Unlocked",
+    "toastBatchSubtitle": "{{title}} (+{{extra}} more)",
     "cardRewardTag": "Unlocks card: {{card}}",
+    "secretTitle": "Classified Objective",
+    "secretDescription": "Mysterious milestone waiting to be discovered.",
+    "unlockedOn": "Unlocked {{date}}",
+    "emptyFiltered": "No achievements match these filters yet.",
+    "rarities": {
+      "common": "Common",
+      "uncommon": "Uncommon",
+      "rare": "Rare",
+      "epic": "Epic",
+      "legendary": "Legendary",
+      "mythic": "Mythic"
+    },
+    "statusFilters": {
+      "all": "All",
+      "unlocked": "Unlocked",
+      "pending": "Pending"
+    },
     "categories": {
       "all": "All",
       "empire": "Empire",
       "businesses": "Businesses",
       "markets": "Markets",
+      "mastery": "Mastery",
       "luxury": "Luxury",
-      "mastery": "Mastery"
+      "earnings": "Earnings",
+      "contracts": "Contracts",
+      "secrets": "Secrets"
     },
     "items": {
-      "first_business": {
-        "title": "First Venture",
-        "description": "Open your first operating business."
+      "net_worth_1k": {
+        "title": "From Nothing",
+        "description": "Reach $1,000 in net worth."
+      },
+      "net_worth_10k": {
+        "title": "First Big Step",
+        "description": "Reach $10,000 in net worth."
+      },
+      "net_worth_100k": {
+        "title": "Business Mindset",
+        "description": "Reach $100,000 in net worth."
+      },
+      "net_worth_1m": {
+        "title": "My First Million",
+        "description": "Reach $1M in net worth."
       },
       "rank_investor": {
         "title": "Institutional Investor",
-        "description": "Reach the Investor Empire Rank."
+        "description": "Reach the Investor Empire Rank ($10M net worth)."
+      },
+      "net_worth_100m": {
+        "title": "Established Empire",
+        "description": "Reach $100M in net worth."
+      },
+      "net_worth_1b": {
+        "title": "Billionaires Club",
+        "description": "Reach $1B in net worth."
       },
       "rank_tycoon": {
         "title": "Industrial Tycoon",
-        "description": "Reach the Tycoon Empire Rank."
+        "description": "Reach the Tycoon Empire Rank ($1.5B net worth)."
+      },
+      "net_worth_10b": {
+        "title": "Corporate Power",
+        "description": "Reach $10B in net worth."
+      },
+      "net_worth_100b": {
+        "title": "Financial Dominance",
+        "description": "Reach $100B in net worth."
       },
       "rank_capital_boss": {
         "title": "Capital Boss",
-        "description": "Reach the ultimate Capital Boss rank."
+        "description": "Reach the Capital Boss rank ($300B net worth)."
+      },
+      "net_worth_1t": {
+        "title": "The True Capital Boss",
+        "description": "Reach $1T in net worth."
+      },
+      "first_business": {
+        "title": "First Company",
+        "description": "Open your first operating business."
+      },
+      "business_portfolio_5": {
+        "title": "Business Portfolio",
+        "description": "Own 5 operating businesses simultaneously."
+      },
+      "corporate_emperor_15": {
+        "title": "Corporate Emperor",
+        "description": "Own 15 operating businesses simultaneously."
       },
       "diversified_portfolio": {
-        "title": "Sector Strategist",
+        "title": "Smart Diversification",
         "description": "Operate 5 distinct business sectors at the same time."
       },
+      "diversified_empire_all": {
+        "title": "Diversified Empire",
+        "description": "Own active companies across all 11 business sectors."
+      },
+      "business_perfection": {
+        "title": "Business Perfection",
+        "description": "Fully upgrade any company to its sector's max core level."
+      },
       "holding_architect": {
-        "title": "Conglomerate Architect",
+        "title": "Corporate Architect",
         "description": "Form your first corporate Holding group."
       },
       "ecosystem_builder": {
         "title": "Synergy Network",
         "description": "Establish 2 active ecosystem links between companies."
       },
-      "auction_master": {
-        "title": "Master Auctioneer",
-        "description": "Sell 3 lots through your Auction House."
-      },
-      "esports_champion": {
-        "title": "Arena Champion",
-        "description": "Win your first Esports Club trophy."
+      "everything_connected": {
+        "title": "Everything Is Connected",
+        "description": "Maintain 5 active ecosystem links simultaneously."
       },
       "first_investor": {
-        "title": "Market Debut",
+        "title": "First Investment",
         "description": "Acquire any stock, cryptocurrency, or real estate asset."
+      },
+      "shareholder_5": {
+        "title": "Shareholder",
+        "description": "Hold shares in 5 different stock companies at once."
       },
       "stock_monopolist": {
         "title": "100% Buyout",
         "description": "Acquire 100% controlling shares of a public stock company."
       },
+      "intelligent_investor": {
+        "title": "The Intelligent Investor",
+        "description": "Close an asset sale with positive realized profit."
+      },
+      "market_wolf_1m": {
+        "title": "Market Wolf",
+        "description": "Accumulate $1M in realized net investment profit."
+      },
+      "wall_street_master_100m": {
+        "title": "Wall Street Master",
+        "description": "Accumulate $100M in realized net investment profit."
+      },
+      "digital_revolution": {
+        "title": "Digital Revolution",
+        "description": "Own your first cryptocurrency position."
+      },
       "real_estate_mogul": {
         "title": "Skyline Baron",
         "description": "Own 3 investment properties simultaneously."
       },
+      "real_estate_king_10": {
+        "title": "Real Estate King",
+        "description": "Own 10 investment properties simultaneously."
+      },
+      "diversified_investor": {
+        "title": "Diversified Portfolio",
+        "description": "Hold stocks, cryptocurrency, and real estate at the same time."
+      },
+      "coffee_empire": {
+        "title": "Coffee Empire",
+        "description": "Reach max franchise level (Lv. 5) in a Coffee Roastery."
+      },
+      "gaming_legend": {
+        "title": "Gaming Legend",
+        "description": "Publish 10 acclaimed video games (score 8.2+)."
+      },
+      "software_giant": {
+        "title": "Software Giant",
+        "description": "Unlock all 6 enterprise modules in a Cloud SaaS startup."
+      },
+      "future_mobility": {
+        "title": "Future Mobility",
+        "description": "Unlock all 4 EV vehicle models in an EV Automaker."
+      },
+      "esports_champion": {
+        "title": "Arena Champion",
+        "description": "Win your first Esports Club tournament trophy."
+      },
+      "esports_king_10": {
+        "title": "Esports King",
+        "description": "Win 10 Esports tournament trophies."
+      },
+      "auction_master": {
+        "title": "Master Auctioneer",
+        "description": "Sell 3 lots through your Auction House."
+      },
+      "collectors_eye_10": {
+        "title": "Collector's Eye",
+        "description": "Complete 10 profitable sales of restored auction lots."
+      },
+      "master_of_skies": {
+        "title": "Master of the Skies",
+        "description": "Unlock all 6 aviation regions in a Global Airline."
+      },
+      "elite_banker": {
+        "title": "Elite Banker",
+        "description": "Reach Neobank Charter Lv. 5, unlock all 4 products, and maintain >=18% liquidity reserve."
+      },
+      "city_builder_10": {
+        "title": "City Builder",
+        "description": "Complete 10 property development construction projects."
+      },
+      "fashion_icon_10": {
+        "title": "Fashion Icon",
+        "description": "Launch 10 collections from your Fashion House."
+      },
+      "ai_pioneer": {
+        "title": "AI Pioneer",
+        "description": "Train and unlock all 4 foundation models in an AI Lab."
+      },
+      "crisis_proof": {
+        "title": "Steel Nerves",
+        "description": "Resolve 3 executive crisis dilemmas."
+      },
+      "first_car": {
+        "title": "First Car",
+        "description": "Purchase your first luxury car."
+      },
+      "dream_garage_10": {
+        "title": "Dream Garage",
+        "description": "Own 10 different luxury vehicles (cars, jets, or yachts)."
+      },
+      "master_of_seas": {
+        "title": "Master of the Seas",
+        "description": "Purchase your first luxury yacht."
+      },
+      "executive_class": {
+        "title": "Executive Class",
+        "description": "Purchase your first private aircraft."
+      },
       "first_estate": {
-        "title": "Private Residence",
+        "title": "Tycoon's Home",
         "description": "Acquire your first luxury estate in Residence Vault."
+      },
+      "wealth_sanctuary": {
+        "title": "Wealth Sanctuary",
+        "description": "Store gold, silver, and diamonds inside your vault at the same time."
       },
       "vault_titan": {
         "title": "Vault Sovereign",
@@ -1949,13 +2133,73 @@
         "title": "Curator Elite",
         "description": "Acquire 4 rare pieces across your luxury collections."
       },
-      "crisis_proof": {
-        "title": "Steel Nerves",
-        "description": "Resolve 3 executive crisis dilemmas."
+      "legendary_collector": {
+        "title": "Legendary Collector",
+        "description": "Complete an entire luxury collection category."
+      },
+      "taps_100": {
+        "title": "The Beginning",
+        "description": "Complete 100 valid manual taps."
+      },
+      "taps_1000": {
+        "title": "Hard Work",
+        "description": "Complete 1,000 valid manual taps."
+      },
+      "taps_10000": {
+        "title": "Golden Hands",
+        "description": "Complete 10,000 valid manual taps."
+      },
+      "tap_level_5": {
+        "title": "Money Machine",
+        "description": "Upgrade clicker earnings to Level 5."
+      },
+      "tap_level_10": {
+        "title": "Earning Power",
+        "description": "Upgrade clicker earnings to Level 10."
+      },
+      "tap_level_max": {
+        "title": "Absolute Mastery",
+        "description": "Reach the maximum clicker earnings level (Lv. 20)."
+      },
+      "contracts_claimed_1": {
+        "title": "First Assignment",
+        "description": "Complete and claim your first daily contract."
+      },
+      "contracts_full_day_1": {
+        "title": "Productive Day",
+        "description": "Complete and claim all 3 daily contracts on a single day."
+      },
+      "contracts_claimed_10": {
+        "title": "Trusted Professional",
+        "description": "Claim 10 daily contracts in total."
       },
       "daily_streak_7": {
-        "title": "Unbroken Discipline",
+        "title": "Perfect Week",
         "description": "Complete a 7-day Daily Contracts streak."
+      },
+      "contracts_claimed_50": {
+        "title": "Disciplined Executive",
+        "description": "Claim 50 daily contracts in total."
+      },
+      "contracts_claimed_100": {
+        "title": "Business Commitment",
+        "description": "Claim 100 daily contracts in total."
+      },
+      "against_all_odds": {
+        "title": "Against All Odds",
+        "description": "Resolve 5 executive crises with decisive positive corporate impact."
+      },
+      "exclusive_acquisition": {
+        "title": "Exclusive Acquisition",
+        "description": "Acquire a pinnacle flagship asset (Emerald Isle, Private Citadel, Boing 747 VIP, or Lurssena Megayacht)."
+      },
+      "ultimate_rival": {
+        "title": "The Ultimate Rival",
+        "description": "Surpass the #1 billionaire to claim #1 on the Forbs list."
+      },
+      "obsidian_legend": {
+        "title": "The Obsidian Legend",
+        "description": "Unlock all 69 other permanent achievements in Capital Boss."
       }
     }
   }

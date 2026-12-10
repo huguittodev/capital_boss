@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { findAchievementSpec } from '@/config/achievements';
 import { findBankCardSpec } from '@/config/cards';
+import type { AchievementRarityId } from '@/engine/types';
 import { useGameStore } from '@/stores/useGameStore';
 import {
   borderWidths,
@@ -29,16 +30,26 @@ export function AchievementToast() {
 
   const [translateY] = useState(() => new Animated.Value(-110));
   const [opacity] = useState(() => new Animated.Value(0));
+  const [pulseScale] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     if (!pendingToast) {
       return;
     }
 
+    const primaryId =
+      pendingToast.kind === 'single'
+        ? pendingToast.achievementId
+        : pendingToast.primaryAchievementId;
+    const spec = findAchievementSpec(primaryId);
+    const isPrestigeRarity =
+      spec?.rarity === 'legendary' || spec?.rarity === 'mythic';
+
     translateY.setValue(-110);
     opacity.setValue(0);
+    pulseScale.setValue(1);
 
-    Animated.parallel([
+    const enterAnims = [
       Animated.timing(translateY, {
         toValue: 0,
         duration: 240,
@@ -50,7 +61,28 @@ export function AchievementToast() {
         duration: 220,
         useNativeDriver: true,
       }),
-    ]).start();
+    ];
+
+    if (isPrestigeRarity) {
+      enterAnims.push(
+        Animated.sequence([
+          Animated.timing(pulseScale, {
+            toValue: 1.03,
+            duration: 180,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(pulseScale, {
+            toValue: 1,
+            duration: 220,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+    }
+
+    Animated.parallel(enterAnims).start();
 
     const timer = setTimeout(() => {
       Animated.parallel([
@@ -71,24 +103,46 @@ export function AchievementToast() {
     }, DISPLAY_DURATION_MS);
 
     return () => clearTimeout(timer);
-  }, [dismissToast, opacity, pendingToast, translateY]);
+  }, [dismissToast, opacity, pendingToast, pulseScale, translateY]);
 
   if (!pendingToast) {
     return null;
   }
 
-  const spec = findAchievementSpec(pendingToast.achievementId);
+  const primaryId =
+    pendingToast.kind === 'single'
+      ? pendingToast.achievementId
+      : pendingToast.primaryAchievementId;
+  const spec = findAchievementSpec(primaryId);
   if (!spec) {
     return null;
   }
+
+  const rarity: AchievementRarityId = spec.rarity;
+  const rarityTheme = colors.rarity[rarity];
   const rewardCard = pendingToast.unlockedCardId
     ? findBankCardSpec(pendingToast.unlockedCardId)
     : undefined;
 
   const handlePress = () => {
     dismissToast();
-    router.push(rewardCard ? '/cards' : '/achievements');
+    router.push(rewardCard && pendingToast.kind === 'single' ? '/cards' : '/achievements');
   };
+
+  const eyebrowText =
+    pendingToast.kind === 'batch'
+      ? t('achievements.toastBatchUnlocked', { count: pendingToast.count })
+      : rewardCard
+        ? t('achievements.toastCardUnlocked')
+        : t('achievements.toastUnlocked');
+
+  const titleText =
+    pendingToast.kind === 'batch'
+      ? t('achievements.toastBatchSubtitle', {
+          title: t(spec.titleKey),
+          extra: Math.max(0, pendingToast.count - 1),
+        })
+      : t(spec.titleKey);
 
   return (
     <Animated.View
@@ -98,24 +152,48 @@ export function AchievementToast() {
         {
           top: insets.top + spacing.sm,
           opacity,
-          transform: [{ translateY }],
+          transform: [{ translateY }, { scale: pulseScale }],
         },
       ]}
     >
-      <Pressable onPress={handlePress} style={[styles.banner, shadows.elevated]}>
-        <View style={styles.iconBox}>
+      <Pressable
+        onPress={handlePress}
+        style={[
+          styles.banner,
+          shadows.elevated,
+          { borderColor: rarityTheme.border },
+        ]}
+      >
+        <View
+          style={[
+            styles.iconBox,
+            { backgroundColor: rarityTheme.bg, borderColor: rarityTheme.border },
+          ]}
+        >
           {rewardCard ? (
-            <CreditCard size={18} color={colors.prestige} />
+            <CreditCard size={18} color={rarityTheme.color} />
           ) : (
-            <Award size={18} color={colors.prestige} />
+            <Award size={18} color={rarityTheme.color} />
           )}
         </View>
         <View style={styles.textWrap}>
-          <Text style={styles.eyebrow} numberOfLines={1}>
-            {rewardCard ? t('achievements.toastCardUnlocked') : t('achievements.toastUnlocked')}
-          </Text>
+          <View style={styles.eyebrowRow}>
+            <Text style={[styles.eyebrow, { color: rarityTheme.color }]} numberOfLines={1}>
+              {eyebrowText}
+            </Text>
+            <View
+              style={[
+                styles.rarityChip,
+                { backgroundColor: rarityTheme.bg, borderColor: rarityTheme.border },
+              ]}
+            >
+              <Text style={[styles.rarityChipText, { color: rarityTheme.color }]} numberOfLines={1}>
+                {t(`achievements.rarities.${rarity}`)}
+              </Text>
+            </View>
+          </View>
           <Text style={styles.title} numberOfLines={1}>
-            {t(spec.titleKey)}
+            {titleText}
           </Text>
           {rewardCard ? (
             <Text style={styles.cardSub} numberOfLines={1}>
@@ -161,10 +239,28 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 2,
   },
+  eyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
   eyebrow: {
     ...typography.micro,
     color: colors.prestige,
     textTransform: 'uppercase',
+    flexShrink: 1,
+  },
+  rarityChip: {
+    borderWidth: borderWidths.hairline,
+    borderRadius: radii.xs,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    flexShrink: 0,
+  },
+  rarityChipText: {
+    ...typography.micro,
+    fontFamily: fontFamilies.bold,
   },
   title: {
     ...typography.cardTitle,

@@ -42,6 +42,7 @@ export type LoadGameResult =
       readonly state: GameState;
       readonly fromVersion: number;
       readonly migrated: boolean;
+      readonly retroactiveUnlockedIds?: readonly string[];
     }
   | {
       readonly status: 'recovered_from_backup';
@@ -49,6 +50,7 @@ export type LoadGameResult =
       readonly fromVersion: number;
       readonly migrated: boolean;
       readonly message: string;
+      readonly retroactiveUnlockedIds?: readonly string[];
     }
   | {
       readonly status: 'empty';
@@ -172,6 +174,7 @@ export async function loadGameStateDetailed(
         state: parsedPrimary.state,
         fromVersion: parsedPrimary.fromVersion,
         migrated: parsedPrimary.migrated,
+        retroactiveUnlockedIds: parsedPrimary.retroactiveUnlockedIds,
       };
     }
 
@@ -184,6 +187,7 @@ export async function loadGameStateDetailed(
           fromVersion: parsedBackup.fromVersion,
           migrated: parsedBackup.migrated,
           message: parsedPrimary.message,
+          retroactiveUnlockedIds: parsedBackup.retroactiveUnlockedIds,
         };
       }
     }
@@ -205,6 +209,7 @@ export async function loadGameStateDetailed(
         fromVersion: parsedBackup.fromVersion,
         migrated: parsedBackup.migrated,
         message: 'Primary slot missing; restored from backup slot.',
+        retroactiveUnlockedIds: parsedBackup.retroactiveUnlockedIds,
       };
     }
     return {

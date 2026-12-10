@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { AD_BOOST_CONFIG } from '@/config/ads';
+import { DailyContractsSummaryCard } from '@/components/DailyContractsSummaryCard';
 import { findBankCardSpec } from '@/config/cards';
 import { ECONOMY_CONFIG } from '@/config/economy';
 import { getTapReward, getTapUpgradeCost, gteMoney, toDecimal, toMoneyString } from '@/engine';
@@ -392,6 +393,9 @@ export function EarningsScreen() {
         </Pressable>
       ) : null}
 
+      {/* Compact Daily Contracts Discoverability Card (isolated outside multi-touch tapZone) */}
+      <DailyContractsSummaryCard />
+
       {/* Obsidian Multi-Touch Revenue Pad */}
       <View
         onLayout={handleZoneLayout}
@@ -458,7 +462,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: borderWidths.hairline,
     borderBottomColor: colors.borderSubtle,
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.lg,
   },
   heroSafe: {
     gap: spacing.md,

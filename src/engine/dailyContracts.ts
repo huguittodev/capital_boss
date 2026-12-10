@@ -826,3 +826,96 @@ export function getDailyContractsActionableCount(state: GameState): number {
   }
   return count;
 }
+
+export type DailyContractsSummaryStatus =
+  | 'loading'
+  | 'pending'
+  | 'partial'
+  | 'claimable'
+  | 'completed';
+
+export interface DailyContractsSummarySnapshot {
+  readonly hasContracts: boolean;
+  readonly status: DailyContractsSummaryStatus;
+  readonly completedCount: number;
+  readonly claimedCount: number;
+  readonly totalCount: number;
+  readonly claimableContractCount: number;
+  readonly streakBonusReady: boolean;
+  readonly availableRewardCash: MoneyString;
+  readonly allClaimedAndDone: boolean;
+  readonly streakDays: number;
+  readonly progressRatio: number;
+}
+
+/**
+ * Pure selector driving the compact Daily Contracts card on EarningsScreen
+ * without duplicating reward calculation or mutating state.
+ */
+export function getDailyContractsSummary(
+  dc: DailyContractsState | undefined,
+): DailyContractsSummarySnapshot {
+  if (!dc || dc.contracts.length === 0) {
+    return {
+      hasContracts: false,
+      status: 'loading',
+      completedCount: 0,
+      claimedCount: 0,
+      totalCount: DAILY_CONTRACTS_CONFIG.CONTRACTS_PER_DAY,
+      claimableContractCount: 0,
+      streakBonusReady: false,
+      availableRewardCash: ZERO_MONEY,
+      allClaimedAndDone: false,
+      streakDays: dc?.streakDays ?? 0,
+      progressRatio: 0,
+    };
+  }
+
+  let completedCount = 0;
+  let claimedCount = 0;
+  let claimableContractCount = 0;
+  let availableRewardCash = ZERO_MONEY;
+
+  for (const item of dc.contracts) {
+    const complete = isDailyContractComplete(item);
+    if (item.claimed) {
+      claimedCount += 1;
+      completedCount += 1;
+    } else if (complete) {
+      completedCount += 1;
+      claimableContractCount += 1;
+      availableRewardCash = addMoney(availableRewardCash, item.rewardCash);
+    }
+  }
+
+  const totalCount = Math.max(DAILY_CONTRACTS_CONFIG.CONTRACTS_PER_DAY, dc.contracts.length);
+  const allClaimed = claimedCount >= dc.contracts.length && dc.contracts.length >= DAILY_CONTRACTS_CONFIG.CONTRACTS_PER_DAY;
+  const streakBonusReady = allClaimed && !dc.allCompletedClaimed;
+  if (streakBonusReady) {
+    availableRewardCash = addMoney(availableRewardCash, dc.streakBonusCash);
+  }
+
+  const allClaimedAndDone = allClaimed && dc.allCompletedClaimed;
+  const hasAnyPartialRatio = dc.contracts.some((item) => getDailyContractProgressRatio(item) > 0);
+  const status: DailyContractsSummaryStatus = allClaimedAndDone
+    ? 'completed'
+    : claimableContractCount > 0 || streakBonusReady
+      ? 'claimable'
+      : completedCount > 0 || hasAnyPartialRatio
+        ? 'partial'
+        : 'pending';
+
+  return {
+    hasContracts: true,
+    status,
+    completedCount,
+    claimedCount,
+    totalCount,
+    claimableContractCount,
+    streakBonusReady,
+    availableRewardCash,
+    allClaimedAndDone,
+    streakDays: dc.streakDays,
+    progressRatio: totalCount > 0 ? Math.min(1, Math.max(0, completedCount / totalCount)) : 0,
+  };
+}

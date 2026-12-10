@@ -405,6 +405,7 @@ export function resolveExecutiveCrisis(
   nowMs: TimestampMs,
 ): EngineResult<{
   readonly netDelta: MoneyString;
+  readonly wasPositiveOutcome: boolean;
   readonly transaction: TransactionRecord;
 }> {
   const crisis = state.pendingCrisis;
@@ -505,6 +506,7 @@ export function resolveExecutiveCrisis(
   return {
     ok: true,
     netDelta,
+    wasPositiveOutcome: optSpec.reputationDelta > 0,
     transaction,
     state: {
       ...state,
@@ -749,6 +751,7 @@ export function sellVaultAsset(
 ): EngineResult<{
   readonly payout: MoneyString;
   readonly unitPrice: MoneyString;
+  readonly realizedProfit: MoneyString;
   readonly transaction: TransactionRecord;
 }> {
   const cleanQty = Math.floor(quantity);
@@ -788,11 +791,14 @@ export function sellVaultAsset(
       : toMoneyString(
           toDecimal(chamber.totalCostBasis).times(remainingUnits).dividedBy(chamber.ownedUnits),
         );
+  const soldBasis = subMoney(chamber.totalCostBasis, nextCostBasis);
+  const realizedProfit = subMoney(payout, soldBasis);
 
   return {
     ok: true,
     payout,
     unitPrice,
+    realizedProfit,
     transaction,
     state: {
       ...state,

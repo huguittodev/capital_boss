@@ -385,6 +385,9 @@ function finalizeAuctionLotSale(
     resolvedAtMs: nowMs,
   };
 
+  const wasRestoredAndProfitable =
+    lot.parts.some((p) => p.restored) && gtMoney(netProfit, '0.00');
+
   return {
     netProfit,
     nextAuction: {
@@ -392,6 +395,8 @@ function finalizeAuctionLotSale(
       reputation: nextRep,
       inventory: auction.inventory.filter((item) => item.id !== lot.id),
       lotsSold: auction.lotsSold + 1,
+      profitableRestoredLotsSold:
+        (auction.profitableRestoredLotsSold ?? 0) + (wasRestoredAndProfitable ? 1 : 0),
       totalRealizedProfit: addMoney(auction.totalRealizedProfit, netProfit),
       recentHistory: [historyEntry, ...auction.recentHistory].slice(
         0,
@@ -936,6 +941,7 @@ export function sellAuctionLotInstant(
 ): EngineResult<{
   readonly salePrice: MoneyString;
   readonly netProfit: MoneyString;
+  readonly wasRestored: boolean;
   readonly transaction: TransactionRecord;
 }> {
   const current = state.businesses.find((b) => b.id === businessId);
@@ -970,6 +976,8 @@ export function sellAuctionLotInstant(
     lot.id,
   );
 
+  const wasRestored = lot.parts.some((p) => p.restored);
+
   const updatedBusiness: BusinessEntity = {
     ...current,
     reputation: settled.nextAuction.reputation,
@@ -980,6 +988,7 @@ export function sellAuctionLotInstant(
     ok: true,
     salePrice,
     netProfit: settled.netProfit,
+    wasRestored,
     transaction,
     state: {
       ...state,
@@ -1057,6 +1066,7 @@ export function claimAuctionListedLot(
 ): EngineResult<{
   readonly salePrice: MoneyString;
   readonly netProfit: MoneyString;
+  readonly wasRestored: boolean;
   readonly transaction: TransactionRecord;
 }> {
   const current = state.businesses.find((b) => b.id === businessId);
@@ -1089,6 +1099,8 @@ export function claimAuctionListedLot(
     lot.id,
   );
 
+  const wasRestored = lot.parts.some((p) => p.restored);
+
   const updatedBusiness: BusinessEntity = {
     ...current,
     reputation: settled.nextAuction.reputation,
@@ -1099,6 +1111,7 @@ export function claimAuctionListedLot(
     ok: true,
     salePrice,
     netProfit: settled.netProfit,
+    wasRestored,
     transaction,
     state: {
       ...state,
