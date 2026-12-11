@@ -15,7 +15,8 @@
     "preview": {
       "distribution": "internal",
       "android": {
-        "buildType": "apk"
+        "buildType": "apk",
+        "image": "sdk-58"
       },
       "env": {
         "EXPO_PUBLIC_APP_ENV": "preview",
@@ -28,7 +29,8 @@
       "credentialsSource": "remote",
       "autoIncrement": true,
       "android": {
-        "buildType": "app-bundle"
+        "buildType": "app-bundle",
+        "image": "sdk-58"
       },
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production",

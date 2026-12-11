@@ -46,6 +46,33 @@ Run `npm run verify:ads` at any time to validate all profiles, failure guardrail
 2. `AdBannerSlot` rendered the native banner component before `MobileAds().initialize()` completed and without an `ErrorBoundary`.
 3. `preview` EAS builds had no EAS env vars and mixed test App ID with real production unit IDs that were accidentally listed in `ADMOB_TEST_IDS`.
 
+### Android SDK Versions, EAS Image & Known Harmless Gradle Warnings
+- **`expo-build-properties` (`app.json`):**
+  - `minSdkVersion: 24`
+  - `compileSdkVersion: 37` (**required** by Expo SDK 58 / AndroidX Compose AAR dependencies; pinning `36` triggers `:app:checkReleaseAarMetadata` failure with 30 AAR metadata issues). Never lower `compileSdkVersion` below the Expo SDK's required Android API level, and never suppress AAR metadata checks.
+  - `targetSdkVersion: 36` (meets Google Play's API 36 requirement while keeping runtime behavior scoped to API 36 until explicitly raised).
+  - `useLegacyPackaging: false` (keeps `.so` native libraries uncompressed and 16 KB page-aligned inside the `.aab` alongside NDK r27b and 64-bit `arm64-v8a` support).
+  - `enableMinifyInReleaseBuilds: false` + `extraProguardRules` (keeps AdMob/UMP/TurboModule classes intact).
+- **EAS Build Image (`eas.json`):** `production` and `preview` Android profiles explicitly pin `"image": "sdk-58"` (`ubuntu-26.04-jdk-17-ndk-r27b-sdk-58`), ensuring Android SDK 37, JDK 17, and NDK r27b are preinstalled on the build worker.
+- **Expected harmless Gradle warnings during EAS Release builds (do NOT "fix" by breaking config):**
+  1. **`react-native-google-mobile-ads` `android_app_id` not found in `app.json`:** Emitted by `node_modules/react-native-google-mobile-ads/android/build.gradle` for bare React Native projects. Safe to ignore because our Expo config plugin (`app.config.js`) injects `com.google.android.gms.ads.APPLICATION_ID` with `tools:replace="android:value"` directly into `AndroidManifest.xml`. Never hardcode the production App ID at the top level of `app.json`.
+  2. **`expo-modules-core` ignoring prebuilt libs (`RN 0.88.1` vs installed `0.88.2`):** `expo@58.1.2` expects `react-native@0.88.2`, while `expo-modules-core` prebuilt artifacts were compiled against `0.88.1`. Gradle automatically falls back to compiling `expo-modules-core` from source via CMake; do not downgrade React Native.
+  3. **Kotlin/Gradle deprecation warnings:** Non-blocking notices from upstream dependencies; do not confuse them with compilation failures.
+
+### Pre-Build Validation & Production AAB Command
+Before launching a production build on EAS:
+```bash
+npm run typecheck
+npm run lint
+npm run verify:ads
+npm test -- --runInBand
+eas env:exec production 'EXPO_PUBLIC_APP_ENV=production EXPO_PUBLIC_ADMOB_TEST_MODE=false npx expo config --type public'
+```
+Definitive command to build the signed Google Play `.aab`:
+```bash
+npx eas build --platform android --profile production
+```
+
 ---
 
 ## 3. Consent Management (Google UMP) & User Privacy Preferences
