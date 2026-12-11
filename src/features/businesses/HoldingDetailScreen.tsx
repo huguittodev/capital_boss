@@ -12,7 +12,7 @@ import {
   Trash2,
   Users,
   X,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {

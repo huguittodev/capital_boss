@@ -1,4 +1,4 @@
-import { CreditCard, Lock, Scale, ShieldCheck } from 'lucide-react-native';
+import { CreditCard, Lock, Scale, ShieldCheck } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 

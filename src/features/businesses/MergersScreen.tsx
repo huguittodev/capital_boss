@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Check, ChevronDown, ChevronUp, Info, Sparkles } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronUp, Info, Sparkles } from '@/components/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {

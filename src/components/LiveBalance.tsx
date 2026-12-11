@@ -1,4 +1,4 @@
-import { Wallet } from 'lucide-react-native';
+import { Wallet } from '@/components/icons';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';

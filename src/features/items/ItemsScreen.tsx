@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { ArrowUp, Car, Gem, Lock, Plane, Ship } from 'lucide-react-native';
+import { ArrowUp, Car, Gem, Lock, Plane, Ship } from '@/components/icons';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

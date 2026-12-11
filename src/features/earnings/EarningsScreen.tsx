@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { CircleDollarSign, Hand, Lock, PlaySquare, Sparkles } from 'lucide-react-native';
+import { CircleDollarSign, Hand, Lock, PlaySquare, Sparkles } from '@/components/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {

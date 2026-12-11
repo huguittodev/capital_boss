@@ -13,7 +13,7 @@ import {
   Plane,
   Shirt,
   Trophy,
-} from 'lucide-react-native';
+} from '@/components/icons';
 
 import type { SectorId } from '@/engine';
 

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Award, CreditCard } from 'lucide-react-native';
+import { Award, CreditCard } from '@/components/icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';

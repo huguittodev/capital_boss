@@ -1,4 +1,4 @@
-import { Tv } from 'lucide-react-native';
+import { Tv } from '@/components/icons';
 import { Component, type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, Text, View } from 'react-native';

@@ -1,4 +1,4 @@
-import { Award, CheckCircle2, Clock, Lock, Rocket, Sparkles } from 'lucide-react-native';
+import { Award, CheckCircle2, Clock, Lock, Rocket, Sparkles } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 

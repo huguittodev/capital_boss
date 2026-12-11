@@ -1,4 +1,4 @@
-import { AlertTriangle, Wallet, X } from 'lucide-react-native';
+import { AlertTriangle, Wallet, X } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 

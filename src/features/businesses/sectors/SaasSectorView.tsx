@@ -1,4 +1,4 @@
-import { CheckCircle2, Info, Zap } from 'lucide-react-native';
+import { CheckCircle2, Info, Zap } from '@/components/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';

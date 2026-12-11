@@ -34,7 +34,7 @@ import {
   TrendingUp,
   Trophy,
   Zap,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';

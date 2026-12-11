@@ -7,7 +7,7 @@ import {
   LayoutGrid,
   PlaySquare,
   Trash2,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';

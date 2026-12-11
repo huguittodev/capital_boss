@@ -1,4 +1,4 @@
-import { Building2, Coins, PlayCircle, Sparkles, TrendingUp } from 'lucide-react-native';
+import { Building2, Coins, PlayCircle, Sparkles, TrendingUp } from '@/components/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';

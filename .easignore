@@ -1,0 +1,35 @@
+# Dependencies & build artifacts (mirrors .gitignore)
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.keystore
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+.env
+.env*.local
+!.env.example
+*.tsbuildinfo
+example
+/ios
+/android
+credentials.json
+
+# Non-runtime repository files excluded from EAS build archives
+marketing/
+docs/
+tests/
+scripts/*.py
+scripts/simulate-*.ts

@@ -1,4 +1,4 @@
-import { CheckCircle2, Trash2, Trophy } from 'lucide-react-native';
+import { CheckCircle2, Trash2, Trophy } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 

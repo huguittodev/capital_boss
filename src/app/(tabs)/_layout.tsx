@@ -5,7 +5,7 @@ import {
   LayoutGrid,
   TrendingUp,
   UserCircle2,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ColorValue, StyleSheet, Text, View } from 'react-native';

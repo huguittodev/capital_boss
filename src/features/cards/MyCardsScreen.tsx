@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Award, CheckCircle2, Lock } from 'lucide-react-native';
+import { Award, CheckCircle2, Lock } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 

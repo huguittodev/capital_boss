@@ -23,7 +23,7 @@ import {
   UserCircle2,
   Volume2,
   VolumeX,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {

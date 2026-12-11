@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, Flame, Gift, Info } from 'lucide-react-native';
+import { CheckCircle2, Clock, Flame, Gift, Info } from '@/components/icons';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

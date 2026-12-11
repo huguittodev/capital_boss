@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { ArrowRight, CheckCircle2, Crown, Gem, Shield } from 'lucide-react-native';
+import { ArrowRight, CheckCircle2, Crown, Gem, Shield } from '@/components/icons';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

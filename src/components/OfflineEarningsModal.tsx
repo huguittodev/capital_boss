@@ -1,4 +1,4 @@
-import { Clock, Coins, PlaySquare } from 'lucide-react-native';
+import { Clock, Coins, PlaySquare } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 

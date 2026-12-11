@@ -1,11 +1,12 @@
-import type { ComponentType, ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, {
+import { type ComponentType, type ReactNode, useEffect, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  Dimensions,
   Easing,
-  FadeIn,
-  SlideInRight,
-  useReducedMotion,
-} from 'react-native-reanimated';
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { colors, durations } from '@/theme';
 
@@ -16,22 +17,55 @@ interface SlideFromRightOverlayProps {
 }
 
 export function SlideFromRightOverlay({ children }: SlideFromRightOverlayProps) {
-  const reducedMotion = useReducedMotion();
+  const [scrimOpacity] = useState(() => new Animated.Value(0));
+  const [translateX] = useState(() => new Animated.Value(Dimensions.get('window').width));
+
+  useEffect(() => {
+    let active = true;
+    let running: Animated.CompositeAnimation | null = null;
+
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reducedMotion) => {
+        if (!active) {
+          return;
+        }
+        if (reducedMotion) {
+          scrimOpacity.setValue(1);
+          translateX.setValue(0);
+          return;
+        }
+
+        running = Animated.parallel([
+          Animated.timing(scrimOpacity, {
+            toValue: 1,
+            duration: durations.immediate,
+            useNativeDriver: true,
+          }),
+          Animated.timing(translateX, {
+            toValue: 0,
+            duration: SLIDE_DURATION_MS,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }),
+        ]);
+        running.start();
+      });
+
+    return () => {
+      active = false;
+      running?.stop();
+    };
+  }, [scrimOpacity, translateX]);
 
   return (
     <View style={styles.root}>
       <Animated.View
         pointerEvents="none"
-        entering={reducedMotion ? undefined : FadeIn.duration(durations.immediate)}
-        style={styles.scrim}
+        style={[styles.scrim, { opacity: scrimOpacity }]}
       />
       <Animated.View
-        entering={
-          reducedMotion
-            ? undefined
-            : SlideInRight.duration(SLIDE_DURATION_MS).easing(Easing.out(Easing.cubic))
-        }
-        style={styles.sheet}
+        style={[styles.sheet, { transform: [{ translateX }] }]}
       >
         {children}
       </Animated.View>

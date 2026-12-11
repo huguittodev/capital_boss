@@ -6,8 +6,8 @@ import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-na
 
 import { colors } from '@/theme';
 
-const STUDIO_LOGO_IMAGE = require('../../assets/images/branding/studio-logo.png');
-const LOADING_SCREEN_IMAGE = require('../../assets/images/branding/loading-screen.png');
+const STUDIO_LOGO_IMAGE = require('../../assets/images/branding/studio-logo.webp');
+const LOADING_SCREEN_IMAGE = require('../../assets/images/branding/loading-screen.webp');
 
 const STUDIO_BACKDROP_COLOR = '#000000';
 const MIN_LOADING_PHASE_MS = 1200;

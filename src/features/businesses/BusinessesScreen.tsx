@@ -23,7 +23,7 @@ import {
   Shirt,
   Trophy,
   Wallet,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

@@ -1,4 +1,4 @@
-import { Building, CheckCircle2, Clock, HardHat, Lock } from 'lucide-react-native';
+import { Building, CheckCircle2, Clock, HardHat, Lock } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 

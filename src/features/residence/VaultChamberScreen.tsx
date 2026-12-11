@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, ArrowUpCircle, Gem, Shield, TrendingDown, TrendingUp } from 'lucide-react-native';
+import { ArrowLeft, ArrowUpCircle, Gem, Shield, TrendingDown, TrendingUp } from '@/components/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {

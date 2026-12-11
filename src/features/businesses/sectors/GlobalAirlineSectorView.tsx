@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   UserCheck,
   Wrench,
-} from 'lucide-react-native';
+} from '@/components/icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';

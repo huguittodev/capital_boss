@@ -176,7 +176,7 @@ const MUSIC_FADE_STEP_MS = 100;
 const CROSSFADE_LEAD_SECONDS = 2.0;
 const MUSIC_RESUME_VERIFY_DELAY_MS = 350;
 
-const BRAND_INTRO_SOURCE = require('../../assets/audio/brand/wildmind_intro.wav') as number;
+const BRAND_INTRO_SOURCE = require('../../assets/audio/brand/wildmind_intro.m4a') as number;
 
 const TAP_MONEY_SOURCES: readonly number[] = [
   require('../../assets/audio/sfx/economy/tap_money_1.wav') as number,
@@ -200,25 +200,25 @@ export const MUSIC_TRACKS: readonly MusicTrackDescriptor[] = [
     id: 'obsidian_horizon',
     title: 'Obsidian Horizon',
     bpm: 82,
-    source: require('../../assets/audio/music/obsidian_horizon.wav') as number,
+    source: require('../../assets/audio/music/obsidian_horizon.m4a') as number,
   },
   {
     id: 'midnight_capital',
     title: 'Midnight Capital',
     bpm: 86,
-    source: require('../../assets/audio/music/midnight_capital.wav') as number,
+    source: require('../../assets/audio/music/midnight_capital.m4a') as number,
   },
   {
     id: 'glass_tower',
     title: 'Glass Tower',
     bpm: 80,
-    source: require('../../assets/audio/music/glass_tower.wav') as number,
+    source: require('../../assets/audio/music/glass_tower.m4a') as number,
   },
   {
     id: 'velvet_boardroom',
     title: 'Velvet Boardroom',
     bpm: 90,
-    source: require('../../assets/audio/music/velvet_boardroom.wav') as number,
+    source: require('../../assets/audio/music/velvet_boardroom.m4a') as number,
   },
 ];
 
@@ -259,59 +259,59 @@ const LEGACY_SFX_ALIASES: Readonly<
 };
 
 const NON_TAP_SFX_SOURCES: Readonly<Record<CanonicalNonTapSfxKey, readonly number[]>> = {
-  ui_confirm: [require('../../assets/audio/sfx/ui/ui_confirm.wav') as number],
-  ui_cancel: [require('../../assets/audio/sfx/ui/ui_cancel.wav') as number],
-  ui_error: [require('../../assets/audio/sfx/ui/ui_error.wav') as number],
+  ui_confirm: [require('../../assets/audio/sfx/ui/ui_confirm.m4a') as number],
+  ui_cancel: [require('../../assets/audio/sfx/ui/ui_cancel.m4a') as number],
+  ui_error: [require('../../assets/audio/sfx/ui/ui_error.m4a') as number],
 
   purchase_success: [
-    require('../../assets/audio/sfx/economy/purchase_success_1.wav') as number,
-    require('../../assets/audio/sfx/economy/purchase_success_2.wav') as number,
-    require('../../assets/audio/sfx/economy/purchase_success_3.wav') as number,
+    require('../../assets/audio/sfx/economy/purchase_success_1.m4a') as number,
+    require('../../assets/audio/sfx/economy/purchase_success_2.m4a') as number,
+    require('../../assets/audio/sfx/economy/purchase_success_3.m4a') as number,
   ],
   sale_success: [
-    require('../../assets/audio/sfx/economy/sale_success_1.wav') as number,
-    require('../../assets/audio/sfx/economy/sale_success_2.wav') as number,
-    require('../../assets/audio/sfx/economy/sale_success_3.wav') as number,
+    require('../../assets/audio/sfx/economy/sale_success_1.m4a') as number,
+    require('../../assets/audio/sfx/economy/sale_success_2.m4a') as number,
+    require('../../assets/audio/sfx/economy/sale_success_3.m4a') as number,
   ],
-  investment_buy: [require('../../assets/audio/sfx/economy/investment_buy.wav') as number],
-  investment_sell: [require('../../assets/audio/sfx/economy/investment_sell.wav') as number],
-  insufficient_funds: [require('../../assets/audio/sfx/economy/insufficient_funds.wav') as number],
-  offline_income_claim: [require('../../assets/audio/sfx/economy/offline_income_claim.wav') as number],
-  tap_upgrade: [require('../../assets/audio/sfx/economy/tap_upgrade.wav') as number],
-  income_boost: [require('../../assets/audio/sfx/economy/income_boost.wav') as number],
+  investment_buy: [require('../../assets/audio/sfx/economy/investment_buy.m4a') as number],
+  investment_sell: [require('../../assets/audio/sfx/economy/investment_sell.m4a') as number],
+  insufficient_funds: [require('../../assets/audio/sfx/economy/insufficient_funds.m4a') as number],
+  offline_income_claim: [require('../../assets/audio/sfx/economy/offline_income_claim.m4a') as number],
+  tap_upgrade: [require('../../assets/audio/sfx/economy/tap_upgrade.m4a') as number],
+  income_boost: [require('../../assets/audio/sfx/economy/income_boost.m4a') as number],
   rewarded_ad_success: [
-    require('../../assets/audio/sfx/economy/rewarded_ad_success_1.wav') as number,
-    require('../../assets/audio/sfx/economy/rewarded_ad_success_2.wav') as number,
-    require('../../assets/audio/sfx/economy/rewarded_ad_success_3.wav') as number,
+    require('../../assets/audio/sfx/economy/rewarded_ad_success_1.m4a') as number,
+    require('../../assets/audio/sfx/economy/rewarded_ad_success_2.m4a') as number,
+    require('../../assets/audio/sfx/economy/rewarded_ad_success_3.m4a') as number,
   ],
 
-  business_open: [require('../../assets/audio/sfx/business/business_open.wav') as number],
+  business_open: [require('../../assets/audio/sfx/business/business_open.m4a') as number],
   business_upgrade: [
-    require('../../assets/audio/sfx/business/business_upgrade_1.wav') as number,
-    require('../../assets/audio/sfx/business/business_upgrade_2.wav') as number,
-    require('../../assets/audio/sfx/business/business_upgrade_3.wav') as number,
+    require('../../assets/audio/sfx/business/business_upgrade_1.m4a') as number,
+    require('../../assets/audio/sfx/business/business_upgrade_2.m4a') as number,
+    require('../../assets/audio/sfx/business/business_upgrade_3.m4a') as number,
   ],
-  employee_hire: [require('../../assets/audio/sfx/business/employee_hire.wav') as number],
-  project_started: [require('../../assets/audio/sfx/business/project_started.wav') as number],
-  project_completed: [require('../../assets/audio/sfx/business/project_completed.wav') as number],
-  product_launch: [require('../../assets/audio/sfx/business/product_launch.wav') as number],
-  contract_signed: [require('../../assets/audio/sfx/business/contract_signed.wav') as number],
-  holding_created: [require('../../assets/audio/sfx/business/holding_created.wav') as number],
-  ecosystem_link_created: [require('../../assets/audio/sfx/business/ecosystem_link_created.wav') as number],
-  auction_won: [require('../../assets/audio/sfx/business/auction_won.wav') as number],
-  tournament_win: [require('../../assets/audio/sfx/business/tournament_win.wav') as number],
+  employee_hire: [require('../../assets/audio/sfx/business/employee_hire.m4a') as number],
+  project_started: [require('../../assets/audio/sfx/business/project_started.m4a') as number],
+  project_completed: [require('../../assets/audio/sfx/business/project_completed.m4a') as number],
+  product_launch: [require('../../assets/audio/sfx/business/product_launch.m4a') as number],
+  contract_signed: [require('../../assets/audio/sfx/business/contract_signed.m4a') as number],
+  holding_created: [require('../../assets/audio/sfx/business/holding_created.m4a') as number],
+  ecosystem_link_created: [require('../../assets/audio/sfx/business/ecosystem_link_created.m4a') as number],
+  auction_won: [require('../../assets/audio/sfx/business/auction_won.m4a') as number],
+  tournament_win: [require('../../assets/audio/sfx/business/tournament_win.m4a') as number],
 
-  vehicle_purchase: [require('../../assets/audio/sfx/assets/vehicle_purchase.wav') as number],
-  luxury_purchase: [require('../../assets/audio/sfx/assets/luxury_purchase.wav') as number],
-  residence_purchase: [require('../../assets/audio/sfx/assets/residence_purchase.wav') as number],
-  vault_open: [require('../../assets/audio/sfx/assets/vault_open.wav') as number],
-  metal_purchase: [require('../../assets/audio/sfx/assets/metal_purchase.wav') as number],
-  collectible_obtained: [require('../../assets/audio/sfx/assets/collectible_obtained.wav') as number],
+  vehicle_purchase: [require('../../assets/audio/sfx/assets/vehicle_purchase.m4a') as number],
+  luxury_purchase: [require('../../assets/audio/sfx/assets/luxury_purchase.m4a') as number],
+  residence_purchase: [require('../../assets/audio/sfx/assets/residence_purchase.m4a') as number],
+  vault_open: [require('../../assets/audio/sfx/assets/vault_open.m4a') as number],
+  metal_purchase: [require('../../assets/audio/sfx/assets/metal_purchase.m4a') as number],
+  collectible_obtained: [require('../../assets/audio/sfx/assets/collectible_obtained.m4a') as number],
 
-  rank_up: [require('../../assets/audio/sfx/progression/rank_up.wav') as number],
-  milestone_completed: [require('../../assets/audio/sfx/progression/milestone_completed.wav') as number],
-  crisis_warning: [require('../../assets/audio/sfx/progression/crisis_warning.wav') as number],
-  crisis_resolved: [require('../../assets/audio/sfx/progression/crisis_resolved.wav') as number],
+  rank_up: [require('../../assets/audio/sfx/progression/rank_up.m4a') as number],
+  milestone_completed: [require('../../assets/audio/sfx/progression/milestone_completed.m4a') as number],
+  crisis_warning: [require('../../assets/audio/sfx/progression/crisis_warning.m4a') as number],
+  crisis_resolved: [require('../../assets/audio/sfx/progression/crisis_resolved.m4a') as number],
 };
 
 const SFX_BASE_GAINS: Readonly<Record<CanonicalNonTapSfxKey | 'tap_money', number>> = {

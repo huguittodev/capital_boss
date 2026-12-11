@@ -1,4 +1,4 @@
-import { Brain, CheckCircle2, Clock, Cpu, Lock, ShieldCheck } from 'lucide-react-native';
+import { Brain, CheckCircle2, Clock, Cpu, Lock, ShieldCheck } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 

@@ -1,4 +1,4 @@
-import { Lock, Shirt, Sparkles } from 'lucide-react-native';
+import { Lock, Shirt, Sparkles } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
