@@ -241,17 +241,14 @@ export function InvestingScreen() {
             style={({ pressed }) => [styles.bannerWrap, pressed && styles.pressed]}
           >
             <LinearGradient
-              colors={['#1D1631', '#14141A']}
+              colors={['#17171D', '#121216']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.marketBanner}
             >
-              <View style={styles.bannerCopy}>
-                <Text style={styles.bannerTitle}>{t('investing.stockMarket')}</Text>
-                <Text style={styles.bannerSub}>{t('investing.stockMarketSub')}</Text>
-              </View>
+              <Text style={styles.bannerTitle}>{t('investing.stockMarket')}</Text>
               <View style={styles.marketChevronBox}>
-                <ChevronRight size={20} color={colors.primaryAccent} />
+                <ChevronRight size={18} color={colors.textSecondary} />
               </View>
             </LinearGradient>
           </Pressable>
@@ -259,24 +256,22 @@ export function InvestingScreen() {
           {topDividendStock ? (
             <View style={styles.featureSection}>
               <View style={styles.featureHeaderRow}>
-                <Scale size={20} color={colors.information} />
+                <Scale size={17} color={colors.textSecondary} />
                 <Text style={styles.featureHeading}>{t('investing.stableIncome')}</Text>
               </View>
-              <Text style={styles.featureSub}>{t('investing.stableIncomeSub')}</Text>
 
               <View style={styles.featureRow}>
                 <Pressable
                   onPress={() => router.push(`/investing/stock/${topDividendStock.id}`)}
                   style={({ pressed }) => [
                     styles.featureAssetTile,
-                    styles.featureAssetInfoTone,
                     pressed && styles.pressed,
                   ]}
                 >
                   <BrandLogo
                     id={topDividendStock.id}
                     kind="stock"
-                    size={42}
+                    size={40}
                     fallbackColor={topDividendStock.accentColor}
                     fallbackLabel={topDividendStock.ticker}
                   />
@@ -284,7 +279,7 @@ export function InvestingScreen() {
                     <Text style={styles.featureAssetName} numberOfLines={1}>
                       {topDividendStock.name}
                     </Text>
-                    <Text style={[styles.featureAssetPct, { color: colors.information }]}>
+                    <Text style={styles.featureAssetPct}>
                       {(topDividendStock.dividendHourlyRate * 100).toFixed(2)}%
                     </Text>
                   </View>
@@ -318,7 +313,7 @@ export function InvestingScreen() {
                     }
                     hitSlop={8}
                   >
-                    <Text style={[styles.showAllText, { color: colors.information }]}>
+                    <Text style={styles.showAllText}>
                       {t('investing.showAll')} →
                     </Text>
                   </Pressable>
@@ -330,24 +325,22 @@ export function InvestingScreen() {
           {topGrowthStock ? (
             <View style={styles.featureSection}>
               <View style={styles.featureHeaderRow}>
-                <Flame size={20} color={colors.warning} />
+                <Flame size={17} color={colors.textSecondary} />
                 <Text style={styles.featureHeading}>{t('investing.growthPotential')}</Text>
               </View>
-              <Text style={styles.featureSub}>{t('investing.growthPotentialSub')}</Text>
 
               <View style={styles.featureRow}>
                 <Pressable
                   onPress={() => router.push(`/investing/stock/${topGrowthStock.id}`)}
                   style={({ pressed }) => [
                     styles.featureAssetTile,
-                    styles.featureAssetWarningTone,
                     pressed && styles.pressed,
                   ]}
                 >
                   <BrandLogo
                     id={topGrowthStock.id}
                     kind="stock"
-                    size={42}
+                    size={40}
                     fallbackColor={topGrowthStock.accentColor}
                     fallbackLabel={topGrowthStock.ticker}
                   />
@@ -355,8 +348,8 @@ export function InvestingScreen() {
                     <Text style={styles.featureAssetName} numberOfLines={1}>
                       {topGrowthStock.name}
                     </Text>
-                    <Text style={[styles.featureAssetPct, { color: colors.warning }]}>
-                      {growthUpsidePct}%
+                    <Text style={styles.featureAssetPct}>
+                      +{growthUpsidePct}%
                     </Text>
                   </View>
                 </Pressable>
@@ -389,7 +382,7 @@ export function InvestingScreen() {
                     }
                     hitSlop={8}
                   >
-                    <Text style={[styles.showAllText, { color: colors.warning }]}>
+                    <Text style={styles.showAllText}>
                       {t('investing.showAll')} →
                     </Text>
                   </Pressable>
@@ -443,7 +436,6 @@ export function InvestingScreen() {
                     </View>
                   ) : null}
                 </View>
-                <Text style={styles.realEstateCardSub}>{t('investing.realEstateSub')}</Text>
               </View>
             </Pressable>
 
@@ -470,7 +462,6 @@ export function InvestingScreen() {
                     </View>
                   ) : null}
                 </View>
-                <Text style={styles.realEstateCardSub}>{t('investing.myPropertiesSub')}</Text>
               </View>
             </Pressable>
           </View>
@@ -718,54 +709,42 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     overflow: 'hidden',
     borderWidth: borderWidths.hairline,
-    borderColor: colors.primaryBorder,
+    borderColor: colors.border,
   },
   marketBanner: {
     paddingHorizontal: spacing.lg,
-    paddingVertical: 18,
+    paddingVertical: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  bannerCopy: {
-    gap: 3,
-    flex: 1,
-  },
   bannerTitle: {
-    ...typography.h2,
+    ...typography.h3,
     color: colors.textPrimary,
   },
-  bannerSub: {
-    ...typography.secondary,
-    color: colors.textSecondary,
-  },
   marketChevronBox: {
-    width: 34,
-    height: 34,
+    width: 32,
+    height: 32,
     borderRadius: radii.md,
-    backgroundColor: colors.primarySubtle,
+    backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.primaryBorder,
+    borderColor: colors.borderSubtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
   featureSection: {
-    gap: spacing.xs,
+    gap: spacing.sm,
     marginTop: spacing.xs,
   },
   featureHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   featureHeading: {
-    ...typography.h3,
-    color: colors.textPrimary,
-  },
-  featureSub: {
     ...typography.secondary,
     color: colors.textSecondary,
-    marginBottom: spacing.xs,
+    fontFamily: fontFamilies.semibold,
   },
   featureRow: {
     flexDirection: 'row',
@@ -784,13 +763,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     borderRadius: radii.md,
-    borderLeftWidth: 3,
-  },
-  featureAssetInfoTone: {
-    borderLeftColor: colors.information,
-  },
-  featureAssetWarningTone: {
-    borderLeftColor: colors.warning,
   },
   featureAssetInfo: {
     flex: 1,
@@ -802,45 +774,48 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   featureAssetPct: {
-    ...typography.bodyMedium,
+    ...typography.caption,
+    color: colors.successAccent,
+    fontFamily: fontFamilies.semibold,
     ...financialStyles.tabularValue,
   },
   featureActionCol: {
-    width: 104,
+    width: 100,
     flexShrink: 0,
     alignItems: 'center',
     gap: spacing.xs,
   },
   featureBuyPrimaryBtn: {
     width: '100%',
-    minHeight: 42,
-    backgroundColor: colors.primary,
+    minHeight: 40,
+    backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.primaryBorder,
+    borderColor: colors.borderStrong,
     borderRadius: radii.md,
-    paddingVertical: 10,
+    paddingVertical: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
   featureBuySecondaryBtn: {
     width: '100%',
-    minHeight: 42,
+    minHeight: 40,
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.warningBorder,
+    borderColor: colors.borderStrong,
     borderRadius: radii.md,
-    paddingVertical: 10,
+    paddingVertical: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
   featureBuyBtnText: {
-    ...typography.bodyMedium,
-    color: colors.textOnPrimary,
+    ...typography.secondary,
+    color: colors.textPrimary,
     fontFamily: fontFamilies.semibold,
   },
   showAllText: {
     ...typography.caption,
-    fontFamily: fontFamilies.semibold,
+    color: colors.textMuted,
+    fontFamily: fontFamilies.medium,
   },
   realEstateBody: {
     flex: 1,
@@ -905,17 +880,11 @@ const styles = StyleSheet.create({
     ...typography.h1,
     fontSize: 22,
     color: colors.textPrimary,
-    marginBottom: 4,
-  },
-  realEstateCardSub: {
-    ...typography.secondary,
-    color: colors.textSecondary,
-    maxWidth: '88%',
   },
   cryptoHeroCard: {
     borderRadius: radii.xl,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.primaryBorder,
+    borderColor: colors.border,
     padding: spacing.lg,
     minHeight: 160,
     justifyContent: 'space-between',

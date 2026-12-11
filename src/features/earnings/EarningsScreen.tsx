@@ -358,16 +358,21 @@ export function EarningsScreen() {
           ]}
         >
           <View style={styles.adBoostLeft}>
-            <PlaySquare size={17} color={colors.successAccent} />
-            <Text style={styles.adBoostBadge}>{t('ads.adLabel')}</Text>
+            <PlaySquare size={16} color={tapBoostActive ? colors.successAccent : colors.textSecondary} />
+            <Text style={[styles.adBoostBadge, tapBoostActive && styles.adBoostBadgeActive]}>
+              {t('ads.adLabel')}
+            </Text>
           </View>
           <View style={styles.adBoostDivider} />
-          <CircleDollarSign size={20} color={colors.successAccent} />
+          <CircleDollarSign size={18} color={tapBoostActive ? colors.successAccent : colors.textSecondary} />
           <View style={styles.adBoostMeta}>
             <Text style={styles.adBoostAmount} numberOfLines={1}>
               {formatMoney(boostedPreview, i18n.language, { compact: true })}
             </Text>
-            <Text style={styles.adBoostCaption} numberOfLines={1}>
+            <Text
+              style={[styles.adBoostCaption, tapBoostActive && styles.adBoostCaptionActive]}
+              numberOfLines={1}
+            >
               {adWatchingPlacement === 'tap_boost_30s'
                 ? t('ads.loadingAd')
                 : tapBoostActive
@@ -499,7 +504,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   progressTrack: {
-    height: 6,
+    height: 4,
     borderRadius: radii.full,
     backgroundColor: colors.surfaceInteractive,
     overflow: 'hidden',
@@ -560,19 +565,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   tapEmblem: {
-    width: 84,
-    height: 84,
+    width: 78,
+    height: 78,
     borderRadius: radii.xl,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.borderStrong,
+    borderColor: colors.borderSubtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tapHint: {
-    ...typography.secondary,
+    ...typography.caption,
     width: '100%',
     color: colors.textMuted,
+    opacity: 0.82,
     textAlign: 'center',
   },
   particlePill: {
@@ -597,13 +603,13 @@ const styles = StyleSheet.create({
     marginTop: -spacing.md,
     marginBottom: spacing.sm,
     zIndex: 4,
-    minHeight: 52,
+    minHeight: 50,
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.successBorder,
+    borderColor: colors.border,
     borderRadius: radii.lg,
     paddingHorizontal: spacing.md,
-    paddingVertical: 10,
+    paddingVertical: 9,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -611,7 +617,7 @@ const styles = StyleSheet.create({
   },
   adBoostPillActive: {
     backgroundColor: colors.successSubtle,
-    borderColor: colors.success,
+    borderColor: colors.successBorder,
   },
   adBoostLeft: {
     alignItems: 'center',
@@ -619,12 +625,15 @@ const styles = StyleSheet.create({
   },
   adBoostBadge: {
     ...typography.micro,
+    color: colors.textMuted,
+  },
+  adBoostBadgeActive: {
     color: colors.successAccent,
   },
   adBoostDivider: {
     width: 1,
-    height: 28,
-    backgroundColor: colors.borderStrong,
+    height: 26,
+    backgroundColor: colors.borderSubtle,
   },
   adBoostMeta: {
     flex: 1,
@@ -637,6 +646,9 @@ const styles = StyleSheet.create({
   },
   adBoostCaption: {
     ...typography.caption,
+    color: colors.textMuted,
+  },
+  adBoostCaptionActive: {
     color: colors.successAccent,
   },
 });

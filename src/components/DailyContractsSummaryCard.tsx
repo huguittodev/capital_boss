@@ -81,14 +81,12 @@ export const DailyContractsSummaryCard = memo(function DailyContractsSummaryCard
       >
         <View style={styles.topRow}>
           <View style={styles.titleLeft}>
-            <View style={styles.iconBox}>
-              <CalendarCheck size={15} color={colors.primaryAccent} />
-            </View>
+            <CalendarCheck size={14} color={colors.textMuted} />
             <Text style={styles.title} numberOfLines={1}>
               {t('contracts.summaryCard.title')}
             </Text>
           </View>
-          <ChevronRight size={16} color={colors.textMuted} />
+          <ChevronRight size={15} color={colors.textMuted} />
         </View>
         <Text style={styles.loadingText} numberOfLines={1}>
           {t('contracts.summaryCard.loading')}
@@ -109,12 +107,10 @@ export const DailyContractsSummaryCard = memo(function DailyContractsSummaryCard
         pressed && styles.pressed,
       ]}
     >
-      {/* Top Row: Icon + Title + Completion + Streak + Chevron */}
+      {/* Top Row: Icon + Title + Streak + Chevron */}
       <View style={styles.topRow}>
         <View style={styles.titleLeft}>
-          <View style={[styles.iconBox, isClaimable && styles.iconBoxClaimable]}>
-            <CalendarCheck size={15} color={colors.primaryAccent} />
-          </View>
+          <CalendarCheck size={14} color={isClaimable ? colors.successAccent : colors.textMuted} />
           <Text style={styles.title} numberOfLines={1}>
             {t('contracts.summaryCard.title')}
           </Text>
@@ -123,7 +119,7 @@ export const DailyContractsSummaryCard = memo(function DailyContractsSummaryCard
 
         <View style={styles.topRight}>
           <View style={styles.streakPill}>
-            <Flame size={11} color={colors.prestige} />
+            <Flame size={11} color={colors.textMuted} />
             <Text style={styles.streakText} numberOfLines={1}>
               {t('contracts.summaryCard.streakShort', { days: summary.streakDays })}
             </Text>
@@ -176,18 +172,18 @@ export const DailyContractsSummaryCard = memo(function DailyContractsSummaryCard
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: spacing.lg,
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.border,
+    borderColor: colors.borderSubtle,
     borderRadius: radii.lg,
     paddingHorizontal: spacing.md,
-    paddingVertical: 10,
+    paddingVertical: 9,
     gap: 6,
   },
   cardClaimable: {
     backgroundColor: colors.surfaceElevated,
-    borderColor: colors.primaryBorder,
+    borderColor: colors.borderStrong,
   },
   topRow: {
     flexDirection: 'row',
@@ -198,35 +194,21 @@ const styles = StyleSheet.create({
   titleLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 6,
     flex: 1,
     minWidth: 0,
   },
-  iconBox: {
-    width: 24,
-    height: 24,
-    borderRadius: radii.xs,
-    backgroundColor: colors.primarySubtle,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.primaryBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconBoxClaimable: {
-    backgroundColor: colors.primarySubtle,
-    borderColor: colors.primaryAccent,
-  },
   title: {
-    ...typography.secondary,
-    color: colors.textPrimary,
+    ...typography.caption,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.semibold,
     flexShrink: 1,
   },
   readyDot: {
-    width: 7,
-    height: 7,
+    width: 6,
+    height: 6,
     borderRadius: radii.full,
-    backgroundColor: colors.primaryAccent,
+    backgroundColor: colors.successAccent,
   },
   topRight: {
     flexDirection: 'row',
@@ -238,20 +220,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.border,
-    borderRadius: radii.full,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
   },
   streakText: {
     ...typography.micro,
-    color: colors.prestige,
+    color: colors.textMuted,
     ...financialStyles.tabularValue,
   },
   track: {
-    height: 5,
+    height: 3.5,
     borderRadius: radii.full,
     backgroundColor: colors.surfaceInteractive,
     overflow: 'hidden',
@@ -269,12 +247,12 @@ const styles = StyleSheet.create({
   rewardText: {
     ...typography.caption,
     ...financialStyles.positiveText,
-    fontFamily: fontFamilies.bold,
+    fontFamily: fontFamilies.semibold,
     flexShrink: 1,
   },
   progressText: {
-    ...typography.caption,
-    color: colors.textSecondary,
+    ...typography.micro,
+    color: colors.textMuted,
     ...financialStyles.tabularValue,
     flexShrink: 1,
   },

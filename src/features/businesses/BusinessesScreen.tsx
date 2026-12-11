@@ -398,7 +398,7 @@ const IncomeBoostBar = memo(function IncomeBoostBar() {
       ]}
     >
       <View style={styles.incomeAdLeft}>
-        <PlaySquare size={15} color={active ? colors.successAccent : colors.primaryAccent} />
+        <PlaySquare size={14} color={active ? colors.successAccent : colors.textSecondary} />
         <Text style={[styles.incomeAdLabel, active && styles.incomeAdLabelActive]}>
           {t('ads.adLabel')}
         </Text>
@@ -611,21 +611,16 @@ export function BusinessesScreen() {
         </Pressable>
       </View>
 
-      {/* Live Capital Chronicle & Macro Cycle Ticker (2 clean lines) */}
+      {/* Live Capital Chronicle & Macro Cycle Ticker (minimal single line) */}
       <Pressable
         onPress={() => router.push('/newspaper')}
         style={({ pressed }) => [styles.newspaperTicker, pressed && styles.pressed]}
       >
         <View style={styles.tickerLeft}>
-          <Newspaper size={17} color={colors.primaryAccent} />
-          <View style={styles.companyMeta}>
-            <Text style={styles.tickerPhase} numberOfLines={1}>
-              {t(`economy.cycles.${economy.cyclePhase}.name`)}
-            </Text>
-            <Text style={styles.tickerImpact} numberOfLines={1}>
-              {t(`economy.cycles.${economy.cyclePhase}.impact`)}
-            </Text>
-          </View>
+          <Newspaper size={15} color={colors.textMuted} />
+          <Text style={styles.tickerPhase} numberOfLines={1}>
+            {t(`economy.cycles.${economy.cyclePhase}.name`)}
+          </Text>
         </View>
         <View style={styles.tickerRight}>
           {economy.activeEvents.length > 0 ? (
@@ -633,26 +628,21 @@ export function BusinessesScreen() {
               <Text style={styles.eventCountText}>{economy.activeEvents.length}</Text>
             </View>
           ) : null}
-          <ChevronRight size={17} color={colors.textMuted} />
+          <ChevronRight size={16} color={colors.textMuted} />
         </View>
       </Pressable>
 
-      {/* Pending Executive Crisis Alert (Obsidian surface + 3px warning left accent) */}
+      {/* Pending Executive Crisis Alert (minimal single line) */}
       {pendingCrisis ? (
         <Pressable
           onPress={() => setCrisisModalVisible(true)}
           style={({ pressed }) => [styles.crisisAlertCard, pressed && styles.pressed]}
         >
           <View style={styles.tickerLeft}>
-            <AlertTriangle size={17} color={colors.warning} />
-            <View style={styles.companyMeta}>
-              <Text style={styles.crisisAlertTitle} numberOfLines={1}>
-                {t('newspaper.crisisBannerTitle')}
-              </Text>
-              <Text style={styles.companySector} numberOfLines={1}>
-                {t(pendingCrisis.titleKey)}
-              </Text>
-            </View>
+            <AlertTriangle size={15} color={colors.warning} />
+            <Text style={styles.crisisAlertTitle} numberOfLines={1}>
+              {t('newspaper.crisisBannerTitle')}
+            </Text>
           </View>
           <Text style={styles.crisisAlertCta}>{t('newspaper.crisisBannerAction')}</Text>
         </Pressable>
@@ -825,21 +815,21 @@ const styles = StyleSheet.create({
   },
   incomeAdLabel: {
     ...typography.caption,
-    color: colors.primaryAccent,
-    fontFamily: fontFamilies.bold,
+    color: colors.textSecondary,
+    fontFamily: fontFamilies.semibold,
   },
   incomeAdLabelActive: {
     color: colors.successAccent,
   },
   incomeAdDivider: {
     width: 1,
-    height: 14,
-    backgroundColor: colors.borderStrong,
+    height: 12,
+    backgroundColor: colors.borderSubtle,
   },
   incomeAdText: {
     ...typography.caption,
-    color: colors.primaryAccent,
-    fontFamily: fontFamilies.semibold,
+    color: colors.textMuted,
+    fontFamily: fontFamilies.medium,
     flexShrink: 1,
   },
   incomeAdTextActive: {
@@ -1071,7 +1061,7 @@ const styles = StyleSheet.create({
   },
   stageSummaryText: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: colors.textMuted,
     ...financialStyles.tabularValue,
   },
   cardPendingPill: {
@@ -1109,7 +1099,7 @@ const styles = StyleSheet.create({
   },
   companySector: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: colors.textMuted,
   },
   companyNet: {
     ...typography.bodyMedium,
@@ -1120,7 +1110,7 @@ const styles = StyleSheet.create({
   },
   subMetric: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: colors.textMuted,
   },
   activeProjectTag: {
     ...typography.caption,
@@ -1143,10 +1133,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
+    borderColor: colors.borderSubtle,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 9,
+    paddingVertical: 10,
   },
   tickerLeft: {
     flexDirection: 'row',
@@ -1157,13 +1147,11 @@ const styles = StyleSheet.create({
   },
   tickerPhase: {
     ...typography.secondary,
-    fontSize: 13.5,
-    color: colors.textPrimary,
-    fontFamily: fontFamilies.semibold,
-  },
-  tickerImpact: {
-    ...typography.caption,
+    fontSize: 13,
     color: colors.textSecondary,
+    fontFamily: fontFamilies.medium,
+    flex: 1,
+    minWidth: 0,
   },
   tickerRight: {
     flexDirection: 'row',
@@ -1172,7 +1160,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   eventCountBadge: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
     borderRadius: radii.full,
     minWidth: 20,
     height: 20,
@@ -1182,7 +1172,7 @@ const styles = StyleSheet.create({
   },
   eventCountText: {
     ...typography.micro,
-    color: colors.textOnPrimary,
+    color: colors.textSecondary,
   },
   crisisAlertCard: {
     flexDirection: 'row',
@@ -1191,23 +1181,25 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.border,
-    borderLeftWidth: 3,
+    borderColor: colors.borderSubtle,
+    borderLeftWidth: 2.5,
     borderLeftColor: colors.warning,
-    borderRadius: radii.lg,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: 9,
+    paddingVertical: 10,
   },
   crisisAlertTitle: {
     ...typography.secondary,
-    fontSize: 13.5,
+    fontSize: 13,
     color: colors.textPrimary,
-    fontFamily: fontFamilies.semibold,
+    fontFamily: fontFamilies.medium,
+    flex: 1,
+    minWidth: 0,
   },
   crisisAlertCta: {
     ...typography.caption,
     color: colors.warning,
-    fontFamily: fontFamilies.bold,
+    fontFamily: fontFamilies.semibold,
     flexShrink: 0,
   },
 });

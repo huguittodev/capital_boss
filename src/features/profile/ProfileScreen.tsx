@@ -308,8 +308,8 @@ export function ProfileScreen() {
       {/* Empire Rank Card */}
       <View style={styles.rankCard}>
         <View style={styles.rankHeaderRow}>
-          <View style={styles.prestigeIconBox}>
-            <Crown size={18} color={colors.prestige} />
+          <View style={styles.hubIconBox}>
+            <Crown size={18} color={colors.textSecondary} />
           </View>
           <View style={styles.forbsTextWrap}>
             <Text style={styles.forbsTitle}>
@@ -345,11 +345,6 @@ export function ProfileScreen() {
               })
             : t('ranks.maxReached', { slots: rankProgress.maxBusinessSlots })}
         </Text>
-        <Text style={styles.rankHint}>
-          {rankProgress.preservedLegacySlots
-            ? t('ranks.legacySlotsNote', { max: rankProgress.maxBusinessSlots })
-            : t('ranks.irreversibleNote')}
-        </Text>
       </View>
 
       {/* Daily Contracts & Achievements Hub */}
@@ -358,14 +353,14 @@ export function ProfileScreen() {
         style={({ pressed }) => [styles.forbsCard, pressed && styles.pressed]}
       >
         <View style={styles.forbsLeft}>
-          <View style={styles.primaryIconBox}>
-            <CalendarCheck2 size={18} color={colors.primaryAccent} />
+          <View style={styles.hubIconBox}>
+            <CalendarCheck2 size={18} color={colors.textSecondary} />
           </View>
           <View style={styles.forbsTextWrap}>
             <Text style={styles.forbsTitle} numberOfLines={1}>
               {t('profile.dailyContractsTitle')}
             </Text>
-            <Text style={styles.residenceSummaryText} numberOfLines={2}>
+            <Text style={styles.hubSub} numberOfLines={1}>
               {t('profile.dailyContractsSummary', {
                 done:
                   gameState.dailyContracts?.contracts.filter((c) => c.claimed).length ?? 0,
@@ -378,7 +373,7 @@ export function ProfileScreen() {
         {getDailyContractsActionableCount(gameState) > 0 ? (
           <View style={styles.actionDot} />
         ) : null}
-        <ChevronRight size={18} color={colors.textMuted} />
+        <ChevronRight size={17} color={colors.textMuted} />
       </Pressable>
 
       <Pressable
@@ -386,14 +381,14 @@ export function ProfileScreen() {
         style={({ pressed }) => [styles.forbsCard, pressed && styles.pressed]}
       >
         <View style={styles.forbsLeft}>
-          <View style={styles.prestigeIconBox}>
-            <Award size={18} color={colors.prestige} />
+          <View style={styles.hubIconBox}>
+            <Award size={18} color={colors.textSecondary} />
           </View>
           <View style={styles.forbsTextWrap}>
             <Text style={styles.forbsTitle} numberOfLines={1}>
               {t('profile.achievementsTitle')}
             </Text>
-            <Text style={styles.forbsRank} numberOfLines={2}>
+            <Text style={styles.hubSub} numberOfLines={1}>
               {t('profile.achievementsSummary', {
                 done: gameState.achievements?.unlocked.length ?? 0,
                 total: ACHIEVEMENTS_CATALOG.length,
@@ -401,7 +396,7 @@ export function ProfileScreen() {
             </Text>
           </View>
         </View>
-        <ChevronRight size={18} color={colors.textMuted} />
+        <ChevronRight size={17} color={colors.textMuted} />
       </Pressable>
 
       {/* Forbs List Entry Card */}
@@ -410,19 +405,19 @@ export function ProfileScreen() {
         style={({ pressed }) => [styles.forbsCard, pressed && styles.pressed]}
       >
         <View style={styles.forbsLeft}>
-          <View style={styles.prestigeIconBox}>
-            <Trophy size={18} color={colors.prestige} />
+          <View style={styles.hubIconBox}>
+            <Trophy size={18} color={colors.textSecondary} />
           </View>
           <View style={styles.forbsTextWrap}>
             <Text style={styles.forbsTitle} numberOfLines={1}>
               {t('profile.forbsTitle')}
             </Text>
-            <Text style={styles.forbsRank} numberOfLines={2}>
+            <Text style={styles.hubSub} numberOfLines={1}>
               {t('profile.forbsRank', { rank: playerRank })}
             </Text>
           </View>
         </View>
-        <ChevronRight size={18} color={colors.textMuted} />
+        <ChevronRight size={17} color={colors.textMuted} />
       </Pressable>
 
       {/* Residence Vault Entry Card */}
@@ -431,14 +426,14 @@ export function ProfileScreen() {
         style={({ pressed }) => [styles.forbsCard, pressed && styles.pressed]}
       >
         <View style={styles.forbsLeft}>
-          <View style={styles.primaryIconBox}>
-            <Landmark size={18} color={colors.primaryAccent} />
+          <View style={styles.hubIconBox}>
+            <Landmark size={18} color={colors.textSecondary} />
           </View>
           <View style={styles.forbsTextWrap}>
             <Text style={styles.forbsTitle} numberOfLines={1}>
               {t('profile.residenceTitle')}
             </Text>
-            <Text style={styles.residenceSummaryText} numberOfLines={2}>
+            <Text style={styles.hubSub} numberOfLines={1}>
               {gameState.residence.estateId
                 ? t('profile.residenceSummary', {
                     level: gameState.residence.securityLevel,
@@ -449,7 +444,7 @@ export function ProfileScreen() {
             </Text>
           </View>
         </View>
-        <ChevronRight size={18} color={colors.textMuted} />
+        <ChevronRight size={17} color={colors.textMuted} />
       </Pressable>
 
       {/* Statistics Ledger Card */}
@@ -497,7 +492,7 @@ export function ProfileScreen() {
 
         <View style={styles.settingRow}>
           <View style={styles.settingLabelGroup}>
-            <Globe size={18} color={colors.primaryAccent} />
+            <Globe size={17} color={colors.textSecondary} />
             <Text style={styles.settingLabel}>{t('profile.language')}</Text>
           </View>
           <View style={styles.langToggle}>
@@ -533,9 +528,9 @@ export function ProfileScreen() {
         <View style={styles.settingRow}>
           <View style={styles.settingLabelGroup}>
             {preferences.audioEnabled ? (
-              <Volume2 size={18} color={colors.primaryAccent} />
+              <Volume2 size={17} color={colors.textSecondary} />
             ) : (
-              <VolumeX size={18} color={colors.textMuted} />
+              <VolumeX size={17} color={colors.textMuted} />
             )}
             <Text style={styles.settingLabel}>{t('profile.masterAudio')}</Text>
           </View>
@@ -551,13 +546,13 @@ export function ProfileScreen() {
           label={t('profile.masterVolume')}
           value={preferences.masterVolume}
           disabled={!preferences.audioEnabled}
-          accentColor={colors.primaryGlow}
+          accentColor={colors.primary}
           onChange={(next) => void updatePreferences({ masterVolume: next })}
         />
 
         <View style={styles.settingRow}>
           <View style={styles.settingLabelGroup}>
-            <Music size={18} color={colors.information} />
+            <Music size={17} color={colors.textSecondary} />
             <Text style={styles.settingLabel}>{t('profile.music')}</Text>
           </View>
           <Switch
@@ -573,13 +568,13 @@ export function ProfileScreen() {
           label={t('profile.musicVolume')}
           value={preferences.musicVolume}
           disabled={!preferences.audioEnabled || !preferences.musicEnabled}
-          accentColor={colors.information}
+          accentColor={colors.primary}
           onChange={(next) => void updatePreferences({ musicVolume: next })}
         />
 
         <View style={styles.settingRow}>
           <View style={styles.settingLabelGroup}>
-            <Volume2 size={18} color={colors.successAccent} />
+            <Volume2 size={17} color={colors.textSecondary} />
             <Text style={styles.settingLabel}>{t('profile.sfx')}</Text>
           </View>
           <Switch
@@ -595,7 +590,7 @@ export function ProfileScreen() {
           label={t('profile.sfxVolume')}
           value={preferences.sfxVolume}
           disabled={!preferences.audioEnabled || !preferences.sfxEnabled}
-          accentColor={colors.successAccent}
+          accentColor={colors.primary}
           onChange={(next) => {
             void updatePreferences({ sfxVolume: next }).then(() => {
               soundService.playSfx('ui_confirm');
@@ -605,7 +600,7 @@ export function ProfileScreen() {
 
         <View style={styles.settingRow}>
           <View style={styles.settingLabelGroup}>
-            <Sparkles size={18} color={colors.primaryAccent} />
+            <Sparkles size={17} color={colors.textSecondary} />
             <Text style={styles.settingLabel}>{t('profile.introSound')}</Text>
           </View>
           <Switch
@@ -619,7 +614,7 @@ export function ProfileScreen() {
 
         <View style={styles.settingRow}>
           <View style={styles.settingLabelGroup}>
-            <Smartphone size={18} color={colors.prestige} />
+            <Smartphone size={17} color={colors.textSecondary} />
             <Text style={styles.settingLabel}>{t('profile.haptics')}</Text>
           </View>
           <Switch
@@ -637,10 +632,10 @@ export function ProfileScreen() {
           style={({ pressed }) => [styles.actionRowBtn, pressed && styles.pressed]}
         >
           <View style={styles.settingLabelGroup}>
-            <BookOpen size={18} color={colors.primaryAccent} />
+            <BookOpen size={17} color={colors.textSecondary} />
             <Text style={styles.settingLabel}>{t('profile.replayTutorialBtn')}</Text>
           </View>
-          <ChevronRight size={18} color={colors.textMuted} />
+          <ChevronRight size={17} color={colors.textMuted} />
         </Pressable>
 
         <Pressable
@@ -650,10 +645,10 @@ export function ProfileScreen() {
           style={({ pressed }) => [styles.actionRowBtn, pressed && styles.pressed]}
         >
           <View style={styles.settingLabelGroup}>
-            <MessageSquare size={18} color={colors.successAccent} />
+            <MessageSquare size={17} color={colors.textSecondary} />
             <Text style={styles.settingLabel}>{t('profile.feedbackBtn')}</Text>
           </View>
-          <ChevronRight size={18} color={colors.textMuted} />
+          <ChevronRight size={17} color={colors.textMuted} />
         </Pressable>
 
         <Pressable
@@ -664,10 +659,10 @@ export function ProfileScreen() {
           style={({ pressed }) => [styles.actionRowBtn, pressed && styles.pressed]}
         >
           <View style={styles.settingLabelGroup}>
-            <Shield size={18} color={colors.primaryAccent} />
+            <Shield size={17} color={colors.textSecondary} />
             <Text style={styles.settingLabel}>{t('profile.privacyOptionsBtn')}</Text>
           </View>
-          <ChevronRight size={18} color={colors.textMuted} />
+          <ChevronRight size={17} color={colors.textMuted} />
         </Pressable>
 
         <Pressable
@@ -678,7 +673,7 @@ export function ProfileScreen() {
           style={({ pressed }) => [styles.actionRowBtn, pressed && styles.pressed]}
         >
           <View style={styles.settingLabelGroup}>
-            <FileText size={18} color={colors.information} />
+            <FileText size={17} color={colors.textSecondary} />
             <Text style={styles.settingLabel}>{t('profile.privacyPolicyBtn')}</Text>
           </View>
           <ExternalLink size={16} color={colors.textMuted} />
@@ -686,10 +681,10 @@ export function ProfileScreen() {
 
         <View style={styles.playGamesBox}>
           <View style={styles.settingLabelGroup}>
-            <Gamepad2 size={18} color={colors.successAccent} />
+            <Gamepad2 size={17} color={colors.textMuted} />
             <View style={styles.playGamesTextWrap}>
               <Text style={styles.settingLabel}>{t('profile.playGamesTitle')}</Text>
-              <Text style={styles.playGamesSub}>
+              <Text style={styles.playGamesSub} numberOfLines={1}>
                 {t('profile.playGamesPending', {
                   count: gameState.achievements?.unlocked.length ?? 0,
                 })}
@@ -803,7 +798,7 @@ const styles = StyleSheet.create({
   rankCard: {
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.prestigeBorder,
+    borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.xs,
@@ -813,34 +808,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
-  prestigeIconBox: {
-    width: 38,
-    height: 38,
+  hubIconBox: {
+    width: 36,
+    height: 36,
     borderRadius: radii.md,
-    backgroundColor: colors.prestigeSubtle,
+    backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
-    borderColor: colors.prestigeBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: radii.md,
-    backgroundColor: colors.primarySubtle,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.primaryBorder,
+    borderColor: colors.borderSubtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
   rankSlotsSub: {
     ...typography.caption,
-    color: colors.primaryAccent,
-    fontFamily: fontFamilies.semibold,
+    color: colors.textMuted,
     ...financialStyles.tabularValue,
   },
   rankTrack: {
-    height: 7,
+    height: 5,
     borderRadius: radii.full,
     backgroundColor: colors.surfaceInteractive,
     overflow: 'hidden',
@@ -852,19 +836,16 @@ const styles = StyleSheet.create({
   },
   rankNote: {
     ...typography.caption,
-    color: colors.textPrimary,
-    fontFamily: fontFamilies.semibold,
-  },
-  rankHint: {
-    ...typography.caption,
     color: colors.textMuted,
+    marginTop: 2,
   },
   forbsCard: {
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
     borderRadius: radii.xl,
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -880,24 +861,19 @@ const styles = StyleSheet.create({
   forbsTextWrap: {
     flex: 1,
     minWidth: 0,
+    gap: 2,
   },
   forbsTitle: {
     ...typography.cardTitle,
     color: colors.textPrimary,
   },
-  forbsRank: {
+  hubSub: {
     ...typography.caption,
-    color: colors.prestige,
-    fontFamily: fontFamilies.semibold,
-  },
-  residenceSummaryText: {
-    ...typography.caption,
-    color: colors.primaryAccent,
-    fontFamily: fontFamilies.semibold,
+    color: colors.textMuted,
   },
   actionDot: {
-    width: 9,
-    height: 9,
+    width: 8,
+    height: 8,
     borderRadius: radii.full,
     backgroundColor: colors.primaryGlow,
   },
