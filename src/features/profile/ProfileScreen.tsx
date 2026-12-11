@@ -28,16 +28,11 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
-  KeyboardAvoidingView,
   Linking,
-  Modal,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
@@ -65,7 +60,6 @@ import {
   fontFamilies,
   opacities,
   radii,
-  shadows,
   spacing,
   typography,
 } from '@/theme';
@@ -154,13 +148,9 @@ export function ProfileScreen() {
   const gameState = useGameStore((s) => s.gameState);
   const preferences = useGameStore((s) => s.preferences);
   const updatePreferences = useGameStore((s) => s.updatePreferences);
-  const submitFeedback = useGameStore((s) => s.submitFeedback);
+  const openFeedbackModal = useGameStore((s) => s.openFeedbackModal);
   const resetProgress = useGameStore((s) => s.resetProgress);
 
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [feedbackCategory, setFeedbackCategory] = useState<'bug' | 'idea' | 'balance'>('idea');
-  const [feedbackText, setFeedbackText] = useState('');
-  const [feedbackSent, setFeedbackSent] = useState(false);
   const [privacyOpening, setPrivacyOpening] = useState(false);
 
   const breakdown = useMemo(() => getFortuneBreakdown(gameState), [gameState]);
@@ -655,8 +645,7 @@ export function ProfileScreen() {
 
         <Pressable
           onPress={() => {
-            setFeedbackSent(false);
-            setFeedbackOpen(true);
+            openFeedbackModal('profile');
           }}
           style={({ pressed }) => [styles.actionRowBtn, pressed && styles.pressed]}
         >
@@ -717,93 +706,6 @@ export function ProfileScreen() {
           <Text style={styles.resetBtnText}>{t('profile.resetBtn')}</Text>
         </Pressable>
       </View>
-
-      <Modal
-        visible={feedbackOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setFeedbackOpen(false)}
-      >
-        <KeyboardAvoidingView
-          style={styles.modalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        >
-          <View style={[styles.modalCard, shadows.modal]}>
-            <ScrollView
-              bounces={false}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.modalScrollContent}
-            >
-              <Text style={styles.settingsTitle}>{t('feedback.title')}</Text>
-              <Text style={styles.feedbackSubtitle}>{t('feedback.subtitle')}</Text>
-
-              <View style={styles.feedbackCatRow}>
-                {(['bug', 'idea', 'balance'] as const).map((cat) => {
-                  const selected = feedbackCategory === cat;
-                  return (
-                    <Pressable
-                      key={cat}
-                      onPress={() => setFeedbackCategory(cat)}
-                      style={[styles.feedbackCatPill, selected && styles.feedbackCatPillActive]}
-                    >
-                      <Text
-                        style={[
-                          styles.feedbackCatText,
-                          selected && styles.feedbackCatTextActive,
-                        ]}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.78}
-                      >
-                        {t(`feedback.categories.${cat}`)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <TextInput
-                value={feedbackText}
-                onChangeText={setFeedbackText}
-                placeholder={t('feedback.placeholder')}
-                placeholderTextColor={colors.textMuted}
-                multiline
-                numberOfLines={4}
-                style={styles.feedbackInput}
-              />
-
-              {feedbackSent ? (
-                <Text style={styles.feedbackThankYou}>{t('feedback.sentToast')}</Text>
-              ) : null}
-
-              <View style={styles.feedbackBtns}>
-                <Pressable
-                  onPress={() => setFeedbackOpen(false)}
-                  style={({ pressed }) => [styles.feedbackCancelBtn, pressed && styles.pressed]}
-                >
-                  <Text style={styles.feedbackCancelText}>{t('common.cancel')}</Text>
-                </Pressable>
-                <Pressable
-                  disabled={feedbackText.trim().length < 3}
-                  onPress={() => {
-                    submitFeedback(feedbackCategory, feedbackText);
-                    setFeedbackText('');
-                    setFeedbackSent(true);
-                    setTimeout(() => setFeedbackOpen(false), 900);
-                  }}
-                  style={[
-                    styles.feedbackSendBtn,
-                    feedbackText.trim().length < 3 && styles.disabledSendBtn,
-                  ]}
-                >
-                  <Text style={styles.feedbackSendText}>{t('feedback.submitBtn')}</Text>
-                </Pressable>
-              </View>
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
     </ScreenContainer>
   );
 }
@@ -1188,112 +1090,6 @@ const styles = StyleSheet.create({
   resetBtnText: {
     ...typography.bodyMedium,
     color: colors.dangerAccent,
-    fontFamily: fontFamilies.semibold,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: colors.scrim,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.xl,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 380,
-    maxHeight: '88%',
-    backgroundColor: colors.glassElevated,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.xxl,
-    overflow: 'hidden',
-  },
-  modalScrollContent: {
-    padding: spacing.xl,
-    gap: spacing.md,
-  },
-  feedbackSubtitle: {
-    ...typography.secondary,
-    color: colors.textSecondary,
-  },
-  feedbackCatRow: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
-  feedbackCatPill: {
-    flex: 1,
-    minHeight: 40,
-    minWidth: 0,
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: colors.surface,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.border,
-    alignItems: 'center',
-  },
-  feedbackCatPillActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primaryBorder,
-  },
-  feedbackCatText: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontFamily: fontFamilies.semibold,
-  },
-  feedbackCatTextActive: {
-    color: colors.textOnPrimary,
-  },
-  feedbackInput: {
-    minHeight: 96,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.md,
-    padding: spacing.md,
-    ...typography.body,
-    color: colors.textPrimary,
-    backgroundColor: colors.surface,
-    textAlignVertical: 'top',
-  },
-  feedbackThankYou: {
-    ...typography.caption,
-    color: colors.successAccent,
-    fontFamily: fontFamilies.semibold,
-    textAlign: 'center',
-  },
-  feedbackBtns: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  feedbackCancelBtn: {
-    flex: 1,
-    minHeight: 46,
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.border,
-    alignItems: 'center',
-  },
-  feedbackCancelText: {
-    ...typography.bodyMedium,
-    color: colors.textSecondary,
-    fontFamily: fontFamilies.semibold,
-  },
-  feedbackSendBtn: {
-    flex: 1,
-    minHeight: 46,
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: colors.primary,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.primaryBorder,
-    alignItems: 'center',
-  },
-  disabledSendBtn: {
-    opacity: opacities.disabled,
-  },
-  feedbackSendText: {
-    ...typography.bodyMedium,
-    color: colors.textOnPrimary,
     fontFamily: fontFamilies.semibold,
   },
   pressed: {

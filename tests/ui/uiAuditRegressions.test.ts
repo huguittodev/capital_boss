@@ -214,7 +214,7 @@ describe('Obsidian UI Audit — Safe Area, Contrast, Bilingual & Layout Regressi
         'src/features/businesses/NewBusinessScreen.tsx',
         'src/features/businesses/MergersScreen.tsx',
         'src/features/businesses/HoldingDetailScreen.tsx',
-        'src/features/profile/ProfileScreen.tsx',
+        'src/components/FeedbackModal.tsx',
         'src/features/businesses/sectors/AuctionHouseSectorView.tsx',
         'src/components/ui/ObsidianPrimitives.tsx',
       ];

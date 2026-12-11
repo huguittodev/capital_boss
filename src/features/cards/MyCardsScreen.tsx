@@ -3,8 +3,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Award, CheckCircle2, Lock } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 
+import { BankCardTeaserVisual, BankCardVisual } from '@/components/BankCardVisual';
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { findAchievementSpec } from '@/config/achievements';
@@ -13,63 +13,6 @@ import { isBankCardUnlockedForState } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
-
-/** Subtle decorative background pattern for unlocked cards. */
-function UnlockedCardPattern({ accentColor }: { readonly accentColor: string }) {
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Svg width="100%" height="100%" viewBox="0 0 320 156" preserveAspectRatio="none">
-        <Circle cx="268" cy="36" r="64" fill={accentColor} opacity={0.07} />
-        <Circle cx="295" cy="116" r="48" fill={accentColor} opacity={0.05} />
-        <Path
-          d="M0 112 C90 76 185 138 320 82 L320 156 L0 156 Z"
-          fill={accentColor}
-          opacity={0.06}
-        />
-      </Svg>
-    </View>
-  );
-}
-
-/**
- * Metallic wave peek overlay used ONLY on the very next locked card
- * to tease its finish and build player curiosity without revealing the full card.
- */
-function NextCardTeaserArtwork({ card }: { readonly card: BankCardSpec }) {
-  const gradId = `teaserWave_${card.id}`;
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Svg width="100%" height="100%" viewBox="0 0 320 156" preserveAspectRatio="none">
-        <Defs>
-          <SvgGradient id={gradId} x1="0" y1="0" x2="1" y2="0.4">
-            <Stop offset="0" stopColor={card.gradient[0]} stopOpacity="0.95" />
-            <Stop offset="0.45" stopColor={card.labelColor} stopOpacity="0.58" />
-            <Stop offset="0.72" stopColor={card.accentText} stopOpacity="0.34" />
-            <Stop offset="1" stopColor={card.gradient[1]} stopOpacity="0.95" />
-          </SvgGradient>
-        </Defs>
-        {/* Brushed metallic upper wave ribbon peeking into view */}
-        <Path
-          d="M0 0 L320 0 L320 68 C252 38 196 86 122 68 C72 56 38 22 0 12 Z"
-          fill={`url(#${gradId})`}
-        />
-        {/* Subtle secondary contour curve */}
-        <Path
-          d="M0 12 C38 22 72 56 122 68 C196 86 252 38 320 68"
-          fill="none"
-          stroke={card.labelColor}
-          strokeOpacity={0.45}
-          strokeWidth="1.5"
-        />
-        <Path
-          d="M0 132 C85 96 205 148 320 104 L320 156 L0 156 Z"
-          fill="#000000"
-          opacity={0.28}
-        />
-      </Svg>
-    </View>
-  );
-}
 
 export function MyCardsScreen() {
   const { t, i18n } = useTranslation();
@@ -131,54 +74,13 @@ export function MyCardsScreen() {
           ]}
         >
           {unlocked ? (
-            <LinearGradient
-              colors={[...card.gradient]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.visualCard}
-            >
-              <UnlockedCardPattern accentColor={card.labelColor} />
-              <View style={styles.cardTopRow}>
-                <Text style={[styles.cardMeta, { color: card.labelColor }]}>
-                  {t('earnings.cardNumber')}
-                </Text>
-                <Text style={[styles.cardMeta, { color: card.labelColor }]}>
-                  {t('earnings.cardExpiry')}
-                </Text>
-              </View>
-              <View>
-                <Text style={[styles.cardBalanceLabel, { color: card.labelColor }]}>
-                  {t('earnings.balanceLabel')}
-                </Text>
-                <Text
-                  style={[styles.cardBalanceValue, { color: card.accentText }]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.6}
-                >
-                  {formatMoney(gameState.profile.balance, i18n.language, { compact: false })}
-                </Text>
-              </View>
-            </LinearGradient>
+            <BankCardVisual
+              card={card}
+              balance={gameState.profile.balance}
+              variant="showcase"
+            />
           ) : isNextTeaser ? (
-            <View style={styles.teaserCard}>
-              <NextCardTeaserArtwork card={card} />
-              <View style={styles.cardTopRow}>
-                <Text style={styles.teaserCardMeta}>{t('earnings.cardNumber')}</Text>
-                <Text style={styles.teaserCardMeta}>{t('earnings.cardExpiry')}</Text>
-              </View>
-              <View style={styles.teaserBottom}>
-                <Text style={styles.teaserReqLabel}>{t('cards.requiredFortune')}</Text>
-                <Text
-                  style={styles.teaserReqValue}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.7}
-                >
-                  {formatMoney(card.requiredFortune, i18n.language, { compact: false })}
-                </Text>
-              </View>
-            </View>
+            <BankCardTeaserVisual card={card} requiredFortune={card.requiredFortune} />
           ) : (
             <LinearGradient
               colors={['#1F222C', '#14161D']}
@@ -237,6 +139,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.7,
     fontFamily: fontFamilies.semibold,
+    marginTop: spacing.xs,
   },
   list: {
     gap: spacing.lg,
@@ -247,7 +150,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.xl,
     padding: spacing.md,
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   groupHeader: {
     flexDirection: 'row',
@@ -259,31 +162,30 @@ const styles = StyleSheet.create({
   groupTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.xs,
     flex: 1,
     minWidth: 0,
-    gap: spacing.xs,
   },
   groupTitle: {
-    ...typography.h2,
+    ...typography.h3,
     color: colors.textPrimary,
     flexShrink: 1,
   },
   equippedPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 0,
     gap: 4,
     backgroundColor: colors.successSubtle,
     borderWidth: borderWidths.hairline,
     borderColor: colors.successBorder,
+    borderRadius: radii.full,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
-    borderRadius: radii.full,
+    flexShrink: 0,
   },
   equippedText: {
-    ...typography.caption,
+    ...typography.micro,
     color: colors.successAccent,
-    fontFamily: fontFamilies.bold,
   },
   equipHint: {
     ...typography.caption,
@@ -291,65 +193,11 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.semibold,
     flexShrink: 0,
   },
-  visualCard: {
-    minHeight: 152,
-    borderRadius: radii.lg,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.borderStrong,
-    padding: spacing.xl,
-    justifyContent: 'space-between',
-    overflow: 'hidden',
-  },
-  teaserCard: {
-    minHeight: 152,
-    backgroundColor: '#15161B',
-    borderRadius: radii.lg,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.borderStrong,
-    padding: spacing.xl,
-    justifyContent: 'space-between',
-    overflow: 'hidden',
-  },
-  teaserCardMeta: {
-    ...typography.caption,
-    color: 'rgba(255, 255, 255, 0.52)',
-    fontFamily: fontFamilies.semibold,
-    letterSpacing: 1.1,
-  },
-  teaserBottom: {
-    gap: 3,
-  },
-  teaserReqLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  teaserReqValue: {
-    ...typography.h1,
-    color: colors.textPrimary,
-    fontFamily: fontFamilies.bold,
-    fontVariant: ['tabular-nums'],
-  },
-  cardTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  cardMeta: {
-    ...typography.caption,
-    fontFamily: fontFamilies.semibold,
-    letterSpacing: 1.1,
-  },
-  cardBalanceLabel: {
-    ...typography.caption,
-  },
-  cardBalanceValue: {
-    ...typography.display,
-    fontVariant: ['tabular-nums'],
-  },
   mysteryLockedCard: {
     minHeight: 146,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
-    borderRadius: radii.lg,
+    borderRadius: radii.xl,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.lg,
     flexDirection: 'row',
@@ -378,12 +226,12 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   lockedValue: {
-    ...typography.h1,
+    ...typography.h2,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
   lockedAchievementName: {
-    ...typography.h3,
+    ...typography.bodyMedium,
     color: colors.primaryAccent,
     fontFamily: fontFamilies.semibold,
   },

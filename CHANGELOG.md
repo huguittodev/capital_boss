@@ -11,10 +11,14 @@ All notable changes to **Capital Boss** (`com.capitalboss.app`) are documented i
   - Added **Street Kiosk (`street_stand`)** at `$350.00` (`$157.50/h` gross, `$62.50/h` expenses, `+$95.00/h` net profit at Lv. 1) with staffing efficiency (clerks), 3 product/location upgrades (`+20%`, `+30%`, `+40%`), up to 6 stands (`$1,851/h` net maxed), and snappy early upgrade timers (`1m → 45m`).
   - Reduced time-to-first-business from ~12–16 min (`$3,500` Coffee Roastery) to ~1–3.5 min (~160–325 taps without rewarded ads), while keeping Coffee Roastery (`$3,500`) and all mid/late-game sectors intact.
   - Updated the New Business catalog (`NewBusinessScreen.tsx`) to a clean, curiosity-driven layout displaying only each sector's vibrant circular emblem, title, and starting price (`From $X`), concealing internal mechanics and financials until acquired.
-- **Bank Cards Curiosity Redesign & Real Estate "New" Indicator:**
-  - Redesigned `MyCardsScreen.tsx` so unlocked cards show full artwork, the single next locked wealth tier shows a metallic brushed wave teaser peek, and all subsequent locked wealth/achievement cards are concealed behind an Obsidian lock vault.
+- **Bank Cards Luxury Redesign & Real Estate "New" Indicator:**
+  - Redesigned all 11 bank cards (`src/components/BankCardVisual.tsx`, `src/config/cards.ts`) with bespoke handcrafted vector finishes (matte carbon, brushed silver, 24K sunburst gold, amethyst platinum, black diamond prism, and 6 collector achievement editions), metallic EMV chips, contactless waves, and foil rims — rendered directly on the **Earnings** screen as well as **My Cards**.
+  - Kept the metallic brushed-wave teaser peek exclusively on the next locked wealth tier and concealed all further locked cards behind an Obsidian lock vault.
   - Added the `New` / `Nuevo` indicator on the Investing bottom tab and on the Real Estate Market card title whenever at least one unowned property is affordable (`hasAffordableNewProperty`), avoiding top sub-tab crowding.
   - Upgraded all 12 business sectors and 3 holdings to distinct, harmonious circular gradient emblems (`SECTOR_ICON_THEMES`) across `NewBusinessScreen`, `BusinessesScreen`, `BusinessDetailScreen`, `MergersScreen`, and `HoldingDetailScreen`.
+- **Smart Player Feedback Pop-up (Google Forms + Google Sheets):**
+  - Added `FeedbackModal.tsx` with a 1–5 star fun rating and a single open input for feature ideas or bug reports, connected via `src/services/feedback.ts` to a zero-cost anonymous Google Forms → Google Sheets endpoint (`docs/FEEDBACK_SETUP.md`).
+  - Automatically prompts once after opening at least 1 business and ~5 minutes of active play during calm moments (never interrupting ads, tutorials, offline modals, or crises), with 48-hour snooze, permanent dismiss, and manual access anytime from **Profile**.
 - **Market Catalog & Luxury/Ranking Brands:**
   - Kept the recognizable parody stock and cryptocurrency identities (`BitCoinX`, `Etherium`, `Aple Tech`, `Nvidya AI`, `Teslo Motors`, etc.) and emblems in `src/config/markets.ts` and `src/components/BrandLogo.tsx` for instant player recognition.
   - Kept original luxury vehicle/aircraft/yacht names, retro collectibles, and the **Capital 100 Ranking** rivals while preserving 100% of persistent internal asset IDs for v1.0.0 save compatibility.

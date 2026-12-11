@@ -1392,7 +1392,7 @@
     "dailyContractsSummary": "{{done}}/{{total}} claimed today • {{streak}}d streak",
     "achievementsTitle": "Achievements & Exclusive Cards",
     "achievementsSummary": "{{done}} of {{total}} unlocked",
-    "playGamesTitle": "Google Play Games (Launch Ready)",
+    "playGamesTitle": "Google Play Games (Coming Soon)",
     "playGamesPending": "{{count}} achievements queued locally for Play Games & Cloud Save",
     "residenceTitle": "Residence Vault",
     "residenceEmpty": "No estate owned • Buy a penthouse & vault bullion",
@@ -1829,15 +1829,30 @@
     }
   },
   "feedback": {
-    "title": "Player Feedback",
-    "subtitle": "Help us tune Capital Boss before full release.",
-    "placeholder": "Share pacing thoughts, bugs, or feature ideas...",
-    "sentToast": "Feedback recorded locally & queued. Thank you!",
-    "submitBtn": "Submit",
-    "categories": {
-      "bug": "Bug",
-      "idea": "Idea",
-      "balance": "Balance"
+    "title": "Help Improve Capital Boss",
+    "subtitle": "Your opinion directly shapes the next update.",
+    "ratingQuestion": "How fun is the game so far?",
+    "ratingPromptHint": "Tap a star from 1 to 5",
+    "starAria": "Rate {{count}} out of 5",
+    "ratingLabels": {
+      "1": "1/5 — Needs major work",
+      "2": "2/5 — Could be more fun",
+      "3": "3/5 — Good, with room to grow",
+      "4": "4/5 — Really enjoying it",
+      "5": "5/5 — Loving it!"
+    },
+    "inputLabel": "Ideas or bugs (optional)",
+    "placeholder": "What would you add, change, or fix? Any bug you noticed...",
+    "thankYouTitle": "Thank you for helping!",
+    "sentToast": "Your feedback was sent successfully.",
+    "submitBtn": "Send Feedback",
+    "laterBtn": "Later",
+    "dontAskAgainBtn": "Don't ask again",
+    "errors": {
+      "invalid_rating": "Please pick a rating from 1 to 5.",
+      "network_error": "Could not send right now. Check your connection and try again.",
+      "timeout": "Connection timed out. Please try again in a moment.",
+      "not_configured": "Feedback service is temporarily unavailable."
     }
   },
   "contracts": {

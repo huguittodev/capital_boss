@@ -25,7 +25,10 @@ export type AnalyticsEvent =
       };
     }
   | { readonly name: 'achievement_screen_opened' }
-  | { readonly name: 'feedback_submitted'; readonly params: { readonly category: string; readonly length: number } };
+  | {
+      readonly name: 'feedback_submitted';
+      readonly params: { readonly rating: number; readonly length: number; readonly source: string };
+    };
 
 export interface RecordedAnalyticsEntry {
   readonly event: AnalyticsEvent;

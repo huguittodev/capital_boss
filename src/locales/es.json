@@ -1392,7 +1392,7 @@
     "dailyContractsSummary": "{{done}}/{{total}} completados hoy • Racha {{streak}} d",
     "achievementsTitle": "Logros y Tarjetas Exclusivas",
     "achievementsSummary": "{{done}} de {{total}} desbloqueados",
-    "playGamesTitle": "Google Play Games (Fase 2)",
+    "playGamesTitle": "Google Play Games (Próximamente)",
     "playGamesPending": "{{count}} logros listos en local para sincronizar al publicar",
     "residenceTitle": "Bóveda y Residencia",
     "residenceEmpty": "Sin residencia • Compra un ático y guarda lingotes",
@@ -1829,15 +1829,30 @@
     }
   },
   "feedback": {
-    "title": "Opinión del Jugador",
-    "subtitle": "Ayúdanos a pulir Capital Boss antes del lanzamiento.",
-    "placeholder": "Cuéntanos ideas, fallos o ajustes de ritmo...",
-    "sentToast": "Opinión guardada localmente y enviada. ¡Gracias!",
-    "submitBtn": "Enviar",
-    "categories": {
-      "bug": "Fallo",
-      "idea": "Idea",
-      "balance": "Equilibrio"
+    "title": "Ayúdanos a mejorar Capital Boss",
+    "subtitle": "Tu opinión decide las mejoras de la próxima actualización.",
+    "ratingQuestion": "¿Qué tan divertido te parece el juego?",
+    "ratingPromptHint": "Pulsa una estrella del 1 al 5",
+    "starAria": "Puntuar {{count}} de 5",
+    "ratingLabels": {
+      "1": "1/5 — Necesita mejorar mucho",
+      "2": "2/5 — Podría ser más divertido",
+      "3": "3/5 — Está bien, pero puede mejorar",
+      "4": "4/5 — Me está gustando mucho",
+      "5": "5/5 — ¡Me encanta!"
+    },
+    "inputLabel": "Ideas o errores (opcional)",
+    "placeholder": "¿Qué añadirías, cambiarías o arreglarías? Cuéntanos cualquier error...",
+    "thankYouTitle": "¡Gracias por ayudarnos!",
+    "sentToast": "Tu feedback se ha enviado correctamente.",
+    "submitBtn": "Enviar feedback",
+    "laterBtn": "Más tarde",
+    "dontAskAgainBtn": "No volver a mostrar",
+    "errors": {
+      "invalid_rating": "Elige una puntuación del 1 al 5.",
+      "network_error": "No se pudo enviar ahora. Comprueba tu conexión e inténtalo de nuevo.",
+      "timeout": "La conexión tardó demasiado. Inténtalo de nuevo en un momento.",
+      "not_configured": "El envío de feedback no está disponible en este momento."
     }
   },
   "contracts": {

@@ -199,9 +199,15 @@ import {
   type RewardedAdPlacement,
 } from '@/services/ads';
 import { analyticsService } from '@/services/analytics';
+import {
+  feedbackService,
+  type FeedbackSource,
+  type FeedbackSubmitResult,
+} from '@/services/feedback';
 import { playGamesService, resolvePlayGamesAchievementId } from '@/services/playGames';
 import { sessionClock } from '@/services/sessionClock';
 import { DEFAULT_AUDIO_PREFERENCES } from '@/config/audio';
+import { FEEDBACK_CONFIG } from '@/config/feedback';
 import { soundService, type SfxKey } from '@/services/sound';
 
 const DEFAULT_PREFERENCES: Required<UserPreferences> = {
@@ -215,6 +221,10 @@ const DEFAULT_PREFERENCES: Required<UserPreferences> = {
   sfxVolume: DEFAULT_AUDIO_PREFERENCES.sfxVolume,
   tutorialCompleted: false,
   language: i18n.language === 'es' ? 'es' : 'en',
+  feedbackSubmitted: false,
+  feedbackDismissedForever: false,
+  feedbackNextPromptAtMs: 0,
+  feedbackActivePlayMs: 0,
 };
 
 export type AchievementToastItem =
@@ -238,6 +248,8 @@ interface GameStoreState {
   readonly pendingOfflineModal: OfflineSettlementSummary | null;
   readonly pendingAchievementToast: AchievementToastItem | null;
   readonly achievementToastQueue: readonly AchievementToastItem[];
+  readonly feedbackModalOpen: boolean;
+  readonly feedbackModalSource: FeedbackSource;
   readonly adWatchingPlacement: RewardedAdPlacement | null;
   readonly adErrorCode: RewardedAdErrorCode | null;
   readonly lastErrorReason: EngineFailureReason | null;
@@ -259,7 +271,16 @@ interface GameStoreState {
   watchAdForUpgradeSpeedup: (businessId: string) => Promise<boolean>;
   watchAdForOfflineDouble: () => Promise<boolean>;
   completeTutorial: (skipped?: boolean) => Promise<void>;
-  submitFeedback: (category: string, message: string) => void;
+  openFeedbackModal: (source: FeedbackSource) => void;
+  closeFeedbackModal: () => void;
+  snoozeFeedbackPrompt: () => Promise<void>;
+  dismissFeedbackForever: () => Promise<void>;
+  recordFeedbackActivePlay: (deltaMs: number) => Promise<void>;
+  submitPlayerFeedback: (
+    rating: number,
+    message: string,
+    source: FeedbackSource,
+  ) => Promise<FeedbackSubmitResult>;
   hireStreetStandClerk: (businessId: string) => boolean;
   fireStreetStandClerk: (businessId: string) => boolean;
   unlockStreetStandUpgrade: (businessId: string, upgradeId: StreetStandUpgradeId) => boolean;
@@ -765,6 +786,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     pendingOfflineModal: null,
     pendingAchievementToast: null,
     achievementToastQueue: [],
+    feedbackModalOpen: false,
+    feedbackModalSource: 'auto_prompt',
     adWatchingPlacement: null,
     adErrorCode: null,
     lastErrorReason: null,
@@ -799,6 +822,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         sfxVolume: loadedPrefs.sfxVolume ?? DEFAULT_PREFERENCES.sfxVolume,
         tutorialCompleted: loadedPrefs.tutorialCompleted ?? DEFAULT_PREFERENCES.tutorialCompleted,
         language: loadedPrefs.language ?? DEFAULT_PREFERENCES.language,
+        feedbackSubmitted: loadedPrefs.feedbackSubmitted ?? DEFAULT_PREFERENCES.feedbackSubmitted,
+        feedbackDismissedForever:
+          loadedPrefs.feedbackDismissedForever ?? DEFAULT_PREFERENCES.feedbackDismissedForever,
+        feedbackNextPromptAtMs:
+          loadedPrefs.feedbackNextPromptAtMs ?? DEFAULT_PREFERENCES.feedbackNextPromptAtMs,
+        feedbackActivePlayMs:
+          loadedPrefs.feedbackActivePlayMs ?? DEFAULT_PREFERENCES.feedbackActivePlayMs,
       };
 
       soundService.setPreferences(mergedPrefs);
@@ -1062,11 +1092,75 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       await get().updatePreferences({ tutorialCompleted: true });
     },
 
-    submitFeedback: (category, message) => {
-      analyticsService.track({
-        name: 'feedback_submitted',
-        params: { category, length: message.trim().length },
+    openFeedbackModal: (source) => {
+      set({ feedbackModalOpen: true, feedbackModalSource: source });
+    },
+
+    closeFeedbackModal: () => {
+      set({ feedbackModalOpen: false });
+    },
+
+    snoozeFeedbackPrompt: async () => {
+      const nextAt = Date.now() + FEEDBACK_CONFIG.LATER_COOLDOWN_MS;
+      set({ feedbackModalOpen: false });
+      await get().updatePreferences({ feedbackNextPromptAtMs: nextAt });
+    },
+
+    dismissFeedbackForever: async () => {
+      set({ feedbackModalOpen: false });
+      await get().updatePreferences({ feedbackDismissedForever: true });
+    },
+
+    recordFeedbackActivePlay: async (deltaMs) => {
+      if (!Number.isFinite(deltaMs) || deltaMs <= 0) {
+        return;
+      }
+      const prefs = get().preferences;
+      if (
+        prefs.feedbackSubmitted ||
+        prefs.feedbackDismissedForever ||
+        prefs.feedbackActivePlayMs >= FEEDBACK_CONFIG.MIN_ACTIVE_PLAY_MS
+      ) {
+        return;
+      }
+      const nextPlayMs = Math.min(
+        FEEDBACK_CONFIG.MIN_ACTIVE_PLAY_MS,
+        prefs.feedbackActivePlayMs + Math.round(deltaMs),
+      );
+      const nextPrefs: Required<UserPreferences> = {
+        ...prefs,
+        feedbackActivePlayMs: nextPlayMs,
+      };
+      set({ preferences: nextPrefs });
+      await savePreferences(nextPrefs);
+    },
+
+    submitPlayerFeedback: async (rating, message, source) => {
+      const state = get().gameState;
+      const prefs = get().preferences;
+      const result = await feedbackService.submit({
+        rating,
+        message,
+        source,
+        language: prefs.language,
+        businessesCount: state.businesses.length,
+        tapLevel: state.profile.tapLevel,
+        rankId: state.empireProgression.unlockedRankId,
       });
+
+      if (result.ok) {
+        soundService.playSfx('ui_confirm');
+        analyticsService.track({
+          name: 'feedback_submitted',
+          params: { rating, length: message.trim().length, source },
+        });
+        await get().updatePreferences({
+          feedbackSubmitted: true,
+          feedbackNextPromptAtMs: 0,
+        });
+      }
+
+      return result;
     },
 
     hireStreetStandClerk: (businessId) =>

@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { AD_BOOST_CONFIG } from '@/config/ads';
+import { BankCardVisual } from '@/components/BankCardVisual';
 import { DailyContractsSummaryCard } from '@/components/DailyContractsSummaryCard';
 import { findBankCardSpec } from '@/config/cards';
 import { ECONOMY_CONFIG } from '@/config/economy';
@@ -262,35 +263,7 @@ export function EarningsScreen() {
             onPress={() => router.push('/cards')}
             style={({ pressed }) => [pressed && styles.cardPressed]}
           >
-            <LinearGradient
-              colors={[...cardSpec.gradient]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.bankCard, shadows.elevated]}
-            >
-              <View style={styles.bankCardTop}>
-                <Text style={[styles.cardMeta, { color: cardSpec.labelColor }]}>
-                  {t('earnings.cardNumber')}
-                </Text>
-                <Text style={[styles.cardMeta, { color: cardSpec.labelColor }]}>
-                  {t('earnings.cardExpiry')}
-                </Text>
-              </View>
-
-              <View style={styles.balanceWrap}>
-                <Text style={[styles.balanceLabel, { color: cardSpec.labelColor }]}>
-                  {t('earnings.balanceLabel')}
-                </Text>
-                <Text
-                  style={[styles.balanceValue, { color: cardSpec.accentText }]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.6}
-                >
-                  {formatMoney(balance, i18n.language, { compact: false })}
-                </Text>
-              </View>
-            </LinearGradient>
+            <BankCardVisual card={cardSpec} balance={balance} variant="earnings" />
           </Pressable>
 
           {/* Clicker Level Progression Panel */}
@@ -483,37 +456,6 @@ const styles = StyleSheet.create({
   cardPressed: {
     opacity: opacities.pressed,
     transform: [{ scale: 0.985 }],
-  },
-  bankCard: {
-    borderRadius: radii.xl,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.borderStrong,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.lg,
-    gap: spacing.md,
-  },
-  bankCardTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  cardMeta: {
-    ...typography.caption,
-    letterSpacing: 1.2,
-  },
-  balanceWrap: {
-    gap: 2,
-  },
-  balanceLabel: {
-    ...typography.caption,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-  },
-  balanceValue: {
-    ...typography.display,
-    fontSize: 33,
-    lineHeight: 39,
-    ...financialStyles.tabularValue,
   },
   levelPanel: {
     backgroundColor: colors.surface,

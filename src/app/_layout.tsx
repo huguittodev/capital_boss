@@ -15,6 +15,7 @@ import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-c
 import { AchievementToast } from '@/components/AchievementToast';
 import { AdBannerSlot } from '@/components/AdBannerSlot';
 import { AppLoadingScreen } from '@/components/AppLoadingScreen';
+import { FeedbackModal } from '@/components/FeedbackModal';
 import { OfflineEarningsModal } from '@/components/OfflineEarningsModal';
 import { OnboardingTutorialModal } from '@/components/OnboardingTutorialModal';
 import { useGameLoop } from '@/hooks/useGameLoop';
@@ -174,6 +175,7 @@ export default function RootLayout() {
             <AchievementToast />
             <OfflineEarningsModal />
             <OnboardingTutorialModal />
+            <FeedbackModal />
           </>
         ) : null}
         {!loadingScreenDismissed ? (

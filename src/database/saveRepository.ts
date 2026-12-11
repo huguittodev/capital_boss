@@ -118,6 +118,10 @@ export interface UserPreferences {
   readonly sfxVolume?: number;
   readonly tutorialCompleted?: boolean;
   readonly language?: SupportedLanguage;
+  readonly feedbackSubmitted?: boolean;
+  readonly feedbackDismissedForever?: boolean;
+  readonly feedbackNextPromptAtMs?: number;
+  readonly feedbackActivePlayMs?: number;
 }
 
 interface SaveSlotRow {
@@ -493,6 +497,17 @@ function parseUnitVolume(raw: string | undefined): number | undefined {
   return Math.min(1, Math.max(0, parsed));
 }
 
+function parseNonNegativeInteger(raw: string | undefined): number | undefined {
+  if (raw === undefined) {
+    return undefined;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return undefined;
+  }
+  return Math.floor(parsed);
+}
+
 export async function loadPreferences(
   dbOverride?: SqlDatabaseLike,
 ): Promise<Partial<UserPreferences>> {
@@ -512,6 +527,10 @@ export async function loadPreferences(
       sfxVolume?: number;
       tutorialCompleted?: boolean;
       language?: SupportedLanguage;
+      feedbackSubmitted?: boolean;
+      feedbackDismissedForever?: boolean;
+      feedbackNextPromptAtMs?: number;
+      feedbackActivePlayMs?: number;
     } = {};
 
     if (map.has('audioEnabled')) {
@@ -547,6 +566,20 @@ export async function loadPreferences(
     const lang = map.get('language');
     if (lang === 'en' || lang === 'es') {
       result.language = lang;
+    }
+    if (map.has('feedbackSubmitted')) {
+      result.feedbackSubmitted = map.get('feedbackSubmitted') === 'true';
+    }
+    if (map.has('feedbackDismissedForever')) {
+      result.feedbackDismissedForever = map.get('feedbackDismissedForever') === 'true';
+    }
+    const nextPromptAt = parseNonNegativeInteger(map.get('feedbackNextPromptAtMs'));
+    if (nextPromptAt !== undefined) {
+      result.feedbackNextPromptAtMs = nextPromptAt;
+    }
+    const activePlayMs = parseNonNegativeInteger(map.get('feedbackActivePlayMs'));
+    if (activePlayMs !== undefined) {
+      result.feedbackActivePlayMs = activePlayMs;
     }
 
     return result;
@@ -587,6 +620,30 @@ export function savePreferences(
       }
       if (prefs.language) {
         entries.push(['language', prefs.language]);
+      }
+      if (prefs.feedbackSubmitted !== undefined) {
+        entries.push(['feedbackSubmitted', String(prefs.feedbackSubmitted)]);
+      }
+      if (prefs.feedbackDismissedForever !== undefined) {
+        entries.push(['feedbackDismissedForever', String(prefs.feedbackDismissedForever)]);
+      }
+      if (
+        prefs.feedbackNextPromptAtMs !== undefined &&
+        Number.isFinite(prefs.feedbackNextPromptAtMs)
+      ) {
+        entries.push([
+          'feedbackNextPromptAtMs',
+          String(Math.max(0, Math.floor(prefs.feedbackNextPromptAtMs))),
+        ]);
+      }
+      if (
+        prefs.feedbackActivePlayMs !== undefined &&
+        Number.isFinite(prefs.feedbackActivePlayMs)
+      ) {
+        entries.push([
+          'feedbackActivePlayMs',
+          String(Math.max(0, Math.floor(prefs.feedbackActivePlayMs))),
+        ]);
       }
       for (const [key, value] of entries) {
         await db.runAsync(
