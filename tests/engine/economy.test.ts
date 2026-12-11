@@ -53,11 +53,11 @@ describe('engine/economy', () => {
     };
   }
 
-  it('starts strictly from $0.00 and $1.00 per click at Level 1', () => {
+  it('starts strictly from $0.00 and $2.00 per click at Level 1', () => {
     const state = createInitialGameState(42, START_MS, 'Alex');
     expect(state.profile.balance).toBe('0.00');
     expect(state.profile.tapLevel).toBe(1);
-    expect(getTapReward(1)).toBe('1.00');
+    expect(getTapReward(1)).toBe('2.00');
     expect(getTapUpgradeCost(1)).toBe('150.00');
     expect(state.businesses).toHaveLength(0);
     expect(getNetWorth(state)).toBe('0.00');
@@ -69,7 +69,7 @@ describe('engine/economy', () => {
     const failed = upgradeTapLevel(state, START_MS + 100);
     expect(failed.ok).toBe(false);
 
-    for (let i = 1; i <= 150; i += 1) {
+    for (let i = 1; i <= 75; i += 1) {
       state = performTap(state, START_MS + i * 20).state;
     }
     expect(state.profile.balance).toBe('150.00');
@@ -79,7 +79,7 @@ describe('engine/economy', () => {
     if (upgraded.ok) {
       expect(upgraded.newLevel).toBe(2);
       expect(upgraded.state.profile.balance).toBe('0.00');
-      expect(getTapReward(2)).toBe('2.00');
+      expect(getTapReward(2)).toBe('3.28');
     }
   });
 

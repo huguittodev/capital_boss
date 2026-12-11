@@ -90,7 +90,7 @@ function simulateTapsAtRate(
       if (offsetMs >= 1000) {
         steadyAccepted += 1;
       }
-      const expectedPerTap = options.withAdBoost ? '6.00' : '1.00';
+      const expectedPerTap = options.withAdBoost ? '12.00' : '2.00';
       expect(res.earned).toBe(expectedPerTap);
       expect(state.profile.totalTaps).toBe(prevTotalTaps + 1);
     } else {
@@ -123,7 +123,7 @@ describe('engine/tapRateLimiter (Monotonic Token Bucket & Passive Integrity)', (
   it('preserves economy difficulty invariants alongside centralized rate-limit bounds', () => {
     expect(ECONOMY_CONFIG.MAX_TAPS_PER_SECOND).toBe(10);
     expect(ECONOMY_CONFIG.TAP_BURST_CAPACITY).toBe(4);
-    expect(getTapReward(1)).toBe('1.00');
+    expect(getTapReward(1)).toBe('2.00');
     expect(COFFEE_CHAIN_CONFIG.OPENING_COST).toBe('3500.00');
     expect(AD_BOOST_CONFIG.TAP_BOOST_MULTIPLIER).toBe(6);
     expect(AD_BOOST_CONFIG.TAP_BOOST_DURATION_MS).toBe(30_000);
@@ -140,12 +140,12 @@ describe('engine/tapRateLimiter (Monotonic Token Bucket & Passive Integrity)', (
         monotonicNowMs: 5_000,
       });
       expect(res.accepted).toBe(true);
-      expect(res.earned).toBe('1.00');
+      expect(res.earned).toBe('2.00');
       state = res.state;
       limiter = res.rateLimiter!;
     }
-    expect(state.profile.balance).toBe('4.00');
-    expect(state.profile.totalEarnedLifetime).toBe('4.00');
+    expect(state.profile.balance).toBe('8.00');
+    expect(state.profile.totalEarnedLifetime).toBe('8.00');
     expect(state.profile.totalTaps).toBe(4);
 
     // 5th simultaneous contact is cleanly rejected with zero side effects
@@ -156,8 +156,8 @@ describe('engine/tapRateLimiter (Monotonic Token Bucket & Passive Integrity)', (
     expect(fifth.accepted).toBe(false);
     expect(fifth.earned).toBe(ZERO_MONEY);
     expect(fifth.state).toBe(state);
-    expect(fifth.state.profile.balance).toBe('4.00');
-    expect(fifth.state.profile.totalEarnedLifetime).toBe('4.00');
+    expect(fifth.state.profile.balance).toBe('8.00');
+    expect(fifth.state.profile.totalEarnedLifetime).toBe('8.00');
     expect(fifth.state.profile.totalTaps).toBe(4);
   });
 
@@ -205,14 +205,18 @@ describe('engine/tapRateLimiter (Monotonic Token Bucket & Passive Integrity)', (
       const noAd = simulateTapsAtRate(cps, 10, { withAdBoost: false });
       const withAd = simulateTapsAtRate(cps, 30, { withAdBoost: true });
 
+      const baseTapDec = toDecimal(getTapReward(1));
+
       if (cps <= ECONOMY_CONFIG.MAX_TAPS_PER_SECOND) {
         expect(noAd.acceptedCount).toBe(cps * 10);
         expect(noAd.rejectedCount).toBe(0);
-        expect(noAd.state.profile.balance).toBe(toMoneyString(toDecimal(cps * 10)));
+        expect(noAd.state.profile.balance).toBe(toMoneyString(baseTapDec.times(cps * 10)));
 
         expect(withAd.acceptedCount).toBe(cps * 30);
         expect(withAd.rejectedCount).toBe(0);
-        expect(withAd.state.profile.balance).toBe(toMoneyString(toDecimal(cps * 30).times(6)));
+        expect(withAd.state.profile.balance).toBe(
+          toMoneyString(baseTapDec.times(cps * 30).times(6)),
+        );
       } else {
         // After draining initial burst of 4 tokens in the first second, steady-state rate is capped at exactly 10 CPS.
         expect(noAd.acceptedCount).toBeLessThanOrEqual(10 * 10 + ECONOMY_CONFIG.TAP_BURST_CAPACITY);
@@ -220,15 +224,17 @@ describe('engine/tapRateLimiter (Monotonic Token Bucket & Passive Integrity)', (
         expect(noAd.steadyAccepted).toBeGreaterThanOrEqual(9 * 10 - 1);
         expect(noAd.rejectedCount).toBeGreaterThan(0);
         expect(noAd.state.profile.totalTaps).toBe(noAd.acceptedCount);
-        expect(noAd.state.profile.balance).toBe(toMoneyString(toDecimal(noAd.acceptedCount)));
+        expect(noAd.state.profile.balance).toBe(
+          toMoneyString(baseTapDec.times(noAd.acceptedCount)),
+        );
 
-        // Active 30s 6x ad window at >10 CPS is bounded by 30s * 10 CPS = 300 + burst = ~303–304 valid taps ($1,824 vs $3,500 first shop).
+        // Active 30s 6x ad window at >10 CPS is bounded by 30s * 10 CPS = 300 + burst = ~303–304 valid taps.
         expect(withAd.acceptedCount).toBeLessThanOrEqual(30 * 10 + ECONOMY_CONFIG.TAP_BURST_CAPACITY);
         expect(withAd.steadyAccepted).toBeLessThanOrEqual(29 * 10);
         expect(withAd.rejectedCount).toBeGreaterThan(0);
         expect(withAd.state.profile.totalTaps).toBe(withAd.acceptedCount);
         expect(withAd.state.profile.balance).toBe(
-          toMoneyString(toDecimal(withAd.acceptedCount).times(6)),
+          toMoneyString(baseTapDec.times(withAd.acceptedCount).times(6)),
         );
       }
     },
@@ -246,15 +252,15 @@ describe('engine/tapRateLimiter (Monotonic Token Bucket & Passive Integrity)', (
 
     // 4-finger multitouch batch succeeds in one store update
     const batch1 = useGameStore.getState().tapBatch(4);
-    expect(batch1).toEqual(['1.00', '1.00', '1.00', '1.00']);
-    expect(useGameStore.getState().gameState.profile.balance).toBe('4.00');
+    expect(batch1).toEqual(['2.00', '2.00', '2.00', '2.00']);
+    expect(useGameStore.getState().gameState.profile.balance).toBe('8.00');
     expect(useGameStore.getState().gameState.profile.totalTaps).toBe(4);
     expect(soundService.playSfx).toHaveBeenCalledTimes(1);
 
     // Immediate 5th single tap and 4-finger batch are rejected cleanly
     expect(useGameStore.getState().tap()).toBeNull();
     expect(useGameStore.getState().tapBatch(4)).toEqual([]);
-    expect(useGameStore.getState().gameState.profile.balance).toBe('4.00');
+    expect(useGameStore.getState().gameState.profile.balance).toBe('8.00');
     expect(useGameStore.getState().gameState.profile.totalTaps).toBe(4);
     expect(soundService.playSfx).toHaveBeenCalledTimes(1);
 
@@ -262,8 +268,8 @@ describe('engine/tapRateLimiter (Monotonic Token Bucket & Passive Integrity)', (
     wallMs += 200;
     monoMs += 200;
     const partialBatch = useGameStore.getState().tapBatch(4);
-    expect(partialBatch).toEqual(['1.00', '1.00']);
-    expect(useGameStore.getState().gameState.profile.balance).toBe('6.00');
+    expect(partialBatch).toEqual(['2.00', '2.00']);
+    expect(useGameStore.getState().gameState.profile.balance).toBe('12.00');
     expect(useGameStore.getState().gameState.profile.totalTaps).toBe(6);
   });
 

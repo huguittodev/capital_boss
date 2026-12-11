@@ -6,18 +6,18 @@ export interface TapLevelRule {
 export const ECONOMY_CONFIG = {
   /** Player starts strictly from $0.00 just like Business Empire. */
   STARTING_BALANCE: '0.00',
-  /** Early hand-tuned clicker progression matching intuitive 0 -> business loop. */
+  /** Early hand-tuned clicker progression matching Business Empire's organic decimal jumps (~1.64x/lvl). */
   EARLY_TAP_LEVELS: [
-    { reward: '1.00', nextLevelCost: '150.00' },       // Lv 1 -> Lv 2 (150 taps / ~40s no ad)
-    { reward: '2.00', nextLevelCost: '650.00' },       // Lv 2 -> Lv 3
-    { reward: '3.50', nextLevelCost: '2200.00' },      // Lv 3 -> Lv 4
-    { reward: '5.50', nextLevelCost: '6500.00' },      // Lv 4 -> Lv 5
-    { reward: '9.00', nextLevelCost: '19000.00' },     // Lv 5 -> Lv 6 ($9.5K cumulative to reach $9/click)
-    { reward: '14.50', nextLevelCost: '56000.00' },    // Lv 6 -> Lv 7
-    { reward: '23.00', nextLevelCost: '170000.00' },   // Lv 7 -> Lv 8
-    { reward: '36.00', nextLevelCost: '520000.00' },   // Lv 8 -> Lv 9
-    { reward: '56.00', nextLevelCost: '1600000.00' },  // Lv 9 -> Lv 10
-    { reward: '88.00', nextLevelCost: '5000000.00' },  // Lv 10 -> Lv 11
+    { reward: '2.00', nextLevelCost: '150.00' },         // Lv 1 -> Lv 2 (+$1.28)
+    { reward: '3.28', nextLevelCost: '457.50' },         // Lv 2 -> Lv 3 (+$2.10)
+    { reward: '5.38', nextLevelCost: '1395.38' },        // Lv 3 -> Lv 4 (+$3.44)
+    { reward: '8.82', nextLevelCost: '4255.91' },        // Lv 4 -> Lv 5 (+$5.65)
+    { reward: '14.47', nextLevelCost: '12980.53' },      // Lv 5 -> Lv 6 (+$9.26)
+    { reward: '23.73', nextLevelCost: '39590.62' },      // Lv 6 -> Lv 7 (+$15.18)
+    { reward: '38.91', nextLevelCost: '120751.39' },     // Lv 7 -> Lv 8 (+$24.91)
+    { reward: '63.82', nextLevelCost: '368291.74' },     // Lv 8 -> Lv 9 (+$40.84)
+    { reward: '104.66', nextLevelCost: '1123289.81' },   // Lv 9 -> Lv 10 (+$66.98)
+    { reward: '171.64', nextLevelCost: '3426033.92' },   // Lv 10 -> Lv 11 (+$109.85)
   ] as readonly TapLevelRule[],
   /** Scaling multipliers from Level 11 onward. */
   TAP_REWARD_LATE_MULTIPLIER: '1.50',

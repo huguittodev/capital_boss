@@ -60,28 +60,40 @@ describe('engine/balanceLadder (Business Empire Difficulty & Monotonic Scaling)'
   const START_MS = FIXTURE_BASE_MS;
 
   it('enforces balanced clicker pacing where early upgrades feel rewarding and 1 tap ad cannot skip the first shop', () => {
-    expect(getTapReward(1)).toBe('1.00');
+    expect(getTapReward(1)).toBe('2.00');
     expect(getTapUpgradeCost(1)).toBe('150.00');
-    expect(getTapReward(5)).toBe('9.00');
+    expect(getTapReward(5)).toBe('14.47');
     expect(ECONOMY_CONFIG.MAX_TAP_LEVEL).toBe(20);
 
-    // Cumulative cost to reach Lv 5 ($9/click) is $9,500 ($150 + $650 + $2.2K + $6.5K).
+    // Every early upgrade has non-zero decimal cents and strictly larger jumps per level.
+    let prevReward = Number(getTapReward(1));
+    let prevDelta = 0;
+    for (let lv = 2; lv <= 10; lv += 1) {
+      const nextReward = Number(getTapReward(lv));
+      const delta = Number((nextReward - prevReward).toFixed(2));
+      expect(nextReward % 1).not.toBe(0);
+      expect(delta).toBeGreaterThan(prevDelta);
+      prevReward = nextReward;
+      prevDelta = delta;
+    }
+
+    // Cumulative cost to reach Lv 5 ($14.47/click) is $6,258.79.
     let cumulativeCost = 0;
     for (let lv = 1; lv < 5; lv += 1) {
       cumulativeCost += Number(getTapUpgradeCost(lv));
     }
-    expect(cumulativeCost).toBe(9_500);
+    expect(cumulativeCost).toBeCloseTo(6258.79, 2);
 
-    // A single 30s 6x rewarded ad at Lv 1 (150 fast taps at 5 taps/s) earns $900, below the $3,500 first shop.
+    // A single 30s 6x rewarded ad at Lv 1 (150 fast taps at 5 taps/s) earns $1,800, below the $3,500 Coffee Roastery.
     const boosted = activateTapAdBoost(createInitialGameState(1, START_MS), 'bal-tap-1', START_MS);
     expect(boosted.ok).toBe(true);
     if (!boosted.ok) return;
-    expect(getEffectiveTapReward(boosted.state, START_MS + 1000)).toBe('6.00');
+    expect(getEffectiveTapReward(boosted.state, START_MS + 1000)).toBe('12.00');
     let cur = boosted.state;
     for (let i = 0; i < 150; i += 1) {
       cur = performTap(cur, START_MS + 1000 + i * 100).state;
     }
-    expect(Number(cur.profile.balance)).toBe(900);
+    expect(Number(cur.profile.balance)).toBe(1800);
     expect(Number(cur.profile.balance)).toBeLessThan(Number(COFFEE_CHAIN_CONFIG.OPENING_COST));
     expect(AD_BOOST_CONFIG.INCOME_BOOST_BONUS_RATIO).toBe(0.4);
   });
@@ -265,7 +277,7 @@ describe('engine/balanceLadder (Business Empire Difficulty & Monotonic Scaling)'
     if (migratedV2.ok) {
       expect(migratedV2.state.profile.tapLevel).toBe(5);
       expect(migratedV2.state.profile.baseTapReward).toBe(getTapReward(5));
-      expect(migratedV2.state.profile.baseTapReward).toBe('9.00');
+      expect(migratedV2.state.profile.baseTapReward).toBe('14.47');
       expect(migratedV2.state.profile.balance).toBe('125000.00');
     }
 
@@ -285,7 +297,7 @@ describe('engine/balanceLadder (Business Empire Difficulty & Monotonic Scaling)'
     expect(resynced.ok).toBe(true);
     if (resynced.ok) {
       expect(resynced.state.profile.tapLevel).toBe(5);
-      expect(resynced.state.profile.baseTapReward).toBe('9.00');
+      expect(resynced.state.profile.baseTapReward).toBe('14.47');
       expect(resynced.state.profile.balance).toBe('42000.00');
       expect(resynced.state.profile.totalTaps).toBe(950);
     }
