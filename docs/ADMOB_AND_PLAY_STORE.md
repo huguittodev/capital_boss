@@ -68,9 +68,9 @@ npm run verify:ads
 npm test -- --runInBand
 eas env:exec production 'EXPO_PUBLIC_APP_ENV=production EXPO_PUBLIC_ADMOB_TEST_MODE=false npx expo config --type public'
 ```
-Definitive command to build the signed Google Play `.aab`:
+Definitive command to build the signed Google Play `.aab` (uses `eas env:exec` so the initial local `expo config --json` pass run by `eas-cli` with `EXPO_NO_DOTENV=1` receives the remote EAS `production` AdMob IDs without weakening production validation):
 ```bash
-npx eas build --platform android --profile production
+eas env:exec --non-interactive production 'npx eas build --platform android --profile production'
 ```
 
 ---
