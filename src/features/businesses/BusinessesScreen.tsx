@@ -1,28 +1,15 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import {
   AlertTriangle,
   ArrowUpDown,
   BarChart3,
-  Brain,
-  Building2,
-  CarFront,
   ChevronRight,
   Clock,
-  Cloud,
-  Coffee,
-  Crown,
-  Gamepad2,
-  Gavel,
-  HardHat,
-  Landmark,
   Layers,
   Newspaper,
-  Plane,
   PlaySquare,
   Plus,
-  Shirt,
-  Store,
-  Trophy,
   Wallet,
 } from '@/components/icons';
 import { memo, useCallback, useMemo, useState } from 'react';
@@ -36,6 +23,7 @@ import { getAuctionBayCapacity } from '@/config/auctionHouse';
 import {
   BUSINESS_CATEGORIES,
   MERGER_BLUEPRINTS,
+  SECTOR_ICON_THEMES,
 } from '@/config/businesses';
 import { findEmpireRankSpec } from '@/config/ranks';
 import {
@@ -44,12 +32,9 @@ import {
   getBusinessActionableCount,
   getBusinessStageProgress,
   getSaasMetrics,
-  getSectorOpeningPreview,
   getTotalFleetCount,
-  gteMoney,
   hasAffordableNewBusiness,
   isNegative,
-  subMoney,
   toDecimal,
   type BusinessEntity,
   type BusinessHourlyNumbers,
@@ -68,62 +53,37 @@ import {
 } from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
 
+import { renderHeroSectorGlyph } from './components/SectorGlyph';
+
 export const SectorBadgeIcon = memo(function SectorBadgeIcon({
   sectorId,
   size = 20,
+  circleSize,
 }: {
   readonly sectorId: SectorId;
   readonly size?: number;
+  readonly circleSize?: number;
 }) {
-  const meta = BUSINESS_CATEGORIES.find((c) => c.sectorId === sectorId);
-  const mergerMeta = MERGER_BLUEPRINTS.find((m) => m.resultSectorId === sectorId);
-  const accent = meta?.accentColor ?? mergerMeta?.accentColor ?? colors.primaryAccent;
-
-  const renderIcon = () => {
-    switch (sectorId) {
-      case 'street_stand':
-        return <Store size={size} color={accent} />;
-      case 'coffee_chain':
-        return <Coffee size={size} color={accent} />;
-      case 'game_studio':
-        return <Gamepad2 size={size} color={accent} />;
-      case 'saas_startup':
-        return <Cloud size={size} color={accent} />;
-      case 'ev_automaker':
-        return <CarFront size={size} color={accent} />;
-      case 'esports_club':
-        return <Trophy size={size} color={accent} />;
-      case 'auction_house':
-        return <Gavel size={size} color={accent} />;
-      case 'global_airline':
-        return <Plane size={size} color={accent} />;
-      case 'neobank':
-        return <Landmark size={size} color={accent} />;
-      case 'property_developer':
-        return <HardHat size={size} color={accent} />;
-      case 'fashion_house':
-        return <Shirt size={size} color={accent} />;
-      case 'ai_lab':
-        return <Brain size={size} color={accent} />;
-      case 'entertainment_holding':
-      case 'tech_holding':
-        return <Crown size={size} color={accent} />;
-      case 'mobility_holding':
-        return <Layers size={size} color={accent} />;
-      default:
-        return <Building2 size={size} color={accent} />;
-    }
-  };
+  const theme = SECTOR_ICON_THEMES[sectorId];
+  const diameter = circleSize ?? Math.max(32, Math.round(size * 2));
 
   return (
-    <View
+    <LinearGradient
+      colors={[...theme.gradient]}
+      start={{ x: 0.15, y: 0.1 }}
+      end={{ x: 0.85, y: 0.9 }}
       style={[
         styles.sectorIconCircle,
-        { backgroundColor: colors.surfaceElevated, borderColor: `${accent}44` },
+        {
+          width: diameter,
+          height: diameter,
+          borderRadius: diameter / 2,
+          borderColor: theme.ringColor,
+        },
       ]}
     >
-      {renderIcon()}
-    </View>
+      {renderHeroSectorGlyph(sectorId, size, theme.iconColor)}
+    </LinearGradient>
   );
 });
 
@@ -310,7 +270,7 @@ const CompanyRowCard = memo(function CompanyRowCard({
       ) : null}
 
       <View style={styles.companyTopRow}>
-        <SectorBadgeIcon sectorId={biz.sectorId} size={18} />
+        <SectorBadgeIcon sectorId={biz.sectorId} size={18} circleSize={38} />
 
         <View style={styles.companyMeta}>
           <Text style={styles.companyName} numberOfLines={1}>
@@ -412,124 +372,6 @@ const StartBusinessActionBtn = memo(function StartBusinessActionBtn({
         </Text>
       </View>
     </Pressable>
-  );
-});
-
-const StarterBusinessGoalSection = memo(function StarterBusinessGoalSection({
-  language,
-  onExplore,
-}: {
-  readonly language: string;
-  readonly onExplore: () => void;
-}) {
-  const { t } = useTranslation();
-  const balance = useGameStore((s) => s.gameState.profile.balance);
-  const economy = useGameStore((s) => s.gameState.economy);
-
-  const starterSectors = useMemo(
-    () =>
-      (['street_stand', 'coffee_chain'] as const).map((sectorId) => {
-        const meta = BUSINESS_CATEGORIES.find((c) => c.sectorId === sectorId)!;
-        const preview = getSectorOpeningPreview(sectorId, economy, economy.lastUpdatedAtMs);
-        return { meta, preview };
-      }),
-    [economy],
-  );
-
-  return (
-    <View style={styles.starterSection}>
-      <Text style={styles.starterHint}>{t('businesses.emptyCompanies')}</Text>
-      {starterSectors.map(({ meta, preview }) => {
-        const canAfford = gteMoney(balance, preview.cost);
-        const remaining = canAfford ? '0.00' : subMoney(preview.cost, balance);
-        const progressRatio = Math.max(
-          0,
-          Math.min(1, toDecimal(balance).dividedBy(toDecimal(preview.cost)).toNumber()),
-        );
-        const progressPct = Math.round(progressRatio * 100);
-
-        return (
-          <Pressable
-            key={meta.sectorId}
-            onPress={onExplore}
-            style={({ pressed }) => [
-              styles.starterCard,
-              canAfford && styles.starterCardReady,
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.starterCardTop}>
-              <SectorBadgeIcon sectorId={meta.sectorId} size={20} />
-              <View style={styles.companyMeta}>
-                <Text style={styles.companyName} numberOfLines={1}>
-                  {t(meta.nameKey)}
-                </Text>
-                <Text style={styles.companySector} numberOfLines={1}>
-                  {t('businesses.fromPrice', {
-                    price: formatMoney(preview.cost, language, { compact: true }),
-                  })}
-                </Text>
-              </View>
-              <View style={[styles.starterStatusPill, canAfford && styles.starterStatusPillReady]}>
-                <Text
-                  style={[styles.starterStatusText, canAfford && styles.starterStatusTextReady]}
-                  numberOfLines={1}
-                >
-                  {canAfford
-                    ? t('businesses.preview.readyBadge')
-                    : t('businesses.preview.remainingShort', {
-                        amount: formatMoney(remaining, language, { compact: true }),
-                      })}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.starterProgressWrap}>
-              <View style={styles.starterProgressTrack}>
-                <View
-                  style={[
-                    styles.starterProgressFill,
-                    canAfford && styles.starterProgressFillReady,
-                    { width: `${progressPct}%` },
-                  ]}
-                />
-              </View>
-              <Text style={styles.starterProgressPct}>{progressPct}%</Text>
-            </View>
-
-            <View style={styles.starterStatsRow}>
-              <View style={styles.starterStatCell}>
-                <Text style={styles.starterStatLabel} numberOfLines={1}>
-                  {t('businesses.preview.revenueShort')}
-                </Text>
-                <Text style={styles.starterStatValue} numberOfLines={1}>
-                  {formatMoney(preview.hourlyRevenue, language, { compact: true })}
-                  {t('common.perHour')}
-                </Text>
-              </View>
-              <View style={styles.starterStatCell}>
-                <Text style={styles.starterStatLabel} numberOfLines={1}>
-                  {t('businesses.preview.expenseShort')}
-                </Text>
-                <Text style={styles.starterStatExpense} numberOfLines={1}>
-                  -{formatMoney(preview.hourlyExpense, language, { compact: true })}
-                  {t('common.perHour')}
-                </Text>
-              </View>
-              <View style={styles.starterStatCell}>
-                <Text style={styles.starterStatLabel} numberOfLines={1}>
-                  {t('businesses.preview.netShort')}
-                </Text>
-                <Text style={styles.starterStatNet} numberOfLines={1}>
-                  +{formatMoney(preview.hourlyNetProfit, language, { compact: true })}
-                  {t('common.perHour')}
-                </Text>
-              </View>
-            </View>
-          </Pressable>
-        );
-      })}
-    </View>
   );
 });
 
@@ -854,10 +696,7 @@ export function BusinessesScreen() {
 
       {/* Companies List */}
       {businesses.length === 0 ? (
-        <StarterBusinessGoalSection
-          language={i18n.language}
-          onExplore={() => router.push('/business/new')}
-        />
+        <Text style={styles.emptyText}>{t('businesses.emptyCompanies')}</Text>
       ) : visibleBusinesses.length === 0 ? (
         <Text style={styles.emptyText}>{t('businesses.emptyFiltered')}</Text>
       ) : (
@@ -1253,12 +1092,10 @@ const styles = StyleSheet.create({
     ...financialStyles.tabularValue,
   },
   sectorIconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: radii.md,
-    borderWidth: borderWidths.hairline,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   companyMeta: {
     flex: 1,
@@ -1372,113 +1209,5 @@ const styles = StyleSheet.create({
     color: colors.warning,
     fontFamily: fontFamilies.bold,
     flexShrink: 0,
-  },
-  starterSection: {
-    gap: spacing.sm,
-  },
-  starterHint: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    lineHeight: 18,
-  },
-  starterCard: {
-    backgroundColor: colors.surface,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.border,
-    borderRadius: radii.lg,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  starterCardReady: {
-    borderColor: colors.successBorder,
-    backgroundColor: colors.surfaceElevated,
-  },
-  starterCardTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  starterStatusPill: {
-    backgroundColor: colors.surfaceInteractive,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.border,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    flexShrink: 0,
-  },
-  starterStatusPillReady: {
-    backgroundColor: colors.successSubtle,
-    borderColor: colors.successBorder,
-  },
-  starterStatusText: {
-    ...typography.micro,
-    color: colors.textSecondary,
-    fontVariant: ['tabular-nums'],
-  },
-  starterStatusTextReady: {
-    color: colors.successAccent,
-    fontFamily: fontFamilies.bold,
-  },
-  starterProgressWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  starterProgressTrack: {
-    flex: 1,
-    height: 6,
-    borderRadius: radii.full,
-    backgroundColor: colors.surfaceInteractive,
-    overflow: 'hidden',
-  },
-  starterProgressFill: {
-    height: '100%',
-    borderRadius: radii.full,
-    backgroundColor: colors.primaryAccent,
-  },
-  starterProgressFillReady: {
-    backgroundColor: colors.successAccent,
-  },
-  starterProgressPct: {
-    ...typography.micro,
-    color: colors.textMuted,
-    fontVariant: ['tabular-nums'],
-    minWidth: 32,
-    textAlign: 'right',
-  },
-  starterStatsRow: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-    borderTopWidth: borderWidths.hairline,
-    borderTopColor: colors.borderSubtle,
-    paddingTop: spacing.xs,
-  },
-  starterStatCell: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  starterStatLabel: {
-    ...typography.micro,
-    color: colors.textMuted,
-  },
-  starterStatValue: {
-    ...typography.caption,
-    color: colors.textPrimary,
-    fontFamily: fontFamilies.semibold,
-    fontVariant: ['tabular-nums'],
-  },
-  starterStatExpense: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontFamily: fontFamilies.semibold,
-    fontVariant: ['tabular-nums'],
-  },
-  starterStatNet: {
-    ...typography.caption,
-    color: colors.successAccent,
-    fontFamily: fontFamilies.bold,
-    fontVariant: ['tabular-nums'],
   },
 });

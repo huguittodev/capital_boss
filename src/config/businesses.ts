@@ -1155,6 +1155,94 @@ export function isActiveBusinessSectorId(sectorId: string): sectorId is ActiveBu
   );
 }
 
+export interface SectorIconTheme {
+  readonly gradient: readonly [string, string];
+  readonly iconColor: string;
+  readonly ringColor: string;
+}
+
+/**
+ * Distinct, harmonious circular emblem palettes for every business sector and holding.
+ * Mirrors tactile multi-color circular category identity while staying cohesive in Obsidian.
+ */
+export const SECTOR_ICON_THEMES: Readonly<Record<SectorId, SectorIconTheme>> = {
+  street_stand: {
+    gradient: ['#22C55E', '#15803D'],
+    iconColor: '#FFFFFF',
+    ringColor: 'rgba(34, 197, 94, 0.45)',
+  },
+  coffee_chain: {
+    gradient: ['#F59E0B', '#B45309'],
+    iconColor: '#181004',
+    ringColor: 'rgba(245, 158, 11, 0.45)',
+  },
+  auction_house: {
+    gradient: ['#EAB308', '#A16207'],
+    iconColor: '#1A1304',
+    ringColor: 'rgba(234, 179, 8, 0.45)',
+  },
+  game_studio: {
+    gradient: ['#A855F7', '#6D28D9'],
+    iconColor: '#FFFFFF',
+    ringColor: 'rgba(168, 85, 247, 0.48)',
+  },
+  saas_startup: {
+    gradient: ['#3B82F6', '#1D4ED8'],
+    iconColor: '#FFFFFF',
+    ringColor: 'rgba(59, 130, 246, 0.48)',
+  },
+  ev_automaker: {
+    gradient: ['#14B8A6', '#0F766E'],
+    iconColor: '#FFFFFF',
+    ringColor: 'rgba(20, 184, 166, 0.48)',
+  },
+  esports_club: {
+    gradient: ['#F43F5E', '#BE123C'],
+    iconColor: '#FFFFFF',
+    ringColor: 'rgba(244, 63, 94, 0.48)',
+  },
+  property_developer: {
+    gradient: ['#FB923C', '#C2410C'],
+    iconColor: '#1C0D04',
+    ringColor: 'rgba(251, 146, 60, 0.48)',
+  },
+  fashion_house: {
+    gradient: ['#EC4899', '#9D174D'],
+    iconColor: '#FFFFFF',
+    ringColor: 'rgba(236, 72, 153, 0.48)',
+  },
+  global_airline: {
+    gradient: ['#38BDF8', '#0369A1'],
+    iconColor: '#FFFFFF',
+    ringColor: 'rgba(56, 189, 248, 0.48)',
+  },
+  neobank: {
+    gradient: ['#94A3B8', '#475569'],
+    iconColor: '#0F172A',
+    ringColor: 'rgba(148, 163, 184, 0.48)',
+  },
+  ai_lab: {
+    gradient: ['#6366F1', '#3730A3'],
+    iconColor: '#FFFFFF',
+    ringColor: 'rgba(99, 102, 241, 0.5)',
+  },
+  entertainment_holding: {
+    gradient: ['#8B5CF6', '#4C1D95'],
+    iconColor: '#FDE68A',
+    ringColor: 'rgba(139, 92, 246, 0.5)',
+  },
+  tech_holding: {
+    gradient: ['#2563EB', '#1E3A8A'],
+    iconColor: '#E0F2FE',
+    ringColor: 'rgba(59, 130, 246, 0.5)',
+  },
+  mobility_holding: {
+    gradient: ['#10B981', '#065F46'],
+    iconColor: '#ECFDF5',
+    ringColor: 'rgba(16, 185, 129, 0.5)',
+  },
+};
+
 export const SECTOR_GRADIENTS: Readonly<Record<SectorId, readonly [string, string]>> = {
   street_stand: ['#112820', '#131418'],
   coffee_chain: ['#261C14', '#141418'],

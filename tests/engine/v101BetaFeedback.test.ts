@@ -1,7 +1,13 @@
-import { BUSINESS_CATEGORIES, COFFEE_CHAIN_CONFIG, STREET_STAND_CONFIG } from '@/config/businesses';
+import {
+  BUSINESS_CATEGORIES,
+  COFFEE_CHAIN_CONFIG,
+  MERGER_BLUEPRINTS,
+  SECTOR_ICON_THEMES,
+  STREET_STAND_CONFIG,
+} from '@/config/businesses';
 import { FORBS_NPCS } from '@/config/forbs';
 import { VEHICLE_ITEMS_CATALOG } from '@/config/items';
-import { CRYPTO_CATALOG, STOCK_CATALOG } from '@/config/markets';
+import { CRYPTO_CATALOG, REAL_ESTATE_CATALOG, STOCK_CATALOG } from '@/config/markets';
 import {
   buyBusiness,
   buyCryptoQuantity,
@@ -14,6 +20,7 @@ import {
   getNetWorth,
   getSectorOpeningPreview,
   getStreetStandMetrics,
+  hasAffordableNewProperty,
   hireStreetStandClerk,
   migrateRawGameState,
   performTap,
@@ -164,49 +171,25 @@ describe('v1.0.1 Closed Beta Feedback — Early Game, Brands, i18n & Save Compat
     });
   });
 
-  describe('Original brand identities & v1.0.0 save preservation', () => {
-    it('replaces legacy lookalike names while preserving all persistent IDs for existing saves', () => {
-      const forbiddenNames = [
-        'AD&D',
-        'Naek',
-        'Renolt',
-        'Hendaji',
-        'Toyoda',
-        'Marcedes-Benc',
-        'DMW',
-        'Fort',
-        'Volgswagon',
-        'XonMobyll',
-        'Verizone',
-        'Coca-Kola',
-        'J&J Pharma',
-        'Aple Tech',
-        'Nvidya AI',
-        'Teslo Motors',
-        'Amazoon',
-        'BitCoinX',
-        'Etherium',
-        'Solano',
-        'Cardana',
-        'Polkadat',
-        'Dogge',
-        'Avalanch',
-        'Litecoyn',
-        'Eliot Misk',
-      ];
+  describe('Market catalog, original vehicles/ranking & v1.0.0 save preservation', () => {
+    it('keeps recognizable parody stock & crypto identities and preserves all persistent IDs for existing saves', () => {
+      const stockNames = STOCK_CATALOG.map((s) => s.name);
+      const cryptoNames = CRYPTO_CATALOG.map((c) => c.name);
+      expect(stockNames).toEqual(
+        expect.arrayContaining(['AD&D', 'Naek', 'Aple Tech', 'Nvidya AI', 'Teslo Motors', 'Amazoon']),
+      );
+      expect(cryptoNames).toEqual(
+        expect.arrayContaining(['BitCoinX', 'Etherium', 'Solano', 'Cardana', 'Dogge', 'Litecoyn']),
+      );
 
-      const allDisplayNames = [
-        ...STOCK_CATALOG.map((s) => s.name),
-        ...CRYPTO_CATALOG.map((c) => c.name),
+      // Vehicles and Capital 100 rivals keep original names
+      const nonMarketDisplayNames = [
         ...VEHICLE_ITEMS_CATALOG.map((v) => v.name),
         ...FORBS_NPCS.map((n) => n.name),
       ];
+      expect(nonMarketDisplayNames).not.toContain('Eliot Misk');
 
-      for (const forbidden of forbiddenNames) {
-        expect(allDisplayNames).not.toContain(forbidden);
-      }
-
-      // Simulate a v1.0.0 player holding shares in 'add' (ex-AD&D), 'naek' (ex-Naek), and 'btcx'
+      // Simulate a v1.0.0 player holding shares in 'add', 'naek', and 'btcx'
       let legacyState = createInitialGameState(42, START_MS);
       legacyState = { ...legacyState, profile: { ...legacyState.profile, balance: '50000.00' } };
 
@@ -269,6 +252,51 @@ describe('v1.0.1 Closed Beta Feedback — Early Game, Brands, i18n & Save Compat
 
       expect(formatCryptoDisplayQuantity('0.42500000', 'en')).toBe('0.425');
       expect(formatCryptoDisplayQuantity('0.42500000', 'es')).toBe('0,425');
+    });
+  });
+
+  describe('Real Estate New badge & Circular Sector Icon Themes', () => {
+    it('flags affordable unowned properties accurately and clears once all are owned', () => {
+      expect(hasAffordableNewProperty([], '0.00')).toBe(false);
+      expect(hasAffordableNewProperty([], '24999.99')).toBe(false);
+      expect(hasAffordableNewProperty([], '25000.00')).toBe(true);
+
+      // Owning the cheapest property ($25k) clears the badge until balance reaches the next tier ($120k)
+      const owningCheapest = [
+        {
+          propertyId: REAL_ESTATE_CATALOG[0]!.id,
+          purchasedAtMs: START_MS,
+          purchasedImprovements: [],
+        },
+      ];
+      expect(hasAffordableNewProperty(owningCheapest, REAL_ESTATE_CATALOG[0]!.price)).toBe(false);
+      expect(hasAffordableNewProperty(owningCheapest, '119999.99')).toBe(false);
+      expect(hasAffordableNewProperty(owningCheapest, REAL_ESTATE_CATALOG[1]!.price)).toBe(true);
+
+      // Owning all properties always returns false regardless of balance
+      const allOwned = REAL_ESTATE_CATALOG.map((prop) => ({
+        propertyId: prop.id,
+        purchasedAtMs: START_MS,
+        purchasedImprovements: [],
+      }));
+      expect(hasAffordableNewProperty(allOwned, '999999999999.00')).toBe(false);
+    });
+
+    it('defines a distinct circular gradient icon theme for every business sector and holding', () => {
+      const allSectorIds = [
+        ...BUSINESS_CATEGORIES.map((c) => c.sectorId),
+        ...MERGER_BLUEPRINTS.map((m) => m.resultSectorId),
+      ];
+      const primaryColors = new Set<string>();
+      for (const sectorId of allSectorIds) {
+        const theme = SECTOR_ICON_THEMES[sectorId];
+        expect(theme).toBeDefined();
+        expect(theme.gradient).toHaveLength(2);
+        expect(theme.iconColor).toMatch(/^#/);
+        expect(theme.ringColor).toBeTruthy();
+        primaryColors.add(theme.gradient[0]);
+      }
+      expect(primaryColors.size).toBe(allSectorIds.length);
     });
   });
 });

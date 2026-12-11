@@ -15,6 +15,7 @@ import {
   getBusinessActionableCount,
   getDailyContractsActionableCount,
   hasAffordableNewBusiness,
+  hasAffordableNewProperty,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, navTheme, radii, typography } from '@/theme';
@@ -31,6 +32,37 @@ function ObsidianTabIcon({
       {focused ? <View style={styles.activeIndicator} /> : null}
       {children}
     </View>
+  );
+}
+
+function InvestingTabIcon({
+  color,
+  size,
+  focused,
+}: {
+  readonly color: ColorValue;
+  readonly size: number;
+  readonly focused: boolean;
+}) {
+  const { t } = useTranslation();
+  const ownedProperties = useGameStore((s) => s.gameState.ownedProperties);
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const showNewProperty = useMemo(
+    () => hasAffordableNewProperty(ownedProperties, balance),
+    [ownedProperties, balance],
+  );
+
+  return (
+    <ObsidianTabIcon focused={focused}>
+      <TrendingUp color={color} size={size} strokeWidth={focused ? 2.1 : 1.8} />
+      {showNewProperty ? (
+        <View style={styles.newBadgePill}>
+          <Text style={styles.newBadgeText} numberOfLines={1}>
+            {t('common.newBadge')}
+          </Text>
+        </View>
+      ) : null}
+    </ObsidianTabIcon>
   );
 }
 
@@ -156,9 +188,7 @@ export default function TabsLayout() {
         options={{
           title: t('tabs.investing'),
           tabBarIcon: ({ color, size, focused }) => (
-            <ObsidianTabIcon focused={focused}>
-              <TrendingUp color={color} size={size} strokeWidth={focused ? 2.1 : 1.8} />
-            </ObsidianTabIcon>
+            <InvestingTabIcon color={color} size={size} focused={focused} />
           ),
         }}
       />

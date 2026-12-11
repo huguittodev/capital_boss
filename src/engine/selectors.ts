@@ -35,6 +35,7 @@ import {
   findVaultCommoditySpec,
 } from '@/config/livingEconomy';
 import {
+  REAL_ESTATE_CATALOG,
   findRealEstateSpec,
   findStockSpec,
 } from '@/config/markets';
@@ -782,6 +783,20 @@ export function hasAffordableNewBusiness(
   const ownedSectors = new Set(businesses.map((b) => b.sectorId));
   return BUSINESS_CATEGORIES.some(
     (cat) => !ownedSectors.has(cat.sectorId) && gteMoney(balance, cat.fromCost),
+  );
+}
+
+/**
+ * Returns true when the player has enough cash to buy at least one Real Estate
+ * property they do NOT currently own (drives the "New" badge on Investing -> Real Estate).
+ */
+export function hasAffordableNewProperty(
+  ownedProperties: readonly Pick<OwnedProperty, 'propertyId'>[],
+  balance: MoneyString,
+): boolean {
+  const ownedIds = new Set(ownedProperties.map((p) => p.propertyId));
+  return REAL_ESTATE_CATALOG.some(
+    (spec) => !ownedIds.has(spec.id) && gteMoney(balance, spec.price),
   );
 }
 

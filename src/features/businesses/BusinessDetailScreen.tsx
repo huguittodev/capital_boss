@@ -38,9 +38,8 @@ import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
 import { useSafeTopInset } from '@/utils/safeArea';
 
-import { StickyBalanceFooter } from './BusinessesScreen';
+import { SectorBadgeIcon, StickyBalanceFooter } from './BusinessesScreen';
 import { businessDetailStyles as styles } from './components/businessDetailStyles';
-import { renderHeroSectorGlyph } from './components/SectorGlyph';
 import { SectorDetailRenderer } from './sectors/registry';
 
 const CUSTOM_TAB_SECTORS = new Set<SectorId>([
@@ -255,9 +254,7 @@ export function BusinessDetailScreen() {
           </View>
 
           <View style={styles.heroIdentity}>
-            <View style={styles.heroBadgeCircle}>
-              {renderHeroSectorGlyph(business.sectorId, 30, '#FFFFFF')}
-            </View>
+            <SectorBadgeIcon sectorId={business.sectorId} size={28} circleSize={56} />
             <Text style={styles.heroTitle} numberOfLines={2}>
               {business.name}
             </Text>

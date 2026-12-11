@@ -10,10 +10,14 @@ All notable changes to **Capital Boss** (`com.capitalboss.app`) are documented i
 - **Early-Game Progression & Starter Business (`street_stand` — Street Kiosk / Puesto Urbano):**
   - Added **Street Kiosk (`street_stand`)** at `$350.00` (`$157.50/h` gross, `$62.50/h` expenses, `+$95.00/h` net profit at Lv. 1) with staffing efficiency (clerks), 3 product/location upgrades (`+20%`, `+30%`, `+40%`), up to 6 stands (`$1,851/h` net maxed), and snappy early upgrade timers (`1m → 45m`).
   - Reduced time-to-first-business from ~12–16 min (`$3,500` Coffee Roastery) to ~1–3.5 min (~160–325 taps without rewarded ads), while keeping Coffee Roastery (`$3,500`) and all mid/late-game sectors intact.
-  - Upgraded the empty Businesses view and New Business catalog with live progress bars, remaining cash needed, and exact Lv. 1 revenue/expense/net profit previews computed directly from the pure engine (`getSectorOpeningPreview`).
-- **Original Brand Identities (Stock Market, Crypto, Vehicles & Ranking):**
-  - Redesigned all 18 public stock brands (names, tickers, and completely original geometric SVG logos in `src/components/BrandLogo.tsx` — including replacing `AD&D` → **Telora Networks (`TLRA`)** and `Naek` → **Kinetix Athletics (`KNTX`)**), all 8 cryptocurrencies, all 17 luxury vehicles/aircraft/yachts, 4 retro collectibles, and the top 10 ranking rivals (renamed **Capital 100 Ranking**).
-  - Preserved 100% of persistent internal asset IDs (`add`, `naek`, `btcx`, etc.) so existing v1.0.0 portfolios, cost basis, dividends, vehicles, and net worth migrate seamlessly without loss.
+  - Updated the New Business catalog (`NewBusinessScreen.tsx`) to a clean, curiosity-driven layout displaying only each sector's vibrant circular emblem, title, and starting price (`From $X`), concealing internal mechanics and financials until acquired.
+- **Bank Cards Curiosity Redesign & Real Estate "New" Indicator:**
+  - Redesigned `MyCardsScreen.tsx` so unlocked cards show full artwork, the single next locked wealth tier shows a metallic brushed wave teaser peek, and all subsequent locked wealth/achievement cards are concealed behind an Obsidian lock vault.
+  - Added the `New` / `Nuevo` indicator on the Investing bottom tab and on the Real Estate Market card title whenever at least one unowned property is affordable (`hasAffordableNewProperty`), avoiding top sub-tab crowding.
+  - Upgraded all 12 business sectors and 3 holdings to distinct, harmonious circular gradient emblems (`SECTOR_ICON_THEMES`) across `NewBusinessScreen`, `BusinessesScreen`, `BusinessDetailScreen`, `MergersScreen`, and `HoldingDetailScreen`.
+- **Market Catalog & Luxury/Ranking Brands:**
+  - Kept the recognizable parody stock and cryptocurrency identities (`BitCoinX`, `Etherium`, `Aple Tech`, `Nvidya AI`, `Teslo Motors`, etc.) and emblems in `src/config/markets.ts` and `src/components/BrandLogo.tsx` for instant player recognition.
+  - Kept original luxury vehicle/aircraft/yacht names, retro collectibles, and the **Capital 100 Ranking** rivals while preserving 100% of persistent internal asset IDs for v1.0.0 save compatibility.
 - **UI/UX Fixes:**
   - **Achievement Toast (`AchievementToast.tsx`):** Repositioned below header clearance (`safeTop + 64px`) with a quick-dismiss button and clean animation cancellation so toasts never block back navigation arrows, titles, bottom tabs, or AdMob banners.
   - **Onboarding Modal (`OnboardingTutorialModal.tsx`):** Separated scrollable content, fixed progress dots, and fixed bottom navigation buttons inside a consistent responsive card height so the `Next / Siguiente` button stays anchored at the exact same vertical coordinate across all 4 steps.

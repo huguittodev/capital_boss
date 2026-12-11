@@ -13,6 +13,7 @@ import {
   getCryptoPortfolioSummary,
   getRealEstateSummary,
   getStockPortfolioSummary,
+  hasAffordableNewProperty,
   toDecimal,
   toMoneyString,
 } from '@/engine';
@@ -46,6 +47,9 @@ export function InvestingScreen() {
   const stockHoldings = useGameStore((s) => s.gameState.stockHoldings);
   const ownedProperties = useGameStore((s) => s.gameState.ownedProperties);
   const cryptoHoldings = useGameStore((s) => s.gameState.cryptoHoldings);
+  const hasNewProperty = useGameStore((s) =>
+    hasAffordableNewProperty(s.gameState.ownedProperties, s.gameState.profile.balance),
+  );
 
   const stockSummary = useMemo(
     () =>
@@ -429,7 +433,16 @@ export function InvestingScreen() {
                   end={{ x: 0, y: 1 }}
                   style={StyleSheet.absoluteFill}
                 />
-                <Text style={styles.realEstateCardTitle}>{t('investing.realEstateTitle')}</Text>
+                <View style={styles.myPropHeaderRow}>
+                  <Text style={styles.realEstateCardTitle}>{t('investing.realEstateTitle')}</Text>
+                  {hasNewProperty ? (
+                    <View style={styles.cardNewBadge}>
+                      <Text style={styles.cardNewBadgeText} numberOfLines={1}>
+                        {t('common.newBadge')}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
                 <Text style={styles.realEstateCardSub}>{t('investing.realEstateSub')}</Text>
               </View>
             </Pressable>
@@ -1010,5 +1023,18 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: opacities.pressed,
     transform: [{ scale: 0.988 }],
+  },
+  cardNewBadge: {
+    backgroundColor: colors.primary,
+    borderRadius: radii.full,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    flexShrink: 0,
+  },
+  cardNewBadgeText: {
+    color: colors.textOnPrimary,
+    fontFamily: fontFamilies.bold,
+    fontSize: 11,
+    lineHeight: 13,
   },
 });
