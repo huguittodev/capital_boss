@@ -19,13 +19,16 @@ yarn-error.*
 .DS_Store
 *.pem
 .env
-.env*.local
+.env.*
 !.env.example
 *.tsbuildinfo
 example
 /ios
 /android
+credentials/
 credentials.json
+*.secret*
+.vscode/
 
 # Non-runtime repository files excluded from EAS build archives
 marketing/
