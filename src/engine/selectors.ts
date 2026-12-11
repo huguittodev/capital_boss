@@ -11,6 +11,8 @@ import {
   EV_AUTOMAKER_CONFIG,
   GAME_STUDIO_CONFIG,
   SAAS_STARTUP_CONFIG,
+  STREET_STAND_CONFIG,
+  type ActiveBusinessSectorId,
   type HoldingSynergySpec,
 } from '@/config/businesses';
 import { ECONOMY_CONFIG } from '@/config/economy';
@@ -509,6 +511,11 @@ export function getBusinessStageProgress(business: BusinessEntity): {
     return { current: business.mergerStage ?? 1, max: 4 };
   }
   switch (business.sectorId) {
+    case 'street_stand':
+      return {
+        current: business.streetStandState?.stands ?? business.level,
+        max: STREET_STAND_CONFIG.MAX_STANDS,
+      };
     case 'coffee_chain':
       return {
         current: business.coffeeState?.branches ?? business.level,
@@ -591,6 +598,16 @@ export function getBusinessActionableCount(
   }
 
   switch (business.sectorId) {
+    case 'street_stand': {
+      const stand = business.streetStandState;
+      if (!stand) break;
+      for (const upg of STREET_STAND_CONFIG.UPGRADES) {
+        if (!stand.unlockedUpgrades.includes(upg.id) && gteMoney(balance, upg.unlockCost)) {
+          count += 1;
+        }
+      }
+      break;
+    }
     case 'coffee_chain': {
       const coffee = business.coffeeState;
       if (!coffee) break;
@@ -1312,6 +1329,50 @@ export function getMaxBusinessSlots(state: GameState): number {
     getNetWorth(state),
     state.businesses.length,
   );
+}
+
+export interface SectorOpeningPreview {
+  readonly sectorId: ActiveBusinessSectorId;
+  readonly cost: MoneyString;
+  readonly hourlyRevenue: MoneyString;
+  readonly hourlyExpense: MoneyString;
+  readonly hourlyNetProfit: MoneyString;
+}
+
+const DEFAULT_PREVIEW_ECONOMY: EconomySnapshot = {
+  cyclePhase: 'recovery',
+  inflationRateAnnual: 0.02,
+  interestRateAnnual: 0.04,
+  laborCostIndex: 1,
+  sectorMultipliers: {},
+  activeEvents: [],
+  lastUpdatedAtMs: 0,
+};
+
+/**
+ * Pure opening preview computed directly through `getBusinessHourlyNumbers`
+ * so UI surfaces display the exact Lv.1 revenue, expense, and net profit a player
+ * will receive upon opening, without duplicating economic formulas.
+ */
+export function getSectorOpeningPreview(
+  sectorId: ActiveBusinessSectorId,
+  economy: EconomySnapshot = DEFAULT_PREVIEW_ECONOMY,
+  nowMs: TimestampMs = 0,
+): SectorOpeningPreview {
+  const adapter = resolveSectorAdapter({ sectorId });
+  const init = adapter.buildInitialEntityBase(sectorId, nowMs);
+  const previewEntity: BusinessEntity = {
+    id: `preview_${sectorId}`,
+    ...init.base,
+  };
+  const hourly = getBusinessHourlyNumbers(previewEntity, economy, nowMs);
+  return {
+    sectorId,
+    cost: init.cost,
+    hourlyRevenue: hourly.hourlyRevenue,
+    hourlyExpense: hourly.hourlyExpense,
+    hourlyNetProfit: hourly.hourlyNetProfit,
+  };
 }
 
 export function getEmpireRankProgress(

@@ -11,9 +11,11 @@ import { holdingSectorAdapter } from './holdings';
 import { neobankSectorAdapter } from './neobank';
 import { propertyDeveloperSectorAdapter } from './propertyDeveloper';
 import { saasSectorAdapter } from './saas';
+import { streetStandSectorAdapter } from './streetStand';
 import type { SectorEngineAdapter } from './types';
 
 export const SECTOR_ENGINE_REGISTRY: Readonly<Record<SectorId, SectorEngineAdapter>> = {
+  street_stand: streetStandSectorAdapter,
   coffee_chain: coffeeSectorAdapter,
   game_studio: gameStudioSectorAdapter,
   saas_startup: saasSectorAdapter,

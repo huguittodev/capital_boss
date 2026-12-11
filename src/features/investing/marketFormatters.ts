@@ -47,12 +47,18 @@ export function formatIntegerCount(value: number, language: string): string {
 }
 
 /** Formats crypto balance cleanly for UI labels (<=4 decimals, or up to 6 for tiny balances) without touching engine precision. */
-export function formatCryptoDisplayQuantity(quantity: string): string {
+export function formatCryptoDisplayQuantity(quantity: string, language?: string): string {
   const dec = toDecimal(quantity);
   if (dec.lessThanOrEqualTo(0)) {
     return '0';
   }
   const decimals = dec.lessThan('0.0001') ? 6 : 4;
   const trimmed = dec.toFixed(decimals).replace(/\.?0+$/, '');
-  return trimmed.length > 0 ? trimmed : '0';
+  if (trimmed.length === 0) {
+    return '0';
+  }
+  if (language?.startsWith('es')) {
+    return trimmed.replace('.', ',');
+  }
+  return trimmed;
 }

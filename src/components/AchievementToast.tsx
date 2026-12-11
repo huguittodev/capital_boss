@@ -1,9 +1,8 @@
 import { useRouter } from 'expo-router';
-import { Award, CreditCard } from '@/components/icons';
-import { useEffect, useState } from 'react';
+import { Award, CreditCard, X } from '@/components/icons';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeTopInset } from '@/utils/safeArea';
 
 import { findAchievementSpec } from '@/config/achievements';
 import { findBankCardSpec } from '@/config/cards';
@@ -18,8 +17,16 @@ import {
   spacing,
   typography,
 } from '@/theme';
+import { useSafeTopInset } from '@/utils/safeArea';
 
-const DISPLAY_DURATION_MS = 3800;
+const DISPLAY_DURATION_MS = 3200;
+
+/**
+ * Vertical clearance below the top safe area so the notification toast NEVER overlaps
+ * screen titles, back navigation arrows, or header balance pills, while remaining completely
+ * clear of the bottom tab bar and AdMob banner.
+ */
+export const ACHIEVEMENT_TOAST_HEADER_CLEARANCE = 64;
 
 export function AchievementToast() {
   const { t } = useTranslation();
@@ -28,14 +35,17 @@ export function AchievementToast() {
   const pendingToast = useGameStore((s) => s.pendingAchievementToast);
   const dismissToast = useGameStore((s) => s.dismissAchievementToast);
 
-  const [translateY] = useState(() => new Animated.Value(-110));
+  const [translateY] = useState(() => new Animated.Value(-24));
   const [opacity] = useState(() => new Animated.Value(0));
   const [pulseScale] = useState(() => new Animated.Value(1));
+  const activeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
     if (!pendingToast) {
       return;
     }
+
+    activeAnimRef.current?.stop();
 
     const primaryId =
       pendingToast.kind === 'single'
@@ -45,20 +55,20 @@ export function AchievementToast() {
     const isPrestigeRarity =
       spec?.rarity === 'legendary' || spec?.rarity === 'mythic';
 
-    translateY.setValue(-110);
+    translateY.setValue(-24);
     opacity.setValue(0);
     pulseScale.setValue(1);
 
-    const enterAnims = [
+    const enterAnims: Animated.CompositeAnimation[] = [
       Animated.timing(translateY, {
         toValue: 0,
-        duration: 240,
+        duration: 220,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 220,
+        duration: 200,
         useNativeDriver: true,
       }),
     ];
@@ -67,14 +77,14 @@ export function AchievementToast() {
       enterAnims.push(
         Animated.sequence([
           Animated.timing(pulseScale, {
-            toValue: 1.03,
-            duration: 180,
+            toValue: 1.025,
+            duration: 160,
             easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           }),
           Animated.timing(pulseScale, {
             toValue: 1,
-            duration: 220,
+            duration: 200,
             easing: Easing.inOut(Easing.quad),
             useNativeDriver: true,
           }),
@@ -82,27 +92,39 @@ export function AchievementToast() {
       );
     }
 
-    Animated.parallel(enterAnims).start();
+    const enterGroup = Animated.parallel(enterAnims);
+    activeAnimRef.current = enterGroup;
+    enterGroup.start();
 
+    let cancelled = false;
     const timer = setTimeout(() => {
-      Animated.parallel([
+      if (cancelled) return;
+      const exitGroup = Animated.parallel([
         Animated.timing(translateY, {
-          toValue: -110,
-          duration: 200,
+          toValue: -20,
+          duration: 180,
           easing: Easing.in(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(opacity, {
           toValue: 0,
-          duration: 180,
+          duration: 160,
           useNativeDriver: true,
         }),
-      ]).start(() => {
-        dismissToast();
+      ]);
+      activeAnimRef.current = exitGroup;
+      exitGroup.start(({ finished }) => {
+        if (!cancelled && finished) {
+          dismissToast();
+        }
       });
     }, DISPLAY_DURATION_MS);
 
-    return () => clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      activeAnimRef.current?.stop();
+    };
   }, [dismissToast, opacity, pendingToast, pulseScale, translateY]);
 
   if (!pendingToast) {
@@ -125,8 +147,14 @@ export function AchievementToast() {
     : undefined;
 
   const handlePress = () => {
+    activeAnimRef.current?.stop();
     dismissToast();
     router.push(rewardCard && pendingToast.kind === 'single' ? '/cards' : '/achievements');
+  };
+
+  const handleQuickDismiss = () => {
+    activeAnimRef.current?.stop();
+    dismissToast();
   };
 
   const eyebrowText =
@@ -150,58 +178,65 @@ export function AchievementToast() {
       style={[
         styles.wrapper,
         {
-          top: safeTop + spacing.sm,
+          top: safeTop + ACHIEVEMENT_TOAST_HEADER_CLEARANCE,
           opacity,
           transform: [{ translateY }, { scale: pulseScale }],
         },
       ]}
     >
-      <Pressable
-        onPress={handlePress}
-        style={[
-          styles.banner,
-          shadows.elevated,
-          { borderColor: rarityTheme.border },
-        ]}
-      >
-        <View
-          style={[
-            styles.iconBox,
-            { backgroundColor: rarityTheme.bg, borderColor: rarityTheme.border },
-          ]}
-        >
-          {rewardCard ? (
-            <CreditCard size={18} color={rarityTheme.color} />
-          ) : (
-            <Award size={18} color={rarityTheme.color} />
-          )}
-        </View>
-        <View style={styles.textWrap}>
-          <View style={styles.eyebrowRow}>
-            <Text style={[styles.eyebrow, { color: rarityTheme.color }]} numberOfLines={1}>
-              {eyebrowText}
-            </Text>
-            <View
-              style={[
-                styles.rarityChip,
-                { backgroundColor: rarityTheme.bg, borderColor: rarityTheme.border },
-              ]}
-            >
-              <Text style={[styles.rarityChipText, { color: rarityTheme.color }]} numberOfLines={1}>
-                {t(`achievements.rarities.${rarity}`)}
-              </Text>
-            </View>
+      <View style={[styles.banner, shadows.elevated, { borderColor: rarityTheme.border }]}>
+        <Pressable onPress={handlePress} style={styles.bannerMain}>
+          <View
+            style={[
+              styles.iconBox,
+              { backgroundColor: rarityTheme.bg, borderColor: rarityTheme.border },
+            ]}
+          >
+            {rewardCard ? (
+              <CreditCard size={16} color={rarityTheme.color} />
+            ) : (
+              <Award size={16} color={rarityTheme.color} />
+            )}
           </View>
-          <Text style={styles.title} numberOfLines={1}>
-            {titleText}
-          </Text>
-          {rewardCard ? (
-            <Text style={styles.cardSub} numberOfLines={1}>
-              {t('achievements.cardRewardTag', { card: t(rewardCard.nameKey) })}
+          <View style={styles.textWrap}>
+            <View style={styles.eyebrowRow}>
+              <Text style={[styles.eyebrow, { color: rarityTheme.color }]} numberOfLines={1}>
+                {eyebrowText}
+              </Text>
+              <View
+                style={[
+                  styles.rarityChip,
+                  { backgroundColor: rarityTheme.bg, borderColor: rarityTheme.border },
+                ]}
+              >
+                <Text
+                  style={[styles.rarityChipText, { color: rarityTheme.color }]}
+                  numberOfLines={1}
+                >
+                  {t(`achievements.rarities.${rarity}`)}
+                </Text>
+              </View>
+            </View>
+            <Text style={styles.title} numberOfLines={1}>
+              {titleText}
             </Text>
-          ) : null}
-        </View>
-      </Pressable>
+            {rewardCard ? (
+              <Text style={styles.cardSub} numberOfLines={1}>
+                {t('achievements.cardRewardTag', { card: t(rewardCard.nameKey) })}
+              </Text>
+            ) : null}
+          </View>
+        </Pressable>
+        <Pressable
+          onPress={handleQuickDismiss}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+          style={styles.dismissBtn}
+        >
+          <X size={15} color={colors.textMuted} />
+        </Pressable>
+      </View>
     </Animated.View>
   );
 }
@@ -209,35 +244,47 @@ export function AchievementToast() {
 const styles = StyleSheet.create({
   wrapper: {
     position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
+    left: spacing.md,
+    right: spacing.md,
     zIndex: 1200,
+    alignItems: 'center',
   },
   banner: {
+    width: '100%',
+    maxWidth: 440,
     backgroundColor: colors.glassElevated,
     borderWidth: borderWidths.hairline,
     borderColor: colors.prestigeBorder,
     borderRadius: radii.xl,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.xs,
+    paddingVertical: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.xs,
+  },
+  bannerMain: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   iconBox: {
-    width: 38,
-    height: 38,
+    width: 34,
+    height: 34,
     borderRadius: radii.md,
     backgroundColor: colors.prestigeSubtle,
     borderWidth: borderWidths.hairline,
     borderColor: colors.prestigeBorder,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   textWrap: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 1,
   },
   eyebrowRow: {
     flexDirection: 'row',
@@ -263,7 +310,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.bold,
   },
   title: {
-    ...typography.cardTitle,
+    ...typography.secondary,
     color: colors.textPrimary,
     fontFamily: fontFamilies.bold,
   },
@@ -271,5 +318,13 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.primaryAccent,
     fontFamily: fontFamilies.semibold,
+  },
+  dismissBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
 });

@@ -21,6 +21,7 @@ import {
   PlaySquare,
   Plus,
   Shirt,
+  Store,
   Trophy,
   Wallet,
 } from '@/components/icons';
@@ -43,9 +44,12 @@ import {
   getBusinessActionableCount,
   getBusinessStageProgress,
   getSaasMetrics,
+  getSectorOpeningPreview,
   getTotalFleetCount,
+  gteMoney,
   hasAffordableNewBusiness,
   isNegative,
+  subMoney,
   toDecimal,
   type BusinessEntity,
   type BusinessHourlyNumbers,
@@ -77,6 +81,8 @@ export const SectorBadgeIcon = memo(function SectorBadgeIcon({
 
   const renderIcon = () => {
     switch (sectorId) {
+      case 'street_stand':
+        return <Store size={size} color={accent} />;
       case 'coffee_chain':
         return <Coffee size={size} color={accent} />;
       case 'game_studio':
@@ -409,6 +415,124 @@ const StartBusinessActionBtn = memo(function StartBusinessActionBtn({
   );
 });
 
+const StarterBusinessGoalSection = memo(function StarterBusinessGoalSection({
+  language,
+  onExplore,
+}: {
+  readonly language: string;
+  readonly onExplore: () => void;
+}) {
+  const { t } = useTranslation();
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const economy = useGameStore((s) => s.gameState.economy);
+
+  const starterSectors = useMemo(
+    () =>
+      (['street_stand', 'coffee_chain'] as const).map((sectorId) => {
+        const meta = BUSINESS_CATEGORIES.find((c) => c.sectorId === sectorId)!;
+        const preview = getSectorOpeningPreview(sectorId, economy, economy.lastUpdatedAtMs);
+        return { meta, preview };
+      }),
+    [economy],
+  );
+
+  return (
+    <View style={styles.starterSection}>
+      <Text style={styles.starterHint}>{t('businesses.emptyCompanies')}</Text>
+      {starterSectors.map(({ meta, preview }) => {
+        const canAfford = gteMoney(balance, preview.cost);
+        const remaining = canAfford ? '0.00' : subMoney(preview.cost, balance);
+        const progressRatio = Math.max(
+          0,
+          Math.min(1, toDecimal(balance).dividedBy(toDecimal(preview.cost)).toNumber()),
+        );
+        const progressPct = Math.round(progressRatio * 100);
+
+        return (
+          <Pressable
+            key={meta.sectorId}
+            onPress={onExplore}
+            style={({ pressed }) => [
+              styles.starterCard,
+              canAfford && styles.starterCardReady,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.starterCardTop}>
+              <SectorBadgeIcon sectorId={meta.sectorId} size={20} />
+              <View style={styles.companyMeta}>
+                <Text style={styles.companyName} numberOfLines={1}>
+                  {t(meta.nameKey)}
+                </Text>
+                <Text style={styles.companySector} numberOfLines={1}>
+                  {t('businesses.fromPrice', {
+                    price: formatMoney(preview.cost, language, { compact: true }),
+                  })}
+                </Text>
+              </View>
+              <View style={[styles.starterStatusPill, canAfford && styles.starterStatusPillReady]}>
+                <Text
+                  style={[styles.starterStatusText, canAfford && styles.starterStatusTextReady]}
+                  numberOfLines={1}
+                >
+                  {canAfford
+                    ? t('businesses.preview.readyBadge')
+                    : t('businesses.preview.remainingShort', {
+                        amount: formatMoney(remaining, language, { compact: true }),
+                      })}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.starterProgressWrap}>
+              <View style={styles.starterProgressTrack}>
+                <View
+                  style={[
+                    styles.starterProgressFill,
+                    canAfford && styles.starterProgressFillReady,
+                    { width: `${progressPct}%` },
+                  ]}
+                />
+              </View>
+              <Text style={styles.starterProgressPct}>{progressPct}%</Text>
+            </View>
+
+            <View style={styles.starterStatsRow}>
+              <View style={styles.starterStatCell}>
+                <Text style={styles.starterStatLabel} numberOfLines={1}>
+                  {t('businesses.preview.revenueShort')}
+                </Text>
+                <Text style={styles.starterStatValue} numberOfLines={1}>
+                  {formatMoney(preview.hourlyRevenue, language, { compact: true })}
+                  {t('common.perHour')}
+                </Text>
+              </View>
+              <View style={styles.starterStatCell}>
+                <Text style={styles.starterStatLabel} numberOfLines={1}>
+                  {t('businesses.preview.expenseShort')}
+                </Text>
+                <Text style={styles.starterStatExpense} numberOfLines={1}>
+                  -{formatMoney(preview.hourlyExpense, language, { compact: true })}
+                  {t('common.perHour')}
+                </Text>
+              </View>
+              <View style={styles.starterStatCell}>
+                <Text style={styles.starterStatLabel} numberOfLines={1}>
+                  {t('businesses.preview.netShort')}
+                </Text>
+                <Text style={styles.starterStatNet} numberOfLines={1}>
+                  +{formatMoney(preview.hourlyNetProfit, language, { compact: true })}
+                  {t('common.perHour')}
+                </Text>
+              </View>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+});
+
 const IncomeBoostBar = memo(function IncomeBoostBar() {
   const { t } = useTranslation();
   const adBoosts = useGameStore((s) => s.gameState.adBoosts);
@@ -730,7 +854,10 @@ export function BusinessesScreen() {
 
       {/* Companies List */}
       {businesses.length === 0 ? (
-        <Text style={styles.emptyText}>{t('businesses.emptyCompanies')}</Text>
+        <StarterBusinessGoalSection
+          language={i18n.language}
+          onExplore={() => router.push('/business/new')}
+        />
       ) : visibleBusinesses.length === 0 ? (
         <Text style={styles.emptyText}>{t('businesses.emptyFiltered')}</Text>
       ) : (
@@ -1245,5 +1372,113 @@ const styles = StyleSheet.create({
     color: colors.warning,
     fontFamily: fontFamilies.bold,
     flexShrink: 0,
+  },
+  starterSection: {
+    gap: spacing.sm,
+  },
+  starterHint: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    lineHeight: 18,
+  },
+  starterCard: {
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  starterCardReady: {
+    borderColor: colors.successBorder,
+    backgroundColor: colors.surfaceElevated,
+  },
+  starterCardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  starterStatusPill: {
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    flexShrink: 0,
+  },
+  starterStatusPillReady: {
+    backgroundColor: colors.successSubtle,
+    borderColor: colors.successBorder,
+  },
+  starterStatusText: {
+    ...typography.micro,
+    color: colors.textSecondary,
+    fontVariant: ['tabular-nums'],
+  },
+  starterStatusTextReady: {
+    color: colors.successAccent,
+    fontFamily: fontFamilies.bold,
+  },
+  starterProgressWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  starterProgressTrack: {
+    flex: 1,
+    height: 6,
+    borderRadius: radii.full,
+    backgroundColor: colors.surfaceInteractive,
+    overflow: 'hidden',
+  },
+  starterProgressFill: {
+    height: '100%',
+    borderRadius: radii.full,
+    backgroundColor: colors.primaryAccent,
+  },
+  starterProgressFillReady: {
+    backgroundColor: colors.successAccent,
+  },
+  starterProgressPct: {
+    ...typography.micro,
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
+    minWidth: 32,
+    textAlign: 'right',
+  },
+  starterStatsRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    borderTopWidth: borderWidths.hairline,
+    borderTopColor: colors.borderSubtle,
+    paddingTop: spacing.xs,
+  },
+  starterStatCell: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  starterStatLabel: {
+    ...typography.micro,
+    color: colors.textMuted,
+  },
+  starterStatValue: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.semibold,
+    fontVariant: ['tabular-nums'],
+  },
+  starterStatExpense: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontFamily: fontFamilies.semibold,
+    fontVariant: ['tabular-nums'],
+  },
+  starterStatNet: {
+    ...typography.caption,
+    color: colors.successAccent,
+    fontFamily: fontFamilies.bold,
+    fontVariant: ['tabular-nums'],
   },
 });

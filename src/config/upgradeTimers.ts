@@ -5,6 +5,14 @@ import type { SectorId } from '@/engine/types';
  * progression (5m-15m early upgrades) with multi-hour & multi-day mid/late waits
  * that make voluntary rewarded ad speedups (-50%) rewarding.
  */
+const INTRO_WAIT_SECONDS = [
+  60,      // 1m
+  180,     // 3m
+  480,     // 8m
+  1200,    // 20m
+  2700,    // 45m
+] as const;
+
 const STARTER_WAIT_SECONDS = [
   300,     // 5m
   900,     // 15m
@@ -53,6 +61,9 @@ export function getBusinessUpgradeDurationSeconds(
   currentLevel: number,
 ): number {
   const idx = Math.max(0, Math.floor(currentLevel) - 1);
+  if (sectorId === 'street_stand') {
+    return INTRO_WAIT_SECONDS[Math.min(idx, INTRO_WAIT_SECONDS.length - 1)]!;
+  }
   if (sectorId === 'coffee_chain' || sectorId === 'auction_house' || sectorId === 'game_studio') {
     return STARTER_WAIT_SECONDS[Math.min(idx, STARTER_WAIT_SECONDS.length - 1)]!;
   }

@@ -24,10 +24,12 @@ import type {
   SaasSprintCategory,
   SaasSprintKind,
   SectorId,
+  StreetStandUpgradeId,
 } from '@/engine/types';
 
 export type ActiveBusinessSectorId = Extract<
   SectorId,
+  | 'street_stand'
   | 'coffee_chain'
   | 'game_studio'
   | 'saas_startup'
@@ -56,6 +58,48 @@ export interface BusinessCategoryMeta {
   readonly fromCost: MoneyString;
   readonly accentColor: string;
 }
+
+export interface StreetStandUpgradeSpec {
+  readonly id: StreetStandUpgradeId;
+  readonly nameKey: string;
+  readonly unlockCost: MoneyString;
+  readonly revenueBonus: string;
+}
+
+export const STREET_STAND_CONFIG = {
+  OPENING_COST: '350.00',
+  MAX_STANDS: 6,
+  CLERKS_PER_STAND: 1,
+  BASE_HOURLY_REVENUE_PER_STAND: '140.00',
+  BASE_HOURLY_EXPENSE_PER_STAND: '42.50',
+  CLERK_HIRE_COST: '120.00',
+  CLERK_HOURLY_WAGE: '20.00',
+  STAND_UPGRADE_BASE_COST: '280.00',
+  STAND_UPGRADE_RATE: '1.70',
+  STAND_REP_GAIN: 6,
+  UPGRADE_REP_GAIN: 8,
+  INITIAL_REPUTATION: 25,
+  UPGRADES: [
+    {
+      id: 'beverages',
+      nameKey: 'businesses.detail.streetStandUpgrades.beverages',
+      unlockCost: '220.00',
+      revenueBonus: '0.20',
+    },
+    {
+      id: 'artisan_menu',
+      nameKey: 'businesses.detail.streetStandUpgrades.artisan_menu',
+      unlockCost: '650.00',
+      revenueBonus: '0.30',
+    },
+    {
+      id: 'prime_corner',
+      nameKey: 'businesses.detail.streetStandUpgrades.prime_corner',
+      unlockCost: '1650.00',
+      revenueBonus: '0.40',
+    },
+  ] as readonly StreetStandUpgradeSpec[],
+} as const;
 
 export interface CoffeeMenuItemSpec {
   readonly id: CoffeeMenuItemId;
@@ -802,6 +846,14 @@ export const HOLDING_SYNERGIES: readonly HoldingSynergySpec[] = [
 
 export const BUSINESS_CATEGORIES: readonly BusinessCategoryMeta[] = [
   {
+    sectorId: 'street_stand',
+    nameKey: 'businesses.sectors.street_stand.name',
+    defaultBusinessNameKey: 'businesses.sectors.street_stand.defaultName',
+    descriptionKey: 'businesses.sectors.street_stand.description',
+    fromCost: STREET_STAND_CONFIG.OPENING_COST,
+    accentColor: '#10B981',
+  },
+  {
     sectorId: 'coffee_chain',
     nameKey: 'businesses.sectors.coffee_chain.name',
     defaultBusinessNameKey: 'businesses.sectors.coffee_chain.defaultName',
@@ -1088,6 +1140,7 @@ export const MERGER_BLUEPRINTS: readonly MergerBlueprint[] = [
 
 export function isActiveBusinessSectorId(sectorId: string): sectorId is ActiveBusinessSectorId {
   return (
+    sectorId === 'street_stand' ||
     sectorId === 'coffee_chain' ||
     sectorId === 'game_studio' ||
     sectorId === 'saas_startup' ||
@@ -1103,6 +1156,7 @@ export function isActiveBusinessSectorId(sectorId: string): sectorId is ActiveBu
 }
 
 export const SECTOR_GRADIENTS: Readonly<Record<SectorId, readonly [string, string]>> = {
+  street_stand: ['#112820', '#131418'],
   coffee_chain: ['#261C14', '#141418'],
   game_studio: ['#24173B', '#13131A'],
   saas_startup: ['#142038', '#121319'],

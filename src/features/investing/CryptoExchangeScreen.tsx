@@ -141,7 +141,7 @@ export function CryptoExchangeScreen() {
       const heldRaw = holdingsMap.get(item.id);
       const heldDec = heldRaw ? toDecimal(heldRaw) : toDecimal(0);
       const subtitle = heldDec.greaterThan(0)
-        ? `${formatCryptoDisplayQuantity(heldRaw ?? '0')} ${item.symbol}`
+        ? `${formatCryptoDisplayQuantity(heldRaw ?? '0', i18n.language)} ${item.symbol}`
         : t('investing.available');
 
       return (

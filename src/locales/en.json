@@ -11,7 +11,7 @@
   },
   "common": {
     "perHour": "/hr",
-    "perClick": "per click",
+    "perClick": "per tap",
     "level": "level",
     "levelShort": "Lv. {{level}}",
     "cancel": "Cancel",
@@ -35,10 +35,10 @@
     "cardNumber": "**** 7439",
     "cardExpiry": "12/28",
     "levelUpBtn": "Level up • {{cost}}",
-    "maxTapLevel": "Max click level reached",
-    "tapAreaHint": "Click in this area to earn money",
+    "maxTapLevel": "Max tap level reached",
+    "tapAreaHint": "Tap this area to earn money",
     "tapZoneAria": "Tap here to earn money",
-    "tapBoostDesc": "per click for 30 sec.",
+    "tapBoostDesc": "per tap for 30 sec.",
     "tapBoostActive": "{{seconds}}s active (6x)"
   },
   "cards": {
@@ -104,6 +104,11 @@
     "slotsFull": "Maximum business slots reached",
     "slotsFullCount": "Maximum {{max}} businesses reached",
     "sectors": {
+      "street_stand": {
+        "name": "Street Kiosk",
+        "defaultName": "Urban Bite Stand",
+        "description": "Your first street food & beverage stand with fast cash flow and simple staffing."
+      },
       "coffee_chain": {
         "name": "Coffee Roastery",
         "defaultName": "Roast & Velvet",
@@ -976,7 +981,6 @@
         "refreshCooldownLabel": "Next free rotation in {{duration}}",
         "bidPlaceholder": "Custom bid...",
         "sendBidBtn": "Offer",
-        "acceptCounterBtn": "Accept Counter • {{price}}",
         "goToMarketBtn": "Browse Auctions",
         "conditionSummary": "Condition {{pct}}%",
         "historyMeta": "Cost {{cost}} • Return {{sale}}",
@@ -984,6 +988,17 @@
         "lotsSoldLabel": "Flips Completed",
         "galleryInfoTitle": "Private Curated Gallery",
         "galleryInfoBody": "Keep exclusive pieces to increase your auction house's valuation and reputation (+2 rep up to 100). Higher reputation improves future sales and passive showroom revenue. Storing a piece frees a workshop bay immediately and pays $0 immediate cash."
+      },
+      "openStand": "Open New Stand • {{cost}}",
+      "clerksTitle": "Counter Staff",
+      "clerkServiceQuality": "Service efficiency: {{pct}}% ({{have}}/{{rec}} clerks)",
+      "clerkAdvice": "Keep 1 clerk per stand to operate at 100% revenue efficiency.",
+      "clerkUnit": "clerk",
+      "streetStandUpgradesTitle": "Kiosk Upgrades",
+      "streetStandUpgrades": {
+        "beverages": "Chilled Beverages (+20% rev)",
+        "artisan_menu": "Artisan Street Menu (+30% rev)",
+        "prime_corner": "Prime Corner Permit (+40% rev)"
       }
     },
     "mergers": {
@@ -1142,6 +1157,19 @@
           "effectTarget": "Coffee Roastery: +14% specialty revenue"
         }
       }
+    },
+    "preview": {
+      "readyBadge": "Ready",
+      "remainingShort": "{{amount}} left",
+      "remainingFull": "You need {{amount}} more to open this business.",
+      "revenueShort": "Est. Revenue",
+      "expenseShort": "Est. Expense",
+      "netShort": "Est. Profit",
+      "revenueLabel": "Estimated revenue (Lv. 1)",
+      "expenseLabel": "Estimated expenses (Lv. 1)",
+      "netLabel": "Estimated net profit",
+      "estNetShort": "Est. +{{amount}}/hr net",
+      "projectDriven": "Project-driven revenue"
     }
   },
   "items": {
@@ -1200,10 +1228,10 @@
       "art_venetian_sunset": "Venetian Canal Oil",
       "art_monarch_portrait": "Royal Guild Portrait",
       "art_starry_metropolis": "Starry Metropolis Masterpiece",
-      "retro_citron_2cv": "1964 Citron Deux",
-      "retro_mustango_67": "1967 Mustango Fastback",
-      "retro_merceda_300sl": "1955 Merceda Gullwing",
-      "retro_ferari_250gto": "1962 Ferari 250 Classic",
+      "retro_citron_2cv": "1958 Lumière 2C Classic",
+      "retro_mustango_67": "1967 Stallion Fastback",
+      "retro_merceda_300sl": "1955 Silverwing Gullwing",
+      "retro_ferari_250gto": "1962 Corsa 250 Berlinetta",
       "jewel_chronograph": "Gold Tourbillon Watch",
       "jewel_emerald_tiara": "Emerald Dynasty Tiara",
       "jewel_royal_sapphire": "Royal Blue Sapphire",
@@ -1276,12 +1304,14 @@
       "sellingCrypto": "Selling cryptocurrency",
       "quantity": "Quantity:",
       "max": "Max",
-      "pcsAvailable": "{{count}} pcs. available",
+      "pcsAvailable": "{{formattedCount}} shares available",
       "coinsAvailable": "{{count}} available",
       "summary": "Summary:",
       "details": "Details",
       "buyMore": "Buy more",
-      "insufficientFunds": "Insufficient balance"
+      "insufficientFunds": "Insufficient balance",
+      "pcsAvailable_one": "{{formattedCount}} share available",
+      "pcsAvailable_other": "{{formattedCount}} shares available"
     },
     "stockDetail": {
       "sharePrice": "Share price",
@@ -1292,14 +1322,18 @@
       "ownership": "Company ownership",
       "buyShares": "Buy shares",
       "sellShares": "Sell shares",
-      "sharesCount": "{{count}} pcs.",
-      "maxAffordable": "Max"
+      "sharesCount": "{{formattedCount}} shares",
+      "maxAffordable": "Max",
+      "sharesCount_one": "{{formattedCount}} share",
+      "sharesCount_other": "{{formattedCount}} shares"
     },
     "propertyDetail": {
       "rentPerHour": "Rent: {{amount}}/hr",
       "upgradeLevel": "Renovation Lv. {{level}}/3",
       "upgradeBtn": "Renovate (+25%) • {{cost}}",
-      "sellBtn": "Sell (90%) • {{price}}"
+      "sellBtn": "Sell (90%) • {{price}}",
+      "propertiesCount_one": "{{formattedCount}} property",
+      "propertiesCount_other": "{{formattedCount}} properties"
     },
     "cryptoDetail": {
       "coinPrice": "Coin price",
@@ -1352,7 +1386,7 @@
     "residenceCard": {
       "title": "Residence"
     },
-    "forbsTitle": "Forbs List",
+    "forbsTitle": "Capital 100 Ranking",
     "forbsRank": "#{{rank}} • Your rating",
     "dailyContractsTitle": "Daily Contracts",
     "dailyContractsSummary": "{{done}}/{{total}} claimed today • {{streak}}d streak",
@@ -1369,7 +1403,7 @@
     "statControlled": "Controlled companies",
     "statItems": "Owned vehicles & jets",
     "statCollections": "Collectibles",
-    "statTaps": "Total clicks",
+    "statTaps": "Total taps",
     "statLifetime": "Lifetime earnings",
     "settingsTitle": "Settings & Audio",
     "language": "Language",
@@ -1403,7 +1437,7 @@
     "resetConfirmAction": "Reset"
   },
   "forbs": {
-    "title": "Forbs Billionaires",
+    "title": "Capital 100 Billionaires",
     "youBadge": "YOU",
     "industries": {
       "playerEmpire": "Capital Boss Empire",
@@ -1433,8 +1467,8 @@
     "doubleAdCta": "Watch Ad (2x Capital)"
   },
   "transactions": {
-    "tap_income": "Click Earnings",
-    "tap_upgrade": "Clicker Level Up",
+    "tap_income": "Tap Earnings",
+    "tap_upgrade": "Tap Level Up",
     "business_purchase": "Business Opened",
     "business_upgrade": "Business Expansion",
     "it_project_payout": "IT Project Payout",
@@ -1473,7 +1507,8 @@
     "residence_purchase": "Estate Purchased",
     "residence_upgrade": "Security Upgraded",
     "vault_buy": "Vault Bullion Bought",
-    "vault_sell": "Vault Bullion Sold"
+    "vault_sell": "Vault Bullion Sold",
+    "street_stand_action": "Street Kiosk Operations"
   },
   "ranks": {
     "cardTitle": "Empire Rank: {{rank}}",
@@ -1777,7 +1812,7 @@
     "steps": {
       "step1": {
         "title": "Build Seed Capital",
-        "desc": "Tap in the Earnings tab and upgrade your click level to accumulate initial capital fast."
+        "desc": "Tap in the Earnings tab and upgrade your tap level to accumulate initial capital fast."
       },
       "step2": {
         "title": "Launch & Expand Businesses",
@@ -1789,7 +1824,7 @@
       },
       "step4": {
         "title": "Grow Across Markets",
-        "desc": "Diversify into stocks, crypto, real estate, residence vault, and Business Mergers to dominate the Forbs ranking."
+        "desc": "Diversify into stocks, crypto, real estate, residence vault, and Business Mergers to lead the Capital 100 ranking."
       }
     }
   },
@@ -2144,27 +2179,27 @@
       },
       "taps_100": {
         "title": "The Beginning",
-        "description": "Complete 100 valid manual taps."
+        "description": "Perform 100 valid taps in the earnings zone."
       },
       "taps_1000": {
         "title": "Hard Work",
-        "description": "Complete 1,000 valid manual taps."
+        "description": "Perform 1,000 valid taps in the earnings zone."
       },
       "taps_10000": {
         "title": "Golden Hands",
-        "description": "Complete 10,000 valid manual taps."
+        "description": "Perform 10,000 valid taps in the earnings zone."
       },
       "tap_level_5": {
         "title": "Money Machine",
-        "description": "Upgrade clicker earnings to Level 5."
+        "description": "Upgrade tap earnings to Level 5."
       },
       "tap_level_10": {
         "title": "Earning Power",
-        "description": "Upgrade clicker earnings to Level 10."
+        "description": "Upgrade tap earnings to Level 10."
       },
       "tap_level_max": {
         "title": "Absolute Mastery",
-        "description": "Reach the maximum clicker earnings level (Lv. 20)."
+        "description": "Reach the maximum tap earnings level (Lv. 20)."
       },
       "contracts_claimed_1": {
         "title": "First Assignment",
@@ -2200,7 +2235,7 @@
       },
       "ultimate_rival": {
         "title": "The Ultimate Rival",
-        "description": "Surpass the #1 billionaire to claim #1 on the Forbs list."
+        "description": "Surpass the #1 billionaire to claim #1 on the Capital 100 ranking."
       },
       "obsidian_legend": {
         "title": "The Obsidian Legend",

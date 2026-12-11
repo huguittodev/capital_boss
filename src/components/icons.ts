@@ -80,6 +80,7 @@ export { default as Shirt } from 'lucide-react-native/icons/shirt';
 export { default as Smartphone } from 'lucide-react-native/icons/smartphone';
 export { default as Sparkles } from 'lucide-react-native/icons/sparkles';
 export { default as Star } from 'lucide-react-native/icons/star';
+export { default as Store } from 'lucide-react-native/icons/store';
 export { default as Tag } from 'lucide-react-native/icons/tag';
 export { default as Trash2 } from 'lucide-react-native/icons/trash';
 export { default as TrendingDown } from 'lucide-react-native/icons/trending-down';

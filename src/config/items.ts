@@ -69,11 +69,11 @@ export const FACILITIES_LIST: readonly FacilitySpec[] = [
 ];
 
 export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
-  // Cars (Garage) — Parody names across all price brackets
+  // Cars (Garage) — Original fictional models across all price brackets
   {
     id: 'car_golfino',
     category: 'car',
-    name: 'Volkster Golfino',
+    name: 'Veloce Urban GT',
     subtitleKey: 'items.subtitles.compact',
     price: '4500.00',
     charterHourlyRevenue: '0.00',
@@ -81,7 +81,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'car_corollaire',
     category: 'car',
-    name: 'Toyoda Corollaire',
+    name: 'Kuroda Civicline',
     subtitleKey: 'items.subtitles.sedan',
     price: '14000.00',
     charterHourlyRevenue: '0.00',
@@ -89,7 +89,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'car_dmw_m4',
     category: 'car',
-    name: 'DMW M4 Coupé',
+    name: 'Nordwerk S4 Coupé',
     subtitleKey: 'items.subtitles.sport',
     price: '68000.00',
     charterHourlyRevenue: '0.00',
@@ -97,7 +97,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'car_porsha_911',
     category: 'car',
-    name: 'Porsha 911 Turbo',
+    name: 'Stradale 920 Turbo',
     subtitleKey: 'items.subtitles.supercar',
     price: '195000.00',
     charterHourlyRevenue: '0.00',
@@ -105,7 +105,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'car_ferari_488',
     category: 'car',
-    name: 'Ferari 488 Rosso',
+    name: 'Corsa 480 Scuderia',
     subtitleKey: 'items.subtitles.supercar',
     price: '340000.00',
     charterHourlyRevenue: '0.00',
@@ -113,7 +113,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'car_lamborini',
     category: 'car',
-    name: 'Lamborini Aventadoro',
+    name: 'Valkyrie V12 Apex',
     subtitleKey: 'items.subtitles.hypercar',
     price: '580000.00',
     charterHourlyRevenue: '0.00',
@@ -121,7 +121,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'car_rolce_phantom',
     category: 'car',
-    name: 'Rolce Royse Phantom',
+    name: 'Sovereign Majesty XII',
     subtitleKey: 'items.subtitles.ultraLuxury',
     price: '720000.00',
     charterHourlyRevenue: '0.00',
@@ -129,7 +129,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'car_bugati',
     category: 'car',
-    name: 'Bugati Chirona',
+    name: 'Hyperion V16 Centurion',
     subtitleKey: 'items.subtitles.hypercar',
     price: '3400000.00',
     charterHourlyRevenue: '0.00',
@@ -139,7 +139,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'air_cesna',
     category: 'aircraft',
-    name: 'Cesna Skyhawk',
+    name: 'Aerosprint C-172',
     subtitleKey: 'items.subtitles.lightPlane',
     price: '320000.00',
     charterHourlyRevenue: '18500.00',
@@ -147,7 +147,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'air_pilato',
     category: 'aircraft',
-    name: 'Pilato PC-12',
+    name: 'Alpine Turboprop T-12',
     subtitleKey: 'items.subtitles.turboprop',
     price: '4800000.00',
     charterHourlyRevenue: '240000.00',
@@ -155,7 +155,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'air_learjetta',
     category: 'aircraft',
-    name: 'Learjetta 75',
+    name: 'Stratos Jet 75',
     subtitleKey: 'items.subtitles.privateJet',
     price: '14500000.00',
     charterHourlyRevenue: '780000.00',
@@ -163,7 +163,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'air_gulfstreamo',
     category: 'aircraft',
-    name: 'Gulfstreamo G700',
+    name: 'Meridian Global 700',
     subtitleKey: 'items.subtitles.longRangeJet',
     price: '78000000.00',
     charterHourlyRevenue: '4500000.00',
@@ -171,7 +171,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'air_boing_vip',
     category: 'aircraft',
-    name: 'Boing 747 VIP',
+    name: 'Sovereign Airliner 800 VIP',
     subtitleKey: 'items.subtitles.airliner',
     price: '350000000.00',
     charterHourlyRevenue: '22000000.00',
@@ -181,7 +181,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'yacht_baylinera',
     category: 'yacht',
-    name: 'Baylinera Cruiser',
+    name: 'Riviera 32 Daycruiser',
     subtitleKey: 'items.subtitles.dayCruiser',
     price: '180000.00',
     charterHourlyRevenue: '0.00',
@@ -189,7 +189,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'yacht_sunseeka',
     category: 'yacht',
-    name: 'Sunseeka 88',
+    name: 'Solstice 88 Motor Yacht',
     subtitleKey: 'items.subtitles.motorYacht',
     price: '6500000.00',
     charterHourlyRevenue: '0.00',
@@ -197,7 +197,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'yacht_azimuta',
     category: 'yacht',
-    name: 'Azimuta Grande',
+    name: 'Poseidon Grande 110',
     subtitleKey: 'items.subtitles.superYacht',
     price: '28000000.00',
     charterHourlyRevenue: '0.00',
@@ -205,7 +205,7 @@ export const VEHICLE_ITEMS_CATALOG: readonly VehicleItemSpec[] = [
   {
     id: 'yacht_lurssena',
     category: 'yacht',
-    name: 'Lurssena Megayacht',
+    name: 'Imperium 140 Megayacht',
     subtitleKey: 'items.subtitles.megaYacht',
     price: '240000000.00',
     charterHourlyRevenue: '0.00',

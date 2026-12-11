@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import Svg, {
   Circle,
   Defs,
-  Ellipse,
   G,
+  Line,
   LinearGradient as SvgGradient,
   Path,
   Polygon,
@@ -23,297 +23,264 @@ interface BrandLogoProps {
   readonly fallbackLabel?: string;
 }
 
+/**
+ * 100% original geometric vector identities for Capital Boss's fictional public
+ * corporations and digital assets. Persistent asset IDs remain unchanged so
+ * existing player portfolios stay seamlessly compatible across updates.
+ */
 function renderStockGraphic(id: string, fallbackColor: string, fallbackLabel: string): React.ReactElement {
   switch (id) {
-    case 'renolt':
-      return (
-        <>
-          <Defs>
-            <SvgGradient id="renoltGrad" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#F1F5F9" />
-              <Stop offset="0.5" stopColor="#94A3B8" />
-              <Stop offset="1" stopColor="#334155" />
-            </SvgGradient>
-          </Defs>
-          <Polygon
-            points="32,7 54,19 48,47 32,57 16,47 10,19"
-            fill="url(#renoltGrad)"
-            stroke="#475569"
-            strokeWidth="1.5"
-          />
-          <Polygon points="32,16 44,24 40,42 32,48 24,42 20,24" fill="#FFFFFF" />
-          <Polygon points="32,22 39,28 36,38 32,42 28,38 25,28" fill="#1E293B" opacity={0.14} />
-        </>
-      );
-
-    case 'hendaji':
-      return (
-        <>
-          <Ellipse cx="32" cy="30" rx="25" ry="15" fill="#172554" stroke="#60A5FA" strokeWidth="3.5" />
-          <Path
-            d="M21 40 L26 20 M43 20 L38 40 M23 31 C29 29 35 31 41 29"
-            stroke="#E0F2FE"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <SvgText
-            x="32"
-            y="55"
-            textAnchor="middle"
-            fill="#93C5FD"
-            fontSize="8.5"
-            fontWeight="800"
-            letterSpacing="0.8"
-          >
-            HENDAJI
-          </SvgText>
-        </>
-      );
-
-    case 'toyoda':
-      return (
-        <>
-          <Defs>
-            <SvgGradient id="toyodaGrad" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#E2E8F0" />
-              <Stop offset="0.55" stopColor="#64748B" />
-              <Stop offset="1" stopColor="#CBD5E1" />
-            </SvgGradient>
-          </Defs>
-          <Ellipse cx="32" cy="30" rx="26" ry="17" fill="url(#toyodaGrad)" />
-          <Ellipse cx="32" cy="30" rx="21" ry="12.5" fill="#FFFFFF" />
-          <Ellipse cx="32" cy="24" rx="16" ry="5" fill="none" stroke="#475569" strokeWidth="3.2" />
-          <Ellipse cx="32" cy="30" rx="6.5" ry="12.5" fill="none" stroke="#475569" strokeWidth="3.2" />
-        </>
-      );
-
-    case 'marcedes':
-      return (
-        <>
-          <Defs>
-            <SvgGradient id="marcGrad" x1="0" y1="0" x2="1" y2="1">
-              <Stop offset="0" stopColor="#E2E8F0" />
-              <Stop offset="1" stopColor="#475569" />
-            </SvgGradient>
-          </Defs>
-          <Circle cx="32" cy="32" r="24" fill="#FFFFFF" stroke="url(#marcGrad)" strokeWidth="4" />
-          <Polygon points="32,10 35,31 32,34 29,31" fill="#475569" />
-          <Polygon points="13,44 31,30 33,34 29,37" fill="#64748B" />
-          <Polygon points="51,44 33,30 31,34 35,37" fill="#334155" />
-        </>
-      );
-
-    case 'dmw':
-      return (
-        <>
-          <Circle cx="32" cy="32" r="26" fill="#0F172A" />
-          <Circle cx="32" cy="32" r="17" fill="#FFFFFF" />
-          <Path d="M32 32 L32 15 A17 17 0 0 0 15 32 Z" fill="#FFFFFF" />
-          <Path d="M32 32 L49 32 A17 17 0 0 0 32 15 Z" fill="#EF4444" />
-          <Path d="M32 32 L15 32 A17 17 0 0 0 32 49 Z" fill="#EF4444" />
-          <Path d="M32 32 L32 49 A17 17 0 0 0 49 32 Z" fill="#FFFFFF" />
-          <Circle cx="32" cy="32" r="17" fill="none" stroke="#0F172A" strokeWidth="1.5" />
-          <SvgText x="32" y="13" textAnchor="middle" fill="#FFFFFF" fontSize="6.8" fontWeight="800">
-            D · M · W
-          </SvgText>
-        </>
-      );
-
-    case 'fort':
-      return (
-        <>
-          <Ellipse cx="32" cy="32" rx="27" ry="15" fill="#1D4ED8" />
-          <Ellipse cx="32" cy="32" rx="24" ry="12" fill="none" stroke="#FFFFFF" strokeWidth="1.6" />
-          <SvgText
-            x="32"
-            y="36.5"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="13.5"
-            fontStyle="italic"
-            fontWeight="800"
-          >
-            Fort
-          </SvgText>
-        </>
-      );
-
-    case 'volgswagon':
-      return (
-        <>
-          <Circle cx="32" cy="32" r="25" fill="#FFFFFF" stroke="#1E40AF" strokeWidth="4" />
-          <Path
-            d="M21 15 L32 33 L43 15"
-            fill="none"
-            stroke="#1E40AF"
-            strokeWidth="4.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <Path
-            d="M17 24 L26 48 L32 36 L38 48 L47 24"
-            fill="none"
-            stroke="#1E40AF"
-            strokeWidth="4.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
-      );
-
+    // Telora Networks (TLRA) — Telecom signal node & concentric broadcast arcs
     case 'add':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#29ABE2" />
-          <Circle cx="32" cy="30" r="13" fill="#93C5FD" opacity={0.45} stroke="#FFFFFF" strokeWidth="1.3" />
-          <Ellipse cx="32" cy="30" rx="6.5" ry="13" fill="none" stroke="#FFFFFF" strokeWidth="1.2" />
-          <Path d="M19 30 H45 M21 24 H43 M21 36 H43" stroke="#FFFFFF" strokeWidth="1.1" />
-          <Rect x="13" y="42" width="38" height="10" rx="4" fill="#0369A1" opacity={0.85} />
-          <SvgText x="32" y="49.5" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="800">
-            AD&amp;D
-          </SvgText>
+          <Defs>
+            <SvgGradient id="tlraBg" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#0F766E" />
+              <Stop offset="1" stopColor="#134E4A" />
+            </SvgGradient>
+          </Defs>
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="url(#tlraBg)" stroke="#2DD4BF" strokeWidth="1.4" />
+          <Path d="M18 39 A18 18 0 0 1 46 39" fill="none" stroke="#99F6E4" strokeWidth="2.8" strokeLinecap="round" />
+          <Path d="M23 39 A11.5 11.5 0 0 1 41 39" fill="none" stroke="#5EEAD4" strokeWidth="2.8" strokeLinecap="round" />
+          <Circle cx="32" cy="40" r="4.5" fill="#F0FDFA" />
+          <Line x1="32" y1="44.5" x2="32" y2="50" stroke="#F0FDFA" strokeWidth="2.8" strokeLinecap="round" />
         </>
       );
 
+    // Kinetix Athletics (KNTX) — Twin angular kinetic speed chevrons in volt lime on obsidian
     case 'naek':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#0F172A" />
-          <SvgText
-            x="32"
-            y="28"
-            textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="10"
-            fontWeight="900"
-            letterSpacing="0.8"
-          >
-            NAEK
-          </SvgText>
-          <Path
-            d="M16 38 C22 46 31 44 49 32 C35 38 25 40 20 35 Z"
-            fill="#FFFFFF"
-          />
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#18181B" stroke="#84CC16" strokeWidth="1.5" />
+          <Polygon points="17,19 27,19 35,32 27,45 17,45 25,32" fill="#A3E635" />
+          <Polygon points="31,19 41,19 49,32 41,45 31,45 39,32" fill="#ECFCCB" />
         </>
       );
 
+    // Valmont Motors (VLMT) — Architectural twin-pillar crest in slate & warm gold
+    case 'renolt':
+      return (
+        <>
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#1E293B" stroke="#F59E0B" strokeWidth="1.4" />
+          <Polygon points="17,18 25,18 32,37 39,18 47,18 36,47 28,47" fill="#FBBF24" />
+          <Rect x="22" y="49" width="20" height="2.6" rx="1.3" fill="#94A3B8" />
+        </>
+      );
+
+    // Seora Mobility (SORA) — Horizon road ribbon & rising solar disc
+    case 'hendaji':
+      return (
+        <>
+          <Defs>
+            <SvgGradient id="soraBg" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#1E3A8A" />
+              <Stop offset="1" stopColor="#0C4A6E" />
+            </SvgGradient>
+          </Defs>
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="url(#soraBg)" stroke="#38BDF8" strokeWidth="1.4" />
+          <Circle cx="32" cy="24" r="7.5" fill="#7DD3FC" />
+          <Path d="M14 45 C22 33 42 33 50 45" fill="none" stroke="#E0F2FE" strokeWidth="3.6" strokeLinecap="round" />
+          <Path d="M22 48 C27 41 37 41 42 48" fill="none" stroke="#38BDF8" strokeWidth="2.4" strokeLinecap="round" />
+        </>
+      );
+
+    // Kuroda Automotive (KRDA) — Crimson precision rotor / compass ring
+    case 'toyoda':
+      return (
+        <>
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#4C0519" stroke="#FB7185" strokeWidth="1.4" />
+          <Circle cx="32" cy="32" r="15" fill="none" stroke="#F43F5E" strokeWidth="3" />
+          <Polygon points="32,14 36,28 50,32 36,36 32,50 28,36 14,32 28,28" fill="#FFF1F2" />
+          <Circle cx="32" cy="32" r="4" fill="#881337" />
+        </>
+      );
+
+    // Aurelia Coachworks (AURL) — Luxury octagonal gold shield & crown bar
+    case 'marcedes':
+      return (
+        <>
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#1C1917" stroke="#EAB308" strokeWidth="1.5" />
+          <Polygon
+            points="32,14 46,21 44,39 32,50 20,39 18,21"
+            fill="none"
+            stroke="#FACC15"
+            strokeWidth="2.6"
+          />
+          <Polygon points="24,35 27,24 32,30 37,24 40,35" fill="#FEF08A" />
+          <Rect x="24" y="37" width="16" height="2.8" rx="1.4" fill="#EAB308" />
+        </>
+      );
+
+    // Nordwerk Dynamics (NWDK) — Precision twin-blade turbine hexagon
+    case 'dmw':
+      return (
+        <>
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#172554" stroke="#60A5FA" strokeWidth="1.4" />
+          <Polygon points="32,13 48,22.5 48,41.5 32,51 16,41.5 16,22.5" fill="none" stroke="#93C5FD" strokeWidth="2.4" />
+          <Polygon points="23,41 23,23 28,23 36,35 36,23 41,23 41,41 36,41 28,29 28,41" fill="#EFF6FF" />
+        </>
+      );
+
+    // Ironbridge Motors (IRBG) — Steel suspension truss arch
+    case 'fort':
+      return (
+        <>
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#0C4A6E" stroke="#38BDF8" strokeWidth="1.4" />
+          <Path d="M14 42 H50" stroke="#E0F2FE" strokeWidth="3.2" strokeLinecap="round" />
+          <Path d="M16 42 C21 22 43 22 48 42" fill="none" stroke="#7DD3FC" strokeWidth="3.2" />
+          <Line x1="25" y1="27" x2="25" y2="42" stroke="#E0F2FE" strokeWidth="2.4" />
+          <Line x1="39" y1="27" x2="39" y2="42" stroke="#E0F2FE" strokeWidth="2.4" />
+          <Line x1="32" y1="24" x2="32" y2="42" stroke="#38BDF8" strokeWidth="2" />
+        </>
+      );
+
+    // Bergman Auto Group (BRGM) — Twin alpine peaks in emerald
+    case 'volgswagon':
+      return (
+        <>
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#064E3B" stroke="#34D399" strokeWidth="1.4" />
+          <Polygon points="14,45 27,20 36,36 42,26 50,45" fill="#A7F3D0" />
+          <Polygon points="27,20 33,31 27,29 22,32" fill="#ECFDF5" />
+        </>
+      );
+
+    // Helios Energy Corp (HLOS) — Solar-flare geometric hexagon
     case 'xoml':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#EF4444" />
-          <Path d="M22 21 L42 43 M42 21 L22 43" stroke="#FFFFFF" strokeWidth="5.5" strokeLinecap="round" />
+          <Defs>
+            <SvgGradient id="hlosGrad" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#DC2626" />
+              <Stop offset="1" stopColor="#991B1B" />
+            </SvgGradient>
+          </Defs>
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="url(#hlosGrad)" stroke="#FCA5A5" strokeWidth="1.4" />
+          <Circle cx="32" cy="32" r="9" fill="#FEF08A" />
+          <G stroke="#FDE047" strokeWidth="2.8" strokeLinecap="round">
+            <Line x1="32" y1="14" x2="32" y2="19" />
+            <Line x1="32" y1="45" x2="32" y2="50" />
+            <Line x1="14" y1="32" x2="19" y2="32" />
+            <Line x1="45" y1="32" x2="50" y2="32" />
+            <Line x1="19" y1="19" x2="23" y2="23" />
+            <Line x1="41" y1="41" x2="45" y2="45" />
+            <Line x1="45" y1="19" x2="41" y2="23" />
+            <Line x1="23" y1="41" x2="19" y2="45" />
+          </G>
         </>
       );
 
+    // Stratos Telecom (STRT) — Orbital satellite ring & vertical uplink beam
     case 'vznx':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#0F172A" />
-          <Path
-            d="M19 29 L29 44 L45 19"
-            fill="none"
-            stroke="#EF4444"
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#3B0764" stroke="#A855F7" strokeWidth="1.5" />
+          <Circle cx="32" cy="32" r="14" fill="none" stroke="#C084FC" strokeWidth="2.6" strokeDasharray="18 8" />
+          <Polygon points="32,16 39,34 32,30 25,34" fill="#F5F3FF" />
+          <Circle cx="32" cy="39" r="3.5" fill="#E879F9" />
         </>
       );
 
+    // Solis Beverages (SOLS) — Citrus horizon & effervescent bubbles
     case 'koko':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#E11D48" />
-          <Path
-            d="M14 35 C22 24 42 40 50 28"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="4.5"
-            strokeLinecap="round"
-          />
-          <SvgText x="32" y="26" textAnchor="middle" fill="#FFFFFF" fontSize="9.5" fontWeight="800">
-            KOKO
-          </SvgText>
+          <Defs>
+            <SvgGradient id="solsGrad" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#EA580C" />
+              <Stop offset="1" stopColor="#C2410C" />
+            </SvgGradient>
+          </Defs>
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="url(#solsGrad)" stroke="#FDBA74" strokeWidth="1.4" />
+          <Path d="M16 36 A16 16 0 0 1 48 36 Z" fill="#FEF3C7" />
+          <Circle cx="24" cy="44" r="2.6" fill="#FFEDD5" />
+          <Circle cx="33" cy="46" r="3.2" fill="#FEF3C7" />
+          <Circle cx="42" cy="43" r="2.2" fill="#FED7AA" />
         </>
       );
 
+    // Vireon BioLabs (VRON) — Molecular hex bond & bio-core
     case 'jjph':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#0EA5E9" />
-          <Rect x="27" y="16" width="10" height="32" rx="3" fill="#FFFFFF" />
-          <Rect x="16" y="27" width="32" height="10" rx="3" fill="#FFFFFF" />
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#082F49" stroke="#38BDF8" strokeWidth="1.4" />
+          <Line x1="22" y1="22" x2="32" y2="32" stroke="#7DD3FC" strokeWidth="2.8" />
+          <Line x1="42" y1="22" x2="32" y2="32" stroke="#7DD3FC" strokeWidth="2.8" />
+          <Line x1="32" y1="32" x2="32" y2="46" stroke="#34D399" strokeWidth="2.8" />
+          <Circle cx="22" cy="21" r="4.5" fill="#38BDF8" />
+          <Circle cx="42" cy="21" r="4.5" fill="#34D399" />
+          <Circle cx="32" cy="32" r="5.5" fill="#F0F9FF" />
+          <Circle cx="32" cy="46" r="4.2" fill="#34D399" />
         </>
       );
 
+    // Meridian Bancorp (MRDN) — Ascending vault ledger pillars
     case 'bnva':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#1E40AF" />
-          <Polygon points="32,14 48,24 16,24" fill="#FFFFFF" />
-          <Rect x="19" y="27" width="5" height="16" rx="1" fill="#FFFFFF" />
-          <Rect x="29.5" y="27" width="5" height="16" rx="1" fill="#FFFFFF" />
-          <Rect x="40" y="27" width="5" height="16" rx="1" fill="#FFFFFF" />
-          <Rect x="16" y="45" width="32" height="4" rx="1" fill="#93C5FD" />
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#172554" stroke="#60A5FA" strokeWidth="1.4" />
+          <Rect x="16" y="34" width="6.5" height="12" rx="2" fill="#93C5FD" />
+          <Rect x="25.5" y="26" width="6.5" height="20" rx="2" fill="#DBEAFE" />
+          <Rect x="35" y="18" width="6.5" height="28" rx="2" fill="#FBBF24" />
+          <Rect x="15" y="48" width="34" height="2.4" rx="1.2" fill="#60A5FA" />
         </>
       );
 
+    // Onyx Consumer Tech (ONYX) — Isometric obsidian prism cube
     case 'aple':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#1E293B" />
-          <Circle cx="32" cy="36" r="12" fill="#FFFFFF" />
-          <Path d="M32 23 C33 17 38 14 41 15 C40 19 36 23 32 23 Z" fill="#FFFFFF" />
-          <Circle cx="41" cy="33" r="4.5" fill="#1E293B" />
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#111827" stroke="#94A3B8" strokeWidth="1.4" />
+          <Polygon points="32,14 48,23 32,32 16,23" fill="#F8FAFC" />
+          <Polygon points="16,23 32,32 32,50 16,41" fill="#64748B" />
+          <Polygon points="48,23 32,32 32,50 48,41" fill="#CBD5E1" />
         </>
       );
 
+    // Cortex Silicon (CRTX) — Neural processor microchip die & pins
     case 'nvdax':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#10B981" />
-          <Path
-            d="M15 32 C22 20 42 20 49 32 C42 44 22 44 15 32 Z"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="3.5"
-          />
-          <Circle cx="32" cy="32" r="6" fill="#FFFFFF" />
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#064E3B" stroke="#10B981" strokeWidth="1.5" />
+          <Rect x="20" y="20" width="24" height="24" rx="5" fill="#10B981" stroke="#ECFDF5" strokeWidth="2.2" />
+          <Rect x="26.5" y="26.5" width="11" height="11" rx="2.5" fill="#ECFDF5" />
+          <G stroke="#6EE7B7" strokeWidth="2.4" strokeLinecap="round">
+            <Line x1="26" y1="14" x2="26" y2="19" />
+            <Line x1="38" y1="14" x2="38" y2="19" />
+            <Line x1="26" y1="45" x2="26" y2="50" />
+            <Line x1="38" y1="45" x2="38" y2="50" />
+            <Line x1="14" y1="26" x2="19" y2="26" />
+            <Line x1="14" y1="38" x2="19" y2="38" />
+            <Line x1="45" y1="26" x2="50" y2="26" />
+            <Line x1="45" y1="38" x2="50" y2="38" />
+          </G>
         </>
       );
 
+    // Voltara Electric (VLTR) — High-voltage geometric charge bolt in electric indigo
     case 'tslo':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#EA580C" />
-          <Path d="M18 22 C27 18 37 18 46 22" fill="none" stroke="#FFFFFF" strokeWidth="4.5" strokeLinecap="round" />
-          <Path d="M32 21 V48" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#312E81" stroke="#818CF8" strokeWidth="1.5" />
+          <Polygon points="35,13 19,34 31,34 28,51 45,29 33,29" fill="#FACC15" />
         </>
       );
 
+    // OmniCart Global (OMNI) — Isometric logistics diamond-parcel badge
     case 'amznx':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#1E293B" />
-          <SvgText x="32" y="34" textAnchor="middle" fill="#FFFFFF" fontSize="14" fontWeight="900">
-            a
-          </SvgText>
-          <Path
-            d="M19 39 C26 46 39 46 46 39"
-            fill="none"
-            stroke="#F59E0B"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-          />
-          <Polygon points="44,36 49,39 45,44" fill="#F59E0B" />
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill="#1E293B" stroke="#F59E0B" strokeWidth="1.5" />
+          <Circle cx="32" cy="32" r="15" fill="none" stroke="#F59E0B" strokeWidth="3.2" />
+          <Polygon points="32,20 43,32 32,44 21,32" fill="#FEF3C7" />
+          <Circle cx="32" cy="32" r="4" fill="#D97706" />
         </>
       );
 
     default:
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill={fallbackColor} />
+          <Rect x="6" y="6" width="52" height="52" rx="14" fill={fallbackColor} />
           <SvgText x="32" y="37" textAnchor="middle" fill="#FFFFFF" fontSize="14" fontWeight="800">
             {fallbackLabel.slice(0, 3).toUpperCase()}
           </SvgText>
@@ -324,93 +291,91 @@ function renderStockGraphic(id: string, fallbackColor: string, fallbackLabel: st
 
 function renderCryptoGraphic(id: string, fallbackColor: string, fallbackLabel: string): React.ReactElement {
   switch (id) {
+    // Aurum Ledger (AURX) — Octagonal gold vault coin with faceted A emblem
     case 'btcx':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#F59E0B" />
-          <SvgText x="32" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="29" fontWeight="900">
-            ₿
-          </SvgText>
+          <Circle cx="32" cy="32" r="26" fill="#B45309" stroke="#FCD34D" strokeWidth="1.6" />
+          <Polygon points="32,14 45,21 45,43 32,50 19,43 19,21" fill="none" stroke="#FDE68A" strokeWidth="2.2" />
+          <Polygon points="32,20 41,42 36,42 32,31 28,42 23,42" fill="#FFFBEB" />
+          <Rect x="27" y="34" width="10" height="2.6" rx="1.3" fill="#FCD34D" />
         </>
       );
 
+    // Nexa Protocol (NEXA) — Interlocking hexagonal nodes
     case 'ethx':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#6374F1" />
-          <Polygon points="32,12 20,33 32,40" fill="#FFFFFF" />
-          <Polygon points="32,12 44,33 32,40" fill="#E0E7FF" />
-          <Polygon points="32,43 20,36 32,52" fill="#FFFFFF" />
-          <Polygon points="32,43 44,36 32,52" fill="#C7D2FE" />
+          <Circle cx="32" cy="32" r="26" fill="#3730A3" stroke="#A5B4FC" strokeWidth="1.5" />
+          <Polygon points="26,18 35,23 35,34 26,39 17,34 17,23" fill="none" stroke="#E0E7FF" strokeWidth="2.8" />
+          <Polygon points="38,25 47,30 47,41 38,46 29,41 29,30" fill="none" stroke="#818CF8" strokeWidth="2.8" />
         </>
       );
 
+    // Helix Chain (HLXC) — Twin orbital wave ribbons
     case 'solx':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#0F172A" />
-          <Polygon points="20,20 46,20 42,25 16,25" fill="#2DD4BF" />
-          <Polygon points="16,30 42,30 46,35 20,35" fill="#60A5FA" />
-          <Polygon points="20,40 46,40 42,45 16,45" fill="#A855F7" />
+          <Circle cx="32" cy="32" r="26" fill="#0F172A" stroke="#2DD4BF" strokeWidth="1.5" />
+          <Path d="M16 26 C24 14 40 38 48 26" fill="none" stroke="#2DD4BF" strokeWidth="3.6" strokeLinecap="round" />
+          <Path d="M16 38 C24 26 40 50 48 38" fill="none" stroke="#A78BFA" strokeWidth="3.6" strokeLinecap="round" />
         </>
       );
 
+    // Veritas Network (VRTS) — Precision 4-point compass diamond
     case 'adax':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#2563EB" />
-          <G fill="#FFFFFF">
-            <Circle cx="32" cy="32" r="4" />
-            <Circle cx="32" cy="20" r="2.6" />
-            <Circle cx="32" cy="44" r="2.6" />
-            <Circle cx="21" cy="26" r="2.6" />
-            <Circle cx="43" cy="26" r="2.6" />
-            <Circle cx="21" cy="38" r="2.6" />
-            <Circle cx="43" cy="38" r="2.6" />
-          </G>
+          <Circle cx="32" cy="32" r="26" fill="#1D4ED8" stroke="#93C5FD" strokeWidth="1.5" />
+          <Polygon points="32,14 37,27 50,32 37,37 32,50 27,37 14,32 27,27" fill="#EFF6FF" />
+          <Circle cx="32" cy="32" r="4.5" fill="#1D4ED8" />
         </>
       );
 
+    // Synapse Relay (SYNP) — Connected triad bridge
     case 'dotx':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#EC4899" />
-          <G fill="#FFFFFF">
-            <Circle cx="32" cy="18" r="3.6" />
-            <Circle cx="32" cy="46" r="3.6" />
-            <Circle cx="20" cy="25" r="3.6" />
-            <Circle cx="44" cy="25" r="3.6" />
-            <Circle cx="20" cy="39" r="3.6" />
-            <Circle cx="44" cy="39" r="3.6" />
-          </G>
+          <Circle cx="32" cy="32" r="26" fill="#9D174D" stroke="#F472B6" strokeWidth="1.5" />
+          <Line x1="32" y1="19" x2="21" y2="41" stroke="#FBCFE8" strokeWidth="2.8" />
+          <Line x1="32" y1="19" x2="43" y2="41" stroke="#FBCFE8" strokeWidth="2.8" />
+          <Line x1="21" y1="41" x2="43" y2="41" stroke="#F472B6" strokeWidth="2.8" />
+          <Circle cx="32" cy="19" r="4.8" fill="#FFFFFF" />
+          <Circle cx="21" cy="41" r="4.8" fill="#FFFFFF" />
+          <Circle cx="43" cy="41" r="4.8" fill="#FFFFFF" />
         </>
       );
 
+    // Paws Token (PAWS) — Minimalist geometric emblem
     case 'dogx':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#D97706" />
-          <SvgText x="33" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="27" fontWeight="900">
-            Ð
-          </SvgText>
+          <Circle cx="32" cy="32" r="26" fill="#C2410C" stroke="#FDBA74" strokeWidth="1.5" />
+          <Circle cx="22" cy="26" r="3.6" fill="#FFF7ED" />
+          <Circle cx="29" cy="20" r="3.6" fill="#FFF7ED" />
+          <Circle cx="38" cy="21" r="3.6" fill="#FFF7ED" />
+          <Circle cx="43" cy="28" r="3.4" fill="#FFF7ED" />
+          <Path d="M23 39 C23 32 41 32 41 39 C41 44 37 46 32 45 C27 46 23 44 23 39 Z" fill="#FED7AA" />
         </>
       );
 
+    // Glacier Mesh (GLCR) — Crystalline frost hexagon
     case 'avax':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#EF4444" />
-          <Polygon points="32,16 47,44 37,44 32,33 27,44 17,44" fill="#FFFFFF" />
+          <Circle cx="32" cy="32" r="26" fill="#991B1B" stroke="#FCA5A5" strokeWidth="1.5" />
+          <Polygon points="32,14 47,23 47,41 32,50 17,41 17,23" fill="none" stroke="#FEE2E2" strokeWidth="2.6" />
+          <Polygon points="32,22 40,27 40,37 32,42 24,37 24,27" fill="#FECACA" />
         </>
       );
 
+    // Quicksilver Pay (QSLV) — Dual velocity arrows
     case 'ltcx':
       return (
         <>
-          <Circle cx="32" cy="32" r="26" fill="#64748B" />
-          <SvgText x="32" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="28" fontWeight="900">
-            Ł
-          </SvgText>
+          <Circle cx="32" cy="32" r="26" fill="#334155" stroke="#CBD5E1" strokeWidth="1.5" />
+          <Path d="M18 26 H41 L35 20" fill="none" stroke="#F8FAFC" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M46 38 H23 L29 44" fill="none" stroke="#94A3B8" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
         </>
       );
 

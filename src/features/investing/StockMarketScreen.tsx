@@ -185,7 +185,8 @@ export function StockMarketScreen() {
           sharesLabel={
             ownedShares > 0
               ? t('investing.stockDetail.sharesCount', {
-                  count: formatIntegerCount(ownedShares, i18n.language),
+                  count: ownedShares,
+                  formattedCount: formatIntegerCount(ownedShares, i18n.language),
                 })
               : ''
           }

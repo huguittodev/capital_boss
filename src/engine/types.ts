@@ -44,6 +44,7 @@ export interface EcosystemLinkInstance {
 export type TimestampMs = number;
 
 export type SectorId =
+  | 'street_stand'
   | 'coffee_chain'
   | 'game_studio'
   | 'saas_startup'
@@ -74,6 +75,15 @@ export type BankCardId =
   | 'crimson_executive'
   | 'royal_amethyst'
   | 'aurora_obsidian';
+
+export type StreetStandUpgradeId = 'beverages' | 'artisan_menu' | 'prime_corner';
+
+export interface StreetStandState {
+  readonly stands: number;
+  readonly clerks: number;
+  readonly unlockedUpgrades: readonly StreetStandUpgradeId[];
+  readonly reputation: number; // 0..100
+}
 
 export type CoffeeMenuItemId = 'pastries' | 'cold_brew' | 'specialty_roast';
 
@@ -592,6 +602,7 @@ export interface BusinessEntity {
   readonly debt: MoneyString;
   readonly valuation: MoneyString;
   readonly strategy: GrowthStrategy;
+  readonly streetStandState?: StreetStandState;
   readonly coffeeState?: CoffeeChainState;
   readonly gameStudioState?: GameStudioState;
   readonly saasState?: SaasStartupState;
@@ -686,6 +697,7 @@ export type TransactionType =
   | 'holding_create'
   | 'holding_upgrade'
   | 'ecosystem_link'
+  | 'street_stand_action'
   | 'coffee_action'
   | 'game_studio_dev'
   | 'game_studio_release'

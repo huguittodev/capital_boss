@@ -1,4 +1,5 @@
 export * from './types';
+export * from './streetStand';
 export * from './coffee';
 export * from './gameStudio';
 export * from './saas';

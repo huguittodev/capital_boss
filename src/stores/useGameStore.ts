@@ -65,6 +65,7 @@ import {
   expandVaultChamber as engineExpandVaultChamber,
   fireCoffeeBarista as engineFireCoffeeBarista,
   fireGameStudioStaff as engineFireGameStudioStaff,
+  fireStreetStandClerk as engineFireStreetStandClerk,
   getNextLockedEmpireThreshold,
   hireAirlineOpsDirector as engineHireAirlineOpsDirector,
   hireCoffeeBarista as engineHireCoffeeBarista,
@@ -72,6 +73,7 @@ import {
   hireNeobankRiskOfficer as engineHireNeobankRiskOfficer,
   hireSaasEngineer as engineHireSaasEngineer,
   hireSaasExecutive as engineHireSaasExecutive,
+  hireStreetStandClerk as engineHireStreetStandClerk,
   incrementAchievementCounter,
   isDailyContractComplete,
   injectNeobankCapital as engineInjectNeobankCapital,
@@ -137,6 +139,7 @@ import {
   unlockEvModel as engineUnlockEvModel,
   unlockNeobankProduct as engineUnlockNeobankProduct,
   unlockSaasModule as engineUnlockSaasModule,
+  unlockStreetStandUpgrade as engineUnlockStreetStandUpgrade,
   upgradeBusiness as engineUpgradeBusiness,
   upgradeCoffeeFranchise as engineUpgradeCoffeeFranchise,
   upgradeEvBatteryRd as engineUpgradeEvBatteryRd,
@@ -158,6 +161,7 @@ import {
   type CoffeeMenuItemId,
   type CrisisOptionId,
   type DailyContractMetricId,
+  type StreetStandUpgradeId,
   type EngineFailureReason,
   type EngineResult,
   type EsportsPlayerTier,
@@ -256,6 +260,9 @@ interface GameStoreState {
   watchAdForOfflineDouble: () => Promise<boolean>;
   completeTutorial: (skipped?: boolean) => Promise<void>;
   submitFeedback: (category: string, message: string) => void;
+  hireStreetStandClerk: (businessId: string) => boolean;
+  fireStreetStandClerk: (businessId: string) => boolean;
+  unlockStreetStandUpgrade: (businessId: string, upgradeId: StreetStandUpgradeId) => boolean;
   hireCoffeeBarista: (businessId: string) => boolean;
   fireCoffeeBarista: (businessId: string) => boolean;
   unlockCoffeeMenuItem: (businessId: string, itemId: CoffeeMenuItemId) => boolean;
@@ -1061,6 +1068,21 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         params: { category, length: message.trim().length },
       });
     },
+
+    hireStreetStandClerk: (businessId) =>
+      commitEngineAction(
+        engineHireStreetStandClerk(get().gameState, businessId, sessionClock.nowMs()),
+        'employee_hire',
+      ),
+
+    fireStreetStandClerk: (businessId) =>
+      commitEngineAction(engineFireStreetStandClerk(get().gameState, businessId), null),
+
+    unlockStreetStandUpgrade: (businessId, upgradeId) =>
+      commitEngineAction(
+        engineUnlockStreetStandUpgrade(get().gameState, businessId, upgradeId, sessionClock.nowMs()),
+        'product_launch',
+      ),
 
     hireCoffeeBarista: (businessId) =>
       commitEngineAction(

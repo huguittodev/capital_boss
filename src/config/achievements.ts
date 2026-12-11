@@ -290,7 +290,7 @@ export const ACHIEVEMENTS_CATALOG: readonly AchievementSpec[] = [
     icon: 'layers',
     titleKey: 'achievements.items.diversified_empire_all.title',
     descriptionKey: 'achievements.items.diversified_empire_all.description',
-    target: 11,
+    target: 12,
     playGamesEnvKey: 'EXPO_PUBLIC_PG_ACH_DIVERSIFIED_EMPIRE_ALL',
   },
   {

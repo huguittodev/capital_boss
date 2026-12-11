@@ -99,7 +99,8 @@ export function StockDetailScreen() {
         assetSubtitle={
           ownedShares > 0
             ? t('investing.stockDetail.sharesCount', {
-                count: formatIntegerCount(ownedShares, i18n.language),
+                count: ownedShares,
+                formattedCount: formatIntegerCount(ownedShares, i18n.language),
               })
             : t('investing.available')
         }
@@ -115,7 +116,11 @@ export function StockDetailScreen() {
         maxLabel={t('investing.trade.max')}
         onPressMax={() => setQuantityText(String(Math.max(0, maxQty)))}
         availableLabel={t('investing.trade.pcsAvailable', {
-          count: formatIntegerCount(isBuy ? remainingCatalogShares : ownedShares, i18n.language),
+          count: isBuy ? remainingCatalogShares : ownedShares,
+          formattedCount: formatIntegerCount(
+            isBuy ? remainingCatalogShares : ownedShares,
+            i18n.language,
+          ),
         })}
         summaryLabel={t('investing.trade.summary')}
         summaryMoney={summaryMoney}
@@ -175,7 +180,8 @@ export function StockDetailScreen() {
               minimumFontScale={0.72}
             >
               {t('investing.stockDetail.sharesCount', {
-                count: formatIntegerCount(holding.shares, i18n.language),
+                count: holding.shares,
+                formattedCount: formatIntegerCount(holding.shares, i18n.language),
               })}{' '}
               • {formatMoney(positionValue, i18n.language, { compact: false })}
             </Text>

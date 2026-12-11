@@ -1,7 +1,16 @@
 import { Building2, Coins, PlayCircle, Sparkles, TrendingUp } from '@/components/icons';
-import { useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, shadows, spacing, typography } from '@/theme';
@@ -15,10 +24,17 @@ const STEPS = [
 
 export function OnboardingTutorialModal() {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const isHydrated = useGameStore((s) => s.isHydrated);
   const tutorialCompleted = useGameStore((s) => s.preferences.tutorialCompleted);
   const completeTutorial = useGameStore((s) => s.completeTutorial);
   const [stepIdx, setStepIdx] = useState(0);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [stepIdx]);
 
   if (!isHydrated || tutorialCompleted) {
     return null;
@@ -33,6 +49,11 @@ export function OnboardingTutorialModal() {
     void completeTutorial(skipped);
   };
 
+  // Fixed responsive card height so progress dots and navigation buttons remain
+  // anchored at the exact same vertical coordinates across all 4 steps.
+  const maxAvailableHeight = Math.max(320, windowHeight - insets.top - insets.bottom - spacing.xxl * 2);
+  const cardHeight = Math.min(Math.max(380, Math.round(windowHeight * 0.52)), maxAvailableHeight);
+
   return (
     <Modal
       visible
@@ -40,12 +61,23 @@ export function OnboardingTutorialModal() {
       animationType="fade"
       onRequestClose={() => handleClose(true)}
     >
-      <View style={styles.backdrop}>
-        <View style={styles.card}>
+      <View
+        style={[
+          styles.backdrop,
+          {
+            paddingTop: Math.max(spacing.xl, insets.top + spacing.md),
+            paddingBottom: Math.max(spacing.xl, insets.bottom + spacing.md),
+          },
+        ]}
+      >
+        <View style={[styles.card, { height: cardHeight }]}>
+          {/* 1. Upper Content Zone (internally scrollable on small screens / large fonts) */}
           <ScrollView
+            ref={scrollRef}
+            style={styles.contentScroll}
             bounces={false}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.cardScrollContent}
+            contentContainerStyle={styles.contentScrollInner}
           >
             <View style={styles.badge}>
               <Sparkles size={14} color={colors.primaryAccent} />
@@ -54,13 +86,21 @@ export function OnboardingTutorialModal() {
               </Text>
             </View>
 
-            <View style={[styles.iconCircle, { backgroundColor: `${step.color}1F`, borderColor: `${step.color}40` }]}>
+            <View
+              style={[
+                styles.iconCircle,
+                { backgroundColor: `${step.color}1F`, borderColor: `${step.color}40` },
+              ]}
+            >
               <Icon size={32} color={step.color} />
             </View>
 
             <Text style={styles.title}>{t(`tutorial.steps.${step.key}.title`)}</Text>
             <Text style={styles.desc}>{t(`tutorial.steps.${step.key}.desc`)}</Text>
+          </ScrollView>
 
+          {/* 2. Fixed Progress Indicator Zone */}
+          <View style={styles.progressZone}>
             <View style={styles.dotsRow}>
               {STEPS.map((item, idx) => (
                 <View
@@ -69,7 +109,10 @@ export function OnboardingTutorialModal() {
                 />
               ))}
             </View>
+          </View>
 
+          {/* 3. Fixed Navigation Controls Zone */}
+          <View style={styles.footerZone}>
             <View style={styles.btnRow}>
               <Pressable
                 onPress={() => handleClose(true)}
@@ -105,7 +148,7 @@ export function OnboardingTutorialModal() {
                 </Text>
               </Pressable>
             </View>
-          </ScrollView>
+          </View>
         </View>
       </View>
     </Modal>
@@ -118,7 +161,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.scrim,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: spacing.xl,
+    paddingHorizontal: spacing.xl,
   },
   card: {
     width: '100%',
@@ -131,10 +174,17 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadows.elevated,
   },
-  cardScrollContent: {
-    padding: spacing.xl,
-    gap: spacing.md,
+  contentScroll: {
+    flex: 1,
+  },
+  contentScrollInner: {
+    flexGrow: 1,
+    justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
+    gap: spacing.md,
   },
   badge: {
     flexDirection: 'row',
@@ -172,10 +222,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 22,
   },
+  progressZone: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.sm,
+  },
   dotsRow: {
     flexDirection: 'row',
     gap: 6,
-    marginVertical: spacing.xs,
   },
   dot: {
     width: 8,
@@ -187,11 +241,16 @@ const styles = StyleSheet.create({
     width: 20,
     backgroundColor: colors.primaryAccent,
   },
+  footerZone: {
+    borderTopWidth: borderWidths.hairline,
+    borderTopColor: colors.borderSubtle,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.lg,
+  },
   btnRow: {
     width: '100%',
     flexDirection: 'row',
     gap: spacing.sm,
-    marginTop: spacing.xs,
   },
   skipBtn: {
     flex: 1,

@@ -14,9 +14,11 @@ import { HoldingSectorView } from './HoldingSectorView';
 import { NeobankSectorView } from './NeobankSectorView';
 import { PropertyDeveloperSectorView } from './PropertyDeveloperSectorView';
 import { SaasSectorView } from './SaasSectorView';
+import { StreetStandSectorView } from './StreetStandSectorView';
 import type { SectorDetailViewProps } from './types';
 
 export const SECTOR_VIEW_REGISTRY: Readonly<Record<SectorId, ComponentType<SectorDetailViewProps>>> = {
+  street_stand: StreetStandSectorView,
   coffee_chain: CoffeeSectorView,
   game_studio: GameStudioSectorView,
   saas_startup: SaasSectorView,
@@ -40,6 +42,8 @@ export function SectorDetailRenderer(props: SectorDetailViewProps) {
   }
 
   switch (business.sectorId) {
+    case 'street_stand':
+      return <StreetStandSectorView {...props} />;
     case 'coffee_chain':
       return <CoffeeSectorView {...props} />;
     case 'game_studio':

@@ -234,6 +234,12 @@ describe('Obsidian UI Audit — Safe Area, Contrast, Bilingual & Layout Regressi
       expect(tutorialSrc).toContain("maxHeight: '88%'");
       expect(tutorialSrc).toContain('adjustsFontSizeToFit');
       expect(tutorialSrc).toContain('<ScrollView');
+      expect(tutorialSrc).toContain('styles.footerZone');
+      expect(tutorialSrc).toContain('styles.progressZone');
+
+      const toastSrc = readSrc('src/components/AchievementToast.tsx');
+      expect(toastSrc).toContain('ACHIEVEMENT_TOAST_HEADER_CLEARANCE');
+      expect(toastSrc).toContain('top: safeTop + ACHIEVEMENT_TOAST_HEADER_CLEARANCE');
     });
 
     it('prevents BusinessesScreen filter strip overflow and ItemsScreen shop strip truncation', () => {
@@ -274,7 +280,7 @@ describe('Obsidian UI Audit — Safe Area, Contrast, Bilingual & Layout Regressi
         empire = res.state;
       }
 
-      expect(empire.businesses).toHaveLength(11);
+      expect(empire.businesses).toHaveLength(BUSINESS_CATEGORIES.length);
       const fortune = getFortuneBreakdown(empire);
       expect(formatMoney(fortune.totalFortune, 'es', { compact: true })).toMatch(
         /^\$[\d.,]+[TBMK]?$/,

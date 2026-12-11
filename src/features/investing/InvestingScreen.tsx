@@ -102,13 +102,13 @@ export function InvestingScreen() {
         return {
           holding,
           spec,
-          qtyText: formatCryptoDisplayQuantity(holding.quantity),
+          qtyText: formatCryptoDisplayQuantity(holding.quantity, i18n.language),
           value,
           delta,
         };
       })
       .filter((row): row is NonNullable<typeof row> => row !== null);
-  }, [cryptoHoldings, market.crypto]);
+  }, [cryptoHoldings, i18n.language, market.crypto]);
 
   const growthUpsidePct = useMemo(() => {
     if (!topGrowthStock) return '0.00';

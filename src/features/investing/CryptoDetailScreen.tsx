@@ -74,7 +74,8 @@ export function CryptoDetailScreen() {
   const heldDec = holding ? toDecimal(holding.quantity) : toDecimal(0);
   const hasHolding = heldDec.greaterThan(0);
   const heldTrimmed = hasHolding ? trimCryptoQuantityString(heldDec) : '0';
-  const heldDisplay = holding && hasHolding ? formatCryptoDisplayQuantity(holding.quantity) : '0';
+  const heldDisplay =
+    holding && hasHolding ? formatCryptoDisplayQuantity(holding.quantity, i18n.language) : '0';
 
   if (tradeMode === 'buy' || tradeMode === 'sell') {
     const isBuy = tradeMode === 'buy';

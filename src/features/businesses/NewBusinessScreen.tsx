@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
@@ -20,7 +20,13 @@ import {
   type ActiveBusinessSectorId,
   type BusinessCategoryMeta,
 } from '@/config/businesses';
-import { gteMoney } from '@/engine';
+import {
+  getSectorOpeningPreview,
+  gtMoney,
+  gteMoney,
+  subMoney,
+  type SectorOpeningPreview,
+} from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
@@ -31,20 +37,29 @@ export function NewBusinessScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const balance = useGameStore((s) => s.gameState.profile.balance);
+  const economy = useGameStore((s) => s.gameState.economy);
   const buyBusiness = useGameStore((s) => s.buyBusiness);
 
   const [confirmSector, setConfirmSector] = useState<ActiveBusinessSectorId | null>(null);
   const [companyName, setCompanyName] = useState('');
+
+  const previewsBySector = useMemo(() => {
+    const map = new Map<ActiveBusinessSectorId, SectorOpeningPreview>();
+    for (const cat of BUSINESS_CATEGORIES) {
+      map.set(cat.sectorId, getSectorOpeningPreview(cat.sectorId, economy, economy.lastUpdatedAtMs));
+    }
+    return map;
+  }, [economy]);
 
   const handleCategorySelect = (cat: BusinessCategoryMeta) => {
     setConfirmSector(cat.sectorId);
     setCompanyName(t(cat.defaultBusinessNameKey));
   };
 
-  const resolveLaunchCost = (): string => {
-    const cat = BUSINESS_CATEGORIES.find((c) => c.sectorId === confirmSector);
-    return cat?.fromCost ?? '0.00';
-  };
+  const selectedPreview = confirmSector ? previewsBySector.get(confirmSector) ?? null : null;
+  const launchCost = selectedPreview?.cost ?? '0.00';
+  const canAffordLaunch = gteMoney(balance, launchCost);
+  const launchRemaining = canAffordLaunch ? '0.00' : subMoney(launchCost, balance);
 
   const handleConfirmLaunch = () => {
     if (!confirmSector) return;
@@ -55,46 +70,77 @@ export function NewBusinessScreen() {
     }
   };
 
-  const launchCost = resolveLaunchCost();
-  const canAffordLaunch = gteMoney(balance, launchCost);
-
   return (
     <View style={styles.screenRoot}>
       <ScreenContainer>
         <PageHeader title={t('businesses.chooseCategory')} />
 
         <View style={styles.grid}>
-          {BUSINESS_CATEGORIES.map((cat) => (
-            <Pressable
-              key={cat.sectorId}
-              onPress={() => handleCategorySelect(cat)}
-              style={({ pressed }) => [styles.gridCard, pressed && styles.pressed]}
-            >
-              <SectorBadgeIcon sectorId={cat.sectorId} size={22} />
+          {BUSINESS_CATEGORIES.map((cat) => {
+            const preview = previewsBySector.get(cat.sectorId)!;
+            const affordable = gteMoney(balance, preview.cost);
+            const missing = affordable ? '0.00' : subMoney(preview.cost, balance);
+            const hasPassiveNet = gtMoney(preview.hourlyNetProfit, '0.00');
 
-              <View style={styles.gridCardBody}>
-                <Text
-                  style={styles.gridTitle}
-                  numberOfLines={2}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.82}
-                >
-                  {t(cat.nameKey)}
-                </Text>
-                <Text
-                  style={styles.gridPrice}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
-                >
-                  {t('businesses.fromPrice', {
-                    price: formatMoney(cat.fromCost, i18n.language, { compact: true }),
-                  })}
-                </Text>
-                <Text style={styles.gridDesc}>{t(cat.descriptionKey)}</Text>
-              </View>
-            </Pressable>
-          ))}
+            return (
+              <Pressable
+                key={cat.sectorId}
+                onPress={() => handleCategorySelect(cat)}
+                style={({ pressed }) => [
+                  styles.gridCard,
+                  affordable && styles.gridCardAffordable,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={styles.gridCardHeader}>
+                  <SectorBadgeIcon sectorId={cat.sectorId} size={22} />
+                  <View style={[styles.statusBadge, affordable && styles.statusBadgeReady]}>
+                    <Text
+                      style={[styles.statusBadgeText, affordable && styles.statusBadgeTextReady]}
+                      numberOfLines={1}
+                    >
+                      {affordable
+                        ? t('businesses.preview.readyBadge')
+                        : t('businesses.preview.remainingShort', {
+                            amount: formatMoney(missing, i18n.language, { compact: true }),
+                          })}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.gridCardBody}>
+                  <Text
+                    style={styles.gridTitle}
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
+                    {t(cat.nameKey)}
+                  </Text>
+                  <Text
+                    style={styles.gridPrice}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                  >
+                    {t('businesses.fromPrice', {
+                      price: formatMoney(cat.fromCost, i18n.language, { compact: true }),
+                    })}
+                  </Text>
+                  <Text style={styles.gridNetHint} numberOfLines={1}>
+                    {hasPassiveNet
+                      ? t('businesses.preview.estNetShort', {
+                          amount: formatMoney(preview.hourlyNetProfit, i18n.language, {
+                            compact: true,
+                          }),
+                        })
+                      : t('businesses.preview.projectDriven')}
+                  </Text>
+                  <Text style={styles.gridDesc}>{t(cat.descriptionKey)}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
       </ScreenContainer>
 
@@ -132,6 +178,33 @@ export function NewBusinessScreen() {
                 />
               </View>
 
+              {selectedPreview ? (
+                <View style={styles.previewBox}>
+                  <View style={styles.previewRow}>
+                    <Text style={styles.previewLabel}>{t('businesses.preview.revenueLabel')}</Text>
+                    <Text style={styles.previewVal}>
+                      {formatMoney(selectedPreview.hourlyRevenue, i18n.language, { compact: true })}
+                      {t('common.perHour')}
+                    </Text>
+                  </View>
+                  <View style={styles.previewRow}>
+                    <Text style={styles.previewLabel}>{t('businesses.preview.expenseLabel')}</Text>
+                    <Text style={styles.previewValMuted}>
+                      -{formatMoney(selectedPreview.hourlyExpense, i18n.language, { compact: true })}
+                      {t('common.perHour')}
+                    </Text>
+                  </View>
+                  <View style={styles.previewRow}>
+                    <Text style={styles.previewLabel}>{t('businesses.preview.netLabel')}</Text>
+                    <Text style={styles.previewValNet}>
+                      {gtMoney(selectedPreview.hourlyNetProfit, '0.00')
+                        ? `+${formatMoney(selectedPreview.hourlyNetProfit, i18n.language, { compact: true })}${t('common.perHour')}`
+                        : t('businesses.preview.projectDriven')}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+
               <View style={styles.balanceHintRow}>
                 <Text style={styles.balanceHintLabel}>{t('earnings.balanceLabel')}</Text>
                 <Text
@@ -146,6 +219,14 @@ export function NewBusinessScreen() {
                   {formatMoney(balance, i18n.language, { compact: true })}
                 </Text>
               </View>
+
+              {!canAffordLaunch ? (
+                <Text style={styles.missingHintText}>
+                  {t('businesses.preview.remainingFull', {
+                    amount: formatMoney(launchRemaining, i18n.language, { compact: true }),
+                  })}
+                </Text>
+              ) : null}
 
               <View style={styles.modalActions}>
                 <Pressable
@@ -204,6 +285,37 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
+  gridCardAffordable: {
+    borderColor: colors.successBorder,
+  },
+  gridCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+  },
+  statusBadge: {
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.full,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    flexShrink: 1,
+  },
+  statusBadgeReady: {
+    backgroundColor: colors.successSubtle,
+    borderColor: colors.successBorder,
+  },
+  statusBadgeText: {
+    ...typography.micro,
+    color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  statusBadgeTextReady: {
+    color: colors.successAccent,
+    fontFamily: fontFamilies.bold,
+  },
   gridCardBody: {
     gap: 4,
   },
@@ -217,10 +329,59 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.semibold,
     fontVariant: ['tabular-nums'],
   },
+  gridNetHint: {
+    ...typography.micro,
+    color: colors.successAccent,
+    fontFamily: fontFamilies.semibold,
+    fontVariant: ['tabular-nums'],
+  },
   gridDesc: {
     ...typography.caption,
     color: colors.textMuted,
     marginTop: 2,
+  },
+  previewBox: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: 6,
+  },
+  previewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  previewLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    flexShrink: 1,
+  },
+  previewVal: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.semibold,
+    fontVariant: ['tabular-nums'],
+  },
+  previewValMuted: {
+    ...typography.caption,
+    color: colors.textMuted,
+    fontFamily: fontFamilies.semibold,
+    fontVariant: ['tabular-nums'],
+  },
+  previewValNet: {
+    ...typography.caption,
+    color: colors.successAccent,
+    fontFamily: fontFamilies.bold,
+    fontVariant: ['tabular-nums'],
+  },
+  missingHintText: {
+    ...typography.caption,
+    color: colors.warning,
+    textAlign: 'center',
   },
   pressed: {
     opacity: 0.84,

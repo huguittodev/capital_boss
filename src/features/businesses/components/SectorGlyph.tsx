@@ -12,6 +12,7 @@ import {
   Layers,
   Plane,
   Shirt,
+  Store,
   Trophy,
 } from '@/components/icons';
 
@@ -19,6 +20,8 @@ import type { SectorId } from '@/engine';
 
 export function renderHeroSectorGlyph(sectorId: SectorId, size: number, color: string) {
   switch (sectorId) {
+    case 'street_stand':
+      return <Store size={size} color={color} />;
     case 'coffee_chain':
       return <Coffee size={size} color={color} />;
     case 'game_studio':

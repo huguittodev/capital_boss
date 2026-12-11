@@ -264,8 +264,9 @@ describe('engine/block3e (Business Empire Pacing, Voluntary Ad Boosts & Badges)'
     const actionable = getBusinessActionableCount(biz, rich.profile.balance, START_MS);
     expect(actionable).toBeGreaterThanOrEqual(1);
 
-    // Owning coffee_chain ($3.5k), auction_house ($15k) & game_studio ($65k) at $250k hides "New" because next unowned is saas_startup ($300k).
+    // Owning street_stand ($350), coffee_chain ($3.5k), auction_house ($15k) & game_studio ($65k) at $250k hides "New" because next unowned is saas_startup ($300k).
     const simulatedOwnedEarly = [
+      { sectorId: 'street_stand' },
       { sectorId: 'coffee_chain' },
       { sectorId: 'auction_house' },
       { sectorId: 'game_studio' },

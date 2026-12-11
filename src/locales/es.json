@@ -11,7 +11,7 @@
   },
   "common": {
     "perHour": "/h",
-    "perClick": "por clic",
+    "perClick": "por toque",
     "level": "nivel",
     "levelShort": "Niv. {{level}}",
     "cancel": "Cancelar",
@@ -35,10 +35,10 @@
     "cardNumber": "**** 7439",
     "cardExpiry": "12/28",
     "levelUpBtn": "Subir de nivel • {{cost}}",
-    "maxTapLevel": "Nivel máximo de clic alcanzado",
-    "tapAreaHint": "Haz clic en esta área para ganar dinero",
-    "tapZoneAria": "Pulsa aquí para ganar dinero",
-    "tapBoostDesc": "por clic durante 30 seg.",
+    "maxTapLevel": "Nivel máximo de toque alcanzado",
+    "tapAreaHint": "Toca esta área para ganar dinero",
+    "tapZoneAria": "Toca aquí para ganar dinero",
+    "tapBoostDesc": "por toque durante 30 seg.",
     "tapBoostActive": "{{seconds}}s activo (6x)"
   },
   "cards": {
@@ -104,6 +104,11 @@
     "slotsFull": "Límite de negocios alcanzado",
     "slotsFullCount": "Máximo de {{max}} empresas alcanzado",
     "sectors": {
+      "street_stand": {
+        "name": "Puesto Urbano",
+        "defaultName": "Puesto Urbano Express",
+        "description": "Tu primer negocio de comida y bebidas callejeras con caja rápida y personal."
+      },
       "coffee_chain": {
         "name": "Cafetería de Especialidad",
         "defaultName": "Roast & Velvet",
@@ -938,7 +943,7 @@
         "bidPresetLabel": "Elige tu oferta respecto al precio actual:",
         "bidCustomInputLabel": "O introduce tu oferta ($):",
         "submitCustomBidBtn": "Enviar Oferta",
-        "acceptCounterBtn": "Aceptar • {{price}}",
+        "acceptCounterBtn": "Aceptar Contraoferta • {{price}}",
         "counterNotice": "El vendedor contraofertó {{price}}. Acéptala o lanza un último intento.",
         "walkedAwayNotice": "El vendedor ha cerrado la negociación de este lote.",
         "autoSellerTitle": "Vendedor Automatizado",
@@ -976,7 +981,6 @@
         "refreshCooldownLabel": "Próxima rotación gratis en {{duration}}",
         "bidPlaceholder": "Puja manual...",
         "sendBidBtn": "Ofertar",
-        "acceptCounterBtn": "Aceptar Contraoferta • {{price}}",
         "goToMarketBtn": "Ver Subastas",
         "conditionSummary": "Estado {{pct}}%",
         "historyMeta": "Coste {{cost}} • Retorno {{sale}}",
@@ -984,6 +988,17 @@
         "lotsSoldLabel": "Ventas Cerradas",
         "galleryInfoTitle": "Galería Privada",
         "galleryInfoBody": "Conserva piezas exclusivas para aumentar la valoración y la reputación de tu casa de subastas (+2 de reputación hasta 100). Una mayor reputación mejora las futuras operaciones y los ingresos de la sala. Guardar una pieza libera una bahía al instante y no proporciona dinero líquido inmediato."
+      },
+      "openStand": "Abrir Nuevo Puesto • {{cost}}",
+      "clerksTitle": "Personal de Atención",
+      "clerkServiceQuality": "Calidad de atención: {{pct}}% ({{have}}/{{rec}} dependientes)",
+      "clerkAdvice": "Mantén 1 dependiente por puesto para rendir al 100% de ingresos.",
+      "clerkUnit": "dependiente",
+      "streetStandUpgradesTitle": "Mejoras del Puesto",
+      "streetStandUpgrades": {
+        "beverages": "Bebidas Frías (+20% ing.)",
+        "artisan_menu": "Menú Artesanal (+30% ing.)",
+        "prime_corner": "Esquina Premium (+40% ing.)"
       }
     },
     "mergers": {
@@ -1142,6 +1157,19 @@
           "effectTarget": "Cafetería: +14% ingresos de especialidad"
         }
       }
+    },
+    "preview": {
+      "readyBadge": "Disponible",
+      "remainingShort": "Faltan {{amount}}",
+      "remainingFull": "Te faltan {{amount}} para abrir este negocio.",
+      "revenueShort": "Ingresos est.",
+      "expenseShort": "Gastos est.",
+      "netShort": "Beneficio est.",
+      "revenueLabel": "Ingresos estimados (Niv. 1)",
+      "expenseLabel": "Gastos estimados (Niv. 1)",
+      "netLabel": "Beneficio neto estimado",
+      "estNetShort": "Est. +{{amount}}/h neto",
+      "projectDriven": "Ingresos por proyectos"
     }
   },
   "items": {
@@ -1200,10 +1228,10 @@
       "art_venetian_sunset": "Óleo Canal Veneciano",
       "art_monarch_portrait": "Retrato del Gremio Real",
       "art_starry_metropolis": "Obra Maestra Metrópoli",
-      "retro_citron_2cv": "Citron Deux 1964",
-      "retro_mustango_67": "Mustango Fastback 1967",
-      "retro_merceda_300sl": "Merceda Alas de Gaviota 1955",
-      "retro_ferari_250gto": "Ferari 250 Clásico 1962",
+      "retro_citron_2cv": "Lumière 2C Clásico 1958",
+      "retro_mustango_67": "Stallion Fastback 1967",
+      "retro_merceda_300sl": "Silverwing Alas de Gaviota 1955",
+      "retro_ferari_250gto": "Corsa 250 Berlinetta 1962",
       "jewel_chronograph": "Reloj Tourbillon Oro",
       "jewel_emerald_tiara": "Tiara Dinastía Esmeralda",
       "jewel_royal_sapphire": "Zafiro Real Azul",
@@ -1276,12 +1304,14 @@
       "sellingCrypto": "Vender criptomoneda",
       "quantity": "Cantidad:",
       "max": "Máx",
-      "pcsAvailable": "{{count}} uds. disponibles",
+      "pcsAvailable": "{{formattedCount}} acciones disponibles",
       "coinsAvailable": "{{count}} disponibles",
       "summary": "Resumen:",
       "details": "Detalles",
       "buyMore": "Comprar más",
-      "insufficientFunds": "Saldo insuficiente"
+      "insufficientFunds": "Saldo insuficiente",
+      "pcsAvailable_one": "{{formattedCount}} acción disponible",
+      "pcsAvailable_other": "{{formattedCount}} acciones disponibles"
     },
     "stockDetail": {
       "sharePrice": "Precio por acción",
@@ -1292,14 +1322,18 @@
       "ownership": "Control de la empresa",
       "buyShares": "Comprar acciones",
       "sellShares": "Vender acciones",
-      "sharesCount": "{{count}} uds.",
-      "maxAffordable": "Máx"
+      "sharesCount": "{{formattedCount}} acciones",
+      "maxAffordable": "Máx",
+      "sharesCount_one": "{{formattedCount}} acción",
+      "sharesCount_other": "{{formattedCount}} acciones"
     },
     "propertyDetail": {
       "rentPerHour": "Alquiler: {{amount}}/h",
       "upgradeLevel": "Reforma Niv. {{level}}/3",
       "upgradeBtn": "Reformar (+25%) • {{cost}}",
-      "sellBtn": "Vender (90%) • {{price}}"
+      "sellBtn": "Vender (90%) • {{price}}",
+      "propertiesCount_one": "{{formattedCount}} propiedad",
+      "propertiesCount_other": "{{formattedCount}} propiedades"
     },
     "cryptoDetail": {
       "coinPrice": "Precio actual",
@@ -1352,7 +1386,7 @@
     "residenceCard": {
       "title": "Residencia"
     },
-    "forbsTitle": "Lista de Forbs",
+    "forbsTitle": "Ranking Capital 100",
     "forbsRank": "#{{rank}} • Tu calificación",
     "dailyContractsTitle": "Contratos Diarios",
     "dailyContractsSummary": "{{done}}/{{total}} completados hoy • Racha {{streak}} d",
@@ -1369,7 +1403,7 @@
     "statControlled": "Empresas compradas",
     "statItems": "Vehículos y aviones",
     "statCollections": "Coleccionables",
-    "statTaps": "Clics totales",
+    "statTaps": "Toques totales",
     "statLifetime": "Ganado histórico",
     "settingsTitle": "Ajustes y Audio",
     "language": "Idioma",
@@ -1403,7 +1437,7 @@
     "resetConfirmAction": "Reiniciar"
   },
   "forbs": {
-    "title": "Lista de Forbs",
+    "title": "Ranking Capital 100",
     "youBadge": "TÚ",
     "industries": {
       "playerEmpire": "Imperio Capital Boss",
@@ -1433,8 +1467,8 @@
     "doubleAdCta": "Ver Anuncio (2x Capital)"
   },
   "transactions": {
-    "tap_income": "Ingresos por Clic",
-    "tap_upgrade": "Subida de Nivel Clic",
+    "tap_income": "Ingresos por toque",
+    "tap_upgrade": "Mejora de toque",
     "business_purchase": "Negocio Fundado",
     "business_upgrade": "Expansión de Negocio",
     "it_project_payout": "Pago de Proyecto IT",
@@ -1473,7 +1507,8 @@
     "residence_purchase": "Residencia Adquirida",
     "residence_upgrade": "Seguridad Mejorada",
     "vault_buy": "Reserva Guardada en Bóveda",
-    "vault_sell": "Reserva Liquidada"
+    "vault_sell": "Reserva Liquidada",
+    "street_stand_action": "Operaciones Puesto Urbano"
   },
   "ranks": {
     "cardTitle": "Rango: {{rank}}",
@@ -1777,7 +1812,7 @@
     "steps": {
       "step1": {
         "title": "Consigue Capital Semilla",
-        "desc": "Pulsa en la pestaña Ingresos y sube el nivel de clic para reunir tu primer capital rápido."
+        "desc": "Toca en la pestaña Ingresos y mejora tus ingresos por toque para reunir tu primer capital rápido."
       },
       "step2": {
         "title": "Abre y Expande Empresas",
@@ -1785,11 +1820,11 @@
       },
       "step3": {
         "title": "Mejoras Opcionales con Anuncio",
-        "desc": "Las grandes expansiones tardan horas o días. Usa anuncios voluntarios para reducir un 50% la espera, multiplicar 6x tus clics o subir un 40% tus ingresos."
+        "desc": "Las grandes expansiones tardan horas o días. Usa anuncios voluntarios para reducir un 50% la espera, multiplicar 6x tus toques o subir un 40% tus ingresos."
       },
       "step4": {
         "title": "Domina Todos los Mercados",
-        "desc": "Diversifica en bolsa, cripto, inmobiliaria, bóveda de residencia y Fusiones para escalar en la lista Forbs."
+        "desc": "Diversifica en bolsa, cripto, inmobiliaria, bóveda de residencia y Fusiones para liderar el ranking Capital 100."
       }
     }
   },
@@ -1834,15 +1869,15 @@
     "templates": {
       "tap_sprint": {
         "title": "Arranque del Terminal",
-        "description": "Realiza {{target}} clics manuales de ingresos."
+        "description": "Realiza {{target}} toques manuales de ingresos."
       },
       "tap_endurance": {
         "title": "Sesión Intensiva",
-        "description": "Realiza {{target}} clics manuales hoy."
+        "description": "Realiza {{target}} toques manuales hoy."
       },
       "tap_focus_hard": {
         "title": "Sprint Ejecutivo",
-        "description": "Realiza {{target}} clics manuales hoy."
+        "description": "Realiza {{target}} toques manuales hoy."
       },
       "cash_surge_early": {
         "title": "Impulso de Caja",
@@ -2144,27 +2179,27 @@
       },
       "taps_100": {
         "title": "El comienzo",
-        "description": "Realiza 100 clics válidos en la zona de ingresos."
+        "description": "Realiza 100 toques válidos en la zona de ingresos."
       },
       "taps_1000": {
         "title": "Trabajo constante",
-        "description": "Realiza 1.000 clics válidos en la zona de ingresos."
+        "description": "Realiza 1.000 toques válidos en la zona de ingresos."
       },
       "taps_10000": {
         "title": "Manos de oro",
-        "description": "Realiza 10.000 clics válidos en la zona de ingresos."
+        "description": "Realiza 10.000 toques válidos en la zona de ingresos."
       },
       "tap_level_5": {
         "title": "Máquina de dinero",
-        "description": "Mejora el clicker hasta el nivel 5."
+        "description": "Mejora tus ingresos por toque hasta el nivel 5."
       },
       "tap_level_10": {
         "title": "Poder adquisitivo",
-        "description": "Mejora el clicker hasta el nivel 10."
+        "description": "Mejora tus ingresos por toque hasta el nivel 10."
       },
       "tap_level_max": {
         "title": "Maestría absoluta",
-        "description": "Alcanza el nivel máximo del clicker (Niv. 20)."
+        "description": "Alcanza el nivel máximo de ingresos por toque (Niv. 20)."
       },
       "contracts_claimed_1": {
         "title": "Primer encargo",
@@ -2200,7 +2235,7 @@
       },
       "ultimate_rival": {
         "title": "El rival definitivo",
-        "description": "Supera al rival #1 y lidera la clasificación Forbs."
+        "description": "Supera al rival #1 y lidera el ranking Capital 100."
       },
       "obsidian_legend": {
         "title": "La leyenda de Obsidian",

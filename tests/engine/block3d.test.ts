@@ -48,9 +48,10 @@ function withBalance(state: GameState, balance: string): GameState {
 describe('engine/block3d (12-Sector Expansion + Coffee/EV Evolutions)', () => {
   const START_MS = FIXTURE_BASE_MS;
 
-  it('registers all 11 active sectors including Property Developer, Fashion House, and AI Lab', () => {
-    expect(BUSINESS_CATEGORIES).toHaveLength(11);
+  it('registers all 12 active sectors including Street Kiosk, Property Developer, Fashion House, and AI Lab', () => {
+    expect(BUSINESS_CATEGORIES).toHaveLength(12);
     const ids = new Set(BUSINESS_CATEGORIES.map((c) => c.sectorId));
+    expect(ids.has('street_stand')).toBe(true);
     expect(ids.has('property_developer')).toBe(true);
     expect(ids.has('fashion_house')).toBe(true);
     expect(ids.has('ai_lab')).toBe(true);
