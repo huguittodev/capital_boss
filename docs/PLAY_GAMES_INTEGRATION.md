@@ -1,8 +1,10 @@
-# Google Play Games Services v2 Integration — Capital Boss (Phase 1.1)
+# Google Play Games Services v2 Integration — Capital Boss (Phases 1.1–1.3)
 
 **Branch:** `feat/phase-1-play-games` (base: `release/1.0.2` / `915b0dd`)  
 **SDK:** `com.google.android.gms:play-services-games-v2:22.1.0` (Expo Modules API, local Kotlin module)  
-**Target release:** `1.0.3` (provisional; current release patch is `1.0.2`, versionCode `8`)
+**Target release:** `1.0.3` (provisional; current release patch is `1.0.2`, versionCode `8`)  
+**Phase 1.2 status:** ✅ Complete — Default locale `en-US`, secondary locale `es-ES`, 73-file bulk import accepted in Google Play Console (Draft, unpublished), **70/70 real `CgkI...` IDs** imported into `src/config/playGamesAchievementMap.ts` from `games-ids.xml`.  
+**Phase 1.3 status:** ✅ Implemented (TypeScript + Kotlin source; native Gradle build verification pending EAS Development Build).
 
 ---
 
@@ -11,15 +13,17 @@
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐
 │ Presentation Layer                                                   │
-│   ProfileScreen.tsx  ·  AchievementsScreen.tsx  ·  AchievementToast  │
+│   ProfileScreen.tsx (connect/status/switch banner) · Achievements    │
 ├──────────────────────────────────────────────────────────────────────┤
-│ Application Layer (Phase 1.3 / 1.4 — NOT wired yet)                  │
-│   Auth state coordination · Account-scoped sync queue · Retry/backoff│
+│ Application Layer (Phase 1.3 Auth ✅ · Phase 1.4 Sync pending)       │
+│   usePlayGamesAuthStore (non-persisted session, silent check,        │
+│   manual signIn, concurrency guard, account switch detection)        │
 ├──────────────────────────────────────────────────────────────────────┤
-│ Infrastructure Layer (Phase 1.1 Foundation ✅)                        │
+│ Infrastructure Layer (Phase 1.1–1.3 ✅)                              │
 │   src/services/playGames.ts (PlayGamesService, NativeAdapter, Noop)  │
+│   src/config/playGamesAchievementMap.ts (70/70 real CgkI... IDs)     │
 │   plugins/withPlayGames.js  (idempotent Manifest + strings.xml)      │
-│   modules/play-games/       (Kotlin GPGS v2 22.1.0 + autolinking)    │
+│   modules/play-games/       (Kotlin GPGS v2 22.1.0 auth + stubs)     │
 ├──────────────────────────────────────────────────────────────────────┤
 │ Domain Layer (100% pure TS, untouched & GPGS-independent)            │
 │   src/config/achievements.ts (70 achievements, playGamesEnvKey)      │
@@ -27,7 +31,13 @@
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Non-blocking guarantee:** Play Games is strictly optional. Missing native module (Expo Go / Web / iOS / Jest), missing Play Console `APP_ID`, offline state, cancelled sign-in, or SDK errors degrade cleanly to `NoopPlayGamesService` without blocking startup or gameplay.
+- **Non-blocking guarantee:** Play Games is strictly optional. Missing native module (Expo Go / Web / iOS / Jest), missing Play Console `APP_ID`, offline state, cancelled sign-in, or SDK errors degrade cleanly to `NoopPlayGamesService` / non-blocking UI status without blocking startup or gameplay.
+- **Phase 1.3 authentication flow:**
+  - Startup (`src/app/_layout.tsx`) and foreground resume (`AppState` → `'active'`) trigger non-blocking `usePlayGamesAuthStore.getState().checkSignInStatus()`.
+  - Native Kotlin module (`CapitalBossPlayGamesModule.kt`) implements `getSignInStatusAsync` (`GamesSignInClient.isAuthenticated` → `PlayersClient.currentPlayer`) and `signInAsync` (`GamesSignInClient.signIn()` → `PlayersClient.currentPlayer`) on `Queues.MAIN` with single-resolution `AtomicBoolean` promise guards and `ApiException` / `CommonStatusCodes` mapping.
+  - Achievement sync (`unlockAchievementAsync`, `setAchievementStepsAsync`, `showAchievementsUIAsync`) remains safely guarded as `not_implemented` until Phase 1.4.
+  - No save schema changes (`SAVE_SCHEMA_VERSION = 14`). Auth session state is strictly in-memory in `usePlayGamesAuthStore`.
+  - When a different `playerId` signs in during the session, `accountSwitched = true` and `previousPlayerId` are surfaced as a dismissible warning in Profile without altering local save ownership.
 
 ---
 

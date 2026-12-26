@@ -24,6 +24,7 @@ import { bootstrapAdsAndConsent, refreshAdsIfNeeded } from '@/services/ads';
 import { preloadAppAssets } from '@/services/assetPreloader';
 import { soundService } from '@/services/sound';
 import { useGameStore } from '@/stores/useGameStore';
+import { usePlayGamesAuthStore } from '@/stores/usePlayGamesAuthStore';
 import { colors } from '@/theme';
 
 const MAX_BOOT_WAIT_MS = 9000;
@@ -73,11 +74,13 @@ export default function RootLayout() {
   useEffect(() => {
     void preloadAppAssets();
     void bootstrapAdsAndConsent();
+    void usePlayGamesAuthStore.getState().checkSignInStatus();
 
     const sub = AppState.addEventListener('change', (nextState) => {
       soundService.handleAppStateChange(nextState);
       if (nextState === 'active') {
         void refreshAdsIfNeeded();
+        void usePlayGamesAuthStore.getState().checkSignInStatus();
       }
     });
 

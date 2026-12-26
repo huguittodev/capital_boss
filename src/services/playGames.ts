@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import { findAchievementSpec } from '@/config/achievements';
+import { PLAY_GAMES_ACHIEVEMENT_MAP } from '@/config/playGamesAchievementMap';
 
 import {
   getOptionalPlayGamesNativeModule,
@@ -66,7 +67,9 @@ export interface PlayGamesService {
   isAvailable(): boolean;
   getCapabilities(): Promise<PlayGamesCapabilityStatus>;
   getSignInStatus(): Promise<PlayGamesAccountState>;
+  getSignInStatusDetailed(): Promise<PlayGamesOperationResult<PlayGamesAccountState>>;
   signIn(): Promise<PlayGamesAccountState>;
+  signInDetailed(): Promise<PlayGamesOperationResult<PlayGamesAccountState>>;
   unlockAchievement(playGamesAchievementId: string): Promise<boolean>;
   unlockAchievementDetailed(
     playGamesAchievementId: string,
@@ -135,7 +138,8 @@ function isValidRemoteAchievementId(raw: string): boolean {
 
 /**
  * Resolves the external Google Play Console achievement ID (e.g. `CgkI...`)
- * from environment config once Play Console is connected in Phase 1.2.
+ * from environment config first, then from the generated public mapping file
+ * populated via Google Play Console export (`importPlayGamesResources.js`).
  */
 export function resolvePlayGamesAchievementId(
   achievementId: string,
@@ -146,7 +150,11 @@ export function resolvePlayGamesAchievementId(
     return null;
   }
   const raw = env[spec.playGamesEnvKey]?.trim();
-  return raw && raw.length > 0 ? raw : null;
+  if (raw && raw.length > 0) {
+    return raw;
+  }
+  const mapped = PLAY_GAMES_ACHIEVEMENT_MAP[achievementId]?.remoteId?.trim();
+  return mapped && mapped.length > 0 ? mapped : null;
 }
 
 /**
@@ -193,8 +201,24 @@ export class NoopPlayGamesService implements PlayGamesService {
     };
   }
 
+  async getSignInStatusDetailed(): Promise<PlayGamesOperationResult<PlayGamesAccountState>> {
+    return {
+      ok: false,
+      code: this.reason,
+      message: 'Google Play Games Services is not available on this runtime.',
+    };
+  }
+
   async signIn(): Promise<PlayGamesAccountState> {
     return this.getSignInStatus();
+  }
+
+  async signInDetailed(): Promise<PlayGamesOperationResult<PlayGamesAccountState>> {
+    return {
+      ok: false,
+      code: this.reason,
+      message: 'Google Play Games Services is not available on this runtime.',
+    };
   }
 
   async unlockAchievement(_playGamesAchievementId: string): Promise<boolean> {
@@ -307,62 +331,102 @@ export class NativePlayGamesAdapter implements PlayGamesService {
   }
 
   async getSignInStatus(): Promise<PlayGamesAccountState> {
-    if (!this.isAvailable()) {
-      return this.noopFallback.getSignInStatus();
-    }
-    try {
-      const res = await this.nativeModule.getSignInStatusAsync();
-      if (!res.ok || !res.data) {
-        return {
-          available: true,
-          signedIn: false,
-          playerId: null,
-          displayName: null,
-        };
+    const detailed = await this.getSignInStatusDetailed();
+    if (!detailed.ok) {
+      if (detailed.code === 'not_configured') {
+        return this.noopFallback.getSignInStatus();
       }
-      return {
-        available: true,
-        signedIn: Boolean(res.data.signedIn),
-        playerId: res.data.playerId ?? null,
-        displayName: res.data.displayName ?? null,
-      };
-    } catch {
       return {
         available: true,
         signedIn: false,
         playerId: null,
         displayName: null,
       };
+    }
+    return detailed.data;
+  }
+
+  async getSignInStatusDetailed(): Promise<PlayGamesOperationResult<PlayGamesAccountState>> {
+    if (!this.isAvailable()) {
+      return {
+        ok: false,
+        code: 'not_configured',
+        message: 'Google Play Games Services is not configured on this build.',
+      };
+    }
+    try {
+      const res = await this.nativeModule.getSignInStatusAsync();
+      if (!res.ok) {
+        return normalizeNativeFailure(res, 'Failed to check Google Play Games sign-in status.');
+      }
+      if (!res.data) {
+        return {
+          ok: false,
+          code: 'unknown_error',
+          message: 'Google Play Games returned an empty authentication payload.',
+        };
+      }
+      return {
+        ok: true,
+        data: {
+          available: true,
+          signedIn: Boolean(res.data.signedIn),
+          playerId: res.data.playerId ?? null,
+          displayName: res.data.displayName ?? null,
+        },
+      };
+    } catch (err) {
+      return normalizeThrownError(err);
     }
   }
 
   async signIn(): Promise<PlayGamesAccountState> {
-    if (!this.isAvailable()) {
-      return this.noopFallback.signIn();
-    }
-    try {
-      const res = await this.nativeModule.signInAsync();
-      if (!res.ok || !res.data) {
-        return {
-          available: true,
-          signedIn: false,
-          playerId: null,
-          displayName: null,
-        };
+    const detailed = await this.signInDetailed();
+    if (!detailed.ok) {
+      if (detailed.code === 'not_configured') {
+        return this.noopFallback.signIn();
       }
-      return {
-        available: true,
-        signedIn: Boolean(res.data.signedIn),
-        playerId: res.data.playerId ?? null,
-        displayName: res.data.displayName ?? null,
-      };
-    } catch {
       return {
         available: true,
         signedIn: false,
         playerId: null,
         displayName: null,
       };
+    }
+    return detailed.data;
+  }
+
+  async signInDetailed(): Promise<PlayGamesOperationResult<PlayGamesAccountState>> {
+    if (!this.isAvailable()) {
+      return {
+        ok: false,
+        code: 'not_configured',
+        message: 'Google Play Games Services is not configured on this build.',
+      };
+    }
+    try {
+      const res = await this.nativeModule.signInAsync();
+      if (!res.ok) {
+        return normalizeNativeFailure(res, 'Failed to sign in to Google Play Games.');
+      }
+      if (!res.data) {
+        return {
+          ok: false,
+          code: 'unknown_error',
+          message: 'Google Play Games returned an empty sign-in payload.',
+        };
+      }
+      return {
+        ok: true,
+        data: {
+          available: true,
+          signedIn: Boolean(res.data.signedIn),
+          playerId: res.data.playerId ?? null,
+          displayName: res.data.displayName ?? null,
+        },
+      };
+    } catch (err) {
+      return normalizeThrownError(err);
     }
   }
 

@@ -9,7 +9,8 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "development",
-        "EXPO_PUBLIC_ADMOB_TEST_MODE": "true"
+        "EXPO_PUBLIC_ADMOB_TEST_MODE": "true",
+        "EXPO_PUBLIC_PLAY_GAMES_APP_ID": "145149838632"
       }
     },
     "preview": {
@@ -20,7 +21,8 @@
       },
       "env": {
         "EXPO_PUBLIC_APP_ENV": "preview",
-        "EXPO_PUBLIC_ADMOB_TEST_MODE": "true"
+        "EXPO_PUBLIC_ADMOB_TEST_MODE": "true",
+        "EXPO_PUBLIC_PLAY_GAMES_APP_ID": "145149838632"
       }
     },
     "production": {
@@ -34,7 +36,8 @@
       },
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production",
-        "EXPO_PUBLIC_ADMOB_TEST_MODE": "false"
+        "EXPO_PUBLIC_ADMOB_TEST_MODE": "false",
+        "EXPO_PUBLIC_PLAY_GAMES_APP_ID": "145149838632"
       }
     }
   },

@@ -64,7 +64,13 @@ class CapitalBossPlayGamesAppLifecycleListener : ApplicationLifecycleListener {
         pm.getApplicationInfo(application.packageName, PackageManager.GET_META_DATA)
       }
       val metaData = appInfo.metaData ?: return null
-      val raw = metaData.get(PLAY_GAMES_APP_ID_META_DATA)?.toString()?.trim()
+      val stringVal = metaData.getString(PLAY_GAMES_APP_ID_META_DATA)?.trim()
+      val raw = if (!stringVal.isNullOrEmpty()) {
+        stringVal
+      } else {
+        @Suppress("DEPRECATION")
+        metaData.get(PLAY_GAMES_APP_ID_META_DATA)?.toString()?.trim()
+      }
       if (raw.isNullOrEmpty()) null else raw
     } catch (_: Throwable) {
       null

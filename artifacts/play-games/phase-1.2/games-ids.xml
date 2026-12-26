@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--Google Play game services IDs. Save this file as res/values/games-ids.xml in your project.-->
+<resources>
+  <!--app_id-->
+  <string name="app_id" translatable="false">145149838632</string>
+  <!--package_name-->
+  <string name="package_name" translatable="false">com.capitalboss.app</string>
+  <!--achievement From Nothing-->
+  <string name="achievement_from_nothing" translatable="false">CgkIqIrr3JwEEAIQQw</string>
+  <!--achievement First Big Step-->
+  <string name="achievement_first_big_step" translatable="false">CgkIqIrr3JwEEAIQBA</string>
+  <!--achievement Business Mindset-->
+  <string name="achievement_business_mindset" translatable="false">CgkIqIrr3JwEEAIQGQ</string>
+  <!--achievement My First Million-->
+  <string name="achievement_my_first_million" translatable="false">CgkIqIrr3JwEEAIQOA</string>
+  <!--achievement Institutional Investor-->
+  <string name="achievement_institutional_investor" translatable="false">CgkIqIrr3JwEEAIQLA</string>
+  <!--achievement Established Empire-->
+  <string name="achievement_established_empire" translatable="false">CgkIqIrr3JwEEAIQQg</string>
+  <!--achievement Billionaires Club-->
+  <string name="achievement_billionaires_club" translatable="false">CgkIqIrr3JwEEAIQLw</string>
+  <!--achievement Industrial Tycoon-->
+  <string name="achievement_industrial_tycoon" translatable="false">CgkIqIrr3JwEEAIQHg</string>
+  <!--achievement Corporate Power-->
+  <string name="achievement_corporate_power" translatable="false">CgkIqIrr3JwEEAIQJg</string>
+  <!--achievement Financial Dominance-->
+  <string name="achievement_financial_dominance" translatable="false">CgkIqIrr3JwEEAIQGw</string>
+  <!--achievement Capital Boss-->
+  <string name="achievement_capital_boss" translatable="false">CgkIqIrr3JwEEAIQHA</string>
+  <!--achievement The True Capital Boss-->
+  <string name="achievement_the_true_capital_boss" translatable="false">CgkIqIrr3JwEEAIQAw</string>
+  <!--achievement First Company-->
+  <string name="achievement_first_company" translatable="false">CgkIqIrr3JwEEAIQJA</string>
+  <!--achievement Business Portfolio-->
+  <string name="achievement_business_portfolio" translatable="false">CgkIqIrr3JwEEAIQFA</string>
+  <!--achievement Corporate Emperor-->
+  <string name="achievement_corporate_emperor" translatable="false">CgkIqIrr3JwEEAIQJw</string>
+  <!--achievement Smart Diversification-->
+  <string name="achievement_smart_diversification" translatable="false">CgkIqIrr3JwEEAIQKw</string>
+  <!--achievement Diversified Empire-->
+  <string name="achievement_diversified_empire" translatable="false">CgkIqIrr3JwEEAIQEQ</string>
+  <!--achievement Business Perfection-->
+  <string name="achievement_business_perfection" translatable="false">CgkIqIrr3JwEEAIQAQ</string>
+  <!--achievement Corporate Architect-->
+  <string name="achievement_corporate_architect" translatable="false">CgkIqIrr3JwEEAIQMQ</string>
+  <!--achievement Synergy Network-->
+  <string name="achievement_synergy_network" translatable="false">CgkIqIrr3JwEEAIQFg</string>
+  <!--achievement Everything Is Connected-->
+  <string name="achievement_everything_is_connected" translatable="false">CgkIqIrr3JwEEAIQBw</string>
+  <!--achievement First Investment-->
+  <string name="achievement_first_investment" translatable="false">CgkIqIrr3JwEEAIQNA</string>
+  <!--achievement Shareholder-->
+  <string name="achievement_shareholder" translatable="false">CgkIqIrr3JwEEAIQOw</string>
+  <!--achievement 100% Buyout-->
+  <string name="achievement_100_buyout" translatable="false">CgkIqIrr3JwEEAIQCA</string>
+  <!--achievement The Intelligent Investor-->
+  <string name="achievement_the_intelligent_investor" translatable="false">CgkIqIrr3JwEEAIQDQ</string>
+  <!--achievement Market Wolf-->
+  <string name="achievement_market_wolf" translatable="false">CgkIqIrr3JwEEAIQMw</string>
+  <!--achievement Wall Street Master-->
+  <string name="achievement_wall_street_master" translatable="false">CgkIqIrr3JwEEAIQIg</string>
+  <!--achievement Digital Revolution-->
+  <string name="achievement_digital_revolution" translatable="false">CgkIqIrr3JwEEAIQLQ</string>
+  <!--achievement Skyline Baron-->
+  <string name="achievement_skyline_baron" translatable="false">CgkIqIrr3JwEEAIQKA</string>
+  <!--achievement Real Estate King-->
+  <string name="achievement_real_estate_king" translatable="false">CgkIqIrr3JwEEAIQLg</string>
+  <!--achievement Diversified Portfolio-->
+  <string name="achievement_diversified_portfolio" translatable="false">CgkIqIrr3JwEEAIQDw</string>
+  <!--achievement Coffee Empire-->
+  <string name="achievement_coffee_empire" translatable="false">CgkIqIrr3JwEEAIQGg</string>
+  <!--achievement Gaming Legend-->
+  <string name="achievement_gaming_legend" translatable="false">CgkIqIrr3JwEEAIQJQ</string>
+  <!--achievement Software Giant-->
+  <string name="achievement_software_giant" translatable="false">CgkIqIrr3JwEEAIQCg</string>
+  <!--achievement Future Mobility-->
+  <string name="achievement_future_mobility" translatable="false">CgkIqIrr3JwEEAIQOg</string>
+  <!--achievement Arena Champion-->
+  <string name="achievement_arena_champion" translatable="false">CgkIqIrr3JwEEAIQIQ</string>
+  <!--achievement Esports King-->
+  <string name="achievement_esports_king" translatable="false">CgkIqIrr3JwEEAIQRQ</string>
+  <!--achievement Master Auctioneer-->
+  <string name="achievement_master_auctioneer" translatable="false">CgkIqIrr3JwEEAIQCQ</string>
+  <!--achievement Collector's Eye-->
+  <string name="achievement_collectors_eye" translatable="false">CgkIqIrr3JwEEAIQKg</string>
+  <!--achievement Master of the Skies-->
+  <string name="achievement_master_of_the_skies" translatable="false">CgkIqIrr3JwEEAIQNQ</string>
+  <!--achievement Elite Banker-->
+  <string name="achievement_elite_banker" translatable="false">CgkIqIrr3JwEEAIQDA</string>
+  <!--achievement City Builder-->
+  <string name="achievement_city_builder" translatable="false">CgkIqIrr3JwEEAIQPA</string>
+  <!--achievement Fashion Icon-->
+  <string name="achievement_fashion_icon" translatable="false">CgkIqIrr3JwEEAIQPQ</string>
+  <!--achievement AI Pioneer-->
+  <string name="achievement_ai_pioneer" translatable="false">CgkIqIrr3JwEEAIQEg</string>
+  <!--achievement Steel Nerves-->
+  <string name="achievement_steel_nerves" translatable="false">CgkIqIrr3JwEEAIQBQ</string>
+  <!--achievement First Car-->
+  <string name="achievement_first_car" translatable="false">CgkIqIrr3JwEEAIQNw</string>
+  <!--achievement Dream Garage-->
+  <string name="achievement_dream_garage" translatable="false">CgkIqIrr3JwEEAIQPw</string>
+  <!--achievement Master of the Seas-->
+  <string name="achievement_master_of_the_seas" translatable="false">CgkIqIrr3JwEEAIQQQ</string>
+  <!--achievement Executive Class-->
+  <string name="achievement_executive_class" translatable="false">CgkIqIrr3JwEEAIQRg</string>
+  <!--achievement Tycoon's Home-->
+  <string name="achievement_tycoons_home" translatable="false">CgkIqIrr3JwEEAIQNg</string>
+  <!--achievement Wealth Sanctuary-->
+  <string name="achievement_wealth_sanctuary" translatable="false">CgkIqIrr3JwEEAIQQA</string>
+  <!--achievement Vault Sovereign-->
+  <string name="achievement_vault_sovereign" translatable="false">CgkIqIrr3JwEEAIQBg</string>
+  <!--achievement Curator Elite-->
+  <string name="achievement_curator_elite" translatable="false">CgkIqIrr3JwEEAIQFQ</string>
+  <!--achievement Legendary Collector-->
+  <string name="achievement_legendary_collector" translatable="false">CgkIqIrr3JwEEAIQEA</string>
+  <!--achievement The Beginning-->
+  <string name="achievement_the_beginning" translatable="false">CgkIqIrr3JwEEAIQIA</string>
+  <!--achievement Hard Work-->
+  <string name="achievement_hard_work" translatable="false">CgkIqIrr3JwEEAIQCw</string>
+  <!--achievement Golden Hands-->
+  <string name="achievement_golden_hands" translatable="false">CgkIqIrr3JwEEAIQFw</string>
+  <!--achievement Money Machine-->
+  <string name="achievement_money_machine" translatable="false">CgkIqIrr3JwEEAIQHQ</string>
+  <!--achievement Earning Power-->
+  <string name="achievement_earning_power" translatable="false">CgkIqIrr3JwEEAIQEw</string>
+  <!--achievement Absolute Mastery-->
+  <string name="achievement_absolute_mastery" translatable="false">CgkIqIrr3JwEEAIQAg</string>
+  <!--achievement First Assignment-->
+  <string name="achievement_first_assignment" translatable="false">CgkIqIrr3JwEEAIQPg</string>
+  <!--achievement Productive Day-->
+  <string name="achievement_productive_day" translatable="false">CgkIqIrr3JwEEAIQRA</string>
+  <!--achievement Trusted Professional-->
+  <string name="achievement_trusted_professional" translatable="false">CgkIqIrr3JwEEAIQOQ</string>
+  <!--achievement Perfect Week-->
+  <string name="achievement_perfect_week" translatable="false">CgkIqIrr3JwEEAIQDg</string>
+  <!--achievement Disciplined Executive-->
+  <string name="achievement_disciplined_executive" translatable="false">CgkIqIrr3JwEEAIQHw</string>
+  <!--achievement Business Commitment-->
+  <string name="achievement_business_commitment" translatable="false">CgkIqIrr3JwEEAIQGA</string>
+  <!--achievement Against All Odds-->
+  <string name="achievement_against_all_odds" translatable="false">CgkIqIrr3JwEEAIQMg</string>
+  <!--achievement Exclusive Acquisition-->
+  <string name="achievement_exclusive_acquisition" translatable="false">CgkIqIrr3JwEEAIQKQ</string>
+  <!--achievement The Ultimate Rival-->
+  <string name="achievement_the_ultimate_rival" translatable="false">CgkIqIrr3JwEEAIQMA</string>
+  <!--achievement The Obsidian Legend-->
+  <string name="achievement_the_obsidian_legend" translatable="false">CgkIqIrr3JwEEAIQIw</string>
+</resources>

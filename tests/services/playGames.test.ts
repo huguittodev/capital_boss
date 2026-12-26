@@ -70,6 +70,14 @@ describe('services/playGames (Phase 1.1 Foundation)', () => {
       playerId: null,
       displayName: null,
     });
+    await expect(noop.getSignInStatusDetailed()).resolves.toMatchObject({
+      ok: false,
+      code: 'unsupported_platform',
+    });
+    await expect(noop.signInDetailed()).resolves.toMatchObject({
+      ok: false,
+      code: 'unsupported_platform',
+    });
     await expect(noop.unlockAchievement('CgkI_test')).resolves.toBe(false);
     await expect(noop.unlockAchievementDetailed('CgkI_test')).resolves.toMatchObject({
       ok: false,
@@ -241,7 +249,131 @@ describe('services/playGames (Phase 1.1 Foundation)', () => {
       resolvePlayGamesAchievementId('net_worth_1k', {
         EXPO_PUBLIC_PG_ACH_NET_WORTH_1K: '   ',
       }),
-    ).toBeNull();
+    ).toBe('CgkIqIrr3JwEEAIQQw');
     expect(resolvePlayGamesAchievementId('unknown_id', {})).toBeNull();
+  });
+
+  it('handles Phase 1.3 getSignInStatusDetailed and signInDetailed outcomes cleanly', async () => {
+    const readyBase = {
+      isAvailable: jest.fn(() => true),
+      getCapabilitySnapshot: jest.fn(() => ({
+        platform: 'android',
+        nativeModuleAvailable: true,
+        manifestConfigured: true,
+        sdkInitialized: true,
+        sdkVersion: '22.1.0',
+      })),
+    };
+
+    const signedInAdapter = new NativePlayGamesAdapter(
+      createMockNativeModule({
+        ...readyBase,
+        getSignInStatusAsync: jest.fn(async () => ({
+          ok: true,
+          data: { signedIn: true, playerId: 'p_123', displayName: 'CapitalBoss' },
+        })),
+        signInAsync: jest.fn(async () => ({
+          ok: true,
+          data: { signedIn: true, playerId: 'p_123', displayName: 'CapitalBoss' },
+        })),
+      }),
+    );
+
+    await expect(signedInAdapter.getSignInStatusDetailed()).resolves.toEqual({
+      ok: true,
+      data: {
+        available: true,
+        signedIn: true,
+        playerId: 'p_123',
+        displayName: 'CapitalBoss',
+      },
+    });
+    await expect(signedInAdapter.signInDetailed()).resolves.toEqual({
+      ok: true,
+      data: {
+        available: true,
+        signedIn: true,
+        playerId: 'p_123',
+        displayName: 'CapitalBoss',
+      },
+    });
+
+    const cancelledAdapter = new NativePlayGamesAdapter(
+      createMockNativeModule({
+        ...readyBase,
+        signInAsync: jest.fn(async () => ({
+          ok: false,
+          code: 'cancelled',
+          message: 'User cancelled.',
+        })),
+      }),
+    );
+    await expect(cancelledAdapter.signInDetailed()).resolves.toEqual({
+      ok: false,
+      code: 'cancelled',
+      message: 'User cancelled.',
+    });
+
+    const networkErrAdapter = new NativePlayGamesAdapter(
+      createMockNativeModule({
+        ...readyBase,
+        getSignInStatusAsync: jest.fn(async () => ({
+          ok: false,
+          code: 'network_error',
+          message: 'Offline.',
+        })),
+      }),
+    );
+    await expect(networkErrAdapter.getSignInStatusDetailed()).resolves.toEqual({
+      ok: false,
+      code: 'network_error',
+      message: 'Offline.',
+    });
+
+    const unavailableAdapter = new NativePlayGamesAdapter(
+      createMockNativeModule({
+        ...readyBase,
+        getSignInStatusAsync: jest.fn(async () => ({
+          ok: false,
+          code: 'service_unavailable',
+          message: 'No Activity.',
+        })),
+        signInAsync: jest.fn(async () => ({
+          ok: false,
+          code: 'not_signed_in',
+          message: 'Sign in required.',
+        })),
+      }),
+    );
+    await expect(unavailableAdapter.getSignInStatusDetailed()).resolves.toMatchObject({
+      ok: false,
+      code: 'service_unavailable',
+    });
+    await expect(unavailableAdapter.signInDetailed()).resolves.toMatchObject({
+      ok: false,
+      code: 'not_signed_in',
+    });
+
+    const throwingAdapter = new NativePlayGamesAdapter(
+      createMockNativeModule({
+        ...readyBase,
+        getSignInStatusAsync: jest.fn(async () => {
+          throw new Error('auth check boom');
+        }),
+        signInAsync: jest.fn(async () => {
+          throw new Error('sign in boom');
+        }),
+      }),
+    );
+    await expect(throwingAdapter.getSignInStatusDetailed()).resolves.toEqual({
+      ok: false,
+      code: 'unknown_error',
+      message: 'auth check boom',
+    });
+    await expect(throwingAdapter.signInDetailed()).resolves.toEqual({
+      ok: false,
+      code: 'unknown_error',
+      message: 'sign in boom',
+    });
   });
 });

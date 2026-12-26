@@ -32,6 +32,8 @@ credentials.json
 .agents/
 
 # Non-runtime repository files excluded from EAS build archives
+artifacts/
+games-ids.xml
 marketing/
 docs/
 tests/

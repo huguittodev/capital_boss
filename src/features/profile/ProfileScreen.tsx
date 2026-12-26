@@ -53,6 +53,7 @@ import { showAdPrivacyOptionsForm } from '@/services/adConsent';
 import { refreshAdsIfNeeded } from '@/services/ads';
 import { soundService } from '@/services/sound';
 import { useGameStore } from '@/stores/useGameStore';
+import { usePlayGamesAuthStore } from '@/stores/usePlayGamesAuthStore';
 import {
   borderWidths,
   colors,
@@ -151,7 +152,71 @@ export function ProfileScreen() {
   const openFeedbackModal = useGameStore((s) => s.openFeedbackModal);
   const resetProgress = useGameStore((s) => s.resetProgress);
 
+  const pgStatus = usePlayGamesAuthStore((s) => s.status);
+  const pgAvailable = usePlayGamesAuthStore((s) => s.available);
+  const pgSignedIn = usePlayGamesAuthStore((s) => s.signedIn);
+  const pgDisplayName = usePlayGamesAuthStore((s) => s.displayName);
+  const pgErrorCode = usePlayGamesAuthStore((s) => s.lastErrorCode);
+  const pgAccountSwitched = usePlayGamesAuthStore((s) => s.accountSwitched);
+  const pgCheckSignInStatus = usePlayGamesAuthStore((s) => s.checkSignInStatus);
+  const pgSignIn = usePlayGamesAuthStore((s) => s.signIn);
+  const pgDismissAccountSwitch = usePlayGamesAuthStore((s) => s.dismissAccountSwitchNotice);
+
   const [privacyOpening, setPrivacyOpening] = useState(false);
+
+  const localUnlockedCount = gameState.achievements?.unlocked.length ?? 0;
+  const pgBusy = pgStatus === 'checking' || pgStatus === 'signing_in';
+  const resolvedPlayerName = pgDisplayName || t('profile.playGamesDefaultPlayer');
+
+  const handlePlayGamesHeaderPress = () => {
+    if (pgBusy) {
+      return;
+    }
+    if (pgSignedIn) {
+      void pgCheckSignInStatus();
+      return;
+    }
+    if (!pgAvailable || pgStatus === 'unavailable') {
+      Alert.alert(
+        t('profile.playGamesUnavailableAlertTitle'),
+        t('profile.playGamesUnavailableAlertBody'),
+      );
+      return;
+    }
+    void pgSignIn();
+  };
+
+  const connectPillLabel = pgBusy
+    ? t('profile.playGamesConnecting')
+    : pgSignedIn
+      ? resolvedPlayerName
+      : pgStatus === 'unavailable'
+        ? t('profile.playGamesOfflineBadge')
+        : t('profile.connect');
+
+  const playGamesSubtitle = (() => {
+    if (pgBusy) {
+      return t('profile.playGamesChecking');
+    }
+    if (pgSignedIn) {
+      return t('profile.playGamesSignedInAs', {
+        name: resolvedPlayerName,
+        count: localUnlockedCount,
+      });
+    }
+    if (pgStatus === 'unavailable' || !pgAvailable) {
+      return t('profile.playGamesUnavailable', { count: localUnlockedCount });
+    }
+    if (pgStatus === 'error') {
+      return pgErrorCode === 'network_error'
+        ? t('profile.playGamesNetworkError')
+        : t('profile.playGamesError');
+    }
+    if (pgErrorCode === 'cancelled') {
+      return t('profile.playGamesCancelled');
+    }
+    return t('profile.playGamesSignedOut', { count: localUnlockedCount });
+  })();
 
   const breakdown = useMemo(() => getFortuneBreakdown(gameState), [gameState]);
   const rankProgress = useMemo(
@@ -244,12 +309,31 @@ export function ProfileScreen() {
         <Text style={styles.screenTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
           {t('profile.title')}
         </Text>
-        <View style={styles.connectPill}>
-          <UserCircle2 size={17} color={colors.textMuted} />
-          <Text style={styles.connectText} numberOfLines={1}>
-            {t('profile.connect')}
+        <Pressable
+          onPress={handlePlayGamesHeaderPress}
+          disabled={pgBusy}
+          accessibilityRole="button"
+          accessibilityLabel={connectPillLabel}
+          style={({ pressed }) => [
+            styles.connectPill,
+            pgSignedIn && styles.connectPillConnected,
+            pressed && styles.pressed,
+          ]}
+        >
+          <UserCircle2
+            size={17}
+            color={pgSignedIn ? colors.successAccent : colors.textMuted}
+          />
+          <Text
+            style={[
+              styles.connectText,
+              pgSignedIn && styles.connectTextConnected,
+            ]}
+            numberOfLines={1}
+          >
+            {connectPillLabel}
           </Text>
-        </View>
+        </Pressable>
       </View>
 
       {/* Total Fortune & Segmented Allocation Bar */}
@@ -680,17 +764,55 @@ export function ProfileScreen() {
         </Pressable>
 
         <View style={styles.playGamesBox}>
-          <View style={styles.settingLabelGroup}>
-            <Gamepad2 size={17} color={colors.textMuted} />
-            <View style={styles.playGamesTextWrap}>
-              <Text style={styles.settingLabel}>{t('profile.playGamesTitle')}</Text>
-              <Text style={styles.playGamesSub} numberOfLines={1}>
-                {t('profile.playGamesPending', {
-                  count: gameState.achievements?.unlocked.length ?? 0,
-                })}
-              </Text>
+          <View style={styles.playGamesTopRow}>
+            <View style={styles.settingLabelGroup}>
+              <Gamepad2
+                size={17}
+                color={pgSignedIn ? colors.successAccent : colors.textMuted}
+              />
+              <View style={styles.playGamesTextWrap}>
+                <Text style={styles.settingLabel}>{t('profile.playGamesTitle')}</Text>
+                <Text style={styles.playGamesSub} numberOfLines={2}>
+                  {playGamesSubtitle}
+                </Text>
+              </View>
             </View>
+            {pgAvailable && !pgSignedIn ? (
+              <Pressable
+                onPress={() => {
+                  void pgSignIn();
+                }}
+                disabled={pgBusy}
+                accessibilityRole="button"
+                accessibilityLabel={t('profile.playGamesSignInBtn')}
+                style={({ pressed }) => [
+                  styles.playGamesSignInBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.playGamesSignInBtnText} numberOfLines={1}>
+                  {pgBusy ? t('profile.playGamesConnecting') : t('profile.playGamesSignInBtn')}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
+          {pgAccountSwitched ? (
+            <View style={styles.playGamesSwitchBanner}>
+              <Text style={styles.playGamesSwitchText}>
+                {t('profile.playGamesAccountSwitched')}
+              </Text>
+              <Pressable
+                onPress={pgDismissAccountSwitch}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={t('profile.playGamesDismiss')}
+              >
+                <Text style={styles.playGamesSwitchDismiss}>
+                  {t('profile.playGamesDismiss')}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
         </View>
 
         <Pressable
@@ -722,6 +844,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
+    maxWidth: 180,
     gap: spacing.xs,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
@@ -730,10 +853,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 7,
   },
+  connectPillConnected: {
+    backgroundColor: colors.successSubtle,
+    borderColor: colors.successBorder,
+  },
   connectText: {
     ...typography.caption,
     color: colors.textSecondary,
     fontFamily: fontFamilies.semibold,
+    flexShrink: 1,
+  },
+  connectTextConnected: {
+    color: colors.successAccent,
   },
   fortuneBlock: {
     gap: 4,
@@ -884,6 +1015,13 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+    gap: spacing.xs,
+  },
+  playGamesTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   playGamesTextWrap: {
     flex: 1,
@@ -893,6 +1031,43 @@ const styles = StyleSheet.create({
   playGamesSub: {
     ...typography.caption,
     color: colors.textMuted,
+  },
+  playGamesSignInBtn: {
+    flexShrink: 0,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+  },
+  playGamesSignInBtnText: {
+    ...typography.caption,
+    color: colors.primaryAccent,
+    fontFamily: fontFamilies.semibold,
+  },
+  playGamesSwitchBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    backgroundColor: colors.warningSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.warningBorder,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+  },
+  playGamesSwitchText: {
+    ...typography.caption,
+    color: colors.warning,
+    flex: 1,
+    minWidth: 0,
+  },
+  playGamesSwitchDismiss: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.semibold,
   },
   statsCard: {
     backgroundColor: colors.surface,
