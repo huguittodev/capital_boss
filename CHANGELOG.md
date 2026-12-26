@@ -4,6 +4,16 @@ All notable changes to **Capital Boss** (`com.capitalboss.app`) are documented i
 
 ---
 
+## [1.0.2] - 2026-12-26
+
+### Legal Compliance, AdMob Spacing & Build Hygiene Patch
+- **Live Legal & Privacy Policy URLs (`src/config/legal.ts`):** Updated default developer website (`https://wildmindgames.com`) and Privacy Policy (`https://wildmindgames.com/games/capital-boss/privacy`) URLs from deprecated GitHub Pages endpoints (HTTP 404) to live HTTPS pages, with validated `EXPO_PUBLIC_*` HTTPS overrides and unit tests (`tests/config/legalConfig.test.ts`).
+- **AdMob Accidental-Click Prevention (`src/features/earnings/EarningsScreen.tsx`, `src/components/AdBannerSlot.tsx`):** Increased vertical separation and strengthened hairline divider styling between the fast-tap zone and the bottom banner ad area.
+- **EAS Build Hygiene (`.easignore`):** Excluded `.agents/` from EAS upload archives to prevent workspace tooling or local MCP configurations from entering build uploads.
+- **Save & Gameplay Compatibility:** 100% backward-compatible with `1.0.1 (versionCode 7)`. Zero changes to gameplay, economy, the 70 achievements, daily contracts, or `SAVE_SCHEMA_VERSION = 14`.
+
+---
+
 ## [1.0.1] - 2026-12-11
 
 ### Closed Beta Feedback — Early Game, Original Brands & UX Polish

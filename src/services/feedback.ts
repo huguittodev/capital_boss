@@ -79,7 +79,7 @@ export function sanitizeFeedbackMessage(raw: string): string {
 }
 
 export function buildAnonymousFeedbackMeta(payload: FeedbackSubmissionPayload): string {
-  const version = payload.appVersion ?? Constants.expoConfig?.version ?? '1.0.1';
+  const version = payload.appVersion ?? Constants.expoConfig?.version ?? '1.0.2';
   const platform = payload.platform ?? Platform.OS;
   return [
     `v${version}`,
