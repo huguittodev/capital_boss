@@ -1,0 +1,247 @@
+import { ACHIEVEMENTS_CATALOG } from '@/config/achievements';
+import {
+  NativePlayGamesAdapter,
+  NoopPlayGamesService,
+  createPlayGamesService,
+  resolvePlayGamesAchievementId,
+} from '@/services/playGames';
+
+import type { CapitalBossPlayGamesNativeModule } from '../../modules/play-games';
+
+function createMockNativeModule(
+  overrides: Partial<CapitalBossPlayGamesNativeModule> = {},
+): CapitalBossPlayGamesNativeModule {
+  return {
+    isAvailable: jest.fn(() => false),
+    getCapabilitySnapshot: jest.fn(() => ({
+      platform: 'android',
+      nativeModuleAvailable: true,
+      manifestConfigured: false,
+      sdkInitialized: false,
+      sdkVersion: '22.1.0',
+    })),
+    getSignInStatusAsync: jest.fn(async () => ({
+      ok: false,
+      code: 'not_configured',
+      message: 'App ID missing.',
+    })),
+    signInAsync: jest.fn(async () => ({
+      ok: false,
+      code: 'not_configured',
+      message: 'App ID missing.',
+    })),
+    unlockAchievementAsync: jest.fn(async () => ({
+      ok: false,
+      code: 'not_configured',
+      message: 'App ID missing.',
+    })),
+    setAchievementStepsAsync: jest.fn(async () => ({
+      ok: false,
+      code: 'not_configured',
+      message: 'App ID missing.',
+    })),
+    showAchievementsUIAsync: jest.fn(async () => ({
+      ok: false,
+      code: 'not_configured',
+      message: 'App ID missing.',
+    })),
+    ...overrides,
+  };
+}
+
+describe('services/playGames (Phase 1.1 Foundation)', () => {
+  it('provides safe NoopPlayGamesService fallbacks on unsupported platforms and missing modules', async () => {
+    const noop = new NoopPlayGamesService('ios', 'unsupported_platform');
+
+    expect(noop.isAvailable()).toBe(false);
+    await expect(noop.getCapabilities()).resolves.toMatchObject({
+      platform: 'ios',
+      supportedPlatform: false,
+      nativeModuleAvailable: false,
+      manifestConfigured: false,
+      sdkInitialized: false,
+      available: false,
+      fallbackMode: 'noop',
+      reason: 'unsupported_platform',
+    });
+    await expect(noop.getSignInStatus()).resolves.toEqual({
+      available: false,
+      signedIn: false,
+      playerId: null,
+      displayName: null,
+    });
+    await expect(noop.unlockAchievement('CgkI_test')).resolves.toBe(false);
+    await expect(noop.unlockAchievementDetailed('CgkI_test')).resolves.toMatchObject({
+      ok: false,
+      code: 'unsupported_platform',
+    });
+    await expect(noop.setAchievementSteps('CgkI_test', 5)).resolves.toBe(false);
+    await expect(noop.setAchievementStepsDetailed('CgkI_test', 5)).resolves.toMatchObject({
+      ok: false,
+      code: 'unsupported_platform',
+    });
+    await expect(noop.showAchievementsUI()).resolves.toBe(false);
+    await expect(noop.saveCloudSnapshot('{}', 'test', 0)).resolves.toEqual({
+      ok: false,
+      reason: 'not_available',
+    });
+    await expect(noop.loadCloudSnapshot()).resolves.toEqual({
+      ok: false,
+      reason: 'not_available',
+    });
+  });
+
+  it('selects NoopPlayGamesService on web, iOS, and Android without a linked native module', async () => {
+    const iosSvc = createPlayGamesService({ platformOS: 'ios', nativeModule: createMockNativeModule() });
+    const webSvc = createPlayGamesService({ platformOS: 'web', nativeModule: createMockNativeModule() });
+    const androidNoMod = createPlayGamesService({ platformOS: 'android', nativeModule: null });
+
+    await expect(iosSvc.getCapabilities()).resolves.toMatchObject({
+      fallbackMode: 'noop',
+      reason: 'unsupported_platform',
+    });
+    await expect(webSvc.getCapabilities()).resolves.toMatchObject({
+      fallbackMode: 'noop',
+      reason: 'unsupported_platform',
+    });
+    await expect(androidNoMod.getCapabilities()).resolves.toMatchObject({
+      supportedPlatform: true,
+      nativeModuleAvailable: false,
+      fallbackMode: 'noop',
+      reason: 'native_module_missing',
+    });
+  });
+
+  it('reports not_configured cleanly when Android native module exists without Play Console APP_ID', async () => {
+    const nativeModule = createMockNativeModule();
+    const adapter = new NativePlayGamesAdapter(nativeModule);
+
+    expect(adapter.isAvailable()).toBe(false);
+    await expect(adapter.getCapabilities()).resolves.toEqual({
+      platform: 'android',
+      supportedPlatform: true,
+      nativeModuleAvailable: true,
+      manifestConfigured: false,
+      sdkInitialized: false,
+      available: false,
+      fallbackMode: 'noop',
+      reason: 'not_configured',
+    });
+    await expect(adapter.unlockAchievementDetailed('CgkI_test')).resolves.toMatchObject({
+      ok: false,
+      code: 'not_configured',
+    });
+    await expect(adapter.setAchievementStepsDetailed('CgkI_test', 3)).resolves.toMatchObject({
+      ok: false,
+      code: 'not_configured',
+    });
+    await expect(adapter.showAchievementsUI()).resolves.toBe(false);
+  });
+
+  it('reports guarded not_implemented stubs when SDK is initialized in Phase 1.1', async () => {
+    const nativeModule = createMockNativeModule({
+      isAvailable: jest.fn(() => true),
+      getCapabilitySnapshot: jest.fn(() => ({
+        platform: 'android',
+        nativeModuleAvailable: true,
+        manifestConfigured: true,
+        sdkInitialized: true,
+        sdkVersion: '22.1.0',
+      })),
+      unlockAchievementAsync: jest.fn(async () => ({
+        ok: false,
+        code: 'not_implemented',
+        message: 'Scheduled for Phase 1.4.',
+      })),
+      setAchievementStepsAsync: jest.fn(async () => ({
+        ok: false,
+        code: 'not_implemented',
+        message: 'Scheduled for Phase 1.4.',
+      })),
+    });
+
+    const adapter = createPlayGamesService({ platformOS: 'android', nativeModule });
+    expect(adapter.isAvailable()).toBe(true);
+    await expect(adapter.getCapabilities()).resolves.toMatchObject({
+      available: true,
+      fallbackMode: 'native',
+      manifestConfigured: true,
+      sdkInitialized: true,
+    });
+    await expect(adapter.unlockAchievementDetailed('CgkI_test')).resolves.toMatchObject({
+      ok: false,
+      code: 'not_implemented',
+    });
+    await expect(adapter.setAchievementStepsDetailed('CgkI_test', 2)).resolves.toMatchObject({
+      ok: false,
+      code: 'not_implemented',
+    });
+  });
+
+  it('catches native bridge exceptions safely and validates achievement IDs and step counts', async () => {
+    const throwingModule = createMockNativeModule({
+      isAvailable: jest.fn(() => {
+        throw new Error('bridge crash');
+      }),
+      getCapabilitySnapshot: jest.fn(() => {
+        throw new Error('snapshot crash');
+      }),
+      unlockAchievementAsync: jest.fn(async () => {
+        throw new Error('unlock crash');
+      }),
+      setAchievementStepsAsync: jest.fn(async () => {
+        throw new Error('steps crash');
+      }),
+    });
+
+    const adapter = new NativePlayGamesAdapter(throwingModule);
+    expect(adapter.isAvailable()).toBe(false);
+    await expect(adapter.getCapabilities()).resolves.toMatchObject({
+      fallbackMode: 'noop',
+      available: false,
+    });
+    await expect(adapter.unlockAchievementDetailed('   ')).resolves.toMatchObject({
+      ok: false,
+      code: 'invalid_achievement_id',
+    });
+    await expect(adapter.setAchievementStepsDetailed('CgkI_valid', 0)).resolves.toMatchObject({
+      ok: false,
+      code: 'invalid_achievement_id',
+    });
+    await expect(adapter.setAchievementStepsDetailed('CgkI_valid', 1.5)).resolves.toMatchObject({
+      ok: false,
+      code: 'invalid_achievement_id',
+    });
+    await expect(adapter.unlockAchievementDetailed('CgkI_valid')).resolves.toEqual({
+      ok: false,
+      code: 'unknown_error',
+      message: 'unlock crash',
+    });
+    await expect(adapter.setAchievementStepsDetailed('CgkI_valid', 3)).resolves.toEqual({
+      ok: false,
+      code: 'unknown_error',
+      message: 'steps crash',
+    });
+  });
+
+  it('preserves all 70 unique achievement playGamesEnvKey mappings without modifying the catalog', () => {
+    expect(ACHIEVEMENTS_CATALOG).toHaveLength(70);
+    const keys = new Set(ACHIEVEMENTS_CATALOG.map((spec) => spec.playGamesEnvKey));
+    expect(keys.size).toBe(70);
+    for (const key of keys) {
+      expect(key).toMatch(/^EXPO_PUBLIC_PG_ACH_[A-Z0-9_]+$/);
+    }
+
+    expect(
+      resolvePlayGamesAchievementId('net_worth_1k', {
+        EXPO_PUBLIC_PG_ACH_NET_WORTH_1K: '  CgkI12345  ',
+      }),
+    ).toBe('CgkI12345');
+    expect(
+      resolvePlayGamesAchievementId('net_worth_1k', {
+        EXPO_PUBLIC_PG_ACH_NET_WORTH_1K: '   ',
+      }),
+    ).toBeNull();
+    expect(resolvePlayGamesAchievementId('unknown_id', {})).toBeNull();
+  });
+});

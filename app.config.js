@@ -1,7 +1,9 @@
 const { resolveBuildAdMobConfig } = require('./scripts/admobConfig');
+const { resolvePlayGamesPluginConfig } = require('./plugins/withPlayGames');
 
 module.exports = ({ config }) => {
   const admob = resolveBuildAdMobConfig(process.env);
+  const playGames = resolvePlayGamesPluginConfig(process.env);
 
   const plugins = (config.plugins || []).map((entry) => {
     if (Array.isArray(entry) && entry[0] === 'react-native-google-mobile-ads') {
@@ -19,6 +21,10 @@ module.exports = ({ config }) => {
     }
     return entry;
   });
+
+  if (!plugins.some((entry) => entry === './plugins/withPlayGames' || (Array.isArray(entry) && entry[0] === './plugins/withPlayGames'))) {
+    plugins.push('./plugins/withPlayGames');
+  }
 
   const baseBlocked = Array.isArray(config.android?.blockedPermissions)
     ? [...config.android.blockedPermissions]
@@ -42,6 +48,9 @@ module.exports = ({ config }) => {
       admob: {
         appEnv: admob.appEnv,
         testMode: admob.testMode,
+      },
+      playGames: {
+        configured: playGames.enabled,
       },
     },
   };
