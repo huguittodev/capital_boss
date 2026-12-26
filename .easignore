@@ -29,6 +29,7 @@ credentials/
 credentials.json
 *.secret*
 .vscode/
+.agents/
 
 # Non-runtime repository files excluded from EAS build archives
 marketing/

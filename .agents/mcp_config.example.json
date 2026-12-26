@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "supabase-capital-boss-dev": {
+      "serverUrl": "https://mcp.supabase.com/mcp?project_ref=hflwlsbqehbvjwfzzesu&read_only=true&features=database,docs,debugging,development",
+      "headers": {
+        "Authorization": "Bearer REPLACE_LOCALLY_WITH_CAPITAL_BOSS_TOKEN"
+      }
+    }
+  }
+}
