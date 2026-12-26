@@ -4,6 +4,20 @@ All notable changes to **Capital Boss** (`com.capitalboss.app`) are documented i
 
 ---
 
+## [1.0.3] - 2026-12-27
+
+### Google Play Games Services v2 & Offline-First Achievement Sync
+- **Native GPGS v2 Integration (`modules/play-games/`, `plugins/withPlayGames.js`):** Added repository-local Kotlin Expo module backed by `com.google.android.gms:play-services-games-v2:22.1.0` with non-blocking authentication, player identity lookup, explicit expected-player identity guard, and native achievements UI access (`OnActivityResult` / `OnActivityDestroys` lifecycle safe).
+- **70 Mapped Achievements (`src/config/playGamesAchievementMap.ts`):** Connected all 70 existing local achievements (`55` standard, `15` incremental, `4` hidden, `1,305` XP, `en-US` default / `es-ES` secondary) using real exported Google Play Console IDs (`CgkI...`), without changing local unlock conditions, rarity, icons, or in-game rewards.
+- **Explicit Save Ownership & Offline-First Synchronization (`src/engine/playGamesSync.ts`, `src/services/playGamesSyncCoordinator.ts`):**
+  - Requires explicit player confirmation before binding an existing offline save to a Google Play Games account.
+  - Protects cross-account switching by pausing sync and keeping local progress intact on ownership mismatch (`ownerPlayerId` mismatch or corrupted ownership metadata).
+  - Uses idempotent `unlockImmediate` and absolute `setStepsImmediate` calls with leading-edge coalescing, bounded batches (`10` ops) with continuation timers, exponential backoff, foreground reconnect recovery, and stale-aware remote reconciliation (`isStale` check).
+- **Save Schema Migration (`SAVE_SCHEMA_VERSION = 15`):** Lossless `v14 → v15` migration adding optional `GameState.playGamesSync` metadata. All gameplay balances, businesses, investments, contracts, timestamps, and legacy flags are preserved.
+  - **Rollback Policy:** No downgrade migration is supported. If a production issue arises after players migrate to `v15`, ship a forward-fix release — never instruct players to uninstall or downgrade to a `v14` build.
+
+---
+
 ## [1.0.2] - 2026-12-26
 
 ### Legal Compliance, AdMob Spacing & Build Hygiene Patch

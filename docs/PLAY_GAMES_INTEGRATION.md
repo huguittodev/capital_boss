@@ -1,11 +1,12 @@
-# Google Play Games Services v2 Integration — Capital Boss (Phases 1.1–1.3)
+# Google Play Games Services v2 Integration — Capital Boss (Phase 1 Complete)
 
-**Branch:** `feat/phase-1-play-games` (base: `release/1.0.2` / `915b0dd`)  
+**Branch lineage:** `main` (`421fc2c` / `v1.0.1`) → `release/1.0.2` (`915b0dd`) → `feat/phase-1-play-games` (`922ab90`) → `release/1.0.3` (branched from `922ab90`)  
 **SDK:** `com.google.android.gms:play-services-games-v2:22.1.0` (Expo Modules API, local Kotlin module)  
-**Target release:** `1.0.3` (provisional; current release patch is `1.0.2`, versionCode `8`)  
+**Target release:** `1.0.3` (EAS `autoIncrement`: expected `versionCode 9` from remote `8`)  
 **Phase 1.2 status:** ✅ Complete — Default locale `en-US`, secondary locale `es-ES`, 73-file bulk import accepted in Google Play Console (Draft, unpublished), **70/70 real `CgkI...` IDs** imported into `src/config/playGamesAchievementMap.ts` from `games-ids.xml`.  
-**Phase 1.3 status:** ✅ Human-verified on physical Android (`preview` APK build `428b9e87-0234-41b2-9ba7-f92fab615f29`, commit `c00a903`) — **21/21 manual checks PASSED** (startup, save load, interactive sign-in, displayName, persistence, resume, airplane mode, reconnect, account switch detection, and full gameplay regression).  
-**Phase 1.4 status:** ✅ Implemented locally (save schema `v15`, native Kotlin GPGS v2 achievement methods, offline-first sync coordinator, explicit ownership binding, Profile UI & EN/ES localization). Native Gradle compilation & physical Android sync verification pending next EAS build.
+**Phase 1.3 status:** ✅ Human-verified on physical Android (`preview` APK build `428b9e87-0234-41b2-9ba7-f92fab615f29`, commit `c00a903`) — **21/21 manual checks PASSED**.  
+**Phase 1.4 status:** **`PHASE 1.4 — HUMAN VERIFIED & COMPLETE`** — Human-verified on physical Android (`preview` APK build `510e8996-9bd7-4f63-85f1-9f2dd0af14b2`, commit `922ab90`) — **44/44 manual checks PASSED** (A: 5/5 migration v14→v15 in-place, B: 4/4 binding declined, C: 4/4 binding accepted, D: 4/4 standard, E: 5/5 incremental, F: 5/5 offline/reconnect, G: 6/6 account switching, H: 3/3 official UI, I: 8/8 gameplay regression). **Combined physical Android checks: 65/65 PASS.**  
+**Rollback policy (`SAVE_SCHEMA_VERSION = 15`):** No downgrade migration exists. Always issue a forward-fix release for post-v15 issues; never instruct players to uninstall or downgrade to a pre-v15 build.
 
 ---
 
