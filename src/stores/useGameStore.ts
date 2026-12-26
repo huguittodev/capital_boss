@@ -42,6 +42,7 @@ import {
   buyRealEstateProperty as engineBuyRealEstateProperty,
   buyStockShares as engineBuyStockShares,
   buyVaultAsset as engineBuyVaultAsset,
+  bindPlayGamesSaveOwner,
   buyVehicleItem as engineBuyVehicleItem,
   claimAuctionListedLot as engineClaimAuctionListedLot,
   claimDailyContractReward as engineClaimDailyContractReward,
@@ -204,7 +205,7 @@ import {
   type FeedbackSource,
   type FeedbackSubmitResult,
 } from '@/services/feedback';
-import { playGamesService, resolvePlayGamesAchievementId } from '@/services/playGames';
+import { emitPlayGamesSyncTrigger } from '@/stores/usePlayGamesSyncStore';
 import { sessionClock } from '@/services/sessionClock';
 import { DEFAULT_AUDIO_PREFERENCES } from '@/config/audio';
 import { FEEDBACK_CONFIG } from '@/config/feedback';
@@ -431,6 +432,11 @@ interface GameStoreState {
   exportBackupJson: () => Promise<ExportSaveResult>;
   importBackupJson: (rawJson: string) => Promise<ImportSaveResult>;
   restorePreviousBackup: () => Promise<ImportSaveResult>;
+  bindPlayGamesOwner: (
+    playerId: string,
+  ) => Promise<{ readonly ok: boolean; readonly reason?: string }>;
+  applyPlayGamesSyncUpdate: (updater: (state: GameState) => GameState) => Promise<void>;
+  getStateGeneration: () => number;
   resetProgress: () => Promise<void>;
 }
 
@@ -679,16 +685,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             unlockedCardId: spec?.rewardCardId,
           },
         });
-        const pgId = resolvePlayGamesAchievementId(achId);
-        if (pgId) {
-          void playGamesService.unlockAchievement(pgId);
-        }
       }
+      emitPlayGamesSyncTrigger('unlock');
       soundService.playSfx('achievement_unlocked');
       const toast = buildAchievementToastFromIds(evalRes.newlyUnlockedIds);
       if (toast) {
         enqueueAchievementToast(toast);
       }
+    } else if (
+      options?.metric === 'taps_performed' ||
+      options?.counter ||
+      options?.extraCounters
+    ) {
+      emitPlayGamesSyncTrigger('progress');
     }
 
     return { state: working, unlockedIds: evalRes.newlyUnlockedIds };
@@ -862,12 +871,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           lastPersistenceMessage = loadResult.message;
         }
         if (loadResult.retroactiveUnlockedIds && loadResult.retroactiveUnlockedIds.length > 0) {
-          for (const achId of loadResult.retroactiveUnlockedIds) {
-            const pgId = resolvePlayGamesAchievementId(achId);
-            if (pgId) {
-              void playGamesService.unlockAchievement(pgId);
-            }
-          }
+          emitPlayGamesSyncTrigger('unlock');
           retroactiveToast = buildAchievementToastFromIds(loadResult.retroactiveUnlockedIds);
         }
       } else if (loadResult.status === 'empty') {
@@ -1946,6 +1950,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             streakDays: get().gameState.dailyContracts?.streakDays ?? 0,
           },
         });
+        emitPlayGamesSyncTrigger('progress');
         void get().flushSave(true);
       }
       return ok;
@@ -2047,6 +2052,39 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
       return result;
     },
+
+    bindPlayGamesOwner: async (playerId) => {
+      if (get().autosaveBlocked) {
+        return { ok: false, reason: 'persistence_blocked' };
+      }
+      const nowMs = sessionClock.nowMs();
+      const current = get().gameState;
+      const result = bindPlayGamesSaveOwner(current, playerId, nowMs);
+      if (!result.ok) {
+        return { ok: false, reason: result.reason };
+      }
+      if (!result.alreadyBound) {
+        try {
+          await saveGameSnapshot(result.state, []);
+        } catch {
+          return { ok: false, reason: 'persistence_failed' };
+        }
+        set({ gameState: result.state, isDirty: false });
+      }
+      return { ok: true };
+    },
+
+    applyPlayGamesSyncUpdate: async (updater) => {
+      const current = get().gameState;
+      const next = updater(current);
+      if (next === current) {
+        return;
+      }
+      set({ gameState: next, isDirty: true });
+      scheduleCoalescedSave([]);
+    },
+
+    getStateGeneration: () => stateGeneration,
 
     resetProgress: async () => {
       cancelScheduledSave();

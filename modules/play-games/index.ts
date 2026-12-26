@@ -16,6 +16,21 @@ export interface NativePlayGamesAccountPayload {
 
 export interface NativePlayGamesAchievementPayload {
   readonly unlocked: boolean;
+  readonly steps?: number;
+  readonly deliveryState?: 'sdk_accepted' | 'remotely_confirmed';
+}
+
+export interface NativePlayGamesRemoteAchievementItem {
+  readonly remoteId: string;
+  readonly unlocked: boolean;
+  readonly incremental: boolean;
+  readonly currentSteps: number | null;
+  readonly totalSteps: number | null;
+}
+
+export interface NativePlayGamesLoadAchievementsPayload {
+  readonly isStale: boolean;
+  readonly items: readonly NativePlayGamesRemoteAchievementItem[];
 }
 
 export interface NativePlayGamesResult<T = unknown> {
@@ -32,12 +47,20 @@ export interface CapitalBossPlayGamesNativeModule {
   signInAsync(): Promise<NativePlayGamesResult<NativePlayGamesAccountPayload>>;
   unlockAchievementAsync(
     playGamesAchievementId: string,
+    expectedPlayerId: string | null,
   ): Promise<NativePlayGamesResult<NativePlayGamesAchievementPayload>>;
   setAchievementStepsAsync(
     playGamesAchievementId: string,
     steps: number,
+    expectedPlayerId: string | null,
   ): Promise<NativePlayGamesResult<NativePlayGamesAchievementPayload>>;
-  showAchievementsUIAsync(): Promise<NativePlayGamesResult<{ readonly shown?: boolean }>>;
+  loadAchievementsAsync?(
+    forceReload: boolean,
+    expectedPlayerId: string | null,
+  ): Promise<NativePlayGamesResult<NativePlayGamesLoadAchievementsPayload>>;
+  showAchievementsUIAsync(): Promise<
+    NativePlayGamesResult<{ readonly shown?: boolean; readonly resultCode?: number }>
+  >;
 }
 
 export function getOptionalPlayGamesNativeModule(): CapitalBossPlayGamesNativeModule | null {

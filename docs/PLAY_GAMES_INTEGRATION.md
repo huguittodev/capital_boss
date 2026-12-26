@@ -4,7 +4,8 @@
 **SDK:** `com.google.android.gms:play-services-games-v2:22.1.0` (Expo Modules API, local Kotlin module)  
 **Target release:** `1.0.3` (provisional; current release patch is `1.0.2`, versionCode `8`)  
 **Phase 1.2 status:** ✅ Complete — Default locale `en-US`, secondary locale `es-ES`, 73-file bulk import accepted in Google Play Console (Draft, unpublished), **70/70 real `CgkI...` IDs** imported into `src/config/playGamesAchievementMap.ts` from `games-ids.xml`.  
-**Phase 1.3 status:** ✅ Implemented (TypeScript + Kotlin source; native Gradle build verification pending EAS Development Build).
+**Phase 1.3 status:** ✅ Human-verified on physical Android (`preview` APK build `428b9e87-0234-41b2-9ba7-f92fab615f29`, commit `c00a903`) — **21/21 manual checks PASSED** (startup, save load, interactive sign-in, displayName, persistence, resume, airplane mode, reconnect, account switch detection, and full gameplay regression).  
+**Phase 1.4 status:** ✅ Implemented locally (save schema `v15`, native Kotlin GPGS v2 achievement methods, offline-first sync coordinator, explicit ownership binding, Profile UI & EN/ES localization). Native Gradle compilation & physical Android sync verification pending next EAS build.
 
 ---
 
@@ -138,30 +139,42 @@
 
 ---
 
-## 4. Phase 1.4 Design Proposal: Account-Specific Synchronization & Ownership Policy
+## 4. Phase 1.4 Implemented Architecture: Sync, Ownership & Save Schema v15
 
-> **Status:** Design proposal **pending approval** (NO save-schema migration implemented in Phase 1.1).
+- **Save Schema Migration (`SAVE_SCHEMA_VERSION = 15`):**
+  - SQLite table schema (`save_slots`) unchanged; added optional `GameState.playGamesSync` (`ownerPlayerId`, `ownerBoundAtMs`, `records`, `lastSuccessfulSyncAtMs`, `lastReconciledAtMs`).
+  - Legacy `syncedToPlayGames` booleans are preserved intact on v14→v15 migration, but are **never trusted** as proof of sync to a newly bound account (`records` starts empty on first explicit bind).
+  - **Local ownership limitation:** Local save ownership metadata protects honest players against accidental cross-account contamination; it is not tamper-proof against deliberately modified save files. Future multiplayer economy features will enforce server-authoritative validation on Supabase.
+- **Approved Backup / Import Ownership Policy:**
+  - Unbound imported save → remains unbound until explicit confirmation.
+  - Same-owner imported save → preserves ownership and reconciles safely.
+  - Different-owner imported save → preserves original ownership, keeps local progression, and blocks sync with the currently signed-in different account (no unlink/transfer bypass).
+- **15 Incremental Achievements Audit (Absolute `setStepsImmediate`):**
 
-### Proposed Separation of Concerns
-- Keep **local achievement state** (`state.achievements.unlocked`, `state.achievements.counters`) permanently independent of Google Play Games.
-- Add an optional, backward-compatible synchronization ledger in a future migration (`SAVE_SCHEMA_VERSION = 15`):
-  - `boundPlayerId: string | null` (first Play Games `playerId` explicitly linked to this local save)
-  - `recordsByPlayer[playerId][achievementId]`: `{ remoteId, status: 'pending' | 'synced' | 'failed' | 'unmapped', lastConfirmedSteps, lastAttemptAtMs, retryCount, lastErrorCode }`
+| Local ID | Remote ID | Source | Max Steps | Conversion | Monotonic | Completion |
+| :--- | :--- | :--- | :---: | :--- | :---: | :--- |
+| `gaming_legend` | `CgkIqIrr3JwEEAIQJQ` | `counters.excellentGamesReleased` | 10 | `clampInt(raw, 0, 10)` | Yes | Converges to 10 |
+| `esports_king_10` | `CgkIqIrr3JwEEAIQRQ` | `counters.esportsTournamentsWon` | 10 | `clampInt(raw, 0, 10)` | Yes | Converges to 10 |
+| `auction_master` | `CgkIqIrr3JwEEAIQCQ` | `counters.auctionsWonAndSold` | 3 | `clampInt(raw, 0, 3)` | Yes | Converges to 3 |
+| `collectors_eye_10` | `CgkIqIrr3JwEEAIQKg` | `counters.profitableRestoredAuctions` | 10 | `clampInt(raw, 0, 10)` | Yes | Converges to 10 |
+| `city_builder_10` | `CgkIqIrr3JwEEAIQPA` | `counters.propertyProjectsCompleted` | 10 | `clampInt(raw, 0, 10)` | Yes | Converges to 10 |
+| `fashion_icon_10` | `CgkIqIrr3JwEEAIQPQ` | `counters.fashionCollectionsLaunched` | 10 | `clampInt(raw, 0, 10)` | Yes | Converges to 10 |
+| `crisis_proof` | `CgkIqIrr3JwEEAIQBQ` | `counters.crisesResolved` | 3 | `clampInt(raw, 0, 3)` | Yes | Converges to 3 |
+| `taps_100` | `CgkIqIrr3JwEEAIQIA` | `profile.totalTaps` | 100 | `clampInt(raw, 0, 100)` | Yes | Converges to 100 |
+| `taps_1000` | `CgkIqIrr3JwEEAIQCw` | `profile.totalTaps` | 1000 | `clampInt(raw, 0, 1000)` | Yes | Converges to 1000 |
+| `taps_10000` | `CgkIqIrr3JwEEAIQFw` | `profile.totalTaps` | 10000 | `clampInt(raw, 0, 10000)` | Yes | Converges to 10000 |
+| `contracts_claimed_10` | `CgkIqIrr3JwEEAIQOQ` | `dailyContracts.totalContractsClaimed` | 10 | `clampInt(raw, 0, 10)` | Yes | Converges to 10 |
+| `contracts_claimed_50` | `CgkIqIrr3JwEEAIQHw` | `dailyContracts.totalContractsClaimed` | 50 | `clampInt(raw, 0, 50)` | Yes | Converges to 50 |
+| `contracts_claimed_100` | `CgkIqIrr3JwEEAIQGA` | `dailyContracts.totalContractsClaimed` | 100 | `clampInt(raw, 0, 100)` | Yes | Converges to 100 |
+| `against_all_odds` | `CgkIqIrr3JwEEAIQMg` | `counters.positiveCrisesResolved` | 5 | `clampInt(raw, 0, 5)` | Yes | Converges to 5 (Hidden) |
+| `obsidian_legend` | `CgkIqIrr3JwEEAIQIw` | `unlockedNonMetaCount` | 69 | `clampInt(raw, 0, 69)` | Yes | Converges to 69 (Hidden) |
 
-### Explicit Local Save Ownership Policy (10 Scenarios)
-
-| # | Scenario | Policy |
-| :---: | :--- | :--- |
-| 1 | Achievements unlocked offline before connecting GPGS | Remain unlocked locally; queued as candidates until a player explicitly binds their account. |
-| 2 | Player connects their first GPGS account | Bind `boundPlayerId = playerId` after clear confirmation (or automatic first bind with opt-out toast). Queue all valid mapped local unlocks for upload. |
-| 3 | Player switches from Account A to Account B | **Do NOT auto-push Account A's local save to Account B.** Pause remote sync and show a non-destructive notice in Profile asking whether to keep playing offline for Account B (leaving local save owned by A) or start a separate save later. |
-| 4 | Account B has a different remote achievement history | Never overwrite local progress or silently merge Account B's achievements into Account A's local save. Never grant gameplay/card rewards solely from remote status. |
-| 5 | Player returns to Account A | `playerId === boundPlayerId`; resume pending sync seamlessly using Account A's confirmed ledger. |
-| 6 | Application is reinstalled | Local SQLite starts fresh (until optional Cloud Save is approved). Remote unlocks remain safe on Google Play servers; future cloud restore remains explicit and user-confirmed. |
-| 7 | Sync succeeds remotely, app terminates before persisting local confirmation | On next retry, call idempotent `unlockImmediate` / `setStepsImmediate(absoluteSteps)`; Play Games treats already-unlocked or equal-step calls safely without duplicating or inflating progress. |
-| 8 | Network failure or timeout | Keep record as `failed` / `pending` with exponential backoff in memory and retry on next resume/reconnect; never block UI or lose local unlocks. |
-| 9 | Remote achievement is already unlocked | Mark local sync record as `synced` without showing duplicate toast or re-granting local rewards. |
-| 10 | Local achievement lacks a valid mapped remote ID | Mark as `unmapped` (skip network call cleanly; re-evaluate automatically once a mapping is added in a future build). |
+- **Delivery semantics:** `unlockImmediate` and `setStepsImmediate` returning success are recorded as `sdk_accepted` (not assumed remotely persisted); `ACHIEVEMENT_UNLOCKED` status or fresh (`isStale === false`) `load()` confirmation records `remotely_confirmed`. Cached (`isStale === true`) snapshots never promote items to `remotely_confirmed`, and fresh snapshots showing missing unlocks/steps safely demote unconfirmed `sdk_accepted` records back to `pending`. Remote state never mutates local unlocks, counters, or rewards.
+- **Phase 1.4.1 hardening:**
+  - **Corrupted ownership lockdown:** If `ownerPlayerId` is missing/corrupted while prior binding evidence exists (`ownerBoundAtMs`, synced records, or sync timestamps), `ownershipCorrupted: true` locks the save as `owner_mismatch` to prevent silent re-binding.
+  - **Durable binding order:** `bindPlayGamesOwner` persists the owner via `saveGameSnapshot` *before* mutating in-memory state or dispatching any achievement submission.
+  - **Native identity guard:** `unlockAchievementAsync`, `setAchievementStepsAsync`, and `loadAchievementsAsync` verify `PlayersClient.getCurrentPlayer()` against `expectedPlayerId` before touching `AchievementsClient` (returning `account_mismatch` without logging raw IDs). Note: already-dispatched Play Services tasks cannot be cancelled retroactively by the client SDK.
+  - **Batch continuation & foreground recovery:** Remaining pending items beyond `SYNC_MAX_OPS_PER_BATCH` (10) schedule a `1.5s` continuation timer so all 70 achievements converge; transient failures schedule a foreground retry timer matching exponential backoff so reconnection recovers without restarting the app. `OnActivityDestroys` resolves any pending achievements UI promise safely.
 
 ---
 

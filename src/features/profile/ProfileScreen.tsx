@@ -47,13 +47,16 @@ import {
   getFortuneBreakdown,
   getResidenceVaultSummary,
   getStockPortfolioSummary,
+  resolvePlayGamesOwnershipStatus,
   toDecimal,
 } from '@/engine';
 import { showAdPrivacyOptionsForm } from '@/services/adConsent';
 import { refreshAdsIfNeeded } from '@/services/ads';
+import { playGamesSyncCoordinator } from '@/services/playGamesSyncCoordinator';
 import { soundService } from '@/services/sound';
 import { useGameStore } from '@/stores/useGameStore';
 import { usePlayGamesAuthStore } from '@/stores/usePlayGamesAuthStore';
+import { usePlayGamesSyncStore } from '@/stores/usePlayGamesSyncStore';
 import {
   borderWidths,
   colors,
@@ -155,6 +158,7 @@ export function ProfileScreen() {
   const pgStatus = usePlayGamesAuthStore((s) => s.status);
   const pgAvailable = usePlayGamesAuthStore((s) => s.available);
   const pgSignedIn = usePlayGamesAuthStore((s) => s.signedIn);
+  const pgPlayerId = usePlayGamesAuthStore((s) => s.playerId);
   const pgDisplayName = usePlayGamesAuthStore((s) => s.displayName);
   const pgErrorCode = usePlayGamesAuthStore((s) => s.lastErrorCode);
   const pgAccountSwitched = usePlayGamesAuthStore((s) => s.accountSwitched);
@@ -162,18 +166,39 @@ export function ProfileScreen() {
   const pgSignIn = usePlayGamesAuthStore((s) => s.signIn);
   const pgDismissAccountSwitch = usePlayGamesAuthStore((s) => s.dismissAccountSwitchNotice);
 
+  const pgSyncState = usePlayGamesSyncStore((s) => s.syncState);
+  const pgPendingCount = usePlayGamesSyncStore((s) => s.pendingCount);
+  const pgBindingInProgress = usePlayGamesSyncStore((s) => s.bindingInProgress);
+  const pgOpeningUi = usePlayGamesSyncStore((s) => s.openingUi);
+
   const [privacyOpening, setPrivacyOpening] = useState(false);
 
   const localUnlockedCount = gameState.achievements?.unlocked.length ?? 0;
   const pgBusy = pgStatus === 'checking' || pgStatus === 'signing_in';
+  const pgOwnershipStatus = resolvePlayGamesOwnershipStatus(
+    gameState,
+    pgSignedIn ? pgPlayerId : null,
+  );
+  const lastSuccessfulSyncAtMs = gameState.playGamesSync?.lastSuccessfulSyncAtMs ?? null;
   const resolvedPlayerName = pgDisplayName || t('profile.playGamesDefaultPlayer');
+
+  const formatLastSyncTime = (ts: number): string => {
+    try {
+      return new Date(ts).toLocaleTimeString(i18n.language, {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return '';
+    }
+  };
 
   const handlePlayGamesHeaderPress = () => {
     if (pgBusy) {
       return;
     }
     if (pgSignedIn) {
-      void pgCheckSignInStatus();
+      void pgCheckSignInStatus().then(() => playGamesSyncCoordinator.handleAuthOrResume('resume'));
       return;
     }
     if (!pgAvailable || pgStatus === 'unavailable') {
@@ -183,7 +208,45 @@ export function ProfileScreen() {
       );
       return;
     }
-    void pgSignIn();
+    void pgSignIn().then(() => playGamesSyncCoordinator.handleAuthOrResume('auth'));
+  };
+
+  const handleConfirmBindSave = () => {
+    if (pgBindingInProgress || !pgSignedIn) {
+      return;
+    }
+    Alert.alert(
+      t('profile.playGamesBindTitle'),
+      t('profile.playGamesBindMessage', { name: resolvedPlayerName }),
+      [
+        {
+          text: t('profile.playGamesBindDecline'),
+          style: 'cancel',
+          onPress: () => playGamesSyncCoordinator.declineBindForSession(),
+        },
+        {
+          text: t('profile.playGamesBindAccept'),
+          onPress: () => {
+            void playGamesSyncCoordinator.confirmBindCurrentAccount().then((res) => {
+              if (!res.ok) {
+                Alert.alert(t('profile.playGamesTitle'), t('profile.playGamesBindFailed'));
+              }
+            });
+          },
+        },
+      ],
+    );
+  };
+
+  const handleOpenPlayGamesAchievements = () => {
+    if (pgOpeningUi) {
+      return;
+    }
+    void playGamesSyncCoordinator.openNativeAchievementsUI().then((res) => {
+      if (!res.ok) {
+        Alert.alert(t('profile.playGamesTitle'), t('profile.playGamesOpenAchievementsError'));
+      }
+    });
   };
 
   const connectPillLabel = pgBusy
@@ -199,6 +262,30 @@ export function ProfileScreen() {
       return t('profile.playGamesChecking');
     }
     if (pgSignedIn) {
+      if (pgOwnershipStatus === 'unbound') {
+        return t('profile.playGamesUnboundStatus');
+      }
+      if (pgOwnershipStatus === 'owner_mismatch') {
+        return t('profile.playGamesMismatchTitle');
+      }
+      if (pgSyncState === 'syncing') {
+        return t('profile.playGamesSyncing');
+      }
+      if (pgSyncState === 'error_transient') {
+        return t('profile.playGamesTransientError');
+      }
+      if (pgSyncState === 'error_permanent') {
+        return t('profile.playGamesPermanentError');
+      }
+      if (pgPendingCount > 0) {
+        return t('profile.playGamesPendingCount', { count: pgPendingCount });
+      }
+      if (lastSuccessfulSyncAtMs) {
+        const formatted = formatLastSyncTime(lastSuccessfulSyncAtMs);
+        if (formatted) {
+          return t('profile.playGamesSyncedAt', { time: formatted });
+        }
+      }
       return t('profile.playGamesSignedInAs', {
         name: resolvedPlayerName,
         count: localUnlockedCount,
@@ -780,7 +867,7 @@ export function ProfileScreen() {
             {pgAvailable && !pgSignedIn ? (
               <Pressable
                 onPress={() => {
-                  void pgSignIn();
+                  void pgSignIn().then(() => playGamesSyncCoordinator.handleAuthOrResume('auth'));
                 }}
                 disabled={pgBusy}
                 accessibilityRole="button"
@@ -795,8 +882,75 @@ export function ProfileScreen() {
                 </Text>
               </Pressable>
             ) : null}
+            {pgSignedIn && pgOwnershipStatus === 'unbound' ? (
+              <Pressable
+                onPress={handleConfirmBindSave}
+                disabled={pgBindingInProgress}
+                accessibilityRole="button"
+                accessibilityLabel={t('profile.playGamesLinkSaveBtn')}
+                style={({ pressed }) => [
+                  styles.playGamesSignInBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.playGamesSignInBtnText} numberOfLines={1}>
+                  {t('profile.playGamesLinkSaveBtn')}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
-          {pgAccountSwitched ? (
+          {pgSignedIn && pgOwnershipStatus === 'owner_match' ? (
+            <View style={styles.playGamesActionsRow}>
+              <Pressable
+                onPress={handleOpenPlayGamesAchievements}
+                disabled={pgOpeningUi}
+                accessibilityRole="button"
+                accessibilityLabel={t('profile.playGamesOpenAchievementsBtn')}
+                style={({ pressed }) => [
+                  styles.playGamesSecondaryBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Trophy size={14} color={colors.textPrimary} />
+                <Text style={styles.playGamesSecondaryBtnText} numberOfLines={1}>
+                  {t('profile.playGamesOpenAchievementsBtn')}
+                </Text>
+              </Pressable>
+              {pgPendingCount > 0 ||
+              pgSyncState === 'error_transient' ||
+              pgSyncState === 'error_permanent' ? (
+                <Pressable
+                  onPress={() => {
+                    void playGamesSyncCoordinator.runSyncNow('manual');
+                  }}
+                  disabled={pgSyncState === 'syncing'}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    pgSyncState === 'error_transient' || pgSyncState === 'error_permanent'
+                      ? t('profile.playGamesRetryBtn')
+                      : t('profile.playGamesSyncNowBtn')
+                  }
+                  style={({ pressed }) => [
+                    styles.playGamesSignInBtn,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.playGamesSignInBtnText} numberOfLines={1}>
+                    {pgSyncState === 'error_transient' || pgSyncState === 'error_permanent'
+                      ? t('profile.playGamesRetryBtn')
+                      : t('profile.playGamesSyncNowBtn')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+          {pgSignedIn && pgOwnershipStatus === 'owner_mismatch' ? (
+            <View style={styles.playGamesSwitchBanner}>
+              <Text style={styles.playGamesSwitchText}>
+                {t('profile.playGamesMismatchBody')}
+              </Text>
+            </View>
+          ) : pgAccountSwitched ? (
             <View style={styles.playGamesSwitchBanner}>
               <Text style={styles.playGamesSwitchText}>
                 {t('profile.playGamesAccountSwitched')}
@@ -1045,6 +1199,33 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.primaryAccent,
     fontFamily: fontFamilies.semibold,
+  },
+  playGamesActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginTop: 2,
+  },
+  playGamesSecondaryBtn: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+  },
+  playGamesSecondaryBtnText: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.semibold,
+    flexShrink: 1,
   },
   playGamesSwitchBanner: {
     flexDirection: 'row',

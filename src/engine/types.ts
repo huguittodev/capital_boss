@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 14 as const;
+export const SAVE_SCHEMA_VERSION = 15 as const;
 
 export type EmpireRankId =
   | 'entrepreneur'
@@ -906,6 +906,31 @@ export interface AchievementsState {
   readonly counters: AchievementsCounters;
 }
 
+export type PlayGamesSyncItemStatus =
+  | 'pending'
+  | 'sdk_accepted'
+  | 'remotely_confirmed'
+  | 'failed_transient'
+  | 'failed_permanent';
+
+export interface PlayGamesAchievementSyncRecord {
+  readonly status: PlayGamesSyncItemStatus;
+  readonly syncedSteps: number;
+  readonly lastAttemptAtMs: TimestampMs | null;
+  readonly lastSyncedAtMs: TimestampMs | null;
+  readonly lastErrorCode: string | null;
+  readonly retryCount: number;
+}
+
+export interface PlayGamesSyncMetadata {
+  readonly ownerPlayerId: string | null;
+  readonly ownerBoundAtMs: TimestampMs | null;
+  readonly ownershipCorrupted?: boolean;
+  readonly records: Readonly<Record<string, PlayGamesAchievementSyncRecord>>;
+  readonly lastSuccessfulSyncAtMs: TimestampMs | null;
+  readonly lastReconciledAtMs: TimestampMs | null;
+}
+
 export interface ClockMeta {
   readonly maxObservedWallClockMs: TimestampMs;
   readonly totalClockRollbacks: number;
@@ -937,6 +962,7 @@ export interface GameState {
   readonly adBoosts?: ActiveAdBoostsState;
   readonly dailyContracts?: DailyContractsState;
   readonly achievements?: AchievementsState;
+  readonly playGamesSync?: PlayGamesSyncMetadata;
   /** Legacy/gameplay-mirrored PRNG state preserved for compatibility. */
   readonly rng: SeededRngState;
   /** Domain-isolated PRNG streams for market, macro economy, and gameplay actions. */

@@ -1,4 +1,5 @@
 export * from './achievements';
+export * from './playGamesSync';
 export * from './clockGuard';
 export * from './corporateGroup';
 export * from './dailyContracts';

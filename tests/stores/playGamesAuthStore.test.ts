@@ -59,7 +59,17 @@ function createMockService(overrides: Partial<PlayGamesService> = {}): PlayGames
       code: 'not_implemented' as const,
       message: 'Phase 1.4',
     })),
+    loadAchievementsDetailed: jest.fn(async () => ({
+      ok: false as const,
+      code: 'not_implemented' as const,
+      message: 'Phase 1.4',
+    })),
     showAchievementsUI: jest.fn(async () => false),
+    showAchievementsUIDetailed: jest.fn(async () => ({
+      ok: false as const,
+      code: 'not_implemented' as const,
+      message: 'Phase 1.4',
+    })),
     saveCloudSnapshot: jest.fn(async () => ({ ok: false, reason: 'not_available' as const })),
     loadCloudSnapshot: jest.fn(async () => ({ ok: false, reason: 'not_available' as const })),
     ...overrides,

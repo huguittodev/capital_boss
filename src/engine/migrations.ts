@@ -25,6 +25,7 @@ import {
   createInitialAchievementsState,
   evaluateAchievements,
 } from './achievements';
+import { normalizePlayGamesSyncMetadata } from './playGamesSync';
 import { createInitialClockMeta } from './clockGuard';
 import { createInitialDailyContractsState, ensureDailyContractsCurrent } from './dailyContracts';
 import { createInitialResidenceState } from './livingEconomy';
@@ -1435,6 +1436,10 @@ export function migrateRawGameState(
         rngStreams.gameplay.seed,
       ),
       achievements: normalizeAchievementsState(candidate.achievements, safeNowMs),
+      playGamesSync: normalizePlayGamesSyncMetadata(
+        candidate.playGamesSync,
+        VALID_ACHIEVEMENT_IDS,
+      ),
       ...(candidate.adBoosts && typeof candidate.adBoosts === 'object'
         ? {
             adBoosts: {

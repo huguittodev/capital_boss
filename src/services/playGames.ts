@@ -14,6 +14,7 @@ export type PlayGamesErrorCode =
   | 'native_module_missing'
   | 'not_configured'
   | 'not_signed_in'
+  | 'account_mismatch'
   | 'cancelled'
   | 'network_error'
   | 'service_unavailable'
@@ -63,6 +64,21 @@ export interface CloudLoadResult {
   readonly reason?: 'not_available' | 'not_signed_in' | 'not_found' | 'network_error';
 }
 
+export type PlayGamesDeliveryState = 'sdk_accepted' | 'remotely_confirmed';
+
+export interface PlayGamesRemoteAchievementSnapshot {
+  readonly remoteId: string;
+  readonly unlocked: boolean;
+  readonly incremental: boolean;
+  readonly currentSteps: number | null;
+  readonly totalSteps: number | null;
+}
+
+export interface PlayGamesLoadAchievementsData {
+  readonly isStale: boolean;
+  readonly items: readonly PlayGamesRemoteAchievementSnapshot[];
+}
+
 export interface PlayGamesService {
   isAvailable(): boolean;
   getCapabilities(): Promise<PlayGamesCapabilityStatus>;
@@ -73,13 +89,31 @@ export interface PlayGamesService {
   unlockAchievement(playGamesAchievementId: string): Promise<boolean>;
   unlockAchievementDetailed(
     playGamesAchievementId: string,
-  ): Promise<PlayGamesOperationResult<{ readonly unlocked: boolean }>>;
+    expectedPlayerId?: string | null,
+  ): Promise<
+    PlayGamesOperationResult<{
+      readonly unlocked: boolean;
+      readonly deliveryState: PlayGamesDeliveryState;
+    }>
+  >;
   setAchievementSteps(playGamesAchievementId: string, steps: number): Promise<boolean>;
   setAchievementStepsDetailed(
     playGamesAchievementId: string,
     steps: number,
-  ): Promise<PlayGamesOperationResult<{ readonly unlocked: boolean }>>;
+    expectedPlayerId?: string | null,
+  ): Promise<
+    PlayGamesOperationResult<{
+      readonly unlocked: boolean;
+      readonly steps: number;
+      readonly deliveryState: PlayGamesDeliveryState;
+    }>
+  >;
+  loadAchievementsDetailed(
+    forceReload?: boolean,
+    expectedPlayerId?: string | null,
+  ): Promise<PlayGamesOperationResult<PlayGamesLoadAchievementsData>>;
   showAchievementsUI(): Promise<boolean>;
+  showAchievementsUIDetailed(): Promise<PlayGamesOperationResult<{ readonly shown: boolean }>>;
   saveCloudSnapshot(
     payloadJson: string,
     description: string,
@@ -98,6 +132,7 @@ const KNOWN_ERROR_CODES: ReadonlySet<PlayGamesErrorCode> = new Set([
   'native_module_missing',
   'not_configured',
   'not_signed_in',
+  'account_mismatch',
   'cancelled',
   'network_error',
   'service_unavailable',
@@ -132,8 +167,18 @@ function normalizeThrownError(err: unknown): PlayGamesOperationResult<never> {
   };
 }
 
+const MAX_INCREMENTAL_STEPS = 10000;
+
 function isValidRemoteAchievementId(raw: string): boolean {
   return typeof raw === 'string' && raw.trim().length > 0;
+}
+
+function isValidIncrementalSteps(steps: number): boolean {
+  return Number.isInteger(steps) && steps > 0 && steps <= MAX_INCREMENTAL_STEPS;
+}
+
+function normalizeDeliveryState(raw?: string): PlayGamesDeliveryState {
+  return raw === 'remotely_confirmed' ? 'remotely_confirmed' : 'sdk_accepted';
 }
 
 /**
@@ -227,7 +272,12 @@ export class NoopPlayGamesService implements PlayGamesService {
 
   async unlockAchievementDetailed(
     playGamesAchievementId: string,
-  ): Promise<PlayGamesOperationResult<{ readonly unlocked: boolean }>> {
+  ): Promise<
+    PlayGamesOperationResult<{
+      readonly unlocked: boolean;
+      readonly deliveryState: PlayGamesDeliveryState;
+    }>
+  > {
     if (!isValidRemoteAchievementId(playGamesAchievementId)) {
       return {
         ok: false,
@@ -249,7 +299,13 @@ export class NoopPlayGamesService implements PlayGamesService {
   async setAchievementStepsDetailed(
     playGamesAchievementId: string,
     steps: number,
-  ): Promise<PlayGamesOperationResult<{ readonly unlocked: boolean }>> {
+  ): Promise<
+    PlayGamesOperationResult<{
+      readonly unlocked: boolean;
+      readonly steps: number;
+      readonly deliveryState: PlayGamesDeliveryState;
+    }>
+  > {
     if (!isValidRemoteAchievementId(playGamesAchievementId)) {
       return {
         ok: false,
@@ -257,11 +313,11 @@ export class NoopPlayGamesService implements PlayGamesService {
         message: 'Google Play Games achievement ID must be a non-empty string.',
       };
     }
-    if (!Number.isInteger(steps) || steps <= 0) {
+    if (!isValidIncrementalSteps(steps)) {
       return {
         ok: false,
         code: 'invalid_achievement_id',
-        message: 'Incremental achievement steps must be a positive integer.',
+        message: `Incremental achievement steps must be an integer between 1 and ${MAX_INCREMENTAL_STEPS}.`,
       };
     }
     return {
@@ -271,8 +327,29 @@ export class NoopPlayGamesService implements PlayGamesService {
     };
   }
 
+  async loadAchievementsDetailed(
+    _forceReload = false,
+    _expectedPlayerId?: string | null,
+  ): Promise<PlayGamesOperationResult<PlayGamesLoadAchievementsData>> {
+    return {
+      ok: false,
+      code: this.reason,
+      message: 'Google Play Games Services is not available on this runtime.',
+    };
+  }
+
   async showAchievementsUI(): Promise<boolean> {
     return false;
+  }
+
+  async showAchievementsUIDetailed(): Promise<
+    PlayGamesOperationResult<{ readonly shown: boolean }>
+  > {
+    return {
+      ok: false,
+      code: this.reason,
+      message: 'Google Play Games Services is not available on this runtime.',
+    };
   }
 
   async saveCloudSnapshot(
@@ -437,7 +514,13 @@ export class NativePlayGamesAdapter implements PlayGamesService {
 
   async unlockAchievementDetailed(
     playGamesAchievementId: string,
-  ): Promise<PlayGamesOperationResult<{ readonly unlocked: boolean }>> {
+    expectedPlayerId?: string | null,
+  ): Promise<
+    PlayGamesOperationResult<{
+      readonly unlocked: boolean;
+      readonly deliveryState: PlayGamesDeliveryState;
+    }>
+  > {
     if (!isValidRemoteAchievementId(playGamesAchievementId)) {
       return {
         ok: false,
@@ -445,14 +528,21 @@ export class NativePlayGamesAdapter implements PlayGamesService {
         message: 'Google Play Games achievement ID must be a non-empty string.',
       };
     }
+    const normalizedExpected = expectedPlayerId?.trim() || null;
     try {
-      const res = await this.nativeModule.unlockAchievementAsync(playGamesAchievementId.trim());
+      const res = await this.nativeModule.unlockAchievementAsync(
+        playGamesAchievementId.trim(),
+        normalizedExpected,
+      );
       if (!res.ok) {
         return normalizeNativeFailure(res, 'Failed to unlock Google Play Games achievement.');
       }
       return {
         ok: true,
-        data: { unlocked: Boolean(res.data?.unlocked ?? true) },
+        data: {
+          unlocked: Boolean(res.data?.unlocked ?? true),
+          deliveryState: normalizeDeliveryState(res.data?.deliveryState),
+        },
       };
     } catch (err) {
       return normalizeThrownError(err);
@@ -467,7 +557,14 @@ export class NativePlayGamesAdapter implements PlayGamesService {
   async setAchievementStepsDetailed(
     playGamesAchievementId: string,
     steps: number,
-  ): Promise<PlayGamesOperationResult<{ readonly unlocked: boolean }>> {
+    expectedPlayerId?: string | null,
+  ): Promise<
+    PlayGamesOperationResult<{
+      readonly unlocked: boolean;
+      readonly steps: number;
+      readonly deliveryState: PlayGamesDeliveryState;
+    }>
+  > {
     if (!isValidRemoteAchievementId(playGamesAchievementId)) {
       return {
         ok: false,
@@ -475,24 +572,88 @@ export class NativePlayGamesAdapter implements PlayGamesService {
         message: 'Google Play Games achievement ID must be a non-empty string.',
       };
     }
-    if (!Number.isInteger(steps) || steps <= 0) {
+    if (!isValidIncrementalSteps(steps)) {
       return {
         ok: false,
         code: 'invalid_achievement_id',
-        message: 'Incremental achievement steps must be a positive integer.',
+        message: `Incremental achievement steps must be an integer between 1 and ${MAX_INCREMENTAL_STEPS}.`,
       };
     }
+    const normalizedExpected = expectedPlayerId?.trim() || null;
     try {
       const res = await this.nativeModule.setAchievementStepsAsync(
         playGamesAchievementId.trim(),
         steps,
+        normalizedExpected,
       );
       if (!res.ok) {
         return normalizeNativeFailure(res, 'Failed to update incremental achievement steps.');
       }
       return {
         ok: true,
-        data: { unlocked: Boolean(res.data?.unlocked ?? false) },
+        data: {
+          unlocked: Boolean(res.data?.unlocked ?? false),
+          steps:
+            typeof res.data?.steps === 'number' && Number.isInteger(res.data.steps)
+              ? res.data.steps
+              : steps,
+          deliveryState: normalizeDeliveryState(res.data?.deliveryState),
+        },
+      };
+    } catch (err) {
+      return normalizeThrownError(err);
+    }
+  }
+
+  async loadAchievementsDetailed(
+    forceReload = false,
+    expectedPlayerId?: string | null,
+  ): Promise<PlayGamesOperationResult<PlayGamesLoadAchievementsData>> {
+    if (!this.isAvailable()) {
+      return {
+        ok: false,
+        code: 'not_configured',
+        message: 'Google Play Games Services is not configured on this build.',
+      };
+    }
+    if (typeof this.nativeModule.loadAchievementsAsync !== 'function') {
+      return {
+        ok: false,
+        code: 'not_implemented',
+        message: 'Native achievement loading is not available in this build.',
+      };
+    }
+    const normalizedExpected = expectedPlayerId?.trim() || null;
+    try {
+      const res = await this.nativeModule.loadAchievementsAsync(
+        Boolean(forceReload),
+        normalizedExpected,
+      );
+      if (!res.ok) {
+        return normalizeNativeFailure(res, 'Failed to load Google Play Games achievements.');
+      }
+      const rawItems = Array.isArray(res.data?.items) ? res.data!.items : [];
+      const items: PlayGamesRemoteAchievementSnapshot[] = rawItems
+        .filter((item) => item && typeof item.remoteId === 'string' && item.remoteId.trim().length > 0)
+        .map((item) => ({
+          remoteId: item.remoteId.trim(),
+          unlocked: Boolean(item.unlocked),
+          incremental: Boolean(item.incremental),
+          currentSteps:
+            typeof item.currentSteps === 'number' && Number.isFinite(item.currentSteps)
+              ? Math.max(0, Math.floor(item.currentSteps))
+              : null,
+          totalSteps:
+            typeof item.totalSteps === 'number' && Number.isFinite(item.totalSteps)
+              ? Math.max(0, Math.floor(item.totalSteps))
+              : null,
+        }));
+      return {
+        ok: true,
+        data: {
+          isStale: Boolean(res.data?.isStale),
+          items,
+        },
       };
     } catch (err) {
       return normalizeThrownError(err);
@@ -500,14 +661,31 @@ export class NativePlayGamesAdapter implements PlayGamesService {
   }
 
   async showAchievementsUI(): Promise<boolean> {
+    const detailed = await this.showAchievementsUIDetailed();
+    return detailed.ok && detailed.data.shown;
+  }
+
+  async showAchievementsUIDetailed(): Promise<
+    PlayGamesOperationResult<{ readonly shown: boolean }>
+  > {
     if (!this.isAvailable()) {
-      return false;
+      return {
+        ok: false,
+        code: 'not_configured',
+        message: 'Google Play Games Services is not configured on this build.',
+      };
     }
     try {
       const res = await this.nativeModule.showAchievementsUIAsync();
-      return Boolean(res.ok && (res.data?.shown ?? true));
-    } catch {
-      return false;
+      if (!res.ok) {
+        return normalizeNativeFailure(res, 'Failed to open Google Play Games achievements UI.');
+      }
+      return {
+        ok: true,
+        data: { shown: Boolean(res.data?.shown ?? true) },
+      };
+    } catch (err) {
+      return normalizeThrownError(err);
     }
   }
 

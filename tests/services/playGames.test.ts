@@ -89,6 +89,14 @@ describe('services/playGames (Phase 1.1 Foundation)', () => {
       code: 'unsupported_platform',
     });
     await expect(noop.showAchievementsUI()).resolves.toBe(false);
+    await expect(noop.showAchievementsUIDetailed()).resolves.toMatchObject({
+      ok: false,
+      code: 'unsupported_platform',
+    });
+    await expect(noop.loadAchievementsDetailed(true)).resolves.toMatchObject({
+      ok: false,
+      code: 'unsupported_platform',
+    });
     await expect(noop.saveCloudSnapshot('{}', 'test', 0)).resolves.toEqual({
       ok: false,
       reason: 'not_available',
@@ -375,5 +383,130 @@ describe('services/playGames (Phase 1.1 Foundation)', () => {
       code: 'unknown_error',
       message: 'sign in boom',
     });
+  });
+
+  it('supports Phase 1.4 unlock/steps deliveryState, bounds check, loadAchievementsDetailed, and showAchievementsUIDetailed', async () => {
+    const adapter = new NativePlayGamesAdapter(
+      createMockNativeModule({
+        isAvailable: jest.fn(() => true),
+        getCapabilitySnapshot: jest.fn(() => ({
+          platform: 'android',
+          nativeModuleAvailable: true,
+          manifestConfigured: true,
+          sdkInitialized: true,
+          sdkVersion: '22.1.0',
+        })),
+        unlockAchievementAsync: jest.fn(async () => ({
+          ok: true,
+          data: { unlocked: true, deliveryState: 'remotely_confirmed' as const },
+        })),
+        setAchievementStepsAsync: jest.fn(async () => ({
+          ok: true,
+          data: { unlocked: true, steps: 10, deliveryState: 'sdk_accepted' as const },
+        })),
+        loadAchievementsAsync: jest.fn(async () => ({
+          ok: true,
+          data: {
+            isStale: false,
+            items: [
+              {
+                remoteId: 'CgkI_abc',
+                unlocked: true,
+                incremental: false,
+                currentSteps: null,
+                totalSteps: null,
+              },
+            ],
+          },
+        })),
+        showAchievementsUIAsync: jest.fn(async () => ({
+          ok: true,
+          data: { shown: true, resultCode: 0 },
+        })),
+      }),
+    );
+
+    await expect(adapter.unlockAchievementDetailed('CgkI_abc')).resolves.toEqual({
+      ok: true,
+      data: { unlocked: true, deliveryState: 'remotely_confirmed' },
+    });
+    await expect(adapter.setAchievementStepsDetailed('CgkI_inc', 10001)).resolves.toMatchObject({
+      ok: false,
+      code: 'invalid_achievement_id',
+    });
+    await expect(adapter.setAchievementStepsDetailed('CgkI_inc', 10)).resolves.toEqual({
+      ok: true,
+      data: { unlocked: true, steps: 10, deliveryState: 'sdk_accepted' },
+    });
+    await expect(adapter.loadAchievementsDetailed(true)).resolves.toEqual({
+      ok: true,
+      data: {
+        isStale: false,
+        items: [
+          {
+            remoteId: 'CgkI_abc',
+            unlocked: true,
+            incremental: false,
+            currentSteps: null,
+            totalSteps: null,
+          },
+        ],
+      },
+    });
+    await expect(adapter.showAchievementsUIDetailed()).resolves.toEqual({
+      ok: true,
+      data: { shown: true },
+    });
+    await expect(adapter.showAchievementsUI()).resolves.toBe(true);
+  });
+
+  it('forwards expectedPlayerId to native bridge and normalizes account_mismatch errors', async () => {
+    const unlockAchievementAsync = jest.fn(async () => ({
+      ok: false,
+      code: 'account_mismatch',
+      message: 'Active player differs.',
+    }));
+    const setAchievementStepsAsync = jest.fn(async () => ({
+      ok: true,
+      data: { unlocked: false, steps: 4, deliveryState: 'sdk_accepted' as const },
+    }));
+    const loadAchievementsAsync = jest.fn(async () => ({
+      ok: true,
+      data: { isStale: true, items: [] },
+    }));
+    const adapter = new NativePlayGamesAdapter(
+      createMockNativeModule({
+        isAvailable: jest.fn(() => true),
+        getCapabilitySnapshot: jest.fn(() => ({
+          platform: 'android',
+          nativeModuleAvailable: true,
+          manifestConfigured: true,
+          sdkInitialized: true,
+          sdkVersion: '22.1.0',
+        })),
+        unlockAchievementAsync,
+        setAchievementStepsAsync,
+        loadAchievementsAsync,
+      }),
+    );
+
+    await expect(adapter.unlockAchievementDetailed('CgkI_abc', ' player_A ')).resolves.toEqual({
+      ok: false,
+      code: 'account_mismatch',
+      message: 'Active player differs.',
+    });
+    expect(unlockAchievementAsync).toHaveBeenCalledWith('CgkI_abc', 'player_A');
+
+    await expect(adapter.setAchievementStepsDetailed('CgkI_inc', 4, 'player_A')).resolves.toEqual({
+      ok: true,
+      data: { unlocked: false, steps: 4, deliveryState: 'sdk_accepted' },
+    });
+    expect(setAchievementStepsAsync).toHaveBeenCalledWith('CgkI_inc', 4, 'player_A');
+
+    await expect(adapter.loadAchievementsDetailed(false, 'player_A')).resolves.toEqual({
+      ok: true,
+      data: { isStale: true, items: [] },
+    });
+    expect(loadAchievementsAsync).toHaveBeenCalledWith(false, 'player_A');
   });
 });

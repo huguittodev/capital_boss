@@ -22,6 +22,7 @@ import { useGameLoop } from '@/hooks/useGameLoop';
 import { initI18n } from '@/locales/i18n';
 import { bootstrapAdsAndConsent, refreshAdsIfNeeded } from '@/services/ads';
 import { preloadAppAssets } from '@/services/assetPreloader';
+import { playGamesSyncCoordinator } from '@/services/playGamesSyncCoordinator';
 import { soundService } from '@/services/sound';
 import { useGameStore } from '@/stores/useGameStore';
 import { usePlayGamesAuthStore } from '@/stores/usePlayGamesAuthStore';
@@ -74,13 +75,19 @@ export default function RootLayout() {
   useEffect(() => {
     void preloadAppAssets();
     void bootstrapAdsAndConsent();
-    void usePlayGamesAuthStore.getState().checkSignInStatus();
+    void usePlayGamesAuthStore
+      .getState()
+      .checkSignInStatus()
+      .then(() => playGamesSyncCoordinator.handleAuthOrResume('auth'));
 
     const sub = AppState.addEventListener('change', (nextState) => {
       soundService.handleAppStateChange(nextState);
       if (nextState === 'active') {
         void refreshAdsIfNeeded();
-        void usePlayGamesAuthStore.getState().checkSignInStatus();
+        void usePlayGamesAuthStore
+          .getState()
+          .checkSignInStatus()
+          .then(() => playGamesSyncCoordinator.handleAuthOrResume('resume'));
       }
     });
 

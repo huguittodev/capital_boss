@@ -10,6 +10,7 @@ import {
 import { getBusinessUpgradeDurationSeconds } from '@/config/upgradeTimers';
 
 import { createInitialAchievementsState, isAchievementUnlocked } from './achievements';
+import { createInitialPlayGamesSyncMetadata } from './playGamesSync';
 import { createInitialClockMeta } from './clockGuard';
 import { detachBusinessFromCorporateStructures } from './corporateGroup';
 import { createInitialDailyContractsState } from './dailyContracts';
@@ -118,6 +119,7 @@ export function createInitialGameState(
     residence: createInitialResidenceState(),
     dailyContracts: createInitialDailyContractsState(nowMs, rngStreams.gameplay.seed),
     achievements: createInitialAchievementsState(),
+    playGamesSync: createInitialPlayGamesSyncMetadata(),
     rng: rngStreams.gameplay,
     rngStreams,
     clockMeta: createInitialClockMeta(nowMs),

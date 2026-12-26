@@ -51,6 +51,10 @@ let inFlightSignIn: Promise<void> | null = null;
 let sessionGeneration = 0;
 let opGeneration = 0;
 
+export function getPlayGamesAuthSessionGeneration(): number {
+  return sessionGeneration;
+}
+
 /**
  * Non-persisted session store for Google Play Games Services v2 authentication (Phase 1.3).
  * Keeps save schema (v14) and offline gameplay completely untouched.
