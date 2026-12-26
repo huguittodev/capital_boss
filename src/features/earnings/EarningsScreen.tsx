@@ -551,7 +551,9 @@ const styles = StyleSheet.create({
   },
   tapZone: {
     flex: 1,
-    marginTop: spacing.xs,
+    marginTop: spacing.md,
+    borderTopWidth: borderWidths.hairline,
+    borderTopColor: colors.borderSubtle,
     paddingBottom: spacing.sm,
     justifyContent: 'center',
     alignItems: 'center',
