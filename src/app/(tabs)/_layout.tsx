@@ -16,6 +16,7 @@ import {
   getDailyContractsActionableCount,
   hasAffordableNewBusiness,
   hasAffordableNewProperty,
+  resolveBusinessesTabBadge,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, navTheme, radii, typography } from '@/theme';
@@ -46,10 +47,11 @@ function InvestingTabIcon({
 }) {
   const { t } = useTranslation();
   const ownedProperties = useGameStore((s) => s.gameState.ownedProperties);
+  const ownedPropertyHistory = useGameStore((s) => s.gameState.ownedPropertyHistory);
   const balance = useGameStore((s) => s.gameState.profile.balance);
   const showNewProperty = useMemo(
-    () => hasAffordableNewProperty(ownedProperties, balance),
-    [ownedProperties, balance],
+    () => hasAffordableNewProperty(ownedProperties, balance, ownedPropertyHistory),
+    [ownedProperties, balance, ownedPropertyHistory],
   );
 
   return (
@@ -77,11 +79,12 @@ function BusinessesTabIcon({
 }) {
   const { t } = useTranslation();
   const businesses = useGameStore((s) => s.gameState.businesses);
+  const ownedSectorHistory = useGameStore((s) => s.gameState.ownedSectorHistory);
   const balance = useGameStore((s) => s.gameState.profile.balance);
   const empireProgression = useGameStore((s) => s.gameState.empireProgression);
   const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
 
-  const { showNew, actionableTotal } = useMemo(() => {
+  const badge = useMemo(() => {
     const businessesCount = businesses.length;
     const maxSlots = empireProgression
       ? Math.max(
@@ -90,26 +93,36 @@ function BusinessesTabIcon({
           businessesCount,
         )
       : Math.max(findEmpireRankSpec('entrepreneur').maxBusinessSlots, businessesCount);
-    const canOpenNew = hasAffordableNewBusiness(businesses, balance, maxSlots);
+    const canOpenNew = hasAffordableNewBusiness(
+      businesses,
+      balance,
+      maxSlots,
+      ownedSectorHistory,
+    );
     let total = 0;
     for (let i = 0; i < businessesCount; i += 1) {
       total += getBusinessActionableCount(businesses[i]!, balance, lastTickAtMs);
     }
-    return { showNew: canOpenNew, actionableTotal: total };
-  }, [businesses, balance, empireProgression, lastTickAtMs]);
+    return resolveBusinessesTabBadge(canOpenNew, total);
+  }, [businesses, ownedSectorHistory, balance, empireProgression, lastTickAtMs]);
 
   return (
     <ObsidianTabIcon focused={focused}>
       <Building2 color={color} size={size} strokeWidth={focused ? 2.1 : 1.8} />
-      {showNew ? (
+      {badge.kind === 'count' ? (
+        <>
+          <View style={styles.countBadge}>
+            <Text style={styles.countBadgeText}>
+              {badge.count > 9 ? '9+' : String(badge.count)}
+            </Text>
+          </View>
+          {badge.showDiscoveryDot ? <View style={styles.discoveryDotBadge} /> : null}
+        </>
+      ) : badge.kind === 'new' ? (
         <View style={styles.newBadgePill}>
           <Text style={styles.newBadgeText} numberOfLines={1}>
             {t('common.newBadge')}
           </Text>
-        </View>
-      ) : actionableTotal > 0 ? (
-        <View style={styles.countBadge}>
-          <Text style={styles.countBadgeText}>{actionableTotal}</Text>
         </View>
       ) : null}
     </ObsidianTabIcon>
@@ -300,6 +313,17 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.bold,
     fontSize: 10,
     lineHeight: 12,
+  },
+  discoveryDotBadge: {
+    position: 'absolute',
+    top: -1,
+    left: 6,
+    width: 7,
+    height: 7,
+    borderRadius: radii.full,
+    backgroundColor: colors.primaryGlow,
+    borderWidth: 1,
+    borderColor: colors.backgroundDeep,
   },
   profileDotBadge: {
     position: 'absolute',

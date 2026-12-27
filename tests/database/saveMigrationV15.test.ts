@@ -87,7 +87,7 @@ describe('database/saveMigrationV15 (Phase 1.4)', () => {
     expect(migrated.fromVersion).toBe(14);
     expect(migrated.migrated).toBe(true);
     expect(migrated.state.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
-    expect(SAVE_SCHEMA_VERSION).toBe(15);
+    expect(SAVE_SCHEMA_VERSION).toBeGreaterThanOrEqual(15);
     expect(migrated.state.profile.balance).toBe('1234567890.55');
     expect(migrated.state.profile.totalTaps).toBe(420);
     expect(migrated.state.achievements?.unlocked[0]).toEqual({

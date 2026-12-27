@@ -769,35 +769,159 @@ export function isTapAdBoostAvailable(
 }
 
 /**
+ * Returns all active business sector IDs that qualify as "New":
+ * - Open business slots remain
+ * - Sector has NEVER verifiably been owned (union of current businesses and ownedSectorHistory)
+ * - Player has enough cash to afford opening cost
+ */
+export function getEligibleNewBusinessSectorIds(
+  businesses: readonly Pick<BusinessEntity, 'sectorId'>[],
+  balance: MoneyString,
+  maxBusinessSlots: number,
+  ownedSectorHistory?: readonly SectorId[],
+): readonly ActiveBusinessSectorId[] {
+  if (businesses.length >= maxBusinessSlots) {
+    return [];
+  }
+  const seenSectors = new Set<SectorId>();
+  if (ownedSectorHistory) {
+    for (let i = 0; i < ownedSectorHistory.length; i += 1) {
+      seenSectors.add(ownedSectorHistory[i]!);
+    }
+  }
+  for (let i = 0; i < businesses.length; i += 1) {
+    seenSectors.add(businesses[i]!.sectorId);
+  }
+  return BUSINESS_CATEGORIES.filter(
+    (cat) => !seenSectors.has(cat.sectorId) && gteMoney(balance, cat.fromCost),
+  ).map((cat) => cat.sectorId);
+}
+
+export function isBusinessSectorEligibleAsNew(
+  sectorId: ActiveBusinessSectorId,
+  businesses: readonly Pick<BusinessEntity, 'sectorId'>[],
+  balance: MoneyString,
+  maxBusinessSlots: number,
+  ownedSectorHistory?: readonly SectorId[],
+): boolean {
+  return getEligibleNewBusinessSectorIds(
+    businesses,
+    balance,
+    maxBusinessSlots,
+    ownedSectorHistory,
+  ).includes(sectorId);
+}
+
+/**
  * Returns true only when the player still has open business slots AND has enough
- * cash to open at least one business sector they do NOT currently own.
+ * cash to open at least one business sector they have NEVER owned before.
  */
 export function hasAffordableNewBusiness(
   businesses: readonly Pick<BusinessEntity, 'sectorId'>[],
   balance: MoneyString,
   maxBusinessSlots: number,
+  ownedSectorHistory?: readonly SectorId[],
 ): boolean {
-  if (businesses.length >= maxBusinessSlots) {
-    return false;
+  return (
+    getEligibleNewBusinessSectorIds(
+      businesses,
+      balance,
+      maxBusinessSlots,
+      ownedSectorHistory,
+    ).length > 0
+  );
+}
+
+/**
+ * Returns all Real Estate property IDs that qualify as "New":
+ * - Property has NEVER verifiably been owned (union of ownedProperties and ownedPropertyHistory)
+ * - Player has enough cash to afford purchase price
+ */
+export function getEligibleNewPropertyIds(
+  ownedProperties: readonly Pick<OwnedProperty, 'propertyId'>[],
+  balance: MoneyString,
+  ownedPropertyHistory?: readonly string[],
+): readonly string[] {
+  const seenIds = new Set<string>();
+  if (ownedPropertyHistory) {
+    for (let i = 0; i < ownedPropertyHistory.length; i += 1) {
+      seenIds.add(ownedPropertyHistory[i]!);
+    }
   }
-  const ownedSectors = new Set(businesses.map((b) => b.sectorId));
-  return BUSINESS_CATEGORIES.some(
-    (cat) => !ownedSectors.has(cat.sectorId) && gteMoney(balance, cat.fromCost),
+  for (let i = 0; i < ownedProperties.length; i += 1) {
+    seenIds.add(ownedProperties[i]!.propertyId);
+  }
+  return REAL_ESTATE_CATALOG.filter(
+    (spec) => !seenIds.has(spec.id) && gteMoney(balance, spec.price),
+  ).map((spec) => spec.id);
+}
+
+export function isPropertyEligibleAsNew(
+  propertyId: string,
+  ownedProperties: readonly Pick<OwnedProperty, 'propertyId'>[],
+  balance: MoneyString,
+  ownedPropertyHistory?: readonly string[],
+): boolean {
+  return getEligibleNewPropertyIds(ownedProperties, balance, ownedPropertyHistory).includes(
+    propertyId,
   );
 }
 
 /**
  * Returns true when the player has enough cash to buy at least one Real Estate
- * property they do NOT currently own (drives the "New" badge on Investing -> Real Estate).
+ * property they have NEVER owned before.
  */
 export function hasAffordableNewProperty(
   ownedProperties: readonly Pick<OwnedProperty, 'propertyId'>[],
   balance: MoneyString,
+  ownedPropertyHistory?: readonly string[],
 ): boolean {
-  const ownedIds = new Set(ownedProperties.map((p) => p.propertyId));
-  return REAL_ESTATE_CATALOG.some(
-    (spec) => !ownedIds.has(spec.id) && gteMoney(balance, spec.price),
-  );
+  return getEligibleNewPropertyIds(ownedProperties, balance, ownedPropertyHistory).length > 0;
+}
+
+export type BusinessesTabBadgeResolution =
+  | {
+      readonly kind: 'count';
+      readonly count: number;
+      readonly showDiscoveryDot: boolean;
+    }
+  | {
+      readonly kind: 'new';
+      readonly count: 0;
+      readonly showDiscoveryDot: false;
+    }
+  | {
+      readonly kind: 'none';
+      readonly count: 0;
+      readonly showDiscoveryDot: false;
+    };
+
+/**
+ * Ensures actionable business counts are never obscured by discovery ("New") badges.
+ */
+export function resolveBusinessesTabBadge(
+  showNew: boolean,
+  actionableTotal: number,
+): BusinessesTabBadgeResolution {
+  if (actionableTotal > 0) {
+    return {
+      kind: 'count',
+      count: actionableTotal,
+      showDiscoveryDot: showNew,
+    };
+  }
+  if (showNew) {
+    return {
+      kind: 'new',
+      count: 0,
+      showDiscoveryDot: false,
+    };
+  }
+  return {
+    kind: 'none',
+    count: 0,
+    showDiscoveryDot: false,
+  };
 }
 
 export function getEarningsBadgeCount(

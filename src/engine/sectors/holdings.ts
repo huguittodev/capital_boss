@@ -13,6 +13,7 @@ import {
   toMoneyString,
   type MoneyString,
 } from '../money';
+import { appendUniqueSectorHistory } from '../ownershipHistory';
 import { nextFloat } from '../prng';
 import {
   createSequencedTransaction,
@@ -178,6 +179,10 @@ export function executeBusinessMerger(
     mergedBusiness.id,
   );
 
+  const consumedSectorIds = state.businesses
+    .filter((b) => consumedIds.has(b.id))
+    .map((b) => b.sectorId);
+
   return {
     ok: true,
     business: mergedBusiness,
@@ -186,6 +191,11 @@ export function executeBusinessMerger(
       ...state,
       profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: [...remainingBusinesses, mergedBusiness],
+      ownedSectorHistory: appendUniqueSectorHistory(
+        state.ownedSectorHistory,
+        ...consumedSectorIds,
+        blueprint.resultSectorId,
+      ),
       ...withDomainRng(state, 'gameplay', rngAfterId),
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },

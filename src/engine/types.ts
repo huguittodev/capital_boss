@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 15 as const;
+export const SAVE_SCHEMA_VERSION = 16 as const;
 
 export type EmpireRankId =
   | 'entrepreneur'
@@ -139,6 +139,7 @@ export interface PublishedGame {
   readonly franchiseName: string | null;
   readonly installmentNumber: number;
   readonly totalRevenueEarned: MoneyString;
+  readonly launchPayout?: MoneyString;
   readonly revenueCarry: string;
   readonly salesCurveHistory: readonly MoneyString[];
   readonly releasedAtMs: TimestampMs;
@@ -952,6 +953,8 @@ export interface GameState {
   readonly market: MarketState;
   readonly stockHoldings: readonly StockHolding[];
   readonly ownedProperties: readonly OwnedProperty[];
+  readonly ownedSectorHistory?: readonly SectorId[];
+  readonly ownedPropertyHistory?: readonly string[];
   readonly cryptoHoldings: readonly CryptoHolding[];
   readonly economy: EconomySnapshot;
   readonly newsFeed: readonly NewsFeedItem[];

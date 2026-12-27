@@ -8,6 +8,7 @@ export * from './livingEconomy';
 export * from './markets';
 export * from './migrations';
 export * from './money';
+export * from './ownershipHistory';
 export * from './prng';
 export * from './progression';
 export * from './sectors';

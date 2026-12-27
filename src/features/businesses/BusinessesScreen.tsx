@@ -125,14 +125,14 @@ const CompanyRowCard = memo(function CompanyRowCard({
     getBusinessActionableCount(
       biz,
       s.gameState.profile.balance,
-      s.gameState.economy.lastUpdatedAtMs,
+      s.gameState.lastTickAtMs,
     ),
   );
   const pendingRemainingSec = useGameStore((s) =>
     biz.pendingUpgrade
       ? Math.max(
           0,
-          Math.ceil((biz.pendingUpgrade.completesAtMs - s.gameState.economy.lastUpdatedAtMs) / 1000),
+          Math.ceil((biz.pendingUpgrade.completesAtMs - s.gameState.lastTickAtMs) / 1000),
         )
       : 0,
   );
@@ -338,7 +338,12 @@ const StartBusinessActionBtn = memo(function StartBusinessActionBtn({
 }) {
   const { t } = useTranslation();
   const showNew = useGameStore((s) =>
-    hasAffordableNewBusiness(s.gameState.businesses, s.gameState.profile.balance, maxBusinessSlots),
+    hasAffordableNewBusiness(
+      s.gameState.businesses,
+      s.gameState.profile.balance,
+      maxBusinessSlots,
+      s.gameState.ownedSectorHistory,
+    ),
   );
 
   return (
@@ -435,6 +440,7 @@ export function BusinessesScreen() {
   const holdings = useGameStore((s) => s.gameState.holdings);
   const ecosystemLinks = useGameStore((s) => s.gameState.ecosystemLinks);
   const economy = useGameStore((s) => s.gameState.economy);
+  const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
   const adBoosts = useGameStore((s) => s.gameState.adBoosts);
   const pendingCrisis = useGameStore((s) => s.gameState.pendingCrisis);
   const empireProgression = useGameStore((s) => s.gameState.empireProgression);
@@ -448,18 +454,18 @@ export function BusinessesScreen() {
     needsActionableBalance ? s.gameState.profile.balance : '',
   );
 
-  const activeBoostRatio = getActiveIncomeBoostRatio(adBoosts, economy.lastUpdatedAtMs);
+  const activeBoostRatio = getActiveIncomeBoostRatio(adBoosts, lastTickAtMs);
   const hourlyBundle = useMemo(
     () =>
       computeAllBusinessesHourly(
         businesses,
         economy,
-        economy.lastUpdatedAtMs,
+        lastTickAtMs,
         holdings,
         ecosystemLinks,
         activeBoostRatio,
       ),
-    [businesses, economy, holdings, ecosystemLinks, activeBoostRatio],
+    [businesses, economy, lastTickAtMs, holdings, ecosystemLinks, activeBoostRatio],
   );
   const totalHourlyNet = hourlyBundle.totalNet;
   const maxBusinessSlots = useMemo(() => {
@@ -485,7 +491,7 @@ export function BusinessesScreen() {
         : filterMode === 'actionable'
           ? businesses.filter(
               (b) =>
-                getBusinessActionableCount(b, actionableBalance, economy.lastUpdatedAtMs) > 0,
+                getBusinessActionableCount(b, actionableBalance, lastTickAtMs) > 0,
             )
           : [...businesses];
 
@@ -494,8 +500,8 @@ export function BusinessesScreen() {
         return (b.mergerStage ?? b.level) - (a.mergerStage ?? a.level);
       }
       if (sortMode === 'actions') {
-        const acB = getBusinessActionableCount(b, actionableBalance, economy.lastUpdatedAtMs);
-        const acA = getBusinessActionableCount(a, actionableBalance, economy.lastUpdatedAtMs);
+        const acB = getBusinessActionableCount(b, actionableBalance, lastTickAtMs);
+        const acA = getBusinessActionableCount(a, actionableBalance, lastTickAtMs);
         if (acB !== acA) {
           return acB - acA;
         }
@@ -511,7 +517,7 @@ export function BusinessesScreen() {
     filterMode,
     sortMode,
     actionableBalance,
-    economy.lastUpdatedAtMs,
+    lastTickAtMs,
     hourlyBundle.byId,
   ]);
 

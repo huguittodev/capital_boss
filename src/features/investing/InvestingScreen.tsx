@@ -48,7 +48,11 @@ export function InvestingScreen() {
   const ownedProperties = useGameStore((s) => s.gameState.ownedProperties);
   const cryptoHoldings = useGameStore((s) => s.gameState.cryptoHoldings);
   const hasNewProperty = useGameStore((s) =>
-    hasAffordableNewProperty(s.gameState.ownedProperties, s.gameState.profile.balance),
+    hasAffordableNewProperty(
+      s.gameState.ownedProperties,
+      s.gameState.profile.balance,
+      s.gameState.ownedPropertyHistory,
+    ),
   );
 
   const stockSummary = useMemo(

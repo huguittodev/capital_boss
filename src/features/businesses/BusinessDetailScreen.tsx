@@ -8,7 +8,7 @@ import {
   PlaySquare,
   Trash2,
 } from '@/components/icons';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -60,6 +60,7 @@ export function BusinessDetailScreen() {
   const ecosystemLinks = useGameStore((s) => s.gameState.ecosystemLinks);
   const balance = useGameStore((s) => s.gameState.profile.balance);
   const economy = useGameStore((s) => s.gameState.economy);
+  const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
   const adBoosts = useGameStore((s) => s.gameState.adBoosts);
   const adWatchingPlacement = useGameStore((s) => s.adWatchingPlacement);
 
@@ -70,79 +71,24 @@ export function BusinessDetailScreen() {
   const business = businesses.find((b) => b.id === id);
 
   const [activeTab, setActiveTab] = useState<'overview' | 'operations'>('overview');
-  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const hasLiveStudioActivity =
-    business?.sectorId === 'game_studio' &&
-    Boolean(
-      business.gameStudioState?.activeProject ||
-        (business.gameStudioState?.publishedGames.length ?? 0) > 0,
-    );
-  const hasLiveSaasActivity =
-    business?.sectorId === 'saas_startup' &&
-    Boolean(
-      (business.saasState?.activeSprints.length ?? 0) > 0 ||
-        (business.saasState?.b2bContracts.length ?? 0) > 0,
-    );
-  const hasActiveTournament =
-    business?.sectorId === 'esports_club' && Boolean(business.esportsState?.activeTournament);
-  const hasLiveAuctionActivity =
-    business?.sectorId === 'auction_house' &&
-    Boolean(
-      business.auctionState?.inventory.some((l) => l.status === 'listed') ||
-        (business.auctionState && nowMs - business.auctionState.lastMarketRefreshAtMs < 35_000),
-    );
-  const hasActiveMergerOperation = Boolean(business?.mergerOps?.activeOperation);
-  const hasLiveDeveloperActivity = Boolean(business?.propertyDeveloperState?.activeProject);
-  const hasLiveFashionHype = Boolean(
-    business?.fashionState?.activeDropId && business.fashionState.activeDropEndsAtMs > nowMs,
-  );
-  const hasLiveAiTraining = Boolean(business?.aiLabState?.activeTraining);
-  const hasPendingUpgrade = Boolean(business?.pendingUpgrade);
-
-  useEffect(() => {
-    if (
-      !hasLiveStudioActivity &&
-      !hasLiveSaasActivity &&
-      !hasActiveTournament &&
-      !hasLiveAuctionActivity &&
-      !hasActiveMergerOperation &&
-      !hasLiveDeveloperActivity &&
-      !hasLiveFashionHype &&
-      !hasLiveAiTraining &&
-      !hasPendingUpgrade
-    ) {
-      return;
-    }
-    const timer = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [
-    hasLiveStudioActivity,
-    hasLiveSaasActivity,
-    hasActiveTournament,
-    hasLiveAuctionActivity,
-    hasActiveMergerOperation,
-    hasLiveDeveloperActivity,
-    hasLiveFashionHype,
-    hasLiveAiTraining,
-    hasPendingUpgrade,
-  ]);
-
-  const activeBoostRatio = getActiveIncomeBoostRatio(adBoosts, economy.lastUpdatedAtMs);
+  // Use the authoritative settled simulation timestamp (lastTickAtMs), updated every 1s
+  // by the single centralized loop and immediately on committed engine actions.
+  const activeBoostRatio = getActiveIncomeBoostRatio(adBoosts, lastTickAtMs);
   const hourly = useMemo(
     () =>
       business
         ? getBusinessHourlyNumbers(
             business,
             economy,
-            economy.lastUpdatedAtMs,
+            lastTickAtMs,
             businesses,
             holdings,
             ecosystemLinks,
             activeBoostRatio,
           )
         : null,
-    [business, economy, businesses, holdings, ecosystemLinks, activeBoostRatio],
+    [business, economy, lastTickAtMs, businesses, holdings, ecosystemLinks, activeBoostRatio],
   );
 
   const expectedGrowth = useMemo(
@@ -152,12 +98,12 @@ export function BusinessDetailScreen() {
             business,
             economy,
             businesses,
-            economy.lastUpdatedAtMs,
+            lastTickAtMs,
             holdings,
             ecosystemLinks,
           )
         : null,
-    [business, economy, businesses, holdings, ecosystemLinks],
+    [business, economy, businesses, lastTickAtMs, holdings, ecosystemLinks],
   );
 
   if (!business || !hourly) {
@@ -186,7 +132,7 @@ export function BusinessDetailScreen() {
       ? getBusinessUpgradeDurationSeconds(business.sectorId, business.level)
       : null;
   const pendingRemainingMs = pendingUpgrade
-    ? Math.max(0, pendingUpgrade.completesAtMs - nowMs)
+    ? Math.max(0, pendingUpgrade.completesAtMs - lastTickAtMs)
     : 0;
   const pendingTotalMs = pendingUpgrade
     ? Math.max(1, pendingUpgrade.completesAtMs - pendingUpgrade.startedAtMs)
@@ -395,7 +341,7 @@ export function BusinessDetailScreen() {
             balance={balance}
             activeTab={activeTab}
             setActiveTab={setActiveTab}
-            nowMs={nowMs}
+            nowMs={lastTickAtMs}
             accentColor={accentColor}
             upgradeCost={upgradeCost}
             expectedGrowth={expectedGrowth}

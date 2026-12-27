@@ -30,6 +30,7 @@ import { createInitialClockMeta } from './clockGuard';
 import { createInitialDailyContractsState, ensureDailyContractsCurrent } from './dailyContracts';
 import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState, ensureCatalogMarketEntries } from './markets';
+import { appendUniquePropertyHistory, appendUniqueSectorHistory } from './ownershipHistory';
 import { ZERO_MONEY, addMoney, toDecimal, toMoneyString, type MoneyString } from './money';
 import {
   deriveDomainRngStreamsFromLegacy,
@@ -69,6 +70,7 @@ import {
   type LegacyVaultAssetId,
   type MarketState,
   type NeobankState,
+  type OwnedProperty,
   type PropertyDeveloperState,
   type PublishedGame,
   type ResidenceState,
@@ -336,6 +338,9 @@ function normalizePublishedGame(
     totalRevenueEarned: isFiniteDecimalString(rawGame.totalRevenueEarned)
       ? rawGame.totalRevenueEarned
       : ZERO_MONEY,
+    ...(isFiniteDecimalString(rawGame.launchPayout)
+      ? { launchPayout: rawGame.launchPayout }
+      : {}),
     revenueCarry: isFiniteDecimalString(rawGame.revenueCarry) ? rawGame.revenueCarry : '0',
     salesCurveHistory:
       Array.isArray(rawGame.salesCurveHistory) && rawGame.salesCurveHistory.length > 0
@@ -1371,6 +1376,32 @@ export function migrateRawGameState(
       safeNowMs,
     );
 
+    const rawOwnedProperties: OwnedProperty[] = Array.isArray(candidate.ownedProperties)
+      ? candidate.ownedProperties
+      : [];
+
+    // Step v15 -> v16: honest ownership history (never fabricate previously sold items).
+    const sanitizedSectorHistoryInput = Array.isArray(candidate.ownedSectorHistory)
+      ? candidate.ownedSectorHistory.filter(
+          (id): id is BusinessEntity['sectorId'] =>
+            typeof id === 'string' && isSupportedBusinessSectorId(id),
+        )
+      : [];
+    const ownedSectorHistory = appendUniqueSectorHistory(
+      sanitizedSectorHistoryInput,
+      ...supportedBusinesses.map((b) => b.sectorId),
+    );
+
+    const sanitizedPropertyHistoryInput = Array.isArray(candidate.ownedPropertyHistory)
+      ? candidate.ownedPropertyHistory.filter((id): id is string => typeof id === 'string')
+      : [];
+    const ownedPropertyHistory = appendUniquePropertyHistory(
+      sanitizedPropertyHistoryInput,
+      ...rawOwnedProperties
+        .map((p) => (p && typeof p.propertyId === 'string' ? p.propertyId : ''))
+        .filter((id) => id.length > 0),
+    );
+
     const draftNormalized: GameState = {
       schemaVersion: SAVE_SCHEMA_VERSION,
       profile: {
@@ -1399,7 +1430,9 @@ export function migrateRawGameState(
       selectedCardId: normalizeSelectedCardId(candidate.selectedCardId),
       market,
       stockHoldings: Array.isArray(candidate.stockHoldings) ? candidate.stockHoldings : [],
-      ownedProperties: Array.isArray(candidate.ownedProperties) ? candidate.ownedProperties : [],
+      ownedProperties: rawOwnedProperties,
+      ownedSectorHistory,
+      ownedPropertyHistory,
       cryptoHoldings: Array.isArray(candidate.cryptoHoldings) ? candidate.cryptoHoldings : [],
       economy: {
         ...candidate.economy,

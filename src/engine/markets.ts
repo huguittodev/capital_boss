@@ -21,6 +21,7 @@ import {
   toMoneyString,
   type MoneyString,
 } from './money';
+import { appendUniquePropertyHistory } from './ownershipHistory';
 import { nextFloat, type SeededRngState } from './prng';
 import {
   createSequencedTransaction,
@@ -728,6 +729,7 @@ export function buyRealEstateProperty(
       ...state,
       profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       ownedProperties: [...state.ownedProperties, property],
+      ownedPropertyHistory: appendUniquePropertyHistory(state.ownedPropertyHistory, spec.id),
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
@@ -821,6 +823,10 @@ export function sellRealEstateProperty(
       ...state,
       profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       ownedProperties: state.ownedProperties.filter((p) => p.propertyId !== propertyId),
+      ownedPropertyHistory: appendUniquePropertyHistory(
+        state.ownedPropertyHistory,
+        existing.propertyId,
+      ),
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };

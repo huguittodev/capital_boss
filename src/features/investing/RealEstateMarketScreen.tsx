@@ -57,20 +57,42 @@ const PropertyBuyButton = memo(function PropertyBuyButton({
   );
 });
 
+const PropertyNewBadge = memo(function PropertyNewBadge({
+  price,
+}: {
+  readonly price: MoneyString;
+}) {
+  const { t } = useTranslation();
+  const canAfford = useCanAfford(price);
+  if (!canAfford) return null;
+  return (
+    <View style={styles.newCardBadge}>
+      <Text style={styles.newCardBadgeText} numberOfLines={1}>
+        {t('common.newBadge')}
+      </Text>
+    </View>
+  );
+});
+
 const PropertyMarketCard = memo(function PropertyMarketCard({
   spec,
   isOwned,
+  previouslyOwned,
   onBuy,
 }: {
   readonly spec: RealEstateSpec;
   readonly isOwned: boolean;
+  readonly previouslyOwned: boolean;
   readonly onBuy: (id: string) => void;
 }) {
   const { t, i18n } = useTranslation();
 
   return (
     <View style={styles.card}>
-      <StableImage source={getPropertyPhoto(spec.id)} style={styles.photo} />
+      <View style={styles.photoWrap}>
+        <StableImage source={getPropertyPhoto(spec.id)} style={styles.photo} />
+        {!isOwned && !previouslyOwned ? <PropertyNewBadge price={spec.price} /> : null}
+      </View>
 
       <View style={styles.cardBody}>
         <View style={styles.cardLeft}>
@@ -106,11 +128,16 @@ export function RealEstateMarketScreen() {
   const [sortMode, setSortMode] = useState<PropertySortMode>('cheap_first');
 
   const ownedProperties = useGameStore((s) => s.gameState.ownedProperties);
+  const ownedPropertyHistory = useGameStore((s) => s.gameState.ownedPropertyHistory);
   const buyRealEstateProperty = useGameStore((s) => s.buyRealEstateProperty);
 
   const ownedSet = useMemo(
     () => new Set(ownedProperties.map((p) => p.propertyId)),
     [ownedProperties],
+  );
+  const historySet = useMemo(
+    () => new Set(ownedPropertyHistory ?? []),
+    [ownedPropertyHistory],
   );
 
   const sortedCatalog = useMemo(() => {
@@ -132,9 +159,14 @@ export function RealEstateMarketScreen() {
 
   const renderItem = useCallback(
     ({ item }: { readonly item: RealEstateSpec }) => (
-      <PropertyMarketCard spec={item} isOwned={ownedSet.has(item.id)} onBuy={handleBuyProperty} />
+      <PropertyMarketCard
+        spec={item}
+        isOwned={ownedSet.has(item.id)}
+        previouslyOwned={historySet.has(item.id)}
+        onBuy={handleBuyProperty}
+      />
     ),
-    [handleBuyProperty, ownedSet],
+    [handleBuyProperty, historySet, ownedSet],
   );
 
   return (
@@ -245,10 +277,29 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     overflow: 'hidden',
   },
+  photoWrap: {
+    position: 'relative',
+  },
   photo: {
     width: '100%',
     height: 205,
     backgroundColor: colors.surfaceElevated,
+  },
+  newCardBadge: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    backgroundColor: colors.primary,
+    borderRadius: radii.xs,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    zIndex: 2,
+  },
+  newCardBadgeText: {
+    ...typography.caption,
+    fontSize: 11,
+    color: colors.textOnPrimary,
+    fontFamily: fontFamilies.bold,
   },
   cardBody: {
     flexDirection: 'row',

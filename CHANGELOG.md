@@ -4,6 +4,28 @@ All notable changes to **Capital Boss** (`com.capitalboss.app`) are documented i
 
 ---
 
+## [Unreleased — Phase 1.6.1 / Target 1.0.4]
+
+### Technical Fixes, Clock Consistency & Business Discovery UX
+- **Clock Consistency (`BusinessDetailScreen.tsx`, `BusinessesScreen.tsx`):**
+  - Replaced stale macroeconomic cycle anchor reads (`economy.lastUpdatedAtMs`, which rotates every 5 minutes) with the authoritative settled simulation timestamp (`lastTickAtMs`) across business revenue, net profit, active income boosts, pending upgrade countdowns, and actionable notifications.
+  - Removed the redundant local `Date.now()` `setInterval` inside `BusinessDetailScreen.tsx`, ensuring a single centralized simulation loop and strict consistency with `sessionClock.nowMs()`.
+- **Game Studio Publication UX (`src/engine/sectors/gameStudio.ts`, `src/stores/useGameStore.ts`, `GameStudioSectorView.tsx`):**
+  - Added `releaseGameProjectDetailed` (keeping `releaseGameProject(): boolean` intact for backward compatibility) returning exact committed launch data (`game`, `payout`, `fansGained`, `franchiseCreated`) and structured failure reasons.
+  - Automatically selects the newly published game by its stable ID, adds synchronous double-tap guarding alongside atomic engine validation, displays immediate localized launch success and failure feedback (`en.json`, `es.json`), and ensures `Patch`, `Boost`, and `DLC` immediately reflect updated hourly revenue.
+  - Added optional `PublishedGame.launchPayout` to separate launch revenue, accumulated catalog royalties (`totalRevenueEarned`), and combined total revenue without altering accounting formulas, fan calculations, or fabricating historical payouts for legacy games.
+- **Persistent Ownership History & Discovery Badge UX (`src/engine/ownershipHistory.ts`, `src/engine/selectors.ts`, `NewBusinessScreen.tsx`, `RealEstateMarketScreen.tsx`, `src/app/(tabs)/_layout.tsx`):**
+  - Introduced idempotent `ownedSectorHistory` and `ownedPropertyHistory` tracking (completely independent of `playGamesSync`) updated only on successful acquisitions/sales across `buyBusiness`, `sellBusiness`, `executeBusinessMerger`, `buyRealEstateProperty`, and `sellRealEstateProperty`.
+  - Displayed specific `"New"` / `"Nuevo"` badges on eligible business sector cards and real estate property cards using memoized affordability checks, and updated the Businesses tab badge (`resolveBusinessesTabBadge`) so actionable upgrade counts are never hidden by discovery badges (pairing counts with a non-obstructive discovery dot when both apply).
+- **Save Schema Migration (`SAVE_SCHEMA_VERSION = 16`):**
+  - Lossless `v15 → v16` migration sanitizing malformed/duplicate history entries and honestly seeding `ownedSectorHistory` / `ownedPropertyHistory` strictly from currently owned businesses and properties while preserving all balances, assets, investments, auction inventory, published games, achievements, RNG streams, and `playGamesSync` account ownership & sync records.
+  - **Known Limitation (Legacy Saves):** Historical ownership of businesses and properties sold *prior* to `v16` cannot always be reconstructed accurately from `v15` saves (not fabricated); such items may display `"New"` once until reacquired.
+- **Economic & Protected Systems Preservation:** Zero changes to economic balance formulas, prices, yields, payouts, achievements, Google Play Games native/auth/sync integration, AdMob/UMP, Supabase, MCP configuration, app version (`1.0.3`), or Android `versionCode`.
+- **Deferred Roadmap & Phase 1.6.2 Dependencies:** Auction economy rebalance (Phase 1.6.2), stock/crypto multi-regime redesign (Phase 1.6.3), real estate UX/balance improvements (Phase 1.6.4), and focused Game Studio creative redesign (Phase 1.6.5) remain deferred and cleanly decoupled from this checkpoint.
+- **Physical Verification Status:** Automated engine/store/migration tests (258/258 across 44 suites) do not replace physical Android UI testing. Physical Android verification remains **pending** for the consolidated `v1.0.4` preview build across: (A) Game Studio publication/live-ops, (B) other business upgrade countdowns/boosts/badges, (C) business/property `"New"` discovery persistence, and (D) `v15 → v16` save/GPGS/EN-ES compatibility.
+
+---
+
 ## [1.0.3] - 2026-12-27
 
 ### Google Play Games Services v2 & Offline-First Achievement Sync

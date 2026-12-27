@@ -822,6 +822,8 @@ export function releaseGameProject(
 ): EngineResult<{
   readonly game: PublishedGame;
   readonly payout: MoneyString;
+  readonly fansGained: number;
+  readonly franchiseCreated: boolean;
   readonly transaction: TransactionRecord;
 }> {
   const current = state.businesses.find((b) => b.id === businessId);
@@ -984,6 +986,7 @@ export function releaseGameProject(
     franchiseName: resolvedFranchiseName,
     installmentNumber,
     totalRevenueEarned: ZERO_MONEY,
+    launchPayout: payout,
     revenueCarry: '0',
     salesCurveHistory: [peakHourlyRoyalty],
     releasedAtMs: nowMs,
@@ -1024,10 +1027,14 @@ export function releaseGameProject(
     publishedGame.id,
   );
 
+  const franchiseCreated = !existingFranchise && resolvedFranchiseId !== null;
+
   return {
     ok: true,
     game: publishedGame,
     payout,
+    fansGained,
+    franchiseCreated,
     transaction,
     state: {
       ...state,

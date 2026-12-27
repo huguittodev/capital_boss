@@ -16,6 +16,7 @@ import { detachBusinessFromCorporateStructures } from './corporateGroup';
 import { createInitialDailyContractsState } from './dailyContracts';
 import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState } from './markets';
+import { appendUniqueSectorHistory } from './ownershipHistory';
 import {
   ZERO_MONEY,
   addMoney,
@@ -101,6 +102,8 @@ export function createInitialGameState(
     market: initialMarket,
     stockHoldings: [],
     ownedProperties: [],
+    ownedSectorHistory: [],
+    ownedPropertyHistory: [],
     cryptoHoldings: [],
     economy: {
       cyclePhase: 'recovery',
@@ -301,6 +304,7 @@ export function buyBusiness(
         nextTxSeq,
       },
       businesses: [...syncedState.businesses, newBusiness],
+      ownedSectorHistory: appendUniqueSectorHistory(syncedState.ownedSectorHistory, sectorId),
       ...withDomainRng(syncedState, 'gameplay', rngAfterId),
       lastTickAtMs: Math.max(syncedState.lastTickAtMs, nowMs),
     },
@@ -678,6 +682,7 @@ export function sellBusiness(
       ...state,
       profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: state.businesses.filter((b) => b.id !== businessId),
+      ownedSectorHistory: appendUniqueSectorHistory(state.ownedSectorHistory, current.sectorId),
       holdings: detached.holdings,
       ecosystemLinks: detached.ecosystemLinks,
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),

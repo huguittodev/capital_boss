@@ -183,6 +183,7 @@ import {
   type NeobankProductId,
   type OfflineSettlementSummary,
   type PropertyBlueprintId,
+  type PublishedGame,
   type SaasB2bContractId,
   type SaasCeoStrategyId,
   type SaasExecutiveRole,
@@ -227,6 +228,19 @@ const DEFAULT_PREFERENCES: Required<UserPreferences> = {
   feedbackNextPromptAtMs: 0,
   feedbackActivePlayMs: 0,
 };
+
+export type GameReleaseActionResult =
+  | {
+      readonly ok: true;
+      readonly game: PublishedGame;
+      readonly payout: MoneyString;
+      readonly fansGained: number;
+      readonly franchiseCreated: boolean;
+    }
+  | {
+      readonly ok: false;
+      readonly reason: EngineFailureReason;
+    };
 
 export type AchievementToastItem =
   | {
@@ -300,6 +314,7 @@ interface GameStoreState {
     franchiseId?: string | null,
   ) => boolean;
   releaseGameProject: (businessId: string) => boolean;
+  releaseGameProjectDetailed: (businessId: string) => GameReleaseActionResult;
   patchPublishedGame: (businessId: string, gameId: string) => boolean;
   boostPublishedGame: (businessId: string, gameId: string) => boolean;
   releaseGameDlc: (businessId: string, gameId: string) => boolean;
@@ -1228,10 +1243,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         { metric: 'sector_projects_launched', metricDelta: 1, counter: 'projectsCompletedOrLaunched', counterDelta: 1 },
       ),
 
-    releaseGameProject: (businessId) => {
+    releaseGameProjectDetailed: (businessId) => {
       const res = engineReleaseGameProject(get().gameState, businessId, sessionClock.nowMs());
       const isExcellent = res.ok && res.game.score >= GAME_STUDIO_EXCELLENT_SCORE;
-      return commitEngineAction(res, 'product_launch', {
+      const ok = commitEngineAction(res, 'product_launch', {
         metric: 'sector_projects_launched',
         metricDelta: 1,
         extraCounters: {
@@ -1239,7 +1254,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           ...(isExcellent ? { excellentGamesReleased: 1 } : {}),
         },
       });
+      if (!ok || !res.ok) {
+        return {
+          ok: false,
+          reason: res.ok ? 'invalid_action' : res.reason,
+        };
+      }
+      return {
+        ok: true,
+        game: res.game,
+        payout: res.payout,
+        fansGained: res.fansGained,
+        franchiseCreated: res.franchiseCreated,
+      };
     },
+
+    releaseGameProject: (businessId) => get().releaseGameProjectDetailed(businessId).ok,
 
     patchPublishedGame: (businessId, gameId) =>
       commitEngineAction(

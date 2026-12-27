@@ -1,13 +1,15 @@
 import { CheckCircle2, Minus, Plus, Sparkles, TrendingUp, X } from '@/components/icons';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { GAME_STUDIO_CONFIG } from '@/config/businesses';
 import {
+  addMoney,
   getGamePostLaunchCosts,
   getGameStudioMetrics,
   gteMoney,
+  type EngineFailureReason,
   type GameFocusId,
   type GameGenreId,
   type GameScopeId,
@@ -24,6 +26,24 @@ import type { SectorDetailViewProps } from './types';
 type StudioTab = 'live' | 'create' | 'studio';
 const STUDIO_TABS: readonly StudioTab[] = ['live', 'create', 'studio'];
 
+type ReleaseFeedbackState =
+  | {
+      readonly kind: 'success';
+      readonly gameId: string;
+      readonly title: string;
+      readonly score: number;
+      readonly payout: string;
+      readonly copiesSold: number;
+      readonly fansGained: number;
+      readonly peakHourlyRoyalty: string;
+      readonly franchiseCreated: boolean;
+      readonly franchiseName: string | null;
+    }
+  | {
+      readonly kind: 'error';
+      readonly reason: EngineFailureReason;
+    };
+
 export function GameStudioSectorView({
   business,
   balance,
@@ -39,7 +59,7 @@ export function GameStudioSectorView({
   const hireGameStudioStaff = useGameStore((s) => s.hireGameStudioStaff);
   const fireGameStudioStaff = useGameStore((s) => s.fireGameStudioStaff);
   const startGameProject = useGameStore((s) => s.startGameProject);
-  const releaseGameProject = useGameStore((s) => s.releaseGameProject);
+  const releaseGameProjectDetailed = useGameStore((s) => s.releaseGameProjectDetailed);
   const patchPublishedGame = useGameStore((s) => s.patchPublishedGame);
   const boostPublishedGame = useGameStore((s) => s.boostPublishedGame);
   const releaseGameDlc = useGameStore((s) => s.releaseGameDlc);
@@ -53,6 +73,8 @@ export function GameStudioSectorView({
   const [selectedFocus, setSelectedFocus] = useState<GameFocusId>('story');
   const [selectedFranchiseId, setSelectedFranchiseId] = useState<string | null>(null);
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
+  const [releaseFeedback, setReleaseFeedback] = useState<ReleaseFeedbackState | null>(null);
+  const isReleasingRef = useRef(false);
 
   const studio = business.gameStudioState;
   if (!studio) return null;
@@ -96,9 +118,46 @@ export function GameStudioSectorView({
     );
     if (ok) {
       setGameTitle('');
+      setReleaseFeedback(null);
       setTab('live');
     }
   };
+
+  const handleReleaseGame = () => {
+    if (isReleasingRef.current) return;
+    isReleasingRef.current = true;
+    try {
+      const res = releaseGameProjectDetailed(business.id);
+      if (res.ok) {
+        setSelectedGameId(res.game.id);
+        setReleaseFeedback({
+          kind: 'success',
+          gameId: res.game.id,
+          title: res.game.title,
+          score: res.game.score,
+          payout: res.payout,
+          copiesSold: res.game.copiesSold,
+          fansGained: res.fansGained,
+          peakHourlyRoyalty: res.game.peakHourlyRoyalty,
+          franchiseCreated: res.franchiseCreated,
+          franchiseName: res.game.franchiseName,
+        });
+      } else {
+        setReleaseFeedback({ kind: 'error', reason: res.reason });
+      }
+    } finally {
+      isReleasingRef.current = false;
+    }
+  };
+
+  const releaseErrorKey =
+    releaseFeedback?.kind === 'error'
+      ? releaseFeedback.reason === 'project_not_ready'
+        ? 'businesses.detail.releaseErrorNotReady'
+        : releaseFeedback.reason === 'invalid_action'
+          ? 'businesses.detail.releaseErrorInvalid'
+          : 'businesses.detail.releaseErrorGeneric'
+      : null;
 
   return (
     <>
@@ -128,6 +187,76 @@ export function GameStudioSectorView({
 
       {tab === 'live' ? (
         <>
+          {releaseFeedback?.kind === 'success' ? (
+            <View style={styles.activeProjectCard}>
+              <View style={styles.rowBetween}>
+                <View style={styles.headerTitleRow}>
+                  <CheckCircle2 size={18} color={colors.successAccent} />
+                  <Text
+                    style={[styles.cardTitle, styles.flexTitle]}
+                    numberOfLines={2}
+                  >
+                    {t('businesses.detail.launchSuccessTitle', {
+                      title: releaseFeedback.title,
+                    })}
+                  </Text>
+                </View>
+                <Pressable onPress={() => setReleaseFeedback(null)} hitSlop={8}>
+                  <X size={18} color={colors.textSecondary} />
+                </Pressable>
+              </View>
+              <Text style={styles.emeraldCaption}>
+                {t('businesses.detail.launchPayoutStat', {
+                  amount: formatMoney(releaseFeedback.payout, i18n.language, { compact: true }),
+                })}
+              </Text>
+              <Text style={styles.mutedText}>
+                {t('businesses.detail.launchRoyaltyStat', {
+                  amount: formatMoney(releaseFeedback.peakHourlyRoyalty, i18n.language, {
+                    compact: true,
+                  }),
+                })}
+              </Text>
+              <Text style={styles.mutedText}>
+                {t('businesses.detail.launchCopiesStat', {
+                  copies: releaseFeedback.copiesSold.toLocaleString(i18n.language),
+                  score: releaseFeedback.score.toFixed(1),
+                })}
+              </Text>
+              <Text style={styles.mutedText}>
+                {t('businesses.detail.launchFansStat', {
+                  fans: releaseFeedback.fansGained.toLocaleString(i18n.language),
+                })}
+              </Text>
+              {releaseFeedback.franchiseCreated && releaseFeedback.franchiseName ? (
+                <Text style={styles.emeraldCaption}>
+                  {t('businesses.detail.launchFranchiseCreated', {
+                    name: releaseFeedback.franchiseName,
+                  })}
+                </Text>
+              ) : null}
+              <Pressable
+                onPress={() => setReleaseFeedback(null)}
+                style={styles.smallSecondaryBtn}
+              >
+                <Text style={styles.smallSecondaryText}>
+                  {t('businesses.detail.dismissNoticeBtn')}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {releaseFeedback?.kind === 'error' && releaseErrorKey ? (
+            <View style={styles.elevatedCard}>
+              <View style={styles.rowBetween}>
+                <Text style={[styles.dangerCaption, styles.flexTitle]}>{t(releaseErrorKey)}</Text>
+                <Pressable onPress={() => setReleaseFeedback(null)} hitSlop={8}>
+                  <X size={16} color={colors.textSecondary} />
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+
           {digest ? (
             <View style={styles.activeProjectCard}>
               <View style={styles.rowBetween}>
@@ -210,7 +339,7 @@ export function GameStudioSectorView({
                   {t(`businesses.detail.gameGenres.${active.genre}`)})
                 </Text>
                 {readyToRelease ? (
-                  <Pressable onPress={() => releaseGameProject(business.id)} style={styles.claimBtn}>
+                  <Pressable onPress={handleReleaseGame} style={styles.claimBtn}>
                     <CheckCircle2 size={18} color="#FFFFFF" />
                     <Text style={styles.claimBtnText}>
                       {t('businesses.detail.releaseGameBtn')}
@@ -689,11 +818,30 @@ function LiveGameSpotlightCard({
           })}
         </Text>
         <Text style={styles.mutedText}>
-          {t('businesses.detail.totalRevLabel', {
+          {t('businesses.detail.catalogRoyaltiesLabel', {
             amount: formatMoney(game.totalRevenueEarned, locale, { compact: true }),
           })}
         </Text>
       </View>
+
+      {game.launchPayout !== undefined ? (
+        <View style={styles.rowBetween}>
+          <Text style={styles.mutedText}>
+            {t('businesses.detail.launchRevenueLabel', {
+              amount: formatMoney(game.launchPayout, locale, { compact: true }),
+            })}
+          </Text>
+          <Text style={styles.emeraldCaption}>
+            {t('businesses.detail.totalRevenueCombinedLabel', {
+              amount: formatMoney(
+                addMoney(game.launchPayout, game.totalRevenueEarned),
+                locale,
+                { compact: true },
+              ),
+            })}
+          </Text>
+        </View>
+      ) : null}
 
       <GameSalesCurveChart
         history={game.salesCurveHistory}

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
@@ -20,7 +20,8 @@ import {
   type ActiveBusinessSectorId,
   type BusinessCategoryMeta,
 } from '@/config/businesses';
-import { gteMoney } from '@/engine';
+import { findEmpireRankSpec } from '@/config/ranks';
+import { getEligibleNewBusinessSectorIds, gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatMoney } from '@/utils/format';
@@ -31,10 +32,26 @@ export function NewBusinessScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const balance = useGameStore((s) => s.gameState.profile.balance);
+  const businesses = useGameStore((s) => s.gameState.businesses);
+  const empireProgression = useGameStore((s) => s.gameState.empireProgression);
+  const ownedSectorHistory = useGameStore((s) => s.gameState.ownedSectorHistory);
   const buyBusiness = useGameStore((s) => s.buyBusiness);
 
   const [confirmSector, setConfirmSector] = useState<ActiveBusinessSectorId | null>(null);
   const [companyName, setCompanyName] = useState('');
+
+  const eligibleNewSet = useMemo(() => {
+    const rankSlots = empireProgression
+      ? Math.max(
+          findEmpireRankSpec(empireProgression.unlockedRankId).maxBusinessSlots,
+          empireProgression.preservedSlotCapacity,
+        )
+      : findEmpireRankSpec('entrepreneur').maxBusinessSlots;
+    const maxSlots = Math.max(rankSlots, businesses.length);
+    return new Set(
+      getEligibleNewBusinessSectorIds(businesses, balance, maxSlots, ownedSectorHistory),
+    );
+  }, [businesses, balance, empireProgression, ownedSectorHistory]);
 
   const handleCategorySelect = (cat: BusinessCategoryMeta) => {
     setConfirmSector(cat.sectorId);
@@ -62,36 +79,46 @@ export function NewBusinessScreen() {
         <PageHeader title={t('businesses.chooseCategory')} />
 
         <View style={styles.grid}>
-          {BUSINESS_CATEGORIES.map((cat) => (
-            <Pressable
-              key={cat.sectorId}
-              onPress={() => handleCategorySelect(cat)}
-              style={({ pressed }) => [styles.gridCard, pressed && styles.pressed]}
-            >
-              <SectorBadgeIcon sectorId={cat.sectorId} size={26} circleSize={52} />
+          {BUSINESS_CATEGORIES.map((cat) => {
+            const isNew = eligibleNewSet.has(cat.sectorId);
+            return (
+              <Pressable
+                key={cat.sectorId}
+                onPress={() => handleCategorySelect(cat)}
+                style={({ pressed }) => [styles.gridCard, pressed && styles.pressed]}
+              >
+                {isNew ? (
+                  <View style={styles.newCardBadge}>
+                    <Text style={styles.newCardBadgeText} numberOfLines={1}>
+                      {t('common.newBadge')}
+                    </Text>
+                  </View>
+                ) : null}
+                <SectorBadgeIcon sectorId={cat.sectorId} size={26} circleSize={52} />
 
-              <View style={styles.gridCardBody}>
-                <Text
-                  style={styles.gridTitle}
-                  numberOfLines={2}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.82}
-                >
-                  {t(cat.nameKey)}
-                </Text>
-                <Text
-                  style={styles.gridPrice}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.82}
-                >
-                  {t('businesses.fromPrice', {
-                    price: formatMoney(cat.fromCost, i18n.language, { compact: true }),
-                  })}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
+                <View style={styles.gridCardBody}>
+                  <Text
+                    style={styles.gridTitle}
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
+                    {t(cat.nameKey)}
+                  </Text>
+                  <Text
+                    style={styles.gridPrice}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
+                    {t('businesses.fromPrice', {
+                      price: formatMoney(cat.fromCost, i18n.language, { compact: true }),
+                    })}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
       </ScreenContainer>
 
@@ -209,6 +236,23 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     justifyContent: 'space-between',
     gap: spacing.lg,
+    position: 'relative',
+  },
+  newCardBadge: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    backgroundColor: colors.primary,
+    borderRadius: radii.xs,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    zIndex: 2,
+  },
+  newCardBadgeText: {
+    ...typography.caption,
+    fontSize: 10.5,
+    color: colors.textOnPrimary,
+    fontFamily: fontFamilies.bold,
   },
   gridCardBody: {
     gap: 4,
