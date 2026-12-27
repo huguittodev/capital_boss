@@ -1,5 +1,5 @@
 import { toAssetPriceString, toDecimal, toMoneyString, type MoneyString } from '@/engine';
-import { formatInteger } from '@/utils/format';
+import { formatInteger, formatPercent } from '@/utils/format';
 
 export interface PriceDeltaInfo {
   readonly isUp: boolean;
@@ -13,6 +13,7 @@ export interface PriceDeltaInfo {
 export function getPriceDeltaInfo(
   currentPrice: MoneyString,
   previousPrice: MoneyString,
+  language: string = 'en',
 ): PriceDeltaInfo {
   const curDec = toDecimal(currentPrice);
   const prevDec = toDecimal(previousPrice);
@@ -28,7 +29,7 @@ export function getPriceDeltaInfo(
     isUp,
     isFlat,
     absDeltaMoney: toAssetPriceString(absDec),
-    pctText: `${pct.toFixed(2)} %`,
+    pctText: formatPercent(pct, language, { decimals: 2 }),
     signChar: isUp ? '+' : '-',
     arrowChar: isUp ? '▲' : '▼',
   };
@@ -37,6 +38,7 @@ export function getPriceDeltaInfo(
 export function getHoldingDeltaInfo(
   currentValue: MoneyString,
   costBasis: MoneyString,
+  language: string = 'en',
 ): PriceDeltaInfo {
   const curDec = toDecimal(currentValue);
   const basisDec = toDecimal(costBasis);
@@ -52,7 +54,7 @@ export function getHoldingDeltaInfo(
     isUp,
     isFlat,
     absDeltaMoney: toMoneyString(absDec),
-    pctText: `${pct.toFixed(2)} %`,
+    pctText: formatPercent(pct, language, { decimals: 2 }),
     signChar: isUp ? '+' : '-',
     arrowChar: isUp ? '▲' : '▼',
   };

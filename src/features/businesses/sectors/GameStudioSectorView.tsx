@@ -16,7 +16,7 @@ import {
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors } from '@/theme';
-import { formatDuration, formatMoney } from '@/utils/format';
+import { formatDecimalNumber, formatDuration, formatInteger, formatMoney } from '@/utils/format';
 
 import { GameSalesCurveChart } from '../components/GameSalesCurveChart';
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
@@ -219,13 +219,13 @@ export function GameStudioSectorView({
               </Text>
               <Text style={styles.mutedText}>
                 {t('businesses.detail.launchCopiesStat', {
-                  copies: releaseFeedback.copiesSold.toLocaleString(i18n.language),
-                  score: releaseFeedback.score.toFixed(1),
+                  copies: formatInteger(releaseFeedback.copiesSold, i18n.language),
+                  score: formatDecimalNumber(releaseFeedback.score, i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
                 })}
               </Text>
               <Text style={styles.mutedText}>
                 {t('businesses.detail.launchFansStat', {
-                  fans: releaseFeedback.fansGained.toLocaleString(i18n.language),
+                  fans: formatInteger(releaseFeedback.fansGained, i18n.language),
                 })}
               </Text>
               {releaseFeedback.franchiseCreated && releaseFeedback.franchiseName ? (
@@ -285,14 +285,14 @@ export function GameStudioSectorView({
               {digest.copiesSoldDelta > 0 ? (
                 <Text style={styles.mutedText}>
                   {t('businesses.detail.offlineDigestCopies', {
-                    count: digest.copiesSoldDelta.toLocaleString(i18n.language),
+                    count: formatInteger(digest.copiesSoldDelta, i18n.language),
                   })}
                 </Text>
               ) : null}
               {(digest.fansGainedDelta ?? 0) > 0 ? (
                 <Text style={styles.mutedText}>
                   {t('businesses.detail.offlineDigestFans', {
-                    count: (digest.fansGainedDelta ?? 0).toLocaleString(i18n.language),
+                    count: formatInteger(digest.fansGainedDelta ?? 0, i18n.language),
                   })}
                 </Text>
               ) : null}
@@ -328,7 +328,7 @@ export function GameStudioSectorView({
               </Text>
               <Text style={[styles.emeraldCaption, styles.noShrink]}>
                 {t('businesses.detail.fanbaseLabel', {
-                  count: studio.fanbase.toLocaleString(i18n.language),
+                  count: formatInteger(studio.fanbase, i18n.language),
                 })}
               </Text>
             </View>
@@ -348,7 +348,7 @@ export function GameStudioSectorView({
                 ) : (
                   <Text style={styles.countdownText}>
                     {t('businesses.detail.timeRemaining', {
-                      duration: formatDuration(remainingMs),
+                      duration: formatDuration(remainingMs, i18n.language),
                     })}
                   </Text>
                 )}
@@ -556,7 +556,7 @@ export function GameStudioSectorView({
                     devs: scopeSpec.minDevs,
                     artists: scopeSpec.minArtists,
                     engine: scopeSpec.minEngineLevel,
-                    duration: formatDuration(scopeSpec.durationSeconds * 1000),
+                    duration: formatDuration(scopeSpec.durationSeconds * 1000, i18n.language),
                   })}
                 </Text>
 
@@ -605,7 +605,7 @@ export function GameStudioSectorView({
               </Text>
               <Text style={[styles.emeraldCaption, styles.noShrink]}>
                 {t('businesses.detail.fanbaseLabel', {
-                  count: studio.fanbase.toLocaleString(i18n.language),
+                  count: formatInteger(studio.fanbase, i18n.language),
                 })}
               </Text>
             </View>
@@ -698,7 +698,7 @@ export function GameStudioSectorView({
                       {t('businesses.detail.franchiseLine', {
                         level: fr.reputationLevel,
                         count: fr.installments,
-                        copies: fr.totalCopiesSold.toLocaleString(i18n.language),
+                        copies: formatInteger(fr.totalCopiesSold, i18n.language),
                       })}
                     </Text>
                   </View>
@@ -725,8 +725,8 @@ export function GameStudioSectorView({
                     </Text>
                     <Text style={styles.mutedText} numberOfLines={1}>
                       {t('businesses.detail.copiesSold', {
-                        copies: game.copiesSold.toLocaleString(i18n.language),
-                        score: game.score.toFixed(1),
+                        copies: formatInteger(game.copiesSold, i18n.language),
+                        score: formatDecimalNumber(game.score, i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
                       })}
                     </Text>
                   </View>
@@ -792,8 +792,8 @@ function LiveGameSpotlightCard({
         </Text>
         <Text style={styles.mutedText} numberOfLines={2}>
           {t('businesses.detail.copiesSold', {
-            copies: game.copiesSold.toLocaleString(locale),
-            score: game.score.toFixed(1),
+            copies: formatInteger(game.copiesSold, locale),
+            score: formatDecimalNumber(game.score, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
           })}
         </Text>
       </View>
@@ -856,7 +856,7 @@ function LiveGameSpotlightCard({
         <Text style={styles.mutedText}>
           {nextReview
             ? t('businesses.detail.reviewsPending', {
-                duration: formatDuration(Math.max(0, nextReview.revealsAtMs - nowMs)),
+                duration: formatDuration(Math.max(0, nextReview.revealsAtMs - nowMs), locale),
               })
             : t('businesses.detail.noRevealedReviews')}
         </Text>
@@ -871,7 +871,7 @@ function LiveGameSpotlightCard({
                 {t(rev.quoteKey)}
               </Text>
             </View>
-            <Text style={[styles.emeraldCaption, styles.noShrink]}>★ {rev.score.toFixed(1)}</Text>
+            <Text style={[styles.emeraldCaption, styles.noShrink]}>★ {formatDecimalNumber(rev.score, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</Text>
           </View>
         ))
       )}
@@ -899,7 +899,7 @@ function LiveGameSpotlightCard({
           <View style={styles.unlockedPill}>
             <Text style={styles.unlockedPillText}>
               {t('businesses.detail.boostActiveTag', {
-                duration: formatDuration(boostRemainingMs),
+                duration: formatDuration(boostRemainingMs, locale),
               })}
             </Text>
           </View>

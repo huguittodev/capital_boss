@@ -28,7 +28,7 @@ import {
 import { useFinancialMarketUiStore } from '@/stores/useFinancialMarketUiStore';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, opacities, radii, spacing, typography } from '@/theme';
-import { formatAssetPrice, formatMoney } from '@/utils/format';
+import { formatAssetPrice, formatMoney, formatPercent } from '@/utils/format';
 import { useSafeTopInset } from '@/utils/safeArea';
 
 import { AssetTradeView, type QuickPresetChip } from './AssetTradeView';
@@ -149,7 +149,7 @@ export function CryptoDetailScreen() {
     const effectiveSellQtyStr = isFullExit ? heldTrimmed : qtyStrForQuote;
     const buyQuote = quoteCryptoBuy(priceState.currentPrice, qtyStrForQuote);
     const sellQuote = quoteCryptoSell(priceState.currentPrice, effectiveSellQtyStr);
-    const feePctText = (Number(buyQuote.feeRate) * 100).toFixed(2);
+    const feePctText = formatPercent(Number(buyQuote.feeRate) * 100, i18n.language, { decimals: 2 }).replace(/%$/, '');
     const subtotalMoney = isBuy ? buyQuote.grossAmount : sellQuote.grossProceeds;
     const feeMoney = isBuy ? buyQuote.fee : sellQuote.fee;
     const summaryMoney = isBuy ? buyQuote.totalCost : sellQuote.netProceeds;
@@ -312,7 +312,7 @@ export function CryptoDetailScreen() {
       ? toMoneyString(heldDec.times(toDecimal(priceState.currentPrice)))
       : ZERO_MONEY;
   const deltaInfo = holding && hasHolding
-    ? getHoldingDeltaInfo(positionValue, holding.totalCostBasis)
+    ? getHoldingDeltaInfo(positionValue, holding.totalCostBasis, i18n.language)
     : null;
 
   // Headline % matches selected chart timeframe honestly.
@@ -378,7 +378,7 @@ export function CryptoDetailScreen() {
         </Text>
         <Text style={[styles.heroDelta, changeUp ? styles.pos : styles.neg]}>
           {changeUp ? '▲ +' : '▼ -'}
-          {Math.abs(headerChange).toFixed(2)}%{headerPeriod ? ` (${headerPeriod})` : ''}
+          {formatPercent(Math.abs(headerChange), i18n.language, { decimals: 2 })}{headerPeriod ? ` (${headerPeriod})` : ''}
         </Text>
       </View>
 
@@ -539,7 +539,7 @@ export function CryptoDetailScreen() {
                 label={t('investing.stats.fromHigh')}
                 value={
                   indicators?.drawdownFromHighPct !== null && indicators?.drawdownFromHighPct !== undefined
-                    ? `${indicators.drawdownFromHighPct.toFixed(2)}%`
+                    ? formatPercent(indicators.drawdownFromHighPct, i18n.language, { decimals: 2 })
                     : '—'
                 }
               />
@@ -547,7 +547,7 @@ export function CryptoDetailScreen() {
                 label={t('investing.stats.fromLow')}
                 value={
                   indicators?.reboundFromLowPct !== null && indicators?.reboundFromLowPct !== undefined
-                    ? `+${indicators.reboundFromLowPct.toFixed(2)}%`
+                    ? formatPercent(indicators.reboundFromLowPct, i18n.language, { decimals: 2, showSign: true })
                     : '—'
                 }
               />
@@ -555,13 +555,13 @@ export function CryptoDetailScreen() {
                 label={t('investing.stats.volatility')}
                 value={
                   indicators?.observedVolatilityPct !== null && indicators?.observedVolatilityPct !== undefined
-                    ? `${indicators.observedVolatilityPct.toFixed(2)}%`
+                    ? formatPercent(indicators.observedVolatilityPct, i18n.language, { decimals: 2 })
                     : '—'
                 }
               />
               <StatCell
                 label={t('investing.stats.sideFee')}
-                value={`${(Number(indicators?.sideFeeRate ?? '0') * 100).toFixed(2)}%`}
+                value={formatPercent(Number(indicators?.sideFeeRate ?? '0') * 100, i18n.language, { decimals: 2 })}
               />
             </View>
             <Text style={styles.cryptoPrecisionNote}>{t('investing.stats.cryptoPrecisionNote')}</Text>
@@ -671,25 +671,31 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  splitBtnRow: { flexDirection: 'row', gap: spacing.sm },
+  splitBtnRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm },
   primarySplitBtn: {
     flex: 1,
+    minHeight: 46,
     backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingVertical: 13,
+    paddingHorizontal: spacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   softSplitBtn: {
     flex: 1,
+    minHeight: 46,
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
     borderColor: colors.borderStrong,
     borderRadius: radii.md,
     paddingVertical: 13,
+    paddingHorizontal: spacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  primaryBtnText: { ...typography.bodyMedium, fontFamily: fontFamilies.bold, color: colors.textOnPrimary },
-  softSplitBtnText: { ...typography.bodyMedium, fontFamily: fontFamilies.bold, color: colors.textPrimary },
+  primaryBtnText: { ...typography.bodyMedium, fontFamily: fontFamilies.bold, color: colors.textOnPrimary, textAlign: 'center' },
+  softSplitBtnText: { ...typography.bodyMedium, fontFamily: fontFamilies.bold, color: colors.textPrimary, textAlign: 'center' },
   accordionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -713,7 +719,7 @@ const styles = StyleSheet.create({
   },
   cardHeading: { ...typography.secondary, fontFamily: fontFamilies.bold, color: colors.textPrimary },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  statCell: { width: '47%', gap: 2 },
+  statCell: { flexBasis: '47%', flexGrow: 1, minWidth: 130, gap: 2 },
   statLabel: { ...typography.micro, color: colors.textMuted },
   statValue: { ...typography.secondary, fontFamily: fontFamilies.semibold, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   cryptoPrecisionNote: { ...typography.micro, color: colors.textMuted, lineHeight: 15 },

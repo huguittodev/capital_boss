@@ -15,7 +15,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatDuration } from '@/utils/format';
+import { formatDuration, formatPercent } from '@/utils/format';
 
 function formatMultiplierPct(mult: number): string {
   const delta = Math.round((mult - 1) * 100);
@@ -24,7 +24,7 @@ function formatMultiplierPct(mult: number): string {
 }
 
 export function NewspaperScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const economy = useGameStore((s) => s.gameState.economy);
   const newsFeed = useGameStore((s) => s.gameState.newsFeed);
@@ -97,7 +97,7 @@ export function NewspaperScreen() {
               adjustsFontSizeToFit
               minimumFontScale={0.78}
             >
-              {(economy.inflationRateAnnual * 100).toFixed(1)}%
+              {formatPercent(economy.inflationRateAnnual * 100, i18n.language, { decimals: 1 })}
             </Text>
           </View>
           <View style={styles.macroStatBox}>
@@ -108,7 +108,7 @@ export function NewspaperScreen() {
               adjustsFontSizeToFit
               minimumFontScale={0.78}
             >
-              {(economy.laborCostIndex * 100).toFixed(0)}%
+              {formatPercent(economy.laborCostIndex * 100, i18n.language, { decimals: 0 })}
             </Text>
           </View>
         </View>
@@ -206,7 +206,7 @@ export function NewspaperScreen() {
                   ) : null}
                 </View>
                 <Text style={styles.countdownText}>
-                  {t('newspaper.endsIn', { duration: formatDuration(remainingMs) })}
+                  {t('newspaper.endsIn', { duration: formatDuration(remainingMs, i18n.language) })}
                 </Text>
               </View>
             );

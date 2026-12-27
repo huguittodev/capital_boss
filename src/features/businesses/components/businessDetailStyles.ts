@@ -177,9 +177,12 @@ export const businessDetailStyles = StyleSheet.create({
   },
   tabPill: {
     flex: 1,
+    minHeight: 40,
     borderRadius: radii.md,
     paddingVertical: 10,
+    paddingHorizontal: 6,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   tabPillActive: {
     backgroundColor: colors.surfaceInteractive,

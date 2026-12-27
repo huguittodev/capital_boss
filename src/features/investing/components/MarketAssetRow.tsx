@@ -1,11 +1,11 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { BrandLogo } from '@/components/BrandLogo';
 import type { ObservableAssetViewModel } from '@/engine';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatAssetPrice } from '@/utils/format';
+import { formatAssetPrice, formatPercent, formatRatePerHour } from '@/utils/format';
 
 import { formatCryptoDisplayQuantity, formatIntegerCount } from '../marketFormatters';
 import { AssetSparkline } from './AssetSparkline';
@@ -27,6 +27,10 @@ function MarketAssetRowBase({
   showDrawdownInsteadOfPrimary = false,
 }: MarketAssetRowProps) {
   const { t } = useTranslation();
+  const { width: screenWidth } = useWindowDimensions();
+  const isCompactWidth = screenWidth <= 360;
+  const sparklineWidth = isCompactWidth ? 34 : 42;
+  const logoSize = isCompactWidth ? 36 : 38;
 
   const displayedPct =
     showDrawdownInsteadOfPrimary && item.drawdownFromHighPct !== null
@@ -34,6 +38,10 @@ function MarketAssetRowBase({
       : item.primaryChangePct;
   const isFlat = Math.abs(displayedPct) < 0.005;
   const isPositive = displayedPct >= 0;
+  const formattedPctAbs = formatPercent(Math.abs(displayedPct), language, { decimals: 2 });
+  const accessiblePct = isFlat
+    ? formattedPctAbs
+    : `${isPositive ? '+' : '-'}${formattedPctAbs}`;
   const periodText = showDrawdownInsteadOfPrimary
     ? item.coverageLabel === 'limited'
       ? ''
@@ -52,6 +60,11 @@ function MarketAssetRowBase({
           ? 'dividend_payer'
           : null;
 
+  const dividendRateText =
+    item.kind === 'stock' && item.dividendHourlyRate > 0
+      ? formatRatePerHour(item.dividendHourlyRate, language, 2)
+      : null;
+
   const ownedText = item.isOwned
     ? item.kind === 'stock'
       ? t('investing.stockDetail.sharesCount', {
@@ -65,30 +78,32 @@ function MarketAssetRowBase({
     <Pressable
       onPress={() => onPress(item)}
       accessibilityRole="button"
-      accessibilityLabel={`${item.name} (${item.symbol}), ${formatAssetPrice(item.currentPrice, language)}, ${isPositive ? '+' : '-'}${Math.abs(displayedPct).toFixed(2)}%`}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      accessibilityLabel={`${item.name} (${item.symbol}), ${formatAssetPrice(item.currentPrice, language)}, ${accessiblePct}`}
+      style={({ pressed }) => [
+        styles.row,
+        isCompactWidth && styles.rowCompact,
+        pressed && styles.rowPressed,
+      ]}
     >
       <BrandLogo
         id={item.assetId}
         kind={item.kind}
-        size={38}
+        size={logoSize}
         fallbackColor={item.accentColor}
         fallbackLabel={item.symbol}
       />
 
       <View style={styles.meta}>
-        <View style={styles.nameLine}>
-          <Text style={styles.name} numberOfLines={1}>
-            {item.name}
-          </Text>
+        <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">
+          {item.name}
+        </Text>
+        <View style={styles.subLine}>
           <Text style={styles.ticker} numberOfLines={1}>
             {item.symbol}
           </Text>
-        </View>
-        <View style={styles.subLine}>
           {ownedText ? (
             <Text style={styles.ownedText} numberOfLines={1}>
-              {ownedText}
+              · {ownedText}
             </Text>
           ) : badgeTag ? (
             <View
@@ -110,16 +125,18 @@ function MarketAssetRowBase({
                 ]}
                 numberOfLines={1}
               >
-                {badgeTag === 'dividend_payer'
-                  ? `${(item.dividendHourlyRate * 100).toFixed(1)}%/h`
+                {badgeTag === 'dividend_payer' && dividendRateText
+                  ? dividendRateText
                   : t(`investing.tags.${badgeTag}`)}
               </Text>
             </View>
+          ) : dividendRateText ? (
+            <Text style={styles.mutedSub} numberOfLines={1}>
+              · {dividendRateText}
+            </Text>
           ) : (
             <Text style={styles.mutedSub} numberOfLines={1}>
-              {item.kind === 'stock'
-                ? `${(item.dividendHourlyRate * 100).toFixed(2)}%/h`
-                : t('investing.available')}
+              · {t('investing.available')}
             </Text>
           )}
         </View>
@@ -130,17 +147,17 @@ function MarketAssetRowBase({
           values={item.sparkline}
           isPositive={item.primaryChangePct >= 0}
           isFlat={Math.abs(item.primaryChangePct) < 0.005}
-          width={44}
+          width={sparklineWidth}
           height={22}
         />
       </View>
 
-      <View style={styles.priceCol}>
+      <View style={[styles.priceCol, isCompactWidth && styles.priceColCompact]}>
         <Text
           style={styles.price}
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.72}
+          minimumFontScale={0.74}
         >
           {formatAssetPrice(item.currentPrice, language)}
         </Text>
@@ -158,7 +175,7 @@ function MarketAssetRowBase({
           minimumFontScale={0.72}
         >
           {isFlat ? '• ' : isPositive ? '▲ +' : '▼ -'}
-          {Math.abs(displayedPct).toFixed(2)}%
+          {formattedPctAbs}
           {periodText ? ` ${periodText}` : ''}
         </Text>
       </View>
@@ -184,6 +201,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     minHeight: 62,
   },
+  rowCompact: {
+    gap: 6,
+  },
   rowPressed: {
     opacity: 0.72,
   },
@@ -192,18 +212,11 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 3,
   },
-  nameLine: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 5,
-    minWidth: 0,
-  },
   name: {
     ...typography.secondary,
     fontFamily: fontFamilies.bold,
     color: colors.textPrimary,
     fontSize: 14.5,
-    flexShrink: 1,
   },
   ticker: {
     ...typography.micro,
@@ -214,23 +227,29 @@ const styles = StyleSheet.create({
   subLine: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 4,
     minWidth: 0,
   },
   ownedText: {
     ...typography.micro,
     color: colors.primaryAccent,
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   mutedSub: {
     ...typography.micro,
     color: colors.textMuted,
     fontVariant: ['tabular-nums'],
+    flexShrink: 1,
   },
   tagPill: {
     borderRadius: radii.xs,
     borderWidth: borderWidths.hairline,
     paddingHorizontal: 5,
-    paddingVertical: 1,
+    paddingVertical: 1.5,
+    maxWidth: '100%',
+    flexShrink: 1,
   },
   tagDanger: {
     backgroundColor: colors.dangerSubtle,
@@ -252,6 +271,7 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.semibold,
     fontSize: 10,
     lineHeight: 13,
+    includeFontPadding: false,
   },
   tagTextDanger: { color: colors.dangerAccent },
   tagTextInfo: { color: colors.information },
@@ -264,8 +284,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     flexShrink: 0,
     minWidth: 74,
-    maxWidth: 104,
+    maxWidth: 106,
     gap: 2,
+  },
+  priceColCompact: {
+    minWidth: 68,
+    maxWidth: 94,
   },
   price: {
     ...typography.secondary,

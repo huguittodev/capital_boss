@@ -120,7 +120,7 @@ const CompanyRowCard = memo(function CompanyRowCard({
   readonly language: string;
   readonly onOpen: (businessId: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const actionableCount = useGameStore((s) =>
     getBusinessActionableCount(
       biz,
@@ -148,7 +148,7 @@ const CompanyRowCard = memo(function CompanyRowCard({
       return (
         <View style={styles.cardPendingPill}>
           <Clock size={12} color={colors.primaryAccent} />
-          <Text style={styles.cardPendingText}>{formatDuration(pendingRemainingSec * 1000)}</Text>
+          <Text style={styles.cardPendingText}>{formatDuration(pendingRemainingSec * 1000, i18n.language)}</Text>
         </View>
       );
     }
@@ -381,7 +381,7 @@ const StartBusinessActionBtn = memo(function StartBusinessActionBtn({
 });
 
 const IncomeBoostBar = memo(function IncomeBoostBar() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const adBoosts = useGameStore((s) => s.gameState.adBoosts);
   const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
   const adWatchingPlacement = useGameStore((s) => s.adWatchingPlacement);
@@ -416,7 +416,7 @@ const IncomeBoostBar = memo(function IncomeBoostBar() {
         {adWatchingPlacement === 'income_boost_30pct_4h'
           ? t('ads.loadingAd')
           : active
-            ? t('businesses.incomeBoostActive', { duration: formatDuration(remainingMs) })
+            ? t('businesses.incomeBoostActive', { duration: formatDuration(remainingMs, i18n.language) })
             : t('businesses.raiseIncomeAd')}
       </Text>
     </Pressable>

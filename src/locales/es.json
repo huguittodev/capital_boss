@@ -39,12 +39,13 @@
     "tapAreaHint": "Toca esta área para ganar dinero",
     "tapZoneAria": "Toca aquí para ganar dinero",
     "tapBoostDesc": "por toque durante 30 seg.",
-    "tapBoostActive": "{{seconds}}s activo (6x)"
+    "tapBoostActive": "{{seconds}}s activo (6x)",
+    "tapLevelLabel": "Nivel {{level}}"
   },
   "cards": {
     "title": "Mis tarjetas",
-    "wealthSection": "Tarjetas por Patrimonio",
-    "exclusiveSection": "Tarjetas Exclusivas por Logros",
+    "wealthSection": "Tarjetas por patrimonio",
+    "exclusiveSection": "Tarjetas exclusivas por logros",
     "requiredFortune": "Fortuna requerida",
     "requiredAchievement": "Desbloqueo por logro",
     "equipped": "Equipada",
@@ -383,7 +384,7 @@
       },
       "saasAdvice": {
         "overload": "¡Servidores >85%! Añade un Rack abajo para eliminar la penalización del -50%.",
-        "uptimeLow": "Resuelve las alertas pendientes abajo para recuperar el Uptime.",
+        "uptimeLow": "Resuelve las alertas de incidencia abajo para recuperar la disponibilidad.",
         "planQualityGap": "Tu plan actual pide más Calidad para rendir al 100%; súbela en Producto o baja de plan.",
         "upgradeToEnterprise": "¡Calidad ≥80%! Cambia al plan Enterprise arriba para multiplicar tu MRR.",
         "upgradeToPro": "¡Calidad ≥55%! Sube al plan Pro arriba para ganar más por cada cliente.",
@@ -392,7 +393,7 @@
       },
       "usersShortLabel": "Usuarios",
       "qualityShortLabel": "Calidad",
-      "uptimeShortLabel": "Uptime",
+      "uptimeShortLabel": "Disp.",
       "mrrShortLabel": "Ingreso Mensual (MRR)",
       "saasCashflowLine": "Suscr. {{subs}}/h + B2B {{b2b}}/h • Gastos -{{exp}}/h",
       "systemsGreenTag": "Estable",
@@ -400,7 +401,7 @@
       "saasProductIntro": "Aumenta la calidad para cobrar planes más caros y acceder a contratos B2B.",
       "saasContractsIntro": "Los contratos B2B aportan ingresos fijos por hora si cumples los requisitos.",
       "qualityReqChip": "Calidad ≥{{quality}}%",
-      "uptimeReqChip": "Uptime ≥{{uptime}}%",
+      "uptimeReqChip": "Disp. ≥{{uptime}}%",
       "saasTeamIntro": "Tus directivos automatizan tareas con sueldo fijo y respetan siempre tus topes de gasto.",
       "mrrCardTitle": "Ingresos Recurrentes Mensuales (MRR)",
       "hourlySplitTitle": "Desglose Económico por Hora",
@@ -411,9 +412,9 @@
       "netPerHrLabel": "Beneficio Neto/h",
       "subscribersLabel": "Suscriptores",
       "qualityLabel": "Calidad del Producto",
-      "uptimeLabel": "Disponibilidad (Uptime)",
-      "churnLabel": "Bajas (Churn)",
-      "safeOfflineNote": "Escudo offline activo: el Uptime nunca baja del 75%.",
+      "uptimeLabel": "Disponibilidad del servicio",
+      "churnLabel": "Bajas mensuales",
+      "safeOfflineNote": "Escudo sin conexión activo: la disponibilidad nunca baja del 75%.",
       "serverLoadLabel": "Carga Servidores ({{used}}/{{cap}})",
       "overloadWarning": "Carga >85% — ¡añade otro rack para quitar la penalización del -50%!",
       "addServerRack": "Añadir Rack de Servidor • {{cost}}",
@@ -434,15 +435,15 @@
       "saasSprints": {
         "ram_cache_tuning": {
           "title": "Optimizar Caché RAM de Consultas",
-          "reward": "+2,5% Uptime • -0,3% Churn"
+          "reward": "+2,5% disp. • -0,3% bajas"
         },
         "latency_spike": {
           "title": "Mitigar Pico de Latencia Cloud",
-          "reward": "+2,5% Uptime • -0,3% Churn"
+          "reward": "+2,5% disp. • -0,3% bajas"
         },
         "onboarding_ab_test": {
           "title": "Lanzar Test A/B de Onboarding",
-          "reward": "+4% Suscriptores • -0,2% Churn"
+          "reward": "+4% Suscriptores • -0,2% bajas"
         },
         "b2b_enterprise_demo": {
           "title": "Demo Corporativa B2B",
@@ -478,7 +479,7 @@
         }
       },
       "contractsTitle": "Contratos B2B SLA",
-      "contractReq": "Req: Cal. {{quality}}% • Uptime {{uptime}}%",
+      "contractReq": "Req: Cal. {{quality}}% • Disp. {{uptime}}%",
       "signContractBtn": "Firmar (+{{payout}}/h) • {{cost}}",
       "contractActiveBadge": "{{duration}} rest. • +{{payout}}/h",
       "saasContracts": {
@@ -493,7 +494,7 @@
       "saasExecutives": {
         "cto": {
           "title": "Director Técnico (CTO)",
-          "desc": "Resuelve incidentes técnicos y protege el Uptime."
+          "desc": "Resuelve incidentes técnicos y protege la disponibilidad."
         },
         "salesDirector": {
           "title": "Director Comercial (VP Sales)",
@@ -510,7 +511,7 @@
         "aggressive_growth": "Crecimiento Agresivo",
         "profit_maximization": "Máximo Beneficio",
         "cost_reduction": "Control de Costes",
-        "stability": "Estabilidad Uptime",
+        "stability": "Estabilidad del servicio",
         "innovation": "Innovación I+D"
       },
       "factoryLinesTitle": "Líneas de Gigafábrica ({{count}}/{{max}})",
@@ -661,7 +662,7 @@
         "opsDirectorTitle": "Director de Operaciones",
         "opsActive": "Auto ON",
         "opsPaused": "Pausado",
-        "opsDirectorActiveDesc": "Revisa la flota automáticamente cuando baja del {{threshold}}% (online y offline).",
+        "opsDirectorActiveDesc": "Revisa la flota automáticamente cuando baja del {{threshold}}% (con y sin conexión).",
         "opsDirectorReadyDesc": "Contrata un Director de Operaciones para automatizar el mantenimiento bajo el {{threshold}}%.",
         "hireOpsBtn": "Contratar Director • {{cost}}",
         "opsDirectorLockedDesc": "Se desbloquea en Hub Nv {{level}}.",
@@ -678,7 +679,7 @@
         "products": "Productos",
         "charter": "Capital"
       },
-      "neobankBalanceSheetTitle": "Balance Contable",
+      "neobankBalanceSheetTitle": "Balance contable",
       "neobankReserveBadge": "{{pct}}% Reserva",
       "neobankAssetsLabel": "Activo",
       "neobankActiveLoans": "Préstamos Activos",
@@ -961,7 +962,7 @@
         "walkedAwayNotice": "El vendedor ha cerrado la negociación de este lote.",
         "autoSellerTitle": "Vendedor Automatizado",
         "autoSellerLocked": "Se desbloquea en Sala Nv {{level}} para listar y liquidar lotes rentables.",
-        "autoSellerDesc": "Lista y liquida lotes del taller automáticamente si superan tu margen mínimo (incluso offline).",
+        "autoSellerDesc": "Lista y liquida lotes del taller automáticamente si superan tu margen mínimo (incluso sin conexión).",
         "autoSellerOn": "Activo",
         "autoSellerOff": "Pausado",
         "autoSellerMarginLabel": "Margen mínimo objetivo:",
@@ -1073,12 +1074,12 @@
     "holdings": {
       "tabHoldings": "Holdings",
       "tabEcosystem": "Vínculos",
-      "title": "Holdings y Ecosistema",
+      "title": "Holdings y ecosistema",
       "subtitle": "Agrupa tus empresas en holdings sin eliminarlas ni gastar huecos extra, y conecta sectores con ventajas reales.",
       "noSlotCostNote": "Los holdings consumen 0 espacios extra; sus filiales siguen activas y conservan su propio espacio.",
       "createBtn": "Crear Nuevo Holding",
       "emptyHoldings": "Todavía no has creado ningún holding. Agrupa 2+ empresas compatibles abajo para ahorrar costes.",
-      "legacySectionTitle": "Holdings Legacy (Compatibilidad)",
+      "legacySectionTitle": "Holdings anteriores (compatibilidad)",
       "legacySectionHint": "Creados en una versión anterior. Siguen siendo totalmente jugables.",
       "tierLabel": "Nivel Corporativo {{tier}}/{{max}}",
       "membersCount": "{{count}} filiales",
@@ -1295,7 +1296,7 @@
     "tabs": {
       "shares": "Acciones",
       "realEstate": "Inmobiliaria",
-      "crypto": "Criptomoneda"
+      "crypto": "Criptomonedas"
     },
     "portfolioTitle": "Mi cartera de acciones",
     "portfolioValue": "Valor de la cartera de acciones",
@@ -1311,11 +1312,11 @@
     "realEstateTitle": "Mercado inmobiliario",
     "realEstateSub": "¡Compra propiedades en todo el mundo y obtén alquileres!",
     "rentalIncomePerHour": "Ingresos de alquiler por hora",
-    "myProperties": "Mi propiedad",
+    "myProperties": "Mis propiedades",
     "myPropertiesSub": "Lista de mis propiedades",
     "emptyProperties": "Todavía no posees ninguna propiedad.",
     "cryptoPortfolio": "Cartera cripto",
-    "cryptoValue": "Valor total de criptomoneda",
+    "cryptoValue": "Valor total de criptomonedas",
     "cryptoExchange": "Bolsa de criptomonedas",
     "cryptoExchangeSub": "Opera tokens ficticios volátiles 24/7",
     "myCoins": "Monedas",
@@ -1419,7 +1420,9 @@
       "stabilizingSub": "Se moderaron tras un retroceso. La recuperación nunca está garantizada.",
       "dividendLeaders": "Mayores dividendos",
       "fromHighShort": "vs máx {{range}}",
-      "noMatches": "Ningún activo cumple este filtro ahora mismo."
+      "noMatches": "Ningún activo cumple este filtro ahora mismo.",
+      "deepDeclinesShort": "En caída",
+      "biggestGainsShort": "En alza"
     },
     "tags": {
       "deep_decline": "Gran caída",
@@ -1613,10 +1616,10 @@
       "title": "Residencia"
     },
     "forbsTitle": "Ranking Capital 100",
-    "forbsRank": "#{{rank}} • Tu calificación",
-    "dailyContractsTitle": "Contratos Diarios",
-    "dailyContractsSummary": "{{done}}/{{total}} completados hoy • Racha {{streak}} d",
-    "achievementsTitle": "Logros y Tarjetas Exclusivas",
+    "forbsRank": "#{{rank}} • Tu posición",
+    "dailyContractsTitle": "Contratos diarios",
+    "dailyContractsSummary": "{{done}}/{{total}} reclamados hoy • Racha: {{streak}} d",
+    "achievementsTitle": "Logros y tarjetas exclusivas",
     "achievementsSummary": "{{done}} de {{total}} desbloqueados",
     "playGamesTitle": "Google Play Games",
     "playGamesPending": "{{count}} logros listos en local para sincronizar al publicar",
@@ -1720,56 +1723,56 @@
     }
   },
   "offlineModal": {
-    "badge": "INGRESOS OFFLINE",
-    "title": "Bienvenido de Vuelta, Jefe",
+    "badge": "INGRESOS SIN CONEXIÓN",
+    "title": "Bienvenido de nuevo, jefe",
     "subtitle": "Tus empresas siguieron generando capital mientras estuviste fuera durante {{duration}}.",
-    "cappedNote": "Limitado al máximo de 8 horas offline.",
-    "claimCta": "Reclamar Capital",
-    "doubleAdCta": "Ver Anuncio (2x Capital)"
+    "cappedNote": "Limitado al máximo de 8 horas sin conexión.",
+    "claimCta": "Reclamar capital",
+    "doubleAdCta": "Ver anuncio (x2 capital)"
   },
   "transactions": {
     "tap_income": "Ingresos por toque",
     "tap_upgrade": "Mejora de toque",
-    "business_purchase": "Negocio Fundado",
-    "business_upgrade": "Expansión de Negocio",
-    "it_project_payout": "Pago de Proyecto IT",
-    "business_sale": "Negocio Vendido",
-    "business_merger": "Empresa Fusionada",
-    "merger_operation": "Operación Corporativa",
-    "holding_create": "Holding Constituido",
-    "holding_upgrade": "Holding Mejorado",
-    "ecosystem_link": "Vínculo de Ecosistema",
-    "auction_buy": "Lote Adquirido en Subasta",
-    "auction_inspect": "Peritaje / Renovación",
-    "auction_restore": "Restauración Selectiva",
-    "auction_sale": "Lote Vendido",
-    "airline_action": "Operaciones Aerolínea",
-    "neobank_action": "Operaciones Neobanco",
-    "developer_action": "Promoción Inmobiliaria",
-    "fashion_action": "Pasarela de Moda",
+    "business_purchase": "Negocio fundado",
+    "business_upgrade": "Expansión de negocio",
+    "it_project_payout": "Pago de proyecto IT",
+    "business_sale": "Negocio vendido",
+    "business_merger": "Empresa fusionada",
+    "merger_operation": "Operación corporativa",
+    "holding_create": "Holding constituido",
+    "holding_upgrade": "Holding mejorado",
+    "ecosystem_link": "Vínculo de ecosistema",
+    "auction_buy": "Lote adquirido en subasta",
+    "auction_inspect": "Peritaje / renovación",
+    "auction_restore": "Restauración selectiva",
+    "auction_sale": "Lote vendido",
+    "airline_action": "Operaciones de aerolínea",
+    "neobank_action": "Operaciones de neobanco",
+    "developer_action": "Promoción inmobiliaria",
+    "fashion_action": "Pasarela de moda",
     "ai_lab_action": "Entrenamiento IA",
-    "item_purchase": "Artículo Comprado",
-    "item_sale": "Artículo Vendido",
-    "facility_purchase": "Instalación Desbloqueada",
-    "collection_purchase": "Coleccionable Adquirido",
-    "stock_buy": "Compra de Acciones",
-    "stock_sell": "Venta de Acciones",
-    "property_buy": "Propiedad Adquirida",
-    "property_upgrade": "Propiedad Reformada",
-    "property_sell": "Propiedad Vendida",
-    "crypto_buy": "Cripto Comprada",
-    "crypto_sell": "Cripto Vendida",
-    "offline_income": "Ingresos Offline",
-    "passive_settlement": "Liquidación Pasiva",
-    "ad_reward": "Bono Recompensado",
-    "investment_trade": "Operación de Mercado",
-    "luxury_purchase": "Compra de Lujo",
-    "crisis_decision": "Decisión Ejecutiva",
-    "residence_purchase": "Residencia Adquirida",
-    "residence_upgrade": "Seguridad Mejorada",
-    "vault_buy": "Reserva Guardada en Bóveda",
-    "vault_sell": "Reserva Liquidada",
-    "street_stand_action": "Operaciones Puesto Urbano"
+    "item_purchase": "Artículo comprado",
+    "item_sale": "Artículo vendido",
+    "facility_purchase": "Instalación desbloqueada",
+    "collection_purchase": "Coleccionable adquirido",
+    "stock_buy": "Compra de acciones",
+    "stock_sell": "Venta de acciones",
+    "property_buy": "Propiedad adquirida",
+    "property_upgrade": "Propiedad reformada",
+    "property_sell": "Propiedad vendida",
+    "crypto_buy": "Cripto comprada",
+    "crypto_sell": "Cripto vendida",
+    "offline_income": "Ingresos sin conexión",
+    "passive_settlement": "Liquidación pasiva",
+    "ad_reward": "Bono recompensado",
+    "investment_trade": "Operación de mercado",
+    "luxury_purchase": "Compra de lujo",
+    "crisis_decision": "Decisión ejecutiva",
+    "residence_purchase": "Residencia adquirida",
+    "residence_upgrade": "Seguridad mejorada",
+    "vault_buy": "Reserva guardada en bóveda",
+    "vault_sell": "Reserva liquidada",
+    "street_stand_action": "Operaciones de puesto urbano"
   },
   "ranks": {
     "cardTitle": "Rango: {{rank}}",
@@ -2050,7 +2053,7 @@
   "ads": {
     "adLabel": "Anuncio",
     "loadingAd": "Cargando anuncio...",
-    "bannerSlotText": "Espacio Banner Patrocinado • AdMob Test Mode",
+    "bannerSlotText": "Banner de prueba (desarrollo)",
     "errorTitle": "Anuncio no disponible",
     "errors": {
       "offline_no_internet": "Sin conexión a internet. Conéctate a Wi-Fi o datos móviles para ver el anuncio y recibir la recompensa.",
@@ -2072,7 +2075,7 @@
     "finishBtn": "Crear Imperio",
     "steps": {
       "step1": {
-        "title": "Consigue Capital Semilla",
+        "title": "Consigue capital semilla",
         "desc": "Toca en la pestaña Ingresos y mejora tus ingresos por toque para reunir tu primer capital rápido."
       },
       "step2": {
@@ -2144,32 +2147,34 @@
     },
     "templates": {
       "tap_sprint": {
-        "title": "Arranque del Terminal",
+        "title": "Arranque del terminal",
         "description": "Realiza {{target}} toques manuales de ingresos."
       },
       "tap_endurance": {
-        "title": "Sesión Intensiva",
+        "title": "Sesión intensiva",
         "description": "Realiza {{target}} toques manuales hoy."
       },
       "tap_focus_hard": {
-        "title": "Sprint Ejecutivo",
+        "title": "Sprint ejecutivo",
         "description": "Realiza {{target}} toques manuales hoy."
       },
       "cash_surge_early": {
-        "title": "Impulso de Caja",
+        "title": "Impulso de caja",
         "description": "Genera {{target}} en ingresos totales hoy."
       },
       "cash_flow_medium": {
-        "title": "Flujo Operativo",
+        "title": "Flujo operativo",
         "description": "Genera {{target}} en ingresos totales hoy."
       },
       "cash_flow_hard": {
-        "title": "Objetivo de Caja",
+        "title": "Objetivo de caja",
         "description": "Genera {{target}} en ingresos totales hoy."
       },
       "market_accumulation": {
-        "title": "Asignación de Capital",
-        "description": "Ejecuta {{target}} compra en bolsa, cripto o inmuebles."
+        "title": "Asignación de capital",
+        "description": "Realiza {{target}} compras en bolsa, cripto o inmuebles.",
+        "description_one": "Realiza {{target}} compra en bolsa, cripto o inmuebles.",
+        "description_other": "Realiza {{target}} compras en bolsa, cripto o inmuebles."
       },
       "market_portfolio_hard": {
         "title": "Expansión Bursátil",

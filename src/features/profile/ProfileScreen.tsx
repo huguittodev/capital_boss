@@ -1347,8 +1347,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   stepBtn: {
-    width: 36,
-    height: 34,
+    minWidth: 36,
+    minHeight: 36,
     borderRadius: radii.sm,
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,

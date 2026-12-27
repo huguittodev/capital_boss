@@ -22,7 +22,7 @@ import {
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatInteger, formatMoney } from '@/utils/format';
 
 import { getEstatePhoto } from './residencePhotos';
 
@@ -163,8 +163,8 @@ export function ResidenceScreen() {
             </View>
             <View style={styles.vaultStatsPill}>
               <Text style={styles.vaultStatsText}>
-                {summary.usedSlots.toLocaleString(i18n.language)}/
-                {summary.maxSlots.toLocaleString(i18n.language)}
+                {formatInteger(summary.usedSlots, i18n.language)}/
+                {formatInteger(summary.maxSlots, i18n.language)}
               </Text>
             </View>
           </View>
@@ -198,8 +198,8 @@ export function ResidenceScreen() {
                     {formatMoney(chSummary.totalValue, i18n.language, { compact: false })}
                   </Text>
                   <Text style={styles.chamberFillText}>
-                    {chSummary.ownedUnits.toLocaleString(i18n.language)}/
-                    {chSummary.capacityUnits.toLocaleString(i18n.language)}
+                    {formatInteger(chSummary.ownedUnits, i18n.language)}/
+                    {formatInteger(chSummary.capacityUnits, i18n.language)}
                   </Text>
                 </View>
 

@@ -37,7 +37,7 @@ import {
   spacing,
   typography,
 } from '@/theme';
-import { formatAssetPrice } from '@/utils/format';
+import { formatAssetPrice, formatPercent } from '@/utils/format';
 
 export type ChartMode = 'line' | 'candles';
 
@@ -330,7 +330,7 @@ function FinancialChartBase({
             ]}
           >
             {up ? '▲ +' : '▼ -'}
-            {Math.abs(deltaPct).toFixed(2)}%
+            {formatPercent(Math.abs(deltaPct), locale, { decimals: 2 })}
           </Text>
         </View>
       );
@@ -837,8 +837,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   modeBtn: {
-    width: 30,
-    height: 28,
+    minWidth: 30,
+    minHeight: 28,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.xs,

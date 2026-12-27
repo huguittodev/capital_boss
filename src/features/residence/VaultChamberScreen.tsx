@@ -31,7 +31,7 @@ import {
 import { StickyBalanceFooter } from '@/features/businesses/BusinessesScreen';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatInteger, formatMoney, formatPercent } from '@/utils/format';
 import { useSafeTopInset } from '@/utils/safeArea';
 
 import { VaultBlockGrid } from './components/VaultBlockGrid';
@@ -161,8 +161,7 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
                 <TrendingDown size={15} color="#FEE2E2" />
               )}
               <Text style={[styles.pnlText, !isPnlPositive && styles.pnlNegText]}>
-                {isPnlPositive ? '+' : ''}
-                {summary.unrealizedPnlPct.toFixed(2)}% (
+                {formatPercent(summary.unrealizedPnlPct, i18n.language, { decimals: 2, showSign: true })} (
                 {formatMoney(summary.unrealizedPnl, i18n.language, { compact: true })})
               </Text>
             </View>
@@ -360,7 +359,7 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
                   >
                     <View style={styles.flex1}>
                       <Text style={styles.expansionUnits}>
-                        +{pkg.addedUnits.toLocaleString(i18n.language)} {t(spec.unitKey)}
+                        +{formatInteger(pkg.addedUnits, i18n.language)} {t(spec.unitKey)}
                       </Text>
                       <Text style={styles.mutedText}>
                         {t(`residence.chamber.package.${pkg.id}`)}
@@ -378,7 +377,7 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
               <View style={styles.maxCapRow}>
                 <Text style={styles.mutedText}>{t('residence.chamber.maxChamberCapacity')}</Text>
                 <Text style={styles.maxCapValue}>
-                  {summary.maxCapacityUnits.toLocaleString(i18n.language)} {t(spec.unitKey)}
+                  {formatInteger(summary.maxCapacityUnits, i18n.language)} {t(spec.unitKey)}
                 </Text>
               </View>
             </View>
@@ -387,7 +386,7 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
             <View style={styles.card}>
               <Text style={styles.cardTitle}>{t('residence.chamber.visualizationTitle')}</Text>
               <Text style={[styles.vizPct, { color: spec.accentColor }]}>
-                {summary.fillPct.toFixed(2)} %
+                {formatPercent(summary.fillPct, i18n.language, { decimals: 2 })}
               </Text>
               <View style={styles.progressTrack}>
                 <View
@@ -402,8 +401,8 @@ export function VaultChamberScreen({ assetId }: VaultChamberScreenProps) {
               </View>
               <Text style={styles.vizUnits}>
                 {t('residence.chamber.unitsOfCapacity', {
-                  owned: summary.ownedUnits.toLocaleString(i18n.language),
-                  capacity: summary.capacityUnits.toLocaleString(i18n.language),
+                  owned: formatInteger(summary.ownedUnits, i18n.language),
+                  capacity: formatInteger(summary.capacityUnits, i18n.language),
                   unit: t(spec.unitKey),
                 })}
               </Text>
@@ -550,16 +549,20 @@ const styles = StyleSheet.create({
   },
   modeToggleRow: {
     flexDirection: 'row',
+    alignItems: 'stretch',
     gap: spacing.xs,
   },
   modePill: {
     flex: 1,
+    minHeight: 40,
     paddingVertical: 9,
+    paddingHorizontal: spacing.sm,
     borderRadius: radii.lg,
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   modePillDarkActive: {
     backgroundColor: colors.primary,
@@ -569,6 +572,7 @@ const styles = StyleSheet.create({
     ...typography.body,
     fontFamily: fontFamilies.bold,
     color: colors.textSecondary,
+    textAlign: 'center',
   },
   modePillTextActive: {
     color: '#FFFFFF',

@@ -640,7 +640,7 @@ export function AuctionHouseSectorView({
                     cost: formatMoney(metrics.expressRefreshCost, i18n.language, {
                       compact: true,
                     }),
-                    duration: formatDuration(metrics.refreshCooldownRemainingMs),
+                    duration: formatDuration(metrics.refreshCooldownRemainingMs, i18n.language),
                   })}
             </Text>
           </Pressable>
@@ -974,7 +974,7 @@ export function AuctionHouseSectorView({
                               price: formatMoney(listBreakdown.netProceeds, i18n.language, {
                                 compact: true,
                               }),
-                              duration: formatDuration(catSpec.listingDurationMs),
+                              duration: formatDuration(catSpec.listingDurationMs, i18n.language),
                             })}
                           </Text>
                         </Pressable>
@@ -1047,7 +1047,7 @@ export function AuctionHouseSectorView({
                       <Clock size={15} color={colors.primaryAccent} />
                       <Text style={styles.infoTipText}>
                         {t('businesses.detail.auction.listedCountdown', {
-                          duration: formatDuration(listingRemainingMs),
+                          duration: formatDuration(listingRemainingMs, i18n.language),
                         })}
                       </Text>
                     </View>

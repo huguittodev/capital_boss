@@ -297,6 +297,7 @@ export function PrimaryButton({ label, onPress, disabled = false, icon, style }:
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.78}
+        maxFontSizeMultiplier={1.35}
       >
         {label}
       </Text>
@@ -329,6 +330,7 @@ export function SecondaryButton({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.78}
+        maxFontSizeMultiplier={1.35}
       >
         {label}
       </Text>
@@ -355,6 +357,7 @@ export function GhostButton({ label, onPress, disabled = false, icon, style }: A
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.78}
+        maxFontSizeMultiplier={1.35}
       >
         {label}
       </Text>
@@ -533,6 +536,7 @@ export function SegmentedControl<T extends string>({
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.78}
+              maxFontSizeMultiplier={1.3}
             >
               {opt.label}
             </Text>
@@ -885,6 +889,7 @@ const styles = StyleSheet.create({
     ...typography.bodyMedium,
     color: colors.textOnPrimary,
     fontFamily: fontFamilies.semibold,
+    textAlign: 'center',
   },
   btnSecondary: {
     backgroundColor: colors.surfaceElevated,
@@ -899,6 +904,7 @@ const styles = StyleSheet.create({
     ...typography.bodyMedium,
     color: colors.textPrimary,
     fontFamily: fontFamilies.semibold,
+    textAlign: 'center',
   },
   btnGhost: {
     backgroundColor: 'transparent',
@@ -909,6 +915,7 @@ const styles = StyleSheet.create({
     ...typography.bodyMedium,
     color: colors.textSecondary,
     fontFamily: fontFamilies.semibold,
+    textAlign: 'center',
   },
   iconBtn: {
     width: 44,
@@ -929,6 +936,8 @@ const styles = StyleSheet.create({
     borderWidth: borderWidths.hairline,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
+    maxWidth: '100%',
+    flexShrink: 1,
   },
   badgeText: {
     ...typography.micro,
@@ -947,6 +956,7 @@ const styles = StyleSheet.create({
   },
   segmentedTrack: {
     flexDirection: 'row',
+    alignItems: 'stretch',
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
@@ -956,11 +966,13 @@ const styles = StyleSheet.create({
   },
   segmentedBtn: {
     flex: 1,
+    minWidth: 0,
     minHeight: 40,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
   },
   segmentedBtnActive: {
     backgroundColor: colors.surfaceInteractive,
@@ -971,6 +983,7 @@ const styles = StyleSheet.create({
     ...typography.secondary,
     color: colors.textMuted,
     fontFamily: fontFamilies.semibold,
+    textAlign: 'center',
   },
   segmentedTextActive: {
     color: colors.textPrimary,

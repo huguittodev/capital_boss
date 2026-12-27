@@ -64,7 +64,7 @@ import {
   spacing,
   typography,
 } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatInteger, formatMoney } from '@/utils/format';
 
 type FilterCategory = 'all' | AchievementCategoryId;
 type FilterStatus = 'all' | 'unlocked' | 'pending';
@@ -185,7 +185,7 @@ const AchievementRow = memo(function AchievementRow({
     const tgtStr = formatMoney(spec.targetMoney, language, { compact: true });
     progressText = `${curStr} / ${tgtStr}`;
   } else {
-    progressText = `${progress.current.toLocaleString(language)} / ${progress.target.toLocaleString(language)}`;
+    progressText = `${formatInteger(progress.current, language)} / ${formatInteger(progress.target, language)}`;
   }
 
   return (

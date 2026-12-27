@@ -24,7 +24,7 @@ import {
   spacing,
   typography,
 } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatInteger, formatMoney } from '@/utils/format';
 
 function formatCountdownHhMm(ms: number): string {
   const totalMin = Math.max(1, Math.floor(ms / 60_000));
@@ -183,11 +183,11 @@ export function DailyContractsScreen() {
             const formattedTarget =
               item.metric === 'cash_earned'
                 ? formatMoney(targetStr, i18n.language, { compact: true })
-                : item.targetValue.toLocaleString(i18n.language);
+                : formatInteger(item.targetValue, i18n.language);
             const formattedProgress =
               item.metric === 'cash_earned'
                 ? formatMoney(progressStr, i18n.language, { compact: true })
-                : item.progressValue.toLocaleString(i18n.language);
+                : formatInteger(item.progressValue, i18n.language);
 
             return (
               <View
@@ -207,7 +207,7 @@ export function DailyContractsScreen() {
                       </Text>
                     </View>
                     <Text style={styles.contractDesc}>
-                      {t(item.descriptionKey, { target: formattedTarget })}
+                      {t(item.descriptionKey, { target: formattedTarget, count: item.targetValue })}
                     </Text>
                   </View>
                   <Text

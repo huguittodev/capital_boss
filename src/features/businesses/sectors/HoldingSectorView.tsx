@@ -125,7 +125,7 @@ export function HoldingSectorView({
             </Pressable>
           ) : (
             <Text style={styles.countdownText}>
-              {t('businesses.detail.timeRemaining', { duration: formatDuration(remainingMs) })}
+              {t('businesses.detail.timeRemaining', { duration: formatDuration(remainingMs, i18n.language) })}
             </Text>
           )}
         </View>
@@ -184,7 +184,7 @@ export function HoldingSectorView({
                   })}
                 </Text>
                 <Text style={localStyles.opMetricPill}>
-                  {formatDuration(spec.durationSeconds * 1000)}
+                  {formatDuration(spec.durationSeconds * 1000, i18n.language)}
                 </Text>
               </View>
 

@@ -541,10 +541,13 @@ const styles = StyleSheet.create({
   },
   confirmBtn: {
     flex: 1,
+    minHeight: 44,
     backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingVertical: 12,
+    paddingHorizontal: spacing.md,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   confirmBtnText: {
     ...typography.body,

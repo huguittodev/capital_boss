@@ -738,8 +738,8 @@ const localStyles = StyleSheet.create({
     gap: 6,
   },
   stepBtn: {
-    width: 38,
-    height: 38,
+    minWidth: 38,
+    minHeight: 38,
     borderRadius: radii.md,
     backgroundColor: colors.surface,
     alignItems: 'center',
@@ -747,7 +747,7 @@ const localStyles = StyleSheet.create({
   },
   batchSmallBtn: {
     paddingHorizontal: 12,
-    height: 38,
+    minHeight: 38,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',

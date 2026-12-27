@@ -29,38 +29,66 @@ export interface FormatMoneyOptions {
 const decimalFormatterCache = new Map<string, Intl.NumberFormat>();
 const compactThousandsFormatterCache = new Map<string, Intl.NumberFormat>();
 const integerFormatterCache = new Map<string, Intl.NumberFormat>();
+const customDecimalFormatterCache = new Map<string, Intl.NumberFormat>();
+
+function resolveLocaleTag(locale: string): string {
+  return locale.startsWith('es') ? 'es-ES' : locale.startsWith('en') ? 'en-US' : locale;
+}
 
 function getDecimalFormatter(locale: string): Intl.NumberFormat {
-  let formatter = decimalFormatterCache.get(locale);
+  const tag = resolveLocaleTag(locale);
+  let formatter = decimalFormatterCache.get(tag);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(locale, {
+    formatter = new Intl.NumberFormat(tag, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
-    decimalFormatterCache.set(locale, formatter);
+    decimalFormatterCache.set(tag, formatter);
   }
   return formatter;
 }
 
 function getCompactThousandsFormatter(locale: string): Intl.NumberFormat {
-  let formatter = compactThousandsFormatterCache.get(locale);
+  const tag = resolveLocaleTag(locale);
+  let formatter = compactThousandsFormatterCache.get(tag);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(locale, {
+    formatter = new Intl.NumberFormat(tag, {
       minimumFractionDigits: 0,
       maximumFractionDigits: 1,
     });
-    compactThousandsFormatterCache.set(locale, formatter);
+    compactThousandsFormatterCache.set(tag, formatter);
   }
   return formatter;
 }
 
 function getIntegerFormatter(locale: string): Intl.NumberFormat {
-  let formatter = integerFormatterCache.get(locale);
+  const tag = resolveLocaleTag(locale);
+  let formatter = integerFormatterCache.get(tag);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(locale, {
+    formatter = new Intl.NumberFormat(tag, {
       maximumFractionDigits: 0,
     });
-    integerFormatterCache.set(locale, formatter);
+    integerFormatterCache.set(tag, formatter);
+  }
+  return formatter;
+}
+
+function getCustomDecimalFormatter(
+  locale: string,
+  minDecimals: number,
+  maxDecimals: number,
+  useGrouping: boolean,
+): Intl.NumberFormat {
+  const tag = resolveLocaleTag(locale);
+  const key = `${tag}|${minDecimals}|${maxDecimals}|${useGrouping ? 1 : 0}`;
+  let formatter = customDecimalFormatterCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(tag, {
+      minimumFractionDigits: minDecimals,
+      maximumFractionDigits: maxDecimals,
+      useGrouping,
+    });
+    customDecimalFormatterCache.set(key, formatter);
   }
   return formatter;
 }
@@ -82,8 +110,83 @@ export function formatInteger(value: number, locale: string = 'en'): string {
   try {
     return getIntegerFormatter(locale).format(safe);
   } catch {
-    return String(safe).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const sep = locale.startsWith('es') ? '.' : ',';
+    return String(safe).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
   }
+}
+
+export interface FormatDecimalOptions {
+  readonly minimumFractionDigits?: number;
+  readonly maximumFractionDigits?: number;
+  readonly useGrouping?: boolean;
+}
+
+/**
+ * Formats a finite numeric value using locale-appropriate decimal and thousands separators.
+ */
+export function formatDecimalNumber(
+  value: number,
+  locale: string = 'en',
+  options: FormatDecimalOptions = {},
+): string {
+  const safe = Number.isFinite(value) ? value : 0;
+  const maxDecimals = Math.max(0, Math.min(8, options.maximumFractionDigits ?? 2));
+  const minDecimals = Math.max(0, Math.min(maxDecimals, options.minimumFractionDigits ?? maxDecimals));
+  const useGrouping = options.useGrouping ?? true;
+  try {
+    return getCustomDecimalFormatter(locale, minDecimals, maxDecimals, useGrouping).format(safe);
+  } catch {
+    const isEs = locale.startsWith('es');
+    const fixed = safe.toFixed(maxDecimals);
+    const [intPart = '0', decPart] = fixed.split('.');
+    const grouped = useGrouping
+      ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, isEs ? '.' : ',')
+      : intPart;
+    return decPart !== undefined && maxDecimals > 0
+      ? `${grouped}${isEs ? ',' : '.'}${decPart}`
+      : grouped;
+  }
+}
+
+export interface FormatPercentOptions {
+  readonly decimals?: number;
+  readonly showSign?: boolean;
+  readonly spaceBeforePercent?: boolean;
+}
+
+/**
+ * Formats a percentage value (already multiplied by 100, e.g. -2.16 -> "-2.16%" / "-2,16%").
+ */
+export function formatPercent(
+  pctValue: number,
+  locale: string = 'en',
+  options: FormatPercentOptions = {},
+): string {
+  const { decimals = 2, showSign = false, spaceBeforePercent = false } = options;
+  const safe = Number.isFinite(pctValue) ? pctValue : 0;
+  const threshold = Math.pow(10, -decimals) / 2;
+  const isZero = Math.abs(safe) < threshold;
+  const normalized = isZero ? 0 : safe;
+  const sign = normalized < 0 ? '-' : showSign && normalized > 0 ? '+' : '';
+  const numText = formatDecimalNumber(Math.abs(normalized), locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    useGrouping: true,
+  });
+  return `${sign}${numText}${spaceBeforePercent ? ' ' : ''}%`;
+}
+
+/**
+ * Formats an hourly dividend or yield rate fraction (e.g. 0.0055 -> "0.55%/hr" or "0,55%/h").
+ */
+export function formatRatePerHour(
+  hourlyRateFraction: number,
+  locale: string = 'en',
+  decimals: number = 2,
+): string {
+  const pct = (Number.isFinite(hourlyRateFraction) ? hourlyRateFraction : 0) * 100;
+  const suffix = locale.startsWith('es') ? '/h' : '/h';
+  return `${formatPercent(pct, locale, { decimals })}${suffix}`;
 }
 
 function formatStandardDecimal(absDecimal: InstanceType<typeof MoneyDecimal>, locale: string): string {
@@ -95,10 +198,11 @@ function formatStandardDecimal(absDecimal: InstanceType<typeof MoneyDecimal>, lo
       // Fall through to deterministic manual grouping if Intl locale fails.
     }
   }
+  const isEs = locale.startsWith('es');
   const fixed = absDecimal.toFixed(2);
   const [intPart = '0', decPart = '00'] = fixed.split('.');
-  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return `${grouped}.${decPart}`;
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, isEs ? '.' : ',');
+  return `${grouped}${isEs ? ',' : '.'}${decPart}`;
 }
 
 function formatCompactThousands(absDecimal: InstanceType<typeof MoneyDecimal>, locale: string): string {
@@ -110,7 +214,9 @@ function formatCompactThousands(absDecimal: InstanceType<typeof MoneyDecimal>, l
       // Fall through to deterministic manual formatting if Intl locale fails.
     }
   }
-  return absDecimal.isInteger() ? absDecimal.toFixed(0) : absDecimal.toFixed(1);
+  const isEs = locale.startsWith('es');
+  const raw = absDecimal.isInteger() ? absDecimal.toFixed(0) : absDecimal.toFixed(1);
+  return isEs ? raw.replace('.', ',') : raw;
 }
 
 function formatNumericWithLocale(
@@ -123,7 +229,9 @@ function formatNumericWithLocale(
       ? getDecimalFormatter(locale).format(num)
       : getCompactThousandsFormatter(locale).format(num);
   } catch {
-    return num.toFixed(decimals);
+    const isEs = locale.startsWith('es');
+    const raw = num.toFixed(decimals);
+    return isEs ? raw.replace('.', ',') : raw;
   }
 }
 
@@ -197,7 +305,10 @@ export function formatMoney(
   const exponent = abs.e;
   const divisor = new MoneyDecimal(10).pow(exponent);
   const mantissa = abs.dividedBy(divisor).toDecimalPlaces(2, MoneyDecimal.ROUND_HALF_EVEN);
-  return `${prefixSign}$${mantissa.toFixed(2)}e+${exponent}`;
+  const mantissaText = locale.startsWith('es')
+    ? mantissa.toFixed(2).replace('.', ',')
+    : mantissa.toFixed(2);
+  return `${prefixSign}$${mantissaText}e+${exponent}`;
 }
 
 /**
@@ -243,21 +354,28 @@ export function formatAssetPrice(value: MoneyString, locale: string = 'en'): str
   return `${sign}$${isEs ? text.replace('.', ',') : text}`;
 }
 
-export function formatDuration(elapsedMs: number): string {
+export function formatDuration(elapsedMs: number, locale: string = 'en'): string {
   const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
   const days = Math.floor(totalSeconds / 86_400);
   const hours = Math.floor((totalSeconds % 86_400) / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
+  const isEs = locale.startsWith('es');
 
   if (days > 0) {
-    return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+    return hours > 0
+      ? isEs
+        ? `${days} d ${hours} h`
+        : `${days}d ${hours}h`
+      : isEs
+        ? `${days} d`
+        : `${days}d`;
   }
   if (hours > 0) {
-    return `${hours}h ${minutes}m`;
+    return isEs ? `${hours} h ${minutes} min` : `${hours}h ${minutes}m`;
   }
   if (minutes > 0) {
-    return `${minutes}m ${seconds}s`;
+    return isEs ? `${minutes} min ${seconds} s` : `${minutes}m ${seconds}s`;
   }
-  return `${seconds}s`;
+  return isEs ? `${seconds} s` : `${seconds}s`;
 }

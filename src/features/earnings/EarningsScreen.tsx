@@ -284,7 +284,7 @@ export function EarningsScreen() {
 
             <View style={styles.levelMetaRow}>
               <Text style={styles.levelText} numberOfLines={1}>
-                {tapLevel} {t('common.level')}
+                {t('earnings.tapLevelLabel', { level: tapLevel })}
               </Text>
               {!isMaxLevel ? (
                 <Text

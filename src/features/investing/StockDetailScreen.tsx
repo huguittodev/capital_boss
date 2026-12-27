@@ -26,7 +26,7 @@ import {
 import { useFinancialMarketUiStore } from '@/stores/useFinancialMarketUiStore';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, opacities, radii, spacing, typography } from '@/theme';
-import { formatAssetPrice, formatMoney } from '@/utils/format';
+import { formatAssetPrice, formatMoney, formatPercent, formatRatePerHour } from '@/utils/format';
 import { useSafeTopInset } from '@/utils/safeArea';
 
 import { AssetTradeView, type QuickPresetChip } from './AssetTradeView';
@@ -125,7 +125,7 @@ export function StockDetailScreen() {
     const maxQty = isBuy ? maxBuyShares : ownedShares;
     const buyQuote = quoteStockBuy(priceState.currentPrice, safeShares);
     const sellQuote = quoteStockSell(priceState.currentPrice, safeShares);
-    const feePctText = (Number(buyQuote.feeRate) * 100).toFixed(2);
+    const feePctText = formatPercent(Number(buyQuote.feeRate) * 100, i18n.language, { decimals: 2 }).replace(/%$/, '');
     const subtotalMoney = isBuy ? buyQuote.grossAmount : sellQuote.grossProceeds;
     const feeMoney = isBuy ? buyQuote.fee : sellQuote.fee;
     const summaryMoney = isBuy ? buyQuote.totalCost : sellQuote.netProceeds;
@@ -294,8 +294,8 @@ export function StockDetailScreen() {
   const costBasis = holding && ownedShares > 0
     ? (holding.totalCostBasis ?? toMoneyString(toDecimal(holding.averageBuyPrice).times(ownedShares)))
     : ZERO_MONEY;
-  const positionDelta = holding && ownedShares > 0 ? getHoldingDeltaInfo(positionValue, costBasis) : null;
-  const ownershipPct = ((ownedShares / spec.totalShares) * 100).toFixed(4);
+  const positionDelta = holding && ownedShares > 0 ? getHoldingDeltaInfo(positionValue, costBasis, i18n.language) : null;
+  const ownershipPct = formatPercent((ownedShares / spec.totalShares) * 100, i18n.language, { decimals: 4 });
   const estDividendPerHour =
     ownedShares > 0
       ? toMoneyString(
@@ -359,7 +359,7 @@ export function StockDetailScreen() {
             {spec.name}
           </Text>
           <Text style={styles.tickerSub}>
-            {spec.ticker} · {(spec.dividendHourlyRate * 100).toFixed(2)}% {t('common.perHour')}
+            {spec.ticker} · {formatRatePerHour(spec.dividendHourlyRate, i18n.language, 2)}
           </Text>
         </View>
       </View>
@@ -370,7 +370,7 @@ export function StockDetailScreen() {
         </Text>
         <Text style={[styles.heroDelta, changeUp ? styles.pos : styles.neg]}>
           {changeUp ? '▲ +' : '▼ -'}
-          {Math.abs(headerChange).toFixed(2)}%{headerPeriod ? ` (${headerPeriod})` : ''}
+          {formatPercent(Math.abs(headerChange), i18n.language, { decimals: 2 })}{headerPeriod ? ` (${headerPeriod})` : ''}
         </Text>
       </View>
 
@@ -513,7 +513,7 @@ export function StockDetailScreen() {
                 />
                 <StatCell
                   label={t('investing.stockDetail.ownership')}
-                  value={`${ownershipPct}%`}
+                  value={ownershipPct}
                 />
               </View>
             </View>
@@ -534,7 +534,7 @@ export function StockDetailScreen() {
                 label={t('investing.stats.fromHigh')}
                 value={
                   indicators?.drawdownFromHighPct !== null && indicators?.drawdownFromHighPct !== undefined
-                    ? `${indicators.drawdownFromHighPct.toFixed(2)}%`
+                    ? formatPercent(indicators.drawdownFromHighPct, i18n.language, { decimals: 2 })
                     : '—'
                 }
               />
@@ -542,7 +542,7 @@ export function StockDetailScreen() {
                 label={t('investing.stats.fromLow')}
                 value={
                   indicators?.reboundFromLowPct !== null && indicators?.reboundFromLowPct !== undefined
-                    ? `+${indicators.reboundFromLowPct.toFixed(2)}%`
+                    ? formatPercent(indicators.reboundFromLowPct, i18n.language, { decimals: 2, showSign: true })
                     : '—'
                 }
               />
@@ -550,7 +550,7 @@ export function StockDetailScreen() {
                 label={t('investing.stats.volatility')}
                 value={
                   indicators?.observedVolatilityPct !== null && indicators?.observedVolatilityPct !== undefined
-                    ? `${indicators.observedVolatilityPct.toFixed(2)}%`
+                    ? formatPercent(indicators.observedVolatilityPct, i18n.language, { decimals: 2 })
                     : '—'
                 }
               />
@@ -560,7 +560,7 @@ export function StockDetailScreen() {
               />
               <StatCell
                 label={t('investing.stats.sideFee')}
-                value={`${(Number(indicators?.sideFeeRate ?? '0') * 100).toFixed(2)}%`}
+                value={formatPercent(Number(indicators?.sideFeeRate ?? '0') * 100, i18n.language, { decimals: 2 })}
               />
             </View>
           </View>
@@ -669,25 +669,31 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  splitBtnRow: { flexDirection: 'row', gap: spacing.sm },
+  splitBtnRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm },
   primarySplitBtn: {
     flex: 1,
+    minHeight: 46,
     backgroundColor: colors.primary,
     borderRadius: radii.md,
     paddingVertical: 13,
+    paddingHorizontal: spacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   softSplitBtn: {
     flex: 1,
+    minHeight: 46,
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
     borderColor: colors.borderStrong,
     borderRadius: radii.md,
     paddingVertical: 13,
+    paddingHorizontal: spacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  primaryBtnText: { ...typography.bodyMedium, fontFamily: fontFamilies.bold, color: colors.textOnPrimary },
-  softSplitBtnText: { ...typography.bodyMedium, fontFamily: fontFamilies.bold, color: colors.textPrimary },
+  primaryBtnText: { ...typography.bodyMedium, fontFamily: fontFamilies.bold, color: colors.textOnPrimary, textAlign: 'center' },
+  softSplitBtnText: { ...typography.bodyMedium, fontFamily: fontFamilies.bold, color: colors.textPrimary, textAlign: 'center' },
   accordionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -711,7 +717,7 @@ const styles = StyleSheet.create({
   },
   cardHeading: { ...typography.secondary, fontFamily: fontFamilies.bold, color: colors.textPrimary },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  statCell: { width: '47%', gap: 2 },
+  statCell: { flexBasis: '47%', flexGrow: 1, minWidth: 130, gap: 2 },
   statLabel: { ...typography.micro, color: colors.textMuted },
   statValue: { ...typography.secondary, fontFamily: fontFamilies.semibold, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   sectionBlock: { gap: spacing.sm },

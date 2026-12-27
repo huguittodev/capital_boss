@@ -7,7 +7,7 @@ import { SAAS_STARTUP_CONFIG } from '@/config/businesses';
 import { getSaasMetrics, gteMoney, type SaasPlanTier } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors } from '@/theme';
-import { formatDuration, formatMoney } from '@/utils/format';
+import { formatDuration, formatInteger, formatMoney, formatPercent } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
 import { businessDetailStyles as styles } from '../components/businessDetailStyles';
@@ -137,7 +137,7 @@ export function SaasSectorView({
                   {t('businesses.detail.usersShortLabel')}
                 </Text>
                 <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                  {saas.subscribers.toLocaleString(i18n.language)}
+                  {formatInteger(saas.subscribers, i18n.language)}
                 </Text>
               </View>
               <View style={styles.statCell}>
@@ -159,7 +159,7 @@ export function SaasSectorView({
                   ]}
                   numberOfLines={1}
                 >
-                  {saas.uptimePct.toFixed(0)}%
+                  {formatPercent(saas.uptimePct, i18n.language, { decimals: 0 })}
                 </Text>
               </View>
             </View>
@@ -167,8 +167,8 @@ export function SaasSectorView({
             <View style={styles.rowBetween}>
               <Text style={[styles.subTitle, styles.flexTitle]} numberOfLines={2}>
                 {t('businesses.detail.serverLoadLabel', {
-                  used: saas.subscribers.toLocaleString(i18n.language),
-                  cap: metrics.capacity.toLocaleString(i18n.language),
+                  used: formatInteger(saas.subscribers, i18n.language),
+                  cap: formatInteger(metrics.capacity, i18n.language),
                 })}
               </Text>
               <Text
@@ -245,7 +245,7 @@ export function SaasSectorView({
                     </Text>
                     <Text style={styles.mutedText} numberOfLines={2}>
                       {t(`businesses.detail.saasSprints.${sp.kind}.reward`)} •{' '}
-                      {formatDuration(Math.max(0, sp.expiresAtMs - nowMs))}
+                      {formatDuration(Math.max(0, sp.expiresAtMs - nowMs), i18n.language)}
                     </Text>
                   </View>
                   <Pressable
@@ -437,7 +437,7 @@ export function SaasSectorView({
                   <View style={[styles.unlockedPill, styles.selfStart]}>
                     <Text style={styles.unlockedPillText}>
                       {t('businesses.detail.contractActiveBadge', {
-                        duration: formatDuration(Math.max(0, activeContract.endsAtMs - nowMs)),
+                        duration: formatDuration(Math.max(0, activeContract.endsAtMs - nowMs), i18n.language),
                         payout: formatMoney(activeContract.hourlyPayout, i18n.language, {
                           compact: true,
                         }),

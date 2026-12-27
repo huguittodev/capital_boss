@@ -165,7 +165,12 @@ export function AdBannerSlot() {
             <Tv size={11} color={colors.textSecondary} />
             <Text style={styles.adPillText}>{t('ads.adLabel')}</Text>
           </View>
-          <Text style={styles.fallbackText} numberOfLines={1}>
+          <Text
+            style={styles.fallbackText}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
             {t('ads.bannerSlotText')}
           </Text>
         </View>

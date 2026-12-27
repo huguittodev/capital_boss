@@ -14,7 +14,7 @@ import {
   type PortfolioHoldingSortId,
 } from '@/engine';
 import { borderWidths, colors, fontFamilies, opacities, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatMoney, formatPercent } from '@/utils/format';
 
 interface PortfolioViewProps {
   readonly models: readonly ObservableAssetViewModel[];
@@ -76,7 +76,7 @@ function PortfolioViewBase({
         <Text style={[styles.pnlLine, pnlDec.isZero() ? styles.muted : pnlUp ? styles.pos : styles.neg]}>
           {pnlDec.isZero() ? '• ' : pnlUp ? '▲ +' : '▼ -'}
           {formatMoney(pnlDec.abs().toFixed(2), language, { compact: false })}
-          {hasCostBasis ? ` (${Math.abs(pnlPct).toFixed(2)}%)` : ''}
+          {hasCostBasis ? ` (${formatPercent(Math.abs(pnlPct), language, { decimals: 2 })})` : ''}
         </Text>
 
         <View style={styles.dividendRow}>
@@ -191,7 +191,7 @@ function PortfolioViewBase({
                       {formatMoney(hPnl.abs().toFixed(2), language, {
                         compact: hPnl.abs().gte('1000000'),
                       })}
-                      {hHasBasis ? ` (${Math.abs(hPct).toFixed(1)}%)` : ''}
+                      {hHasBasis ? ` (${formatPercent(Math.abs(hPct), language, { decimals: 1 })})` : ''}
                     </Text>
                   </View>
                 </Pressable>
@@ -271,8 +271,8 @@ function PortfolioViewBase({
               <View style={styles.allocHeader}>
                 <Text style={styles.allocTitle}>{t('investing.portfolio.allocationTitle')}</Text>
                 <Text style={styles.allocSub}>
-                  {t('investing.tabs.shares')} {allocation.stocksPct.toFixed(0)}% ·{' '}
-                  {t('investing.tabs.crypto')} {allocation.cryptoPct.toFixed(0)}%
+                  {t('investing.tabs.shares')} {formatPercent(allocation.stocksPct, language, { decimals: 0 })} ·{' '}
+                  {t('investing.tabs.crypto')} {formatPercent(allocation.cryptoPct, language, { decimals: 0 })}
                 </Text>
               </View>
               <View style={styles.allocBar}>
@@ -295,7 +295,7 @@ function PortfolioViewBase({
                     <View style={[styles.legendDot, { backgroundColor: slice.color }]} />
                     <Text style={styles.legendText}>
                       {slice.label === 'other' ? t('investing.portfolio.otherSlice') : slice.label}{' '}
-                      {slice.pct.toFixed(1)}%
+                      {formatPercent(slice.pct, language, { decimals: 1 })}
                     </Text>
                   </View>
                 ))}
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  metricCell: { width: '47%', gap: 2 },
+  metricCell: { flexBasis: '47%', flexGrow: 1, minWidth: 130, gap: 2 },
   metricCellFull: { width: '100%', borderTopWidth: borderWidths.hairline, borderTopColor: colors.borderSubtle, paddingTop: spacing.xs + 2, gap: 2 },
   metricLabel: { ...typography.micro, color: colors.textMuted },
   metricVal: { ...typography.secondary, color: colors.textPrimary, fontFamily: fontFamilies.bold, fontVariant: ['tabular-nums'] },
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: spacing.sm,
   },
-  allocHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  allocHeader: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs },
   allocTitle: { ...typography.secondary, fontFamily: fontFamilies.semibold, color: colors.textPrimary },
   allocSub: { ...typography.micro, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   allocBar: { height: 10, borderRadius: radii.full, overflow: 'hidden', flexDirection: 'row', backgroundColor: colors.surfaceElevated, gap: 2 },

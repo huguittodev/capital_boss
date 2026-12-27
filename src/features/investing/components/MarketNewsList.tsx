@@ -14,7 +14,7 @@ interface MarketNewsListProps {
 }
 
 function MarketNewsListBase({ items, onPressAsset, emptyText }: MarketNewsListProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   if (items.length === 0) {
     return (
@@ -64,7 +64,7 @@ function MarketNewsListBase({ items, onPressAsset, emptyText }: MarketNewsListPr
                 <Text style={styles.ageText}>
                   {ev.ageMs < 60_000
                     ? t('investing.news.justNow')
-                    : t('investing.news.ago', { duration: formatDuration(ev.ageMs) })}
+                    : t('investing.news.ago', { duration: formatDuration(ev.ageMs, i18n.language) })}
                 </Text>
               </View>
             </View>

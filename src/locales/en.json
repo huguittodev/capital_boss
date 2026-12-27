@@ -39,7 +39,8 @@
     "tapAreaHint": "Tap this area to earn money",
     "tapZoneAria": "Tap here to earn money",
     "tapBoostDesc": "per tap for 30 sec.",
-    "tapBoostActive": "{{seconds}}s active (6x)"
+    "tapBoostActive": "{{seconds}}s active (6x)",
+    "tapLevelLabel": "Level {{level}}"
   },
   "cards": {
     "title": "My cards",
@@ -1295,7 +1296,7 @@
     "tabs": {
       "shares": "Shares",
       "realEstate": "Real Estate",
-      "crypto": "Cryptocurrency"
+      "crypto": "Crypto"
     },
     "portfolioTitle": "My stock portfolio",
     "portfolioValue": "Value of stock portfolio",
@@ -1311,7 +1312,7 @@
     "realEstateTitle": "Real estate market",
     "realEstateSub": "Buy properties all over the world and earn rental income!",
     "rentalIncomePerHour": "Rental income per hour",
-    "myProperties": "My property",
+    "myProperties": "My properties",
     "myPropertiesSub": "List of my properties",
     "emptyProperties": "You don't own any properties yet.",
     "cryptoPortfolio": "Crypto portfolio",
@@ -1419,7 +1420,9 @@
       "stabilizingSub": "Recently steadied after a pullback. Recovery is never guaranteed.",
       "dividendLeaders": "Dividend leaders",
       "fromHighShort": "vs {{range}} high",
-      "noMatches": "No assets currently match this filter."
+      "noMatches": "No assets currently match this filter.",
+      "deepDeclinesShort": "Deep drops",
+      "biggestGainsShort": "Top gains"
     },
     "tags": {
       "deep_decline": "Deep drop",
@@ -1613,7 +1616,7 @@
       "title": "Residence"
     },
     "forbsTitle": "Capital 100 Ranking",
-    "forbsRank": "#{{rank}} • Your rating",
+    "forbsRank": "#{{rank}} • Your rank",
     "dailyContractsTitle": "Daily Contracts",
     "dailyContractsSummary": "{{done}}/{{total}} claimed today • {{streak}}d streak",
     "achievementsTitle": "Achievements & Exclusive Cards",
@@ -2050,7 +2053,7 @@
   "ads": {
     "adLabel": "Ad",
     "loadingAd": "Loading Ad...",
-    "bannerSlotText": "Sponsored Banner Slot • AdMob Test Mode",
+    "bannerSlotText": "Dev test banner (320×50)",
     "errorTitle": "Rewarded Ad Unavailable",
     "errors": {
       "offline_no_internet": "No internet connection detected. Connect to Wi-Fi or mobile data to watch ads and claim rewards.",
@@ -2169,7 +2172,9 @@
       },
       "market_accumulation": {
         "title": "Capital Allocation",
-        "description": "Execute {{target}} purchase in stocks, crypto, or real estate."
+        "description": "Make {{target}} purchases in stocks, crypto, or real estate.",
+        "description_one": "Make {{target}} purchase in stocks, crypto, or real estate.",
+        "description_other": "Make {{target}} purchases in stocks, crypto, or real estate."
       },
       "market_portfolio_hard": {
         "title": "Portfolio Expansion",

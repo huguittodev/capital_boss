@@ -24,7 +24,7 @@ import {
   type ObservableMarketNewsItem,
 } from '@/engine';
 import { borderWidths, colors, fontFamilies, opacities, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatMoney, formatPercent } from '@/utils/format';
 
 import { MarketAssetRow } from './MarketAssetRow';
 import { MarketNewsList } from './MarketNewsList';
@@ -117,7 +117,7 @@ function FinancialDashboardViewBase({
           >
             {pnlFlat ? '• ' : pnlUp ? '▲ +' : '▼ -'}
             {formatMoney(unrealizedDec.abs().toFixed(2), language)}
-            {hasCostBasis ? ` (${Math.abs(unrealizedPct).toFixed(2)}%)` : ''}
+            {hasCostBasis ? ` (${formatPercent(Math.abs(unrealizedPct), language, { decimals: 2 })})` : ''}
           </Text>
           <Text style={styles.pnlSub}>{t('investing.dashboard.yourProfitLoss')}</Text>
         </View>
@@ -517,6 +517,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontFamily: fontFamilies.semibold,
     fontSize: 12,
+    textAlign: 'center',
   },
   emptyGuide: {
     backgroundColor: colors.surface,
@@ -554,6 +555,7 @@ const styles = StyleSheet.create({
     ...typography.cardTitle,
     color: colors.textPrimary,
     fontSize: 15.5,
+    flexShrink: 1,
   },
   seeAllText: {
     ...typography.caption,
@@ -591,6 +593,7 @@ const styles = StyleSheet.create({
     ...typography.secondary,
     color: colors.textSecondary,
     fontFamily: fontFamilies.semibold,
+    flexShrink: 1,
   },
   newsRight: {
     flexDirection: 'row',

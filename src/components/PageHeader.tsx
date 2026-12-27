@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from '@/components/icons';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { borderWidths, colors, iconSizes, opacities, radii, spacing, typography } from '@/theme';
@@ -12,12 +13,15 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, rightSlot }: PageHeaderProps) {
   const router = useRouter();
+  const { t } = useTranslation();
 
   return (
     <View style={styles.row}>
       <Pressable
         onPress={() => router.back()}
         hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={t('common.back')}
         style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
       >
         <ArrowLeft size={iconSizes.md} color={colors.textPrimary} />
@@ -27,6 +31,7 @@ export function PageHeader({ title, rightSlot }: PageHeaderProps) {
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.78}
+        maxFontSizeMultiplier={1.3}
       >
         {title}
       </Text>

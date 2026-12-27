@@ -6,7 +6,7 @@ import { NEOBANK_CONFIG, findNeobankCreditTierSpec } from '@/config/neobank';
 import { getNeobankMetrics, gteMoney, isNegative, toDecimal } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatDecimalNumber, formatMoney, formatPercent } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
 import { businessDetailStyles as styles } from '../components/businessDetailStyles';
@@ -84,7 +84,7 @@ export function NeobankSectorView({
             >
               <Text style={[localStyles.badgePillText, { color: accentColor }]}>
                 {t('businesses.detail.neobankReserveBadge', {
-                  pct: metrics.reserveRatioPct.toFixed(1),
+                  pct: formatDecimalNumber(metrics.reserveRatioPct, i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
                 })}
               </Text>
             </View>
@@ -176,7 +176,7 @@ export function NeobankSectorView({
               ]}
             >
               {metrics.netSpreadPct >= 0 ? '+' : ''}
-              {metrics.netSpreadPct.toFixed(2)}%
+              {formatPercent(metrics.netSpreadPct, i18n.language, { decimals: 2 })}
             </Text>
           </View>
         </View>
@@ -209,7 +209,7 @@ export function NeobankSectorView({
                     adjustsFontSizeToFit
                     minimumFontScale={0.72}
                   >
-                    {rate.toFixed(1)}%
+                    {formatPercent(rate, i18n.language, { decimals: 1 })}
                   </Text>
                 </Pressable>
               );
@@ -245,7 +245,7 @@ export function NeobankSectorView({
                     adjustsFontSizeToFit
                     minimumFontScale={0.72}
                   >
-                    {rate.toFixed(1)}%
+                    {formatPercent(rate, i18n.language, { decimals: 1 })}
                   </Text>
                 </Pressable>
               );
@@ -290,7 +290,7 @@ export function NeobankSectorView({
           <Text style={styles.mutedText}>
             {t('businesses.detail.neobankRiskSummary', {
               usage: Math.round(activeTierSpec.utilizationRatio * 100),
-              default: metrics.effectiveDefaultRatePct.toFixed(1),
+              default: formatDecimalNumber(metrics.effectiveDefaultRatePct, i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
             })}
           </Text>
         </View>
@@ -318,7 +318,7 @@ export function NeobankSectorView({
             ]}
           >
             <Text style={[localStyles.badgePillText, { color: accentColor }]}>
-              +{metrics.productFeeRatePct.toFixed(2)}%
+              {formatPercent(metrics.productFeeRatePct, i18n.language, { decimals: 2, showSign: true })}
             </Text>
           </View>
         </View>
@@ -356,7 +356,7 @@ export function NeobankSectorView({
 
               <Text style={styles.emeraldCaption}>
                 {t('businesses.detail.neobankProductPerks', {
-                  fee: product.feeRatePct.toFixed(2),
+                  fee: formatDecimalNumber(product.feeRatePct, i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
                   cap: Math.round(product.depositCapBonusRatio * 100),
                 })}
               </Text>

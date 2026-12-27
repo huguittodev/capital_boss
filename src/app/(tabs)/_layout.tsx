@@ -184,7 +184,7 @@ export default function TabsLayout() {
           backgroundColor: colors.backgroundDeep,
           borderTopColor: navTheme.border,
           borderTopWidth: borderWidths.hairline,
-          height: 62,
+          minHeight: 62,
           paddingBottom: 8,
           paddingTop: 6,
         },
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   newBadgePill: {
     position: 'absolute',
     top: -7,
-    right: -4,
+    right: -2,
     backgroundColor: colors.primary,
     borderRadius: radii.xs,
     paddingHorizontal: 4,

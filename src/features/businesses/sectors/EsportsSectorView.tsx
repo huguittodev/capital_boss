@@ -6,7 +6,7 @@ import { ESPORTS_CLUB_CONFIG } from '@/config/businesses';
 import { getEsportsMetrics, gteMoney, type EsportsPlayerTier } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors } from '@/theme';
-import { formatDuration, formatMoney } from '@/utils/format';
+import { formatDuration, formatInteger, formatMoney } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
 import { businessDetailStyles as styles } from '../components/businessDetailStyles';
@@ -66,7 +66,7 @@ export function EsportsSectorView({
                 {t('businesses.detail.fansLabel')}
               </Text>
               <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.72}>
-                {esports.fans.toLocaleString(i18n.language)}
+                {formatInteger(esports.fans, i18n.language)}
               </Text>
             </View>
             <View style={styles.statCell}>
@@ -89,7 +89,7 @@ export function EsportsSectorView({
           </View>
           <Text style={styles.mutedText}>
             {t('businesses.detail.arenaCapacity', {
-              seats: metrics.arenaCapacity.toLocaleString(i18n.language),
+              seats: formatInteger(metrics.arenaCapacity, i18n.language),
             })}
           </Text>
         </View>
@@ -107,7 +107,7 @@ export function EsportsSectorView({
               </Pressable>
             ) : (
               <Text style={styles.countdownText}>
-                {t('businesses.detail.timeRemaining', { duration: formatDuration(remainingMs) })}
+                {t('businesses.detail.timeRemaining', { duration: formatDuration(remainingMs, i18n.language) })}
               </Text>
             )}
           </View>
@@ -120,7 +120,7 @@ export function EsportsSectorView({
               {t('businesses.detail.lastResultBanner', {
                 place: esports.lastResult.placement,
                 prize: formatMoney(esports.lastResult.prizeMoney, i18n.language, { compact: true }),
-                fans: esports.lastResult.fansGained.toLocaleString(i18n.language),
+                fans: formatInteger(esports.lastResult.fansGained, i18n.language),
               })}
             </Text>
           </View>
@@ -204,7 +204,7 @@ export function EsportsSectorView({
                   {t('businesses.detail.tournamentReq', {
                     power: tr.minTeamPower,
                     prize: formatMoney(tr.firstPrize, i18n.language, { compact: true }),
-                    duration: formatDuration(tr.durationSeconds * 1000),
+                    duration: formatDuration(tr.durationSeconds * 1000, i18n.language),
                   })}
                 </Text>
               </View>

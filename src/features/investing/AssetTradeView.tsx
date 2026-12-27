@@ -112,7 +112,7 @@ export function AssetTradeView({
   const safeTop = useSafeTopInset();
   const submittingRef = useRef(false);
 
-  const delta = getPriceDeltaInfo(currentPrice, previousPrice);
+  const delta = getPriceDeltaInfo(currentPrice, previousPrice, language);
   const priceChangedSinceOpen =
     initialQuotedPrice !== undefined && initialQuotedPrice !== currentPrice;
 
@@ -487,17 +487,22 @@ const styles = StyleSheet.create({
   },
   chipsRow: {
     flexDirection: 'row',
+    alignItems: 'stretch',
     gap: spacing.xs + 2,
     marginTop: spacing.sm,
   },
   quickChip: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 36,
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
     borderRadius: radii.sm,
     paddingVertical: 7,
+    paddingHorizontal: 4,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   quickChipDisabled: {
     opacity: 0.4,
@@ -506,6 +511,7 @@ const styles = StyleSheet.create({
     ...typography.micro,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
+    textAlign: 'center',
   },
   quickChipTextDisabled: {
     color: colors.textDisabled,

@@ -19,7 +19,7 @@ export function OfflineEarningsModal() {
 
   const isWatchingAd = adWatchingPlacement === 'offline_bonus_2x';
 
-  const durationText = formatDuration(pendingOfflineModal.cappedElapsedMs);
+  const durationText = formatDuration(pendingOfflineModal.cappedElapsedMs, i18n.language);
   const formattedEarned = formatMoney(pendingOfflineModal.earned, i18n.language, {
     compact: true,
     showSign: true,

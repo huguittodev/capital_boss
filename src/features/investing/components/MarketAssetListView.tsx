@@ -197,7 +197,11 @@ function MarketAssetListViewBase({
               accessibilityState={{ selected: isPrimaryAll }}
               style={[styles.primaryPill, isPrimaryAll && styles.primaryPillActive]}
             >
-              <Text style={[styles.chipText, isPrimaryAll && styles.chipTextActive]}>
+              <Text
+                style={[styles.chipText, isPrimaryAll && styles.chipTextActive]}
+                numberOfLines={2}
+                maxFontSizeMultiplier={1.35}
+              >
                 {t('investing.filters.all')}
               </Text>
             </Pressable>
@@ -211,8 +215,12 @@ function MarketAssetListViewBase({
               accessibilityState={{ selected: isPrimaryDeclines }}
               style={[styles.primaryPill, isPrimaryDeclines && styles.primaryPillActive]}
             >
-              <Text style={[styles.chipText, isPrimaryDeclines && styles.chipTextActive]}>
-                {t('investing.discovery.deepDeclines')}
+              <Text
+                style={[styles.chipText, isPrimaryDeclines && styles.chipTextActive]}
+                numberOfLines={2}
+                maxFontSizeMultiplier={1.35}
+              >
+                {t('investing.discovery.deepDeclinesShort')}
               </Text>
             </Pressable>
 
@@ -226,8 +234,12 @@ function MarketAssetListViewBase({
                 accessibilityState={{ selected: isPrimaryCryptoGains }}
                 style={[styles.primaryPill, isPrimaryCryptoGains && styles.primaryPillActive]}
               >
-                <Text style={[styles.chipText, isPrimaryCryptoGains && styles.chipTextActive]}>
-                  {t('investing.discovery.biggestGains')}
+                <Text
+                  style={[styles.chipText, isPrimaryCryptoGains && styles.chipTextActive]}
+                  numberOfLines={2}
+                  maxFontSizeMultiplier={1.35}
+                >
+                  {t('investing.discovery.biggestGainsShort')}
                 </Text>
               </Pressable>
             ) : (
@@ -240,7 +252,11 @@ function MarketAssetListViewBase({
                 accessibilityState={{ selected: isPrimaryDividends }}
                 style={[styles.primaryPill, isPrimaryDividends && styles.primaryPillActive]}
               >
-                <Text style={[styles.chipText, isPrimaryDividends && styles.chipTextActive]}>
+                <Text
+                  style={[styles.chipText, isPrimaryDividends && styles.chipTextActive]}
+                  numberOfLines={2}
+                  maxFontSizeMultiplier={1.35}
+                >
                   {t('investing.filters.dividends')}
                 </Text>
               </Pressable>
@@ -397,7 +413,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    height: 40,
+    minHeight: 40,
+    paddingVertical: 6,
     gap: spacing.sm,
   },
   searchInput: {
@@ -408,8 +425,8 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   filtersToggleBtn: {
-    width: 40,
-    height: 40,
+    minWidth: 40,
+    minHeight: 40,
     borderRadius: radii.md,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
@@ -433,17 +450,21 @@ const styles = StyleSheet.create({
   },
   primaryPillsRow: {
     flexDirection: 'row',
+    alignItems: 'stretch',
     gap: 6,
   },
   primaryPill: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 38,
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
     borderRadius: radii.full,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 7,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   primaryPillActive: {
     backgroundColor: colors.primarySubtle,
@@ -454,6 +475,8 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontFamily: fontFamilies.semibold,
     fontSize: 12,
+    lineHeight: 15,
+    textAlign: 'center',
   },
   chipTextActive: {
     color: colors.primaryAccent,
@@ -483,7 +506,7 @@ const styles = StyleSheet.create({
     ...typography.micro,
     color: colors.textSecondary,
   },
-  thresholdRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  thresholdRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   thresholdLabel: { ...typography.micro, color: colors.textMuted, marginRight: 2 },
   thresholdPill: {
     borderRadius: radii.xs,

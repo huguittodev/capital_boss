@@ -6,7 +6,7 @@ import { AI_LAB_CONFIG, findAiModelSpec } from '@/config/block3dSectors';
 import { getAiLabMetrics, gteMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatDecimalNumber, formatMoney } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
 import { businessDetailStyles as styles } from '../components/businessDetailStyles';
@@ -82,7 +82,7 @@ export function AiLabSectorView({
               ]}
             >
               <Text style={[localStyles.badgePillText, { color: accentColor }]}>
-                {metrics.apiMultiplier.toFixed(1)}x API
+                {formatDecimalNumber(metrics.apiMultiplier, i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}x API
               </Text>
             </View>
           </View>
@@ -214,7 +214,7 @@ export function AiLabSectorView({
                   <View style={[localStyles.activeBadge, styles.noShrink]}>
                     <ShieldCheck size={14} color={colors.emeraldDark} />
                     <Text style={localStyles.activeBadgeText}>
-                      {model.apiMultiplier.toFixed(1)}x
+                      {formatDecimalNumber(model.apiMultiplier, i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}x
                     </Text>
                   </View>
                 ) : !meetsCluster ? (
@@ -226,7 +226,7 @@ export function AiLabSectorView({
                   </View>
                 ) : (
                   <Text style={[styles.emeraldCaption, styles.noShrink]}>
-                    {model.apiMultiplier.toFixed(1)}x
+                    {formatDecimalNumber(model.apiMultiplier, i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}x
                   </Text>
                 )}
               </View>

@@ -268,7 +268,7 @@ export function BusinessDetailScreen() {
                 </Text>
               </View>
               <Text style={upgradeStyles.timerText}>
-                {formatDuration(pendingRemainingMs)}
+                {formatDuration(pendingRemainingMs, i18n.language)}
               </Text>
             </View>
             <View style={upgradeStyles.track}>
@@ -294,7 +294,7 @@ export function BusinessDetailScreen() {
             <Clock size={14} color={colors.textSecondary} />
             <Text style={upgradeStyles.waitHintText}>
               {t('businesses.detail.upgradeWaitDuration', {
-                duration: formatDuration(nextUpgradeDurationSec * 1000),
+                duration: formatDuration(nextUpgradeDurationSec * 1000, i18n.language),
               })}
             </Text>
           </View>
