@@ -18,6 +18,7 @@ export type MoneyString = string;
 export const ZERO_MONEY: MoneyString = '0.00';
 
 const DISPLAY_DECIMALS = 2;
+export const ASSET_PRICE_DECIMALS = 6;
 
 export function toDecimal(value: MoneyString | number | Decimal): Decimal {
   if (value instanceof MoneyDecimal) {
@@ -47,6 +48,38 @@ export function toMoneyString(value: Decimal, decimals: number = DISPLAY_DECIMAL
   }
   const rounded = value.toDecimalPlaces(decimals, Decimal.ROUND_HALF_EVEN);
   return rounded.isZero() ? (0).toFixed(decimals) : rounded.toFixed(decimals);
+}
+
+/**
+ * Serializes a financial asset unit price using banker's rounding (ROUND_HALF_EVEN)
+ * up to `maxDecimals` (default 6dp), trimming trailing zeros while keeping at least 2dp.
+ * Cash balances, fees, dividends, P&L, and vault commodities continue using `toMoneyString` (2dp).
+ */
+export function toAssetPriceString(
+  value: Decimal,
+  maxDecimals: number = ASSET_PRICE_DECIMALS,
+): MoneyString {
+  if (!value.isFinite()) {
+    throw new RangeError('Cannot serialize non-finite Decimal to asset price string');
+  }
+  const rounded = value.toDecimalPlaces(maxDecimals, Decimal.ROUND_HALF_EVEN);
+  if (rounded.isZero()) {
+    return (0).toFixed(DISPLAY_DECIMALS);
+  }
+  const fixed = rounded.toFixed(maxDecimals);
+  if (maxDecimals <= DISPLAY_DECIMALS) {
+    return fixed;
+  }
+  const dotIdx = fixed.indexOf('.');
+  if (dotIdx === -1) {
+    return `${fixed}.00`;
+  }
+  let end = fixed.length;
+  const minEnd = dotIdx + 1 + DISPLAY_DECIMALS;
+  while (end > minEnd && fixed.charCodeAt(end - 1) === 48) {
+    end -= 1;
+  }
+  return fixed.slice(0, end);
 }
 
 export function addMoney(a: MoneyString, b: MoneyString): MoneyString {

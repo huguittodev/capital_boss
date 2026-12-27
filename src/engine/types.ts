@@ -1,7 +1,7 @@
 import type { MoneyString } from './money';
 import type { DomainRngStreams, SeededRngState } from './prng';
 
-export const SAVE_SCHEMA_VERSION = 16 as const;
+export const SAVE_SCHEMA_VERSION = 17 as const;
 
 export type EmpireRankId =
   | 'entrepreneur'
@@ -639,10 +639,90 @@ export interface OwnedItemRecord {
   readonly purchasedAtMs: TimestampMs;
 }
 
+export type MarketRegimeId =
+  | 'calm'
+  | 'bull'
+  | 'euphoria'
+  | 'crash'
+  | 'consolidation'
+  | 'recovery'
+  | 'stagnation';
+
+export type StockProfileId = 'defensive' | 'bluechip' | 'cyclical' | 'growth' | 'speculative';
+
+export type CryptoProfileId = 'major_crypto' | 'growth_crypto' | 'speculative_crypto';
+
+export type MarketAssetProfileId = StockProfileId | CryptoProfileId;
+
+export type MarketSectorId =
+  | 'telecom'
+  | 'consumer'
+  | 'healthcare'
+  | 'finance'
+  | 'energy'
+  | 'automotive'
+  | 'tech'
+  | 'crypto_major'
+  | 'crypto_alt';
+
+export type MarketTimeframeId = '15m' | '1h' | '4h' | '8h' | '24h';
+
+export interface MarketOhlcCandle {
+  readonly t: TimestampMs;
+  readonly o: MoneyString;
+  readonly h: MoneyString;
+  readonly l: MoneyString;
+  readonly c: MoneyString;
+}
+
+export interface MarketAssetRuntimeState {
+  readonly regime: MarketRegimeId;
+  readonly regimeStartedAtMs: TimestampMs;
+  readonly regimeDurationMinutes: number;
+  readonly regimeElapsedMinutes: number;
+  readonly referencePrice: MoneyString;
+  readonly regimeAnchorPrice: MoneyString;
+  readonly momentum: number;
+  readonly rng: SeededRngState;
+}
+
+export type FinancialMarketEventCategory =
+  | 'strong_growth'
+  | 'increased_volatility'
+  | 'market_correction'
+  | 'severe_decline'
+  | 'sector_slowdown'
+  | 'stabilization_signal'
+  | 'speculative_enthusiasm'
+  | 'economic_expansion';
+
+export interface FinancialMarketEvent {
+  readonly id: string;
+  readonly assetId: string | null;
+  readonly assetKind: 'stock' | 'crypto' | 'sector' | 'macro';
+  readonly sectorId?: MarketSectorId;
+  readonly category: FinancialMarketEventCategory;
+  readonly createdAtMs: TimestampMs;
+  readonly titleKey: string;
+  readonly summaryKey: string;
+  readonly params: Readonly<Record<string, string | number>>;
+  readonly impactTone: 'positive' | 'negative' | 'neutral';
+}
+
+export interface FinancialPortfolioStats {
+  readonly totalDividendsEarned: MoneyString;
+  readonly totalFeesPaid: MoneyString;
+  readonly totalRealizedProfit: MoneyString;
+  readonly dividendAccruedFraction: string;
+}
+
 export interface MarketAssetPriceState {
   readonly currentPrice: MoneyString;
   readonly previousPrice: MoneyString;
   readonly history: readonly MoneyString[];
+  readonly runtime?: MarketAssetRuntimeState;
+  readonly history1m?: readonly MoneyString[];
+  readonly candles15m?: readonly MarketOhlcCandle[];
 }
 
 export interface MarketState {
@@ -650,12 +730,19 @@ export interface MarketState {
   readonly crypto: Readonly<Record<string, MarketAssetPriceState>>;
   readonly commodities: Readonly<Record<VaultAssetId, MarketAssetPriceState>>;
   readonly lastUpdatedAtMs: TimestampMs;
+  readonly tickCounter?: number;
+  readonly lastMacroShock?: number;
+  readonly lastSectorShocks?: Readonly<Partial<Record<MarketSectorId, number>>>;
+  readonly events?: readonly FinancialMarketEvent[];
+  readonly lastEventAtByAsset?: Readonly<Record<string, TimestampMs>>;
+  readonly watchlist?: readonly string[];
 }
 
 export interface StockHolding {
   readonly stockId: string;
   readonly shares: number;
   readonly averageBuyPrice: MoneyString;
+  readonly totalCostBasis?: MoneyString;
 }
 
 export interface OwnedProperty {
@@ -965,6 +1052,7 @@ export interface GameState {
   readonly ownedSectorHistory?: readonly SectorId[];
   readonly ownedPropertyHistory?: readonly string[];
   readonly cryptoHoldings: readonly CryptoHolding[];
+  readonly financialStats?: FinancialPortfolioStats;
   readonly economy: EconomySnapshot;
   readonly newsFeed: readonly NewsFeedItem[];
   readonly pendingCrisis: ExecutiveCrisisState | null;

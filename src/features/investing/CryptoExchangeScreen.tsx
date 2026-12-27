@@ -10,7 +10,7 @@ import { CRYPTO_CATALOG, type CryptoSpec } from '@/config/markets';
 import { toDecimal, type MoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatAssetPrice } from '@/utils/format';
 
 import { formatCryptoDisplayQuantity, getPriceDeltaInfo } from './marketFormatters';
 
@@ -60,7 +60,7 @@ const CryptoRow = memo(function CryptoRow({
           adjustsFontSizeToFit
           minimumFontScale={0.75}
         >
-          {formatMoney(currentPrice, language, { compact: false })}
+          {formatAssetPrice(currentPrice, language)}
         </Text>
         <Text
           style={[

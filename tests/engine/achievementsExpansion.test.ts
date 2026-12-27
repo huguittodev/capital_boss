@@ -160,11 +160,12 @@ describe('Achievements Catalog Expansion (70) & Daily Contracts Discoverability'
     expect(bought.ok).toBe(true);
     if (!bought.ok) throw new Error('Stock buy failed');
 
-    // Immediate sell at same price => realizedProfit = '0.00'
+    // Immediate sell at same price loses round-trip stock fees (0.40% buy + 0.40% sell) => realizedProfit < 0
     const flatSold = sellStockShares(bought.state, stock.id, 10000, FIXTURE_BASE_MS + 100);
     expect(flatSold.ok).toBe(true);
     if (!flatSold.ok) throw new Error('Stock flat sell failed');
-    expect(flatSold.realizedProfit).toBe('0.00');
+    expect(Number(flatSold.realizedProfit)).toBeLessThan(0);
+    expect(Number(flatSold.fee)).toBeGreaterThan(0);
 
     let afterWash = recordRealizedInvestmentProfit(flatSold.state, flatSold.realizedProfit);
     afterWash = evaluateAchievements(afterWash, FIXTURE_BASE_MS + 200).state;
@@ -218,7 +219,9 @@ describe('Achievements Catalog Expansion (70) & Daily Contracts Discoverability'
     const cryptoSale = sellCryptoQuantity(cryptoOwned, 'btcx', '1', FIXTURE_BASE_MS + 500);
     expect(cryptoSale.ok).toBe(true);
     if (cryptoSale.ok) {
-      expect(cryptoSale.realizedProfit).toBe('15000.00');
+      // Gross $25,000.00 - 0.85% crypto sell fee ($212.50) - $10,000.00 basis = $14,787.50
+      expect(cryptoSale.fee).toBe('212.50');
+      expect(cryptoSale.realizedProfit).toBe('14787.50');
     }
   });
 

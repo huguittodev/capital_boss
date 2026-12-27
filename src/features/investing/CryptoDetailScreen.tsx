@@ -15,13 +15,15 @@ import {
   ZERO_MONEY,
   getMaxAffordableCryptoQuantity,
   gteMoney,
+  quoteCryptoBuy,
+  quoteCryptoSell,
   toDecimal,
   toMoneyString,
   trimCryptoQuantityString,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatAssetPrice, formatMoney } from '@/utils/format';
 import { useSafeTopInset } from '@/utils/safeArea';
 
 import { AssetTradeView } from './AssetTradeView';
@@ -89,13 +91,17 @@ export function CryptoDetailScreen() {
       parsedQty = new MoneyDecimal(cleanInput).toDecimalPlaces(8, MoneyDecimal.ROUND_DOWN);
     }
 
-    const summaryMoney = parsedQty.greaterThan(0)
-      ? toMoneyString(parsedQty.times(toDecimal(priceState.currentPrice)))
-      : ZERO_MONEY;
+    const qtyStrForQuote = parsedQty.greaterThan(0) ? trimCryptoQuantityString(parsedQty) : '0';
+    const buyQuote = quoteCryptoBuy(priceState.currentPrice, qtyStrForQuote);
+    const sellQuote = quoteCryptoSell(priceState.currentPrice, qtyStrForQuote);
+    const feePctText = (Number(buyQuote.feeRate) * 100).toFixed(2);
+    const subtotalMoney = isBuy ? buyQuote.grossAmount : sellQuote.grossProceeds;
+    const feeMoney = isBuy ? buyQuote.fee : sellQuote.fee;
+    const summaryMoney = isBuy ? buyQuote.totalCost : sellQuote.netProceeds;
 
-    const isPositiveQty = parsedQty.greaterThan(0) && toDecimal(summaryMoney).greaterThan(0);
+    const isPositiveQty = parsedQty.greaterThan(0) && toDecimal(subtotalMoney).greaterThan(0);
     const hasBalanceOrHeld = isBuy
-      ? gteMoney(balance, summaryMoney)
+      ? gteMoney(balance, buyQuote.totalCost)
       : parsedQty.lessThanOrEqualTo(heldDec);
     const canSubmit = isPositiveQty && hasBalanceOrHeld;
 
@@ -130,7 +136,11 @@ export function CryptoDetailScreen() {
         availableLabel={t('investing.trade.coinsAvailable', {
           count: `${maxQtyStr} ${spec.symbol}`,
         })}
-        summaryLabel={t('investing.trade.summary')}
+        subtotalLabel={t('investing.trade.subtotal')}
+        subtotalMoney={subtotalMoney}
+        feeLabel={t('investing.trade.fee', { pct: feePctText })}
+        feeMoney={feeMoney}
+        summaryLabel={isBuy ? t('investing.trade.totalCost') : t('investing.trade.netProceeds')}
         summaryMoney={summaryMoney}
         ctaLabel={isBuy ? t('common.buy') : t('common.sell')}
         canSubmit={canSubmit}
@@ -291,7 +301,7 @@ export function CryptoDetailScreen() {
             adjustsFontSizeToFit
             minimumFontScale={0.72}
           >
-            {formatMoney(priceState.currentPrice, i18n.language, { compact: false })}
+            {formatAssetPrice(priceState.currentPrice, i18n.language)}
           </Text>
         </View>
 

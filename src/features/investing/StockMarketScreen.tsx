@@ -10,7 +10,7 @@ import { STOCK_CATALOG, type StockSpec } from '@/config/markets';
 import { toDecimal, type MoneyString } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatAssetPrice } from '@/utils/format';
 
 import { formatIntegerCount, getPriceDeltaInfo } from './marketFormatters';
 
@@ -64,7 +64,7 @@ const StockRow = memo(function StockRow({
           adjustsFontSizeToFit
           minimumFontScale={0.75}
         >
-          {formatMoney(currentPrice, language, { compact: false })}
+          {formatAssetPrice(currentPrice, language)}
         </Text>
         <Text
           style={[
@@ -75,7 +75,7 @@ const StockRow = memo(function StockRow({
           adjustsFontSizeToFit
           minimumFontScale={0.75}
         >
-          {delta.signChar} {formatMoney(delta.absDeltaMoney, language, { compact: false })} (
+          {delta.signChar} {formatAssetPrice(delta.absDeltaMoney, language)} (
           {delta.pctText})
         </Text>
       </View>

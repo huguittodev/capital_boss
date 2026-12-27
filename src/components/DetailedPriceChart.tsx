@@ -46,7 +46,8 @@ function formatAxisPrice(value: number, locale?: string): string {
     return `${formatDecimalForLocale((value / 1_000).toFixed(1), locale)}K`;
   }
   if (abs < 1) {
-    return formatDecimalForLocale(value.toFixed(3), locale);
+    const decimals = abs < 0.05 ? 5 : 4;
+    return formatDecimalForLocale(value.toFixed(decimals), locale);
   }
   const fixed = value.toFixed(2);
   if (abs < 1000) {

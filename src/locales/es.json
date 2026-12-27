@@ -1343,12 +1343,50 @@
       "max": "Máx",
       "pcsAvailable": "{{formattedCount}} acciones disponibles",
       "coinsAvailable": "{{count}} disponibles",
+      "subtotal": "Subtotal:",
+      "fee": "Comisión ({{pct}}%):",
+      "totalCost": "Coste total:",
+      "netProceeds": "Importe neto:",
       "summary": "Resumen:",
       "details": "Detalles",
       "buyMore": "Comprar más",
       "insufficientFunds": "Saldo insuficiente",
       "pcsAvailable_one": "{{formattedCount}} acción disponible",
       "pcsAvailable_other": "{{formattedCount}} acciones disponibles"
+    },
+    "marketEvents": {
+      "strong_growth": {
+        "title": "{{symbol}} gana impulso",
+        "summary": "La presión compradora impulsó al alza a {{symbol}} en el último tramo."
+      },
+      "increased_volatility": {
+        "title": "Sube la volatilidad en {{symbol}}",
+        "summary": "Las oscilaciones de precio se ampliaron en {{symbol}} tras un movimiento brusco."
+      },
+      "market_correction": {
+        "title": "Corrección en {{symbol}}",
+        "summary": "Las ventas recientes llevaron a {{symbol}} por debajo de su rango previo."
+      },
+      "severe_decline": {
+        "title": "Fuerte caída en {{symbol}}",
+        "summary": "Una intensa ola vendedora hundió a {{symbol}}. La evolución futura sigue siendo incierta."
+      },
+      "sector_slowdown": {
+        "title": "Se enfría el impulso en {{symbol}}",
+        "summary": "El interés comprador perdió fuerza tras los movimientos anteriores en {{symbol}}."
+      },
+      "stabilization_signal": {
+        "title": "{{symbol}} muestra estabilización",
+        "summary": "El precio se moderó tras una caída previa. La recuperación nunca está garantizada."
+      },
+      "speculative_enthusiasm": {
+        "title": "Fuerte euforia en {{symbol}}",
+        "summary": "Las subidas rápidas elevaron el riesgo y la volatilidad en {{symbol}}."
+      },
+      "economic_expansion": {
+        "title": "Viento de cola macroeconómico",
+        "summary": "Las condiciones económicas favorecieron una mayor actividad en los mercados."
+      }
     },
     "stockDetail": {
       "sharePrice": "Precio por acción",

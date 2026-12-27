@@ -200,6 +200,49 @@ export function formatMoney(
   return `${prefixSign}$${mantissa.toFixed(2)}e+${exponent}`;
 }
 
+/**
+ * Formats a financial asset unit price (stock or crypto) without hiding sub-cent movements:
+ * - >= 10: 2 decimals (e.g. $42,000.00)
+ * - [1, 10): 2-4 decimals trimmed (e.g. $2.45 or $2.4512)
+ * - < 1: 4-6 decimals trimmed (e.g. $0.1400 or $0.142318), never displays a positive price as $0.00.
+ */
+export function formatAssetPrice(value: MoneyString, locale: string = 'en'): string {
+  const decimal = toDecimal(value);
+  const isNeg = decimal.isNegative() && !decimal.isZero();
+  const abs = decimal.abs();
+  const sign = isNeg ? '-' : '';
+
+  if (abs.isZero()) {
+    return formatMoney('0.00', locale, { compact: false });
+  }
+  if (abs.greaterThanOrEqualTo(10)) {
+    return `${sign}$${formatStandardDecimal(abs, locale)}`;
+  }
+
+  const maxDecimals = abs.lessThan(1) ? 6 : 4;
+  const minDecimals = abs.lessThan(1) ? 4 : 2;
+  const rounded = abs.toDecimalPlaces(maxDecimals, MoneyDecimal.ROUND_HALF_EVEN);
+  if (rounded.isZero()) {
+    const tiny = abs.toDecimalPlaces(6, MoneyDecimal.ROUND_UP);
+    const tinyStr = tiny.toFixed(6);
+    const isEs = locale.startsWith('es');
+    return `${sign}$${isEs ? tinyStr.replace('.', ',') : tinyStr}`;
+  }
+
+  let text = rounded.toFixed(maxDecimals);
+  const dotIdx = text.indexOf('.');
+  if (dotIdx !== -1) {
+    let end = text.length;
+    const minEnd = dotIdx + 1 + minDecimals;
+    while (end > minEnd && text.charCodeAt(end - 1) === 48) {
+      end -= 1;
+    }
+    text = text.slice(0, end);
+  }
+  const isEs = locale.startsWith('es');
+  return `${sign}$${isEs ? text.replace('.', ',') : text}`;
+}
+
 export function formatDuration(elapsedMs: number): string {
   const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
   const days = Math.floor(totalSeconds / 86_400);

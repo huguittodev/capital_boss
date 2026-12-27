@@ -1,565 +1,197 @@
 import { ECONOMY_CONFIG } from '@/config/economy';
 import {
-  VAULT_COMMODITY_CATALOG,
-} from '@/config/livingEconomy';
-import {
-  CRYPTO_CATALOG,
+  FINANCIAL_MARKET_CONFIG,
   REAL_ESTATE_CATALOG,
-  STOCK_CATALOG,
   findCryptoSpec,
   findRealEstateSpec,
   findStockSpec,
 } from '@/config/markets';
 
 import {
+  advanceMarketPrices,
+  createInitialMarketState,
+  createMarketWorkingBuffers,
+  ensureCatalogMarketEntries,
+  finalizeMarketWorkingBuffers,
+  stepMarketWorkingBuffers,
+  type EnsureCatalogMarketOptions,
+  type MarketWorkingBuffers,
+} from './marketRegimes';
+import {
   MoneyDecimal,
   ZERO_MONEY,
   addMoney,
   gteMoney,
   subMoney,
+  toAssetPriceString,
   toDecimal,
   toMoneyString,
   type MoneyString,
 } from './money';
 import { appendUniquePropertyHistory } from './ownershipHistory';
-import { nextFloat, type SeededRngState } from './prng';
-import {
-  createSequencedTransaction,
-  getDomainRng,
-  withDomainRng,
-} from './txHelpers';
+import { advanceSimulationTo } from './simulation';
+import { createSequencedTransaction } from './txHelpers';
 import type {
   CryptoHolding,
-  EconomicCyclePhase,
   EngineResult,
+  FinancialPortfolioStats,
   GameState,
-  MarketAssetPriceState,
-  MarketState,
   OwnedProperty,
   StockHolding,
   TimestampMs,
   TransactionRecord,
-  VaultAssetId,
 } from './types';
 
-const ONE_DEC = toDecimal(1);
-const TWO_DEC = toDecimal(2);
-const REVERSION_DEC = toDecimal('0.07');
-const CENT_FLOOR_DEC = toDecimal('0.01');
-const STOCK_MIN_DEC = toDecimal(0.6);
-const STOCK_MAX_DEC = toDecimal(1.6);
-const CRYPTO_MIN_DEC = toDecimal(0.35);
-const CRYPTO_MAX_DEC = toDecimal(2.4);
+export {
+  advanceMarketPrices,
+  createInitialMarketState,
+  createMarketWorkingBuffers,
+  ensureCatalogMarketEntries,
+  finalizeMarketWorkingBuffers,
+  stepMarketWorkingBuffers,
+  type EnsureCatalogMarketOptions,
+  type MarketWorkingBuffers,
+};
 
-interface PrecomputedAssetStepSpec {
-  readonly id: string;
-  readonly fairPrice: MoneyString;
-  readonly fairDec: InstanceType<typeof MoneyDecimal>;
-  readonly minBound: InstanceType<typeof MoneyDecimal>;
-  readonly maxBound: InstanceType<typeof MoneyDecimal>;
-  readonly volFactorDec: InstanceType<typeof MoneyDecimal>;
-  readonly cycleDriftDec?: Readonly<Record<EconomicCyclePhase, InstanceType<typeof MoneyDecimal>>>;
+export type MarketAssetKind = 'stock' | 'crypto';
+
+export interface MarketBuyQuote {
+  readonly grossAmount: MoneyString;
+  readonly fee: MoneyString;
+  readonly totalCost: MoneyString;
+  readonly feeRate: string;
 }
 
-const PRECOMPUTED_STOCK_SPECS: readonly PrecomputedAssetStepSpec[] = STOCK_CATALOG.map((spec) => {
-  const fairDec = toDecimal(spec.fairPrice);
+export interface MarketSellQuote {
+  readonly grossProceeds: MoneyString;
+  readonly fee: MoneyString;
+  readonly netProceeds: MoneyString;
+  readonly feeRate: string;
+}
+
+export function getMarketFeeRate(kind: MarketAssetKind): string {
+  return kind === 'stock'
+    ? FINANCIAL_MARKET_CONFIG.FEES.STOCK_SIDE_RATE
+    : FINANCIAL_MARKET_CONFIG.FEES.CRYPTO_SIDE_RATE;
+}
+
+/**
+ * Computes the per-side transaction fee using ROUND_CEIL to 2 decimals with a
+ * minimum fee floor so tiny repeated trades cannot form a zero-fee rounding loop.
+ */
+export function computeMarketFee(notional: MoneyString, kind: MarketAssetKind): MoneyString {
+  const notionalDec = toDecimal(notional);
+  if (notionalDec.lessThanOrEqualTo(0)) {
+    return ZERO_MONEY;
+  }
+  const rateDec = toDecimal(getMarketFeeRate(kind));
+  const minFeeDec = toDecimal(FINANCIAL_MARKET_CONFIG.FEES.MIN_FEE);
+  const rawFee = notionalDec.times(rateDec).toDecimalPlaces(2, MoneyDecimal.ROUND_CEIL);
+  return toMoneyString(MoneyDecimal.max(minFeeDec, rawFee));
+}
+
+export function quoteStockBuy(sharePrice: MoneyString, shares: number): MarketBuyQuote {
+  const feeRate = getMarketFeeRate('stock');
+  if (!Number.isInteger(shares) || shares <= 0) {
+    return { grossAmount: ZERO_MONEY, fee: ZERO_MONEY, totalCost: ZERO_MONEY, feeRate };
+  }
+  const grossAmount = toMoneyString(toDecimal(sharePrice).times(shares));
+  const fee = computeMarketFee(grossAmount, 'stock');
   return {
-    id: spec.id,
-    fairPrice: spec.fairPrice,
-    fairDec,
-    minBound: MoneyDecimal.max(fairDec.times(STOCK_MIN_DEC), CENT_FLOOR_DEC),
-    maxBound: fairDec.times(STOCK_MAX_DEC),
-    volFactorDec: toDecimal(spec.volatility * 0.42),
+    grossAmount,
+    fee,
+    totalCost: addMoney(grossAmount, fee),
+    feeRate,
   };
-});
+}
 
-const PRECOMPUTED_CRYPTO_SPECS: readonly PrecomputedAssetStepSpec[] = CRYPTO_CATALOG.map((spec) => {
-  const fairDec = toDecimal(spec.fairPrice);
+export function quoteStockSell(sharePrice: MoneyString, shares: number): MarketSellQuote {
+  const feeRate = getMarketFeeRate('stock');
+  if (!Number.isInteger(shares) || shares <= 0) {
+    return { grossProceeds: ZERO_MONEY, fee: ZERO_MONEY, netProceeds: ZERO_MONEY, feeRate };
+  }
+  const grossProceeds = toMoneyString(toDecimal(sharePrice).times(shares));
+  const computedFee = computeMarketFee(grossProceeds, 'stock');
+  const feeDec = MoneyDecimal.min(toDecimal(grossProceeds), toDecimal(computedFee));
+  const fee = toMoneyString(feeDec);
   return {
-    id: spec.id,
-    fairPrice: spec.fairPrice,
-    fairDec,
-    minBound: MoneyDecimal.max(fairDec.times(CRYPTO_MIN_DEC), CENT_FLOOR_DEC),
-    maxBound: fairDec.times(CRYPTO_MAX_DEC),
-    volFactorDec: toDecimal(spec.volatility * 0.42),
+    grossProceeds,
+    fee,
+    netProceeds: subMoney(grossProceeds, fee),
+    feeRate,
   };
-});
-
-const PRECOMPUTED_COMMODITY_SPECS: readonly PrecomputedAssetStepSpec[] = VAULT_COMMODITY_CATALOG.map(
-  (spec) => {
-    const fairDec = toDecimal(spec.fairPrice);
-    return {
-      id: spec.id,
-      fairPrice: spec.fairPrice,
-      fairDec,
-      minBound: MoneyDecimal.max(fairDec.times(toDecimal(spec.minFactor)), CENT_FLOOR_DEC),
-      maxBound: fairDec.times(toDecimal(spec.maxFactor)),
-      volFactorDec: toDecimal(spec.volatility * 0.42),
-      cycleDriftDec: {
-        recovery: toDecimal(spec.cycleDrift.recovery),
-        expansion: toDecimal(spec.cycleDrift.expansion),
-        peak: toDecimal(spec.cycleDrift.peak),
-        contraction: toDecimal(spec.cycleDrift.contraction),
-      },
-    };
-  },
-);
-
-function clampAssetPriceDec(
-  rawNext: InstanceType<typeof MoneyDecimal>,
-  minBound: InstanceType<typeof MoneyDecimal>,
-  maxBound: InstanceType<typeof MoneyDecimal>,
-): InstanceType<typeof MoneyDecimal> {
-  return MoneyDecimal.min(maxBound, MoneyDecimal.max(minBound, rawNext)).toDecimalPlaces(
-    2,
-    MoneyDecimal.ROUND_HALF_EVEN,
-  );
 }
 
-function clampAssetPrice(
-  rawNext: InstanceType<typeof MoneyDecimal>,
-  fairDec: InstanceType<typeof MoneyDecimal>,
-  minFactor: number,
-  maxFactor: number,
-): MoneyString {
-  const minBound = MoneyDecimal.max(fairDec.times(toDecimal(minFactor)), CENT_FLOOR_DEC);
-  const maxBound = fairDec.times(toDecimal(maxFactor));
-  return toMoneyString(clampAssetPriceDec(rawNext, minBound, maxBound));
-}
-
-function stepAssetPriceDec(
-  currentDec: InstanceType<typeof MoneyDecimal>,
-  spec: PrecomputedAssetStepSpec,
-  rng: SeededRngState,
-  cyclePhase: EconomicCyclePhase,
-): readonly [InstanceType<typeof MoneyDecimal>, SeededRngState] {
-  const [u, nextRng] = nextFloat(rng);
-  const reversionPull = spec.fairDec.minus(currentDec).dividedBy(spec.fairDec).times(REVERSION_DEC);
-  const shock = toDecimal(u - 0.5).times(TWO_DEC).times(spec.volFactorDec);
-  const drift = spec.cycleDriftDec ? spec.cycleDriftDec[cyclePhase] : undefined;
-  const baseMult = ONE_DEC.plus(reversionPull).plus(shock);
-  const multiplier = drift ? baseMult.plus(drift) : baseMult;
-
-  return [
-    clampAssetPriceDec(currentDec.times(multiplier), spec.minBound, spec.maxBound),
-    nextRng,
-  ] as const;
-}
-
-function generateAssetHistory(
-  fairPrice: MoneyString,
-  volatility: number,
-  minFactor: number,
-  maxFactor: number,
-  steps: number,
-  rng: SeededRngState,
-  anchorEndPrice?: MoneyString,
-): readonly [MoneyString, MoneyString, MoneyString[], SeededRngState] {
-  let currentRng = rng;
-  const fairDec = toDecimal(fairPrice);
-  const startBase = anchorEndPrice ?? fairPrice;
-  let price = startBase;
-  let prev = startBase;
-  let drift = 0;
-  const rawHistory: MoneyString[] = [price];
-
-  for (let i = 0; i < steps; i += 1) {
-    const [u1, r1] = nextFloat(currentRng);
-    const [u2, r2] = nextFloat(r1);
-    currentRng = r2;
-
-    const currentDec = toDecimal(price);
-    const reversionPull = fairDec.minus(currentDec).dividedBy(fairDec).toNumber() * 0.032;
-    drift = drift * 0.88 + (u1 - 0.5) * 0.012;
-    const microNoise = (u2 - 0.5) * volatility * 0.28;
-    const multiplier = toDecimal(1 + reversionPull + drift + microNoise);
-
-    prev = price;
-    price = clampAssetPrice(currentDec.times(multiplier), fairDec, minFactor, maxFactor);
-    rawHistory.push(price);
+/**
+ * Returns the maximum integer share quantity affordable INCLUDING the per-side buy fee.
+ */
+export function getMaxAffordableStockShares(
+  balance: MoneyString,
+  sharePrice: MoneyString,
+  maxCatalogShares: number,
+): number {
+  const balanceDec = toDecimal(balance);
+  const priceDec = toDecimal(sharePrice);
+  const cap = Math.max(0, Math.floor(maxCatalogShares));
+  if (balanceDec.lessThanOrEqualTo(0) || priceDec.lessThanOrEqualTo(0) || cap === 0) {
+    return 0;
   }
+  const rateDec = toDecimal(getMarketFeeRate('stock'));
+  const approxDenom = priceDec.times(toDecimal(1).plus(rateDec));
+  let shares = Math.min(cap, Math.max(0, balanceDec.dividedBy(approxDenom).floor().toNumber()));
 
-  if (!anchorEndPrice || rawHistory.length <= 1) {
-    return [price, prev, rawHistory, currentRng] as const;
+  // Guard against ROUND_CEIL / MIN_FEE edge cases so the returned Max always succeeds.
+  while (shares > 0 && !gteMoney(balance, quoteStockBuy(sharePrice, shares).totalCost)) {
+    shares -= 1;
   }
-
-  // Smoothly blend the tail of a backfill prefix into the saved first history price.
-  const anchorDec = toDecimal(anchorEndPrice);
-  const lastRawDec = toDecimal(rawHistory[rawHistory.length - 1] ?? anchorEndPrice);
-  const diffDec = anchorDec.minus(lastRawDec);
-  const blended = rawHistory.map((item, idx) => {
-    const t = idx / Math.max(1, rawHistory.length - 1);
-    const adjusted = toDecimal(item).plus(diffDec.times(toDecimal(t * t)));
-    return clampAssetPrice(adjusted, fairDec, minFactor, maxFactor);
-  });
-
-  return [price, prev, blended, currentRng] as const;
+  return shares;
 }
 
-const INITIAL_HISTORY_POINTS = 120;
-
-export interface EnsureCatalogMarketOptions {
-  readonly anchorNewCommoditiesToFair?: boolean;
+function getStockCostBasis(holding: StockHolding): MoneyString {
+  if (holding.totalCostBasis !== undefined) {
+    return holding.totalCostBasis;
+  }
+  return toMoneyString(toDecimal(holding.averageBuyPrice).times(holding.shares));
 }
 
-export function ensureCatalogMarketEntries(
-  market: MarketState,
-  rng: SeededRngState,
-  nowMs: TimestampMs,
-  options?: EnsureCatalogMarketOptions,
-): readonly [MarketState, SeededRngState] {
-  let currentRng = rng;
-  let changed = false;
-  const nextStocks: Record<string, MarketAssetPriceState> = { ...market.stocks };
-  const nextCrypto: Record<string, MarketAssetPriceState> = { ...market.crypto };
-  const rawCommodities = (market.commodities ?? {}) as Partial<
-    Record<VaultAssetId, MarketAssetPriceState>
-  >;
-  const nextCommodities: Record<VaultAssetId, MarketAssetPriceState> = {
-    ...(rawCommodities as Record<VaultAssetId, MarketAssetPriceState>),
+function updateFinancialStats(
+  prev: FinancialPortfolioStats | undefined,
+  feeDelta: MoneyString,
+  realizedProfitDelta: MoneyString = ZERO_MONEY,
+): FinancialPortfolioStats {
+  const base: FinancialPortfolioStats = prev ?? {
+    totalDividendsEarned: ZERO_MONEY,
+    totalFeesPaid: ZERO_MONEY,
+    totalRealizedProfit: ZERO_MONEY,
+    dividendAccruedFraction: '0',
   };
-
-  for (const spec of STOCK_CATALOG) {
-    const existing = nextStocks[spec.id];
-    if (!existing) {
-      const [price, prev, history, nextRng] = generateAssetHistory(
-        spec.fairPrice,
-        spec.volatility,
-        0.6,
-        1.6,
-        INITIAL_HISTORY_POINTS - 1,
-        currentRng,
-      );
-      currentRng = nextRng;
-      nextStocks[spec.id] = { currentPrice: price, previousPrice: prev, history };
-      changed = true;
-    } else if (existing.history.length < INITIAL_HISTORY_POINTS) {
-      const missingSteps = INITIAL_HISTORY_POINTS - existing.history.length - 1;
-      const [, , prefixHistory, nextRng] = generateAssetHistory(
-        spec.fairPrice,
-        spec.volatility,
-        0.6,
-        1.6,
-        Math.max(0, missingSteps),
-        currentRng,
-        existing.history[0] ?? existing.currentPrice,
-      );
-      currentRng = nextRng;
-      nextStocks[spec.id] = {
-        ...existing,
-        history: [...prefixHistory, ...existing.history].slice(-ECONOMY_CONFIG.MARKET_HISTORY_LENGTH),
-      };
-      changed = true;
-    }
-  }
-
-  for (const spec of CRYPTO_CATALOG) {
-    const existing = nextCrypto[spec.id];
-    if (!existing) {
-      const [price, prev, history, nextRng] = generateAssetHistory(
-        spec.fairPrice,
-        spec.volatility,
-        0.35,
-        2.4,
-        INITIAL_HISTORY_POINTS - 1,
-        currentRng,
-      );
-      currentRng = nextRng;
-      nextCrypto[spec.id] = { currentPrice: price, previousPrice: prev, history };
-      changed = true;
-    } else if (existing.history.length < INITIAL_HISTORY_POINTS) {
-      const missingSteps = INITIAL_HISTORY_POINTS - existing.history.length - 1;
-      const [, , prefixHistory, nextRng] = generateAssetHistory(
-        spec.fairPrice,
-        spec.volatility,
-        0.35,
-        2.4,
-        Math.max(0, missingSteps),
-        currentRng,
-        existing.history[0] ?? existing.currentPrice,
-      );
-      currentRng = nextRng;
-      nextCrypto[spec.id] = {
-        ...existing,
-        history: [...prefixHistory, ...existing.history].slice(-ECONOMY_CONFIG.MARKET_HISTORY_LENGTH),
-      };
-      changed = true;
-    }
-  }
-
-  for (const spec of VAULT_COMMODITY_CATALOG) {
-    const existing = rawCommodities[spec.id];
-    if (!existing) {
-      if (options?.anchorNewCommoditiesToFair) {
-        const [, , anchoredHistory, nextRng] = generateAssetHistory(
-          spec.fairPrice,
-          spec.volatility,
-          spec.minFactor,
-          spec.maxFactor,
-          INITIAL_HISTORY_POINTS - 1,
-          currentRng,
-          spec.fairPrice,
-        );
-        currentRng = nextRng;
-        nextCommodities[spec.id] = {
-          currentPrice: spec.fairPrice,
-          previousPrice: anchoredHistory[anchoredHistory.length - 2] ?? spec.fairPrice,
-          history: anchoredHistory,
-        };
-      } else {
-        const [price, prev, history, nextRng] = generateAssetHistory(
-          spec.fairPrice,
-          spec.volatility,
-          spec.minFactor,
-          spec.maxFactor,
-          INITIAL_HISTORY_POINTS - 1,
-          currentRng,
-        );
-        currentRng = nextRng;
-        nextCommodities[spec.id] = { currentPrice: price, previousPrice: prev, history };
-      }
-      changed = true;
-    } else if (existing.history.length < INITIAL_HISTORY_POINTS) {
-      const missingSteps = INITIAL_HISTORY_POINTS - existing.history.length - 1;
-      const [, , prefixHistory, nextRng] = generateAssetHistory(
-        spec.fairPrice,
-        spec.volatility,
-        spec.minFactor,
-        spec.maxFactor,
-        Math.max(0, missingSteps),
-        currentRng,
-        existing.history[0] ?? existing.currentPrice,
-      );
-      currentRng = nextRng;
-      nextCommodities[spec.id] = {
-        ...existing,
-        history: [...prefixHistory, ...existing.history].slice(-ECONOMY_CONFIG.MARKET_HISTORY_LENGTH),
-      };
-      changed = true;
-    }
-  }
-
-  if (!changed && market.commodities) {
-    return [market, currentRng] as const;
-  }
-
-  return [
-    {
-      stocks: nextStocks,
-      crypto: nextCrypto,
-      commodities: nextCommodities,
-      lastUpdatedAtMs: market.lastUpdatedAtMs || nowMs,
-    },
-    currentRng,
-  ] as const;
-}
-
-export function createInitialMarketState(
-  rng: SeededRngState,
-  nowMs: TimestampMs,
-): readonly [MarketState, SeededRngState] {
-  return ensureCatalogMarketEntries(
-    {
-      stocks: {},
-      crypto: {},
-      commodities: {} as Record<VaultAssetId, MarketAssetPriceState>,
-      lastUpdatedAtMs: nowMs,
-    },
-    rng,
-    nowMs,
-  );
-}
-
-export interface MarketAssetWorkingBuffer {
-  priceDec: InstanceType<typeof MoneyDecimal>;
-  prevDec: InstanceType<typeof MoneyDecimal>;
-  readonly historyRing: MoneyString[];
-  ringHead: number;
-  ringLength: number;
-}
-
-export interface MarketWorkingBuffers {
-  readonly stocks: Record<string, MarketAssetWorkingBuffer>;
-  readonly crypto: Record<string, MarketAssetWorkingBuffer>;
-  readonly commodities: Record<VaultAssetId, MarketAssetWorkingBuffer>;
-  lastUpdatedAtMs: TimestampMs;
-}
-
-function buildAssetWorkingBuffer(
-  existing: MarketAssetPriceState | undefined,
-  spec: PrecomputedAssetStepSpec,
-): MarketAssetWorkingBuffer {
-  const maxLen = ECONOMY_CONFIG.MARKET_HISTORY_LENGTH;
-  const rawHist = existing ? existing.history : [spec.fairPrice];
-  const sliced = rawHist.length > maxLen ? rawHist.slice(rawHist.length - maxLen) : rawHist;
-  const historyRing = new Array<MoneyString>(maxLen);
-  for (let i = 0; i < sliced.length; i += 1) {
-    historyRing[i] = sliced[i]!;
-  }
   return {
-    priceDec: existing ? toDecimal(existing.currentPrice) : spec.fairDec,
-    prevDec: existing ? toDecimal(existing.previousPrice) : spec.fairDec,
-    historyRing,
-    ringHead: sliced.length % maxLen,
-    ringLength: sliced.length,
+    totalDividendsEarned: base.totalDividendsEarned,
+    totalFeesPaid: addMoney(base.totalFeesPaid, feeDelta),
+    totalRealizedProfit: addMoney(base.totalRealizedProfit, realizedProfitDelta),
+    dividendAccruedFraction: base.dividendAccruedFraction,
   };
 }
 
-function pushRingValue(
-  entry: MarketAssetWorkingBuffer,
-  val: MoneyString,
-  maxLen: number,
-): void {
-  entry.historyRing[entry.ringHead] = val;
-  entry.ringHead = (entry.ringHead + 1) % maxLen;
-  if (entry.ringLength < maxLen) {
-    entry.ringLength += 1;
-  }
-}
-
-function extractRingStrings(entry: MarketAssetWorkingBuffer, maxLen: number): MoneyString[] {
-  const count = entry.ringLength;
-  const start = count === maxLen ? entry.ringHead : 0;
-  const out = new Array<MoneyString>(count);
-  for (let i = 0; i < count; i += 1) {
-    out[i] = entry.historyRing[(start + i) % maxLen]!;
-  }
-  return out;
-}
-
-export function createMarketWorkingBuffers(market: MarketState): MarketWorkingBuffers {
-  const stocks: Record<string, MarketAssetWorkingBuffer> = {};
-  for (const spec of PRECOMPUTED_STOCK_SPECS) {
-    stocks[spec.id] = buildAssetWorkingBuffer(market.stocks[spec.id], spec);
-  }
-
-  const crypto: Record<string, MarketAssetWorkingBuffer> = {};
-  for (const spec of PRECOMPUTED_CRYPTO_SPECS) {
-    crypto[spec.id] = buildAssetWorkingBuffer(market.crypto[spec.id], spec);
-  }
-
-  const commodities = {} as Record<VaultAssetId, MarketAssetWorkingBuffer>;
-  const rawCommodities = market.commodities as
-    | Partial<Record<VaultAssetId, MarketAssetPriceState>>
-    | undefined;
-  for (const spec of PRECOMPUTED_COMMODITY_SPECS) {
-    commodities[spec.id as VaultAssetId] = buildAssetWorkingBuffer(
-      rawCommodities?.[spec.id as VaultAssetId],
-      spec,
-    );
-  }
-
-  return {
-    stocks,
-    crypto,
-    commodities,
-    lastUpdatedAtMs: market.lastUpdatedAtMs,
-  };
-}
-
-export function stepMarketWorkingBuffers(
-  buffers: MarketWorkingBuffers,
-  marketRng: SeededRngState,
-  cyclePhase: EconomicCyclePhase = 'recovery',
-): SeededRngState {
-  let currentRng = marketRng;
-  const maxLen = ECONOMY_CONFIG.MARKET_HISTORY_LENGTH;
-
-  for (let i = 0; i < PRECOMPUTED_STOCK_SPECS.length; i += 1) {
-    const spec = PRECOMPUTED_STOCK_SPECS[i]!;
-    const entry = buffers.stocks[spec.id]!;
-    entry.prevDec = entry.priceDec;
-    const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng, cyclePhase);
-    entry.priceDec = nextDec;
-    currentRng = nextRng;
-    pushRingValue(entry, toMoneyString(nextDec), maxLen);
-  }
-
-  for (let i = 0; i < PRECOMPUTED_CRYPTO_SPECS.length; i += 1) {
-    const spec = PRECOMPUTED_CRYPTO_SPECS[i]!;
-    const entry = buffers.crypto[spec.id]!;
-    entry.prevDec = entry.priceDec;
-    const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng, cyclePhase);
-    entry.priceDec = nextDec;
-    currentRng = nextRng;
-    pushRingValue(entry, toMoneyString(nextDec), maxLen);
-  }
-
-  for (let i = 0; i < PRECOMPUTED_COMMODITY_SPECS.length; i += 1) {
-    const spec = PRECOMPUTED_COMMODITY_SPECS[i]!;
-    const entry = buffers.commodities[spec.id as VaultAssetId]!;
-    entry.prevDec = entry.priceDec;
-    const [nextDec, nextRng] = stepAssetPriceDec(entry.priceDec, spec, currentRng, cyclePhase);
-    entry.priceDec = nextDec;
-    currentRng = nextRng;
-    pushRingValue(entry, toMoneyString(nextDec), maxLen);
-  }
-
-  buffers.lastUpdatedAtMs += ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS;
-  return currentRng;
-}
-
-export function finalizeMarketWorkingBuffers(buffers: MarketWorkingBuffers): MarketState {
-  const maxLen = ECONOMY_CONFIG.MARKET_HISTORY_LENGTH;
-  const stocks: Record<string, MarketAssetPriceState> = {};
-  for (const spec of PRECOMPUTED_STOCK_SPECS) {
-    const entry = buffers.stocks[spec.id]!;
-    stocks[spec.id] = {
-      currentPrice: toMoneyString(entry.priceDec),
-      previousPrice: toMoneyString(entry.prevDec),
-      history: extractRingStrings(entry, maxLen),
-    };
-  }
-
-  const crypto: Record<string, MarketAssetPriceState> = {};
-  for (const spec of PRECOMPUTED_CRYPTO_SPECS) {
-    const entry = buffers.crypto[spec.id]!;
-    crypto[spec.id] = {
-      currentPrice: toMoneyString(entry.priceDec),
-      previousPrice: toMoneyString(entry.prevDec),
-      history: extractRingStrings(entry, maxLen),
-    };
-  }
-
-  const commodities = {} as Record<VaultAssetId, MarketAssetPriceState>;
-  for (const spec of PRECOMPUTED_COMMODITY_SPECS) {
-    const entry = buffers.commodities[spec.id as VaultAssetId]!;
-    commodities[spec.id as VaultAssetId] = {
-      currentPrice: toMoneyString(entry.priceDec),
-      previousPrice: toMoneyString(entry.prevDec),
-      history: extractRingStrings(entry, maxLen),
-    };
-  }
-
-  return {
-    stocks,
-    crypto,
-    commodities,
-    lastUpdatedAtMs: buffers.lastUpdatedAtMs,
-  };
-}
-
-export function advanceMarketPrices(state: GameState, nowMs: TimestampMs): GameState {
-  const elapsedMs = Math.max(0, nowMs - state.market.lastUpdatedAtMs);
-  const steps = Math.floor(elapsedMs / ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS);
-
-  if (steps <= 0) {
+/**
+ * Settles any outstanding passive/dividend accrual strictly before mutating holdings
+ * so newly purchased shares never earn retroactive dividends and sold shares keep earned accrual.
+ */
+function settlePendingAccrualBeforeTrade(state: GameState, nowMs: TimestampMs): GameState {
+  if (!Number.isFinite(nowMs) || nowMs <= state.lastTickAtMs) {
     return state;
   }
-
-  const buffers = createMarketWorkingBuffers(state.market);
-  let currentRng = getDomainRng(state, 'market');
-  const cyclePhase = state.economy.cyclePhase;
-
-  for (let s = 0; s < steps; s += 1) {
-    currentRng = stepMarketWorkingBuffers(buffers, currentRng, cyclePhase);
+  const hasAnyPassive =
+    state.businesses.length > 0 ||
+    state.stockHoldings.length > 0 ||
+    state.ownedProperties.length > 0;
+  const elapsedMs = nowMs - state.lastTickAtMs;
+  if (!hasAnyPassive && elapsedMs < ECONOMY_CONFIG.MARKET_TICK_INTERVAL_MS) {
+    return state;
   }
-
-  return {
-    ...state,
-    market: finalizeMarketWorkingBuffers(buffers),
-    ...withDomainRng(state, 'market', currentRng),
-  };
+  return advanceSimulationTo(state, nowMs, {
+    logOfflineTransaction: false,
+  }).state;
 }
 
 export function buyStockShares(
@@ -567,51 +199,64 @@ export function buyStockShares(
   stockId: string,
   shares: number,
   nowMs: TimestampMs,
-): EngineResult<{ readonly holding: StockHolding; readonly transaction: TransactionRecord }> {
+): EngineResult<{
+  readonly holding: StockHolding;
+  readonly grossAmount: MoneyString;
+  readonly fee: MoneyString;
+  readonly totalCost: MoneyString;
+  readonly transaction: TransactionRecord;
+}> {
   if (!Number.isInteger(shares) || shares <= 0) {
     return { ok: false, reason: 'invalid_input', state };
   }
   const spec = findStockSpec(stockId);
-  const priceState = state.market.stocks[stockId];
-  if (!spec || !priceState) {
+  if (!spec || !state.market.stocks[stockId]) {
     return { ok: false, reason: 'item_not_found', state };
   }
 
-  const existing = state.stockHoldings.find((h) => h.stockId === stockId);
+  const settled = settlePendingAccrualBeforeTrade(state, nowMs);
+  const priceState = settled.market.stocks[stockId];
+  if (!priceState) {
+    return { ok: false, reason: 'item_not_found', state };
+  }
+
+  const existing = settled.stockHoldings.find((h) => h.stockId === stockId);
   const ownedShares = existing?.shares ?? 0;
   if (ownedShares + shares > spec.totalShares) {
     return { ok: false, reason: 'insufficient_shares', state };
   }
 
-  const sharePrice = priceState.currentPrice;
-  const totalCost = toMoneyString(toDecimal(sharePrice).times(shares));
-  if (!gteMoney(state.profile.balance, totalCost)) {
+  const quote = quoteStockBuy(priceState.currentPrice, shares);
+  if (toDecimal(quote.grossAmount).lessThanOrEqualTo(0)) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+  if (!gteMoney(settled.profile.balance, quote.totalCost)) {
     return { ok: false, reason: 'insufficient_funds', state };
   }
 
   const totalSharesAfter = ownedShares + shares;
-  const prevCostBasis = existing
-    ? toDecimal(existing.averageBuyPrice).times(ownedShares)
-    : toDecimal(0);
-  const newAvgPrice = toMoneyString(
-    prevCostBasis.plus(toDecimal(totalCost)).dividedBy(totalSharesAfter),
+  const prevBasis = existing ? getStockCostBasis(existing) : ZERO_MONEY;
+  const nextTotalCostBasis = addMoney(prevBasis, quote.totalCost);
+  const newAvgPrice = toAssetPriceString(
+    toDecimal(nextTotalCostBasis).dividedBy(totalSharesAfter),
   );
 
   const updatedHolding: StockHolding = {
     stockId,
     shares: totalSharesAfter,
     averageBuyPrice: newAvgPrice,
+    totalCostBasis: nextTotalCostBasis,
   };
 
   const nextHoldings = existing
-    ? state.stockHoldings.map((h) => (h.stockId === stockId ? updatedHolding : h))
-    : [...state.stockHoldings, updatedHolding];
+    ? settled.stockHoldings.map((h) => (h.stockId === stockId ? updatedHolding : h))
+    : [...settled.stockHoldings, updatedHolding];
 
-  const nextBalance = subMoney(state.profile.balance, totalCost);
+  const nextBalance = subMoney(settled.profile.balance, quote.totalCost);
   const [transaction, nextTxSeq] = createSequencedTransaction(
-    state.profile.nextTxSeq,
+    settled.profile.nextTxSeq,
     'stock_buy',
-    subMoney(ZERO_MONEY, totalCost),
+    subMoney(ZERO_MONEY, quote.totalCost),
     nextBalance,
     nowMs,
     stockId,
@@ -620,12 +265,16 @@ export function buyStockShares(
   return {
     ok: true,
     holding: updatedHolding,
+    grossAmount: quote.grossAmount,
+    fee: quote.fee,
+    totalCost: quote.totalCost,
     transaction,
     state: {
-      ...state,
-      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
+      ...settled,
+      profile: { ...settled.profile, balance: nextBalance, nextTxSeq },
       stockHoldings: nextHoldings,
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+      financialStats: updateFinancialStats(settled.financialStats, quote.fee),
+      lastTickAtMs: Math.max(settled.lastTickAtMs, nowMs),
     },
   };
 }
@@ -636,6 +285,8 @@ export function sellStockShares(
   shares: number,
   nowMs: TimestampMs,
 ): EngineResult<{
+  readonly grossProceeds: MoneyString;
+  readonly fee: MoneyString;
   readonly proceeds: MoneyString;
   readonly realizedProfit: MoneyString;
   readonly transaction: TransactionRecord;
@@ -643,8 +294,13 @@ export function sellStockShares(
   if (!Number.isInteger(shares) || shares <= 0) {
     return { ok: false, reason: 'invalid_input', state };
   }
-  const existing = state.stockHoldings.find((h) => h.stockId === stockId);
-  const priceState = state.market.stocks[stockId];
+  if (!state.stockHoldings.some((h) => h.stockId === stockId) || !state.market.stocks[stockId]) {
+    return { ok: false, reason: 'item_not_found', state };
+  }
+
+  const settled = settlePendingAccrualBeforeTrade(state, nowMs);
+  const existing = settled.stockHoldings.find((h) => h.stockId === stockId);
+  const priceState = settled.market.stocks[stockId];
   if (!existing || !priceState) {
     return { ok: false, reason: 'item_not_found', state };
   }
@@ -652,23 +308,47 @@ export function sellStockShares(
     return { ok: false, reason: 'insufficient_shares', state };
   }
 
-  const proceeds = toMoneyString(toDecimal(priceState.currentPrice).times(shares));
-  const soldBasis = toMoneyString(toDecimal(existing.averageBuyPrice).times(shares));
-  const realizedProfit = subMoney(proceeds, soldBasis);
-  const remaining = existing.shares - shares;
+  const quote = quoteStockSell(priceState.currentPrice, shares);
+  const totalBasis = getStockCostBasis(existing);
+  const isFullExit = shares === existing.shares;
+  if (
+    !isFullExit &&
+    (toDecimal(quote.grossProceeds).lessThanOrEqualTo(0) ||
+      toDecimal(quote.netProceeds).lessThanOrEqualTo(0))
+  ) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
 
-  const nextHoldings =
-    remaining <= 0
-      ? state.stockHoldings.filter((h) => h.stockId !== stockId)
-      : state.stockHoldings.map((h) =>
-          h.stockId === stockId ? { ...h, shares: remaining } : h,
-        );
+  let soldBasis: MoneyString;
+  let nextHoldings: readonly StockHolding[];
+  if (isFullExit) {
+    soldBasis = totalBasis;
+    nextHoldings = settled.stockHoldings.filter((h) => h.stockId !== stockId);
+  } else {
+    const remaining = existing.shares - shares;
+    const remainingBasis = toMoneyString(
+      toDecimal(totalBasis).times(remaining).dividedBy(existing.shares),
+    );
+    soldBasis = subMoney(totalBasis, remainingBasis);
+    const nextAvg = toAssetPriceString(toDecimal(remainingBasis).dividedBy(remaining));
+    nextHoldings = settled.stockHoldings.map((h) =>
+      h.stockId === stockId
+        ? {
+            ...h,
+            shares: remaining,
+            averageBuyPrice: nextAvg,
+            totalCostBasis: remainingBasis,
+          }
+        : h,
+    );
+  }
 
-  const nextBalance = addMoney(state.profile.balance, proceeds);
+  const realizedProfit = subMoney(quote.netProceeds, soldBasis);
+  const nextBalance = addMoney(settled.profile.balance, quote.netProceeds);
   const [transaction, nextTxSeq] = createSequencedTransaction(
-    state.profile.nextTxSeq,
+    settled.profile.nextTxSeq,
     'stock_sell',
-    proceeds,
+    quote.netProceeds,
     nextBalance,
     nowMs,
     stockId,
@@ -676,14 +356,17 @@ export function sellStockShares(
 
   return {
     ok: true,
-    proceeds,
+    grossProceeds: quote.grossProceeds,
+    fee: quote.fee,
+    proceeds: quote.netProceeds,
     realizedProfit,
     transaction,
     state: {
-      ...state,
-      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
+      ...settled,
+      profile: { ...settled.profile, balance: nextBalance, nextTxSeq },
       stockHoldings: nextHoldings,
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+      financialStats: updateFinancialStats(settled.financialStats, quote.fee, realizedProfit),
+      lastTickAtMs: Math.max(settled.lastTickAtMs, nowMs),
     },
   };
 }
@@ -832,152 +515,6 @@ export function sellRealEstateProperty(
   };
 }
 
-export function buyCryptoUsd(
-  state: GameState,
-  cryptoId: string,
-  usdAmount: MoneyString,
-  nowMs: TimestampMs,
-): EngineResult<{ readonly holding: CryptoHolding; readonly transaction: TransactionRecord }> {
-  const spec = findCryptoSpec(cryptoId);
-  const priceState = state.market.crypto[cryptoId];
-  if (!spec || !priceState) {
-    return { ok: false, reason: 'item_not_found', state };
-  }
-
-  const usdDec = toDecimal(usdAmount);
-  if (usdDec.lessThanOrEqualTo(0)) {
-    return { ok: false, reason: 'invalid_input', state };
-  }
-  const normalizedUsd = toMoneyString(usdDec);
-  if (!gteMoney(state.profile.balance, normalizedUsd)) {
-    return { ok: false, reason: 'insufficient_funds', state };
-  }
-
-  const coinPriceDec = toDecimal(priceState.currentPrice);
-  const addedQty = toDecimal(normalizedUsd).dividedBy(coinPriceDec);
-
-  const existing = state.cryptoHoldings.find((h) => h.cryptoId === cryptoId);
-  const prevQty = existing ? toDecimal(existing.quantity) : toDecimal(0);
-  const totalQty = prevQty.plus(addedQty).toDecimalPlaces(8, MoneyDecimal.ROUND_DOWN);
-
-  if (totalQty.lessThanOrEqualTo(0)) {
-    return { ok: false, reason: 'invalid_input', state };
-  }
-
-  const updatedHolding: CryptoHolding = {
-    cryptoId,
-    quantity: totalQty.toFixed(8),
-    totalCostBasis: existing
-      ? addMoney(existing.totalCostBasis, normalizedUsd)
-      : normalizedUsd,
-  };
-
-  const nextHoldings = existing
-    ? state.cryptoHoldings.map((h) => (h.cryptoId === cryptoId ? updatedHolding : h))
-    : [...state.cryptoHoldings, updatedHolding];
-
-  const nextBalance = subMoney(state.profile.balance, normalizedUsd);
-  const [transaction, nextTxSeq] = createSequencedTransaction(
-    state.profile.nextTxSeq,
-    'crypto_buy',
-    subMoney(ZERO_MONEY, normalizedUsd),
-    nextBalance,
-    nowMs,
-    cryptoId,
-  );
-
-  return {
-    ok: true,
-    holding: updatedHolding,
-    transaction,
-    state: {
-      ...state,
-      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
-      cryptoHoldings: nextHoldings,
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
-    },
-  };
-}
-
-export function sellCryptoFraction(
-  state: GameState,
-  cryptoId: string,
-  fraction: number,
-  nowMs: TimestampMs,
-): EngineResult<{
-  readonly proceeds: MoneyString;
-  readonly realizedProfit: MoneyString;
-  readonly transaction: TransactionRecord;
-}> {
-  if (!Number.isFinite(fraction) || fraction <= 0 || fraction > 1) {
-    return { ok: false, reason: 'invalid_input', state };
-  }
-
-  const existing = state.cryptoHoldings.find((h) => h.cryptoId === cryptoId);
-  const priceState = state.market.crypto[cryptoId];
-  if (!existing || !priceState) {
-    return { ok: false, reason: 'item_not_found', state };
-  }
-
-  const heldQty = toDecimal(existing.quantity);
-  if (heldQty.lessThanOrEqualTo(0)) {
-    return { ok: false, reason: 'item_not_found', state };
-  }
-
-  const isFullExit = fraction >= 0.9999;
-  const soldQty = isFullExit
-    ? heldQty
-    : heldQty.times(toDecimal(fraction)).toDecimalPlaces(8, MoneyDecimal.ROUND_DOWN);
-
-  const proceeds = toMoneyString(soldQty.times(toDecimal(priceState.currentPrice)));
-
-  let soldBasis: MoneyString;
-  let nextHoldings: readonly CryptoHolding[];
-  if (isFullExit) {
-    soldBasis = existing.totalCostBasis;
-    nextHoldings = state.cryptoHoldings.filter((h) => h.cryptoId !== cryptoId);
-  } else {
-    const remainingQty = heldQty.minus(soldQty);
-    const remainingBasis = toMoneyString(
-      toDecimal(existing.totalCostBasis).times(toDecimal(1 - fraction)),
-    );
-    soldBasis = subMoney(existing.totalCostBasis, remainingBasis);
-    nextHoldings = state.cryptoHoldings.map((h) =>
-      h.cryptoId === cryptoId
-        ? {
-            ...h,
-            quantity: remainingQty.toFixed(8),
-            totalCostBasis: remainingBasis,
-          }
-        : h,
-    );
-  }
-
-  const realizedProfit = subMoney(proceeds, soldBasis);
-  const nextBalance = addMoney(state.profile.balance, proceeds);
-  const [transaction, nextTxSeq] = createSequencedTransaction(
-    state.profile.nextTxSeq,
-    'crypto_sell',
-    proceeds,
-    nextBalance,
-    nowMs,
-    cryptoId,
-  );
-
-  return {
-    ok: true,
-    proceeds,
-    realizedProfit,
-    transaction,
-    state: {
-      ...state,
-      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
-      cryptoHoldings: nextHoldings,
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
-    },
-  };
-}
-
 type MoneyDecimalValue = InstanceType<typeof MoneyDecimal>;
 
 function parsePositiveCryptoQty(quantityStr: string): MoneyDecimalValue | null {
@@ -999,68 +536,157 @@ export function trimCryptoQuantityString(qtyDec: MoneyDecimalValue): string {
   return trimmed.length > 0 ? trimmed : '0';
 }
 
+export function quoteCryptoBuy(coinPrice: MoneyString, quantityStr: string): MarketBuyQuote {
+  const feeRate = getMarketFeeRate('crypto');
+  const qtyDec = parsePositiveCryptoQty(quantityStr);
+  if (!qtyDec) {
+    return { grossAmount: ZERO_MONEY, fee: ZERO_MONEY, totalCost: ZERO_MONEY, feeRate };
+  }
+  const grossAmount = toMoneyString(qtyDec.times(toDecimal(coinPrice)));
+  if (toDecimal(grossAmount).lessThanOrEqualTo(0)) {
+    return { grossAmount: ZERO_MONEY, fee: ZERO_MONEY, totalCost: ZERO_MONEY, feeRate };
+  }
+  const fee = computeMarketFee(grossAmount, 'crypto');
+  return {
+    grossAmount,
+    fee,
+    totalCost: addMoney(grossAmount, fee),
+    feeRate,
+  };
+}
+
+export function quoteCryptoSell(coinPrice: MoneyString, quantityStr: string): MarketSellQuote {
+  const feeRate = getMarketFeeRate('crypto');
+  const qtyDec = parsePositiveCryptoQty(quantityStr);
+  if (!qtyDec) {
+    return { grossProceeds: ZERO_MONEY, fee: ZERO_MONEY, netProceeds: ZERO_MONEY, feeRate };
+  }
+  const grossProceeds = toMoneyString(qtyDec.times(toDecimal(coinPrice)));
+  const computedFee = computeMarketFee(grossProceeds, 'crypto');
+  const feeDec = MoneyDecimal.min(toDecimal(grossProceeds), toDecimal(computedFee));
+  const fee = toMoneyString(feeDec);
+  return {
+    grossProceeds,
+    fee,
+    netProceeds: subMoney(grossProceeds, fee),
+    feeRate,
+  };
+}
+
+/**
+ * Returns the maximum crypto quantity (8dp) affordable INCLUDING the per-side buy fee.
+ */
 export function getMaxAffordableCryptoQuantity(
   balance: MoneyString,
   coinPrice: MoneyString,
 ): string {
   const balanceDec = toDecimal(balance);
   const priceDec = toDecimal(coinPrice);
-  if (balanceDec.lessThanOrEqualTo(0) || priceDec.lessThanOrEqualTo(0)) {
+  const minFeeDec = toDecimal(FINANCIAL_MARKET_CONFIG.FEES.MIN_FEE);
+  if (balanceDec.lessThanOrEqualTo(minFeeDec) || priceDec.lessThanOrEqualTo(0)) {
     return '0';
   }
-  let qty = balanceDec.dividedBy(priceDec).toDecimalPlaces(8, MoneyDecimal.ROUND_DOWN);
-  if (qty.greaterThan(0) && toDecimal(toMoneyString(qty.times(priceDec))).greaterThan(balanceDec)) {
-    qty = MoneyDecimal.max(toDecimal(0), qty.minus('0.00000001'));
+  const rateDec = toDecimal(getMarketFeeRate('crypto'));
+  const approxDenom = priceDec.times(toDecimal(1).plus(rateDec));
+  let qty = balanceDec.dividedBy(approxDenom).toDecimalPlaces(8, MoneyDecimal.ROUND_DOWN);
+
+  const stepDown = (current: MoneyDecimalValue, step: string): MoneyDecimalValue =>
+    MoneyDecimal.max(toDecimal(0), current.minus(step));
+
+  // Coarsely adjust down if MIN_FEE dominates on small balances, then fine-tune 1 satoshi.
+  let guard = 0;
+  while (qty.greaterThan(0) && guard < 24) {
+    const q = quoteCryptoBuy(coinPrice, trimCryptoQuantityString(qty));
+    if (gteMoney(balance, q.totalCost)) break;
+    const excessDec = toDecimal(q.totalCost).minus(balanceDec);
+    const qtyReduction = excessDec.dividedBy(priceDec).toDecimalPlaces(8, MoneyDecimal.ROUND_CEIL);
+    qty = qtyReduction.greaterThan(0) ? stepDown(qty, qtyReduction.toFixed(8)) : stepDown(qty, '0.00000001');
+    guard += 1;
   }
-  return qty.greaterThan(0) ? trimCryptoQuantityString(qty) : '0';
+
+  return qty.greaterThan(0) && toDecimal(quoteCryptoBuy(coinPrice, trimCryptoQuantityString(qty)).grossAmount).greaterThan(0)
+    ? trimCryptoQuantityString(qty)
+    : '0';
 }
 
-export function buyCryptoQuantity(
+export function buyCryptoUsd(
   state: GameState,
   cryptoId: string,
-  quantityStr: string,
+  usdAmount: MoneyString,
   nowMs: TimestampMs,
-): EngineResult<{ readonly holding: CryptoHolding; readonly transaction: TransactionRecord }> {
+): EngineResult<{
+  readonly holding: CryptoHolding;
+  readonly grossAmount: MoneyString;
+  readonly fee: MoneyString;
+  readonly totalCost: MoneyString;
+  readonly transaction: TransactionRecord;
+}> {
   const spec = findCryptoSpec(cryptoId);
-  const priceState = state.market.crypto[cryptoId];
-  if (!spec || !priceState) {
+  if (!spec || !state.market.crypto[cryptoId]) {
     return { ok: false, reason: 'item_not_found', state };
   }
 
-  const qtyDec = parsePositiveCryptoQty(quantityStr);
-  if (!qtyDec) {
+  const usdDec = toDecimal(usdAmount);
+  if (usdDec.lessThanOrEqualTo(0)) {
     return { ok: false, reason: 'invalid_input', state };
   }
-
-  const normalizedUsd = toMoneyString(qtyDec.times(toDecimal(priceState.currentPrice)));
-  if (toDecimal(normalizedUsd).lessThanOrEqualTo(0)) {
-    return { ok: false, reason: 'invalid_input', state };
+  const totalSpend = toMoneyString(usdDec);
+  const settled = settlePendingAccrualBeforeTrade(state, nowMs);
+  const priceState = settled.market.crypto[cryptoId];
+  if (!priceState) {
+    return { ok: false, reason: 'item_not_found', state };
   }
-  if (!gteMoney(state.profile.balance, normalizedUsd)) {
+  if (!gteMoney(settled.profile.balance, totalSpend)) {
     return { ok: false, reason: 'insufficient_funds', state };
   }
 
-  const existing = state.cryptoHoldings.find((h) => h.cryptoId === cryptoId);
+  // usdAmount represents TOTAL cash budget spent (inclusive of per-side buy fee).
+  const rateDec = toDecimal(getMarketFeeRate('crypto'));
+  const rawGrossDec = toDecimal(totalSpend).dividedBy(toDecimal(1).plus(rateDec));
+  const minFeeDec = toDecimal(FINANCIAL_MARKET_CONFIG.FEES.MIN_FEE);
+  let grossDec = rawGrossDec.toDecimalPlaces(2, MoneyDecimal.ROUND_DOWN);
+  let fee = computeMarketFee(toMoneyString(grossDec), 'crypto');
+  if (toDecimal(grossDec).plus(toDecimal(fee)).greaterThan(toDecimal(totalSpend))) {
+    grossDec = MoneyDecimal.max(toDecimal(0), toDecimal(totalSpend).minus(toDecimal(fee)));
+    fee = computeMarketFee(toMoneyString(grossDec), 'crypto');
+  }
+  if (grossDec.lessThanOrEqualTo(0) || toDecimal(totalSpend).lessThanOrEqualTo(minFeeDec)) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+  const grossAmount = toMoneyString(grossDec);
+  const totalCost = addMoney(grossAmount, fee);
+  if (!gteMoney(settled.profile.balance, totalCost)) {
+    return { ok: false, reason: 'insufficient_funds', state };
+  }
+
+  const coinPriceDec = toDecimal(priceState.currentPrice);
+  const addedQty = grossDec.dividedBy(coinPriceDec).toDecimalPlaces(8, MoneyDecimal.ROUND_DOWN);
+  if (addedQty.lessThanOrEqualTo(0)) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+  const existing = settled.cryptoHoldings.find((h) => h.cryptoId === cryptoId);
   const prevQty = existing ? toDecimal(existing.quantity) : toDecimal(0);
-  const totalQty = prevQty.plus(qtyDec).toDecimalPlaces(8, MoneyDecimal.ROUND_DOWN);
+  const totalQty = prevQty.plus(addedQty).toDecimalPlaces(8, MoneyDecimal.ROUND_DOWN);
+
+  if (totalQty.lessThanOrEqualTo(0)) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
 
   const updatedHolding: CryptoHolding = {
     cryptoId,
     quantity: totalQty.toFixed(8),
-    totalCostBasis: existing
-      ? addMoney(existing.totalCostBasis, normalizedUsd)
-      : normalizedUsd,
+    totalCostBasis: existing ? addMoney(existing.totalCostBasis, totalCost) : totalCost,
   };
 
   const nextHoldings = existing
-    ? state.cryptoHoldings.map((h) => (h.cryptoId === cryptoId ? updatedHolding : h))
-    : [...state.cryptoHoldings, updatedHolding];
+    ? settled.cryptoHoldings.map((h) => (h.cryptoId === cryptoId ? updatedHolding : h))
+    : [...settled.cryptoHoldings, updatedHolding];
 
-  const nextBalance = subMoney(state.profile.balance, normalizedUsd);
+  const nextBalance = subMoney(settled.profile.balance, totalCost);
   const [transaction, nextTxSeq] = createSequencedTransaction(
-    state.profile.nextTxSeq,
+    settled.profile.nextTxSeq,
     'crypto_buy',
-    subMoney(ZERO_MONEY, normalizedUsd),
+    subMoney(ZERO_MONEY, totalCost),
     nextBalance,
     nowMs,
     cryptoId,
@@ -1069,28 +695,42 @@ export function buyCryptoQuantity(
   return {
     ok: true,
     holding: updatedHolding,
+    grossAmount,
+    fee,
+    totalCost,
     transaction,
     state: {
-      ...state,
-      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
+      ...settled,
+      profile: { ...settled.profile, balance: nextBalance, nextTxSeq },
       cryptoHoldings: nextHoldings,
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+      financialStats: updateFinancialStats(settled.financialStats, fee),
+      lastTickAtMs: Math.max(settled.lastTickAtMs, nowMs),
     },
   };
 }
 
-export function sellCryptoQuantity(
+export function sellCryptoFraction(
   state: GameState,
   cryptoId: string,
-  quantityStr: string,
+  fraction: number,
   nowMs: TimestampMs,
 ): EngineResult<{
+  readonly grossProceeds: MoneyString;
+  readonly fee: MoneyString;
   readonly proceeds: MoneyString;
   readonly realizedProfit: MoneyString;
   readonly transaction: TransactionRecord;
 }> {
-  const existing = state.cryptoHoldings.find((h) => h.cryptoId === cryptoId);
-  const priceState = state.market.crypto[cryptoId];
+  if (!Number.isFinite(fraction) || fraction <= 0 || fraction > 1) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+  if (!state.cryptoHoldings.some((h) => h.cryptoId === cryptoId) || !state.market.crypto[cryptoId]) {
+    return { ok: false, reason: 'item_not_found', state };
+  }
+
+  const settled = settlePendingAccrualBeforeTrade(state, nowMs);
+  const existing = settled.cryptoHoldings.find((h) => h.cryptoId === cryptoId);
+  const priceState = settled.market.crypto[cryptoId];
   if (!existing || !priceState) {
     return { ok: false, reason: 'item_not_found', state };
   }
@@ -1100,29 +740,35 @@ export function sellCryptoQuantity(
     return { ok: false, reason: 'item_not_found', state };
   }
 
-  const soldQty = parsePositiveCryptoQty(quantityStr);
-  if (!soldQty) {
+  const isFullExit = fraction >= 0.9999;
+  const soldQty = isFullExit
+    ? heldQty
+    : heldQty.times(toDecimal(fraction)).toDecimalPlaces(8, MoneyDecimal.ROUND_DOWN);
+  if (soldQty.lessThanOrEqualTo(0)) {
     return { ok: false, reason: 'invalid_input', state };
   }
-  if (soldQty.greaterThan(heldQty)) {
-    return { ok: false, reason: 'insufficient_shares', state };
-  }
 
-  const isFullExit = heldQty.minus(soldQty).lessThan('0.00000001');
-  const effectiveSoldQty = isFullExit ? heldQty : soldQty;
-  const proceeds = toMoneyString(effectiveSoldQty.times(toDecimal(priceState.currentPrice)));
+  const quote = quoteCryptoSell(priceState.currentPrice, soldQty.toFixed(8));
+  if (
+    !isFullExit &&
+    (toDecimal(quote.grossProceeds).lessThanOrEqualTo(0) ||
+      toDecimal(quote.netProceeds).lessThanOrEqualTo(0))
+  ) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
 
   let soldBasis: MoneyString;
   let nextHoldings: readonly CryptoHolding[];
   if (isFullExit) {
     soldBasis = existing.totalCostBasis;
-    nextHoldings = state.cryptoHoldings.filter((h) => h.cryptoId !== cryptoId);
+    nextHoldings = settled.cryptoHoldings.filter((h) => h.cryptoId !== cryptoId);
   } else {
-    const remainingQty = heldQty.minus(effectiveSoldQty);
-    const remainingFraction = remainingQty.dividedBy(heldQty);
-    const remainingBasis = toMoneyString(toDecimal(existing.totalCostBasis).times(remainingFraction));
+    const remainingQty = heldQty.minus(soldQty);
+    const remainingBasis = toMoneyString(
+      toDecimal(existing.totalCostBasis).times(remainingQty.dividedBy(heldQty)),
+    );
     soldBasis = subMoney(existing.totalCostBasis, remainingBasis);
-    nextHoldings = state.cryptoHoldings.map((h) =>
+    nextHoldings = settled.cryptoHoldings.map((h) =>
       h.cryptoId === cryptoId
         ? {
             ...h,
@@ -1133,12 +779,12 @@ export function sellCryptoQuantity(
     );
   }
 
-  const realizedProfit = subMoney(proceeds, soldBasis);
-  const nextBalance = addMoney(state.profile.balance, proceeds);
+  const realizedProfit = subMoney(quote.netProceeds, soldBasis);
+  const nextBalance = addMoney(settled.profile.balance, quote.netProceeds);
   const [transaction, nextTxSeq] = createSequencedTransaction(
-    state.profile.nextTxSeq,
+    settled.profile.nextTxSeq,
     'crypto_sell',
-    proceeds,
+    quote.netProceeds,
     nextBalance,
     nowMs,
     cryptoId,
@@ -1146,14 +792,192 @@ export function sellCryptoQuantity(
 
   return {
     ok: true,
-    proceeds,
+    grossProceeds: quote.grossProceeds,
+    fee: quote.fee,
+    proceeds: quote.netProceeds,
     realizedProfit,
     transaction,
     state: {
-      ...state,
-      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
+      ...settled,
+      profile: { ...settled.profile, balance: nextBalance, nextTxSeq },
       cryptoHoldings: nextHoldings,
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+      financialStats: updateFinancialStats(settled.financialStats, quote.fee, realizedProfit),
+      lastTickAtMs: Math.max(settled.lastTickAtMs, nowMs),
+    },
+  };
+}
+
+export function buyCryptoQuantity(
+  state: GameState,
+  cryptoId: string,
+  quantityStr: string,
+  nowMs: TimestampMs,
+): EngineResult<{
+  readonly holding: CryptoHolding;
+  readonly grossAmount: MoneyString;
+  readonly fee: MoneyString;
+  readonly totalCost: MoneyString;
+  readonly transaction: TransactionRecord;
+}> {
+  const spec = findCryptoSpec(cryptoId);
+  if (!spec || !state.market.crypto[cryptoId]) {
+    return { ok: false, reason: 'item_not_found', state };
+  }
+
+  const qtyDec = parsePositiveCryptoQty(quantityStr);
+  if (!qtyDec) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+
+  const settled = settlePendingAccrualBeforeTrade(state, nowMs);
+  const priceState = settled.market.crypto[cryptoId];
+  if (!priceState) {
+    return { ok: false, reason: 'item_not_found', state };
+  }
+
+  const quote = quoteCryptoBuy(priceState.currentPrice, qtyDec.toFixed(8));
+  if (toDecimal(quote.grossAmount).lessThanOrEqualTo(0)) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+  if (!gteMoney(settled.profile.balance, quote.totalCost)) {
+    return { ok: false, reason: 'insufficient_funds', state };
+  }
+
+  const existing = settled.cryptoHoldings.find((h) => h.cryptoId === cryptoId);
+  const prevQty = existing ? toDecimal(existing.quantity) : toDecimal(0);
+  const totalQty = prevQty.plus(qtyDec).toDecimalPlaces(8, MoneyDecimal.ROUND_DOWN);
+
+  const updatedHolding: CryptoHolding = {
+    cryptoId,
+    quantity: totalQty.toFixed(8),
+    totalCostBasis: existing ? addMoney(existing.totalCostBasis, quote.totalCost) : quote.totalCost,
+  };
+
+  const nextHoldings = existing
+    ? settled.cryptoHoldings.map((h) => (h.cryptoId === cryptoId ? updatedHolding : h))
+    : [...settled.cryptoHoldings, updatedHolding];
+
+  const nextBalance = subMoney(settled.profile.balance, quote.totalCost);
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    settled.profile.nextTxSeq,
+    'crypto_buy',
+    subMoney(ZERO_MONEY, quote.totalCost),
+    nextBalance,
+    nowMs,
+    cryptoId,
+  );
+
+  return {
+    ok: true,
+    holding: updatedHolding,
+    grossAmount: quote.grossAmount,
+    fee: quote.fee,
+    totalCost: quote.totalCost,
+    transaction,
+    state: {
+      ...settled,
+      profile: { ...settled.profile, balance: nextBalance, nextTxSeq },
+      cryptoHoldings: nextHoldings,
+      financialStats: updateFinancialStats(settled.financialStats, quote.fee),
+      lastTickAtMs: Math.max(settled.lastTickAtMs, nowMs),
+    },
+  };
+}
+
+export function sellCryptoQuantity(
+  state: GameState,
+  cryptoId: string,
+  quantityStr: string,
+  nowMs: TimestampMs,
+): EngineResult<{
+  readonly grossProceeds: MoneyString;
+  readonly fee: MoneyString;
+  readonly proceeds: MoneyString;
+  readonly realizedProfit: MoneyString;
+  readonly transaction: TransactionRecord;
+}> {
+  if (!state.cryptoHoldings.some((h) => h.cryptoId === cryptoId) || !state.market.crypto[cryptoId]) {
+    return { ok: false, reason: 'item_not_found', state };
+  }
+
+  const soldQty = parsePositiveCryptoQty(quantityStr);
+  if (!soldQty) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+
+  const settled = settlePendingAccrualBeforeTrade(state, nowMs);
+  const existing = settled.cryptoHoldings.find((h) => h.cryptoId === cryptoId);
+  const priceState = settled.market.crypto[cryptoId];
+  if (!existing || !priceState) {
+    return { ok: false, reason: 'item_not_found', state };
+  }
+
+  const heldQty = toDecimal(existing.quantity);
+  if (heldQty.lessThanOrEqualTo(0)) {
+    return { ok: false, reason: 'item_not_found', state };
+  }
+  if (soldQty.greaterThan(heldQty)) {
+    return { ok: false, reason: 'insufficient_shares', state };
+  }
+
+  const isFullExit = heldQty.minus(soldQty).lessThan('0.00000001');
+  const effectiveSoldQty = isFullExit ? heldQty : soldQty;
+  const quote = quoteCryptoSell(priceState.currentPrice, effectiveSoldQty.toFixed(8));
+  if (
+    !isFullExit &&
+    (toDecimal(quote.grossProceeds).lessThanOrEqualTo(0) ||
+      toDecimal(quote.netProceeds).lessThanOrEqualTo(0))
+  ) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+
+  let soldBasis: MoneyString;
+  let nextHoldings: readonly CryptoHolding[];
+  if (isFullExit) {
+    soldBasis = existing.totalCostBasis;
+    nextHoldings = settled.cryptoHoldings.filter((h) => h.cryptoId !== cryptoId);
+  } else {
+    const remainingQty = heldQty.minus(effectiveSoldQty);
+    const remainingFraction = remainingQty.dividedBy(heldQty);
+    const remainingBasis = toMoneyString(
+      toDecimal(existing.totalCostBasis).times(remainingFraction),
+    );
+    soldBasis = subMoney(existing.totalCostBasis, remainingBasis);
+    nextHoldings = settled.cryptoHoldings.map((h) =>
+      h.cryptoId === cryptoId
+        ? {
+            ...h,
+            quantity: remainingQty.toFixed(8),
+            totalCostBasis: remainingBasis,
+          }
+        : h,
+    );
+  }
+
+  const realizedProfit = subMoney(quote.netProceeds, soldBasis);
+  const nextBalance = addMoney(settled.profile.balance, quote.netProceeds);
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    settled.profile.nextTxSeq,
+    'crypto_sell',
+    quote.netProceeds,
+    nextBalance,
+    nowMs,
+    cryptoId,
+  );
+
+  return {
+    ok: true,
+    grossProceeds: quote.grossProceeds,
+    fee: quote.fee,
+    proceeds: quote.netProceeds,
+    realizedProfit,
+    transaction,
+    state: {
+      ...settled,
+      profile: { ...settled.profile, balance: nextBalance, nextTxSeq },
+      cryptoHoldings: nextHoldings,
+      financialStats: updateFinancialStats(settled.financialStats, quote.fee, realizedProfit),
+      lastTickAtMs: Math.max(settled.lastTickAtMs, nowMs),
     },
   };
 }

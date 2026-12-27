@@ -10,10 +10,18 @@ import { DetailedPriceChart } from '@/components/DetailedPriceChart';
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { findStockSpec } from '@/config/markets';
-import { ZERO_MONEY, gteMoney, toDecimal, toMoneyString } from '@/engine';
+import {
+  ZERO_MONEY,
+  getMaxAffordableStockShares,
+  gteMoney,
+  quoteStockBuy,
+  quoteStockSell,
+  toDecimal,
+  toMoneyString,
+} from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatAssetPrice, formatMoney } from '@/utils/format';
 import { useSafeTopInset } from '@/utils/safeArea';
 
 import { AssetTradeView } from './AssetTradeView';
@@ -62,23 +70,23 @@ export function StockDetailScreen() {
 
   if (tradeMode === 'buy' || tradeMode === 'sell') {
     const isBuy = tradeMode === 'buy';
-    const maxBuyShares = Math.min(
+    const maxBuyShares = getMaxAffordableStockShares(
+      balance,
+      priceState.currentPrice,
       remainingCatalogShares,
-      toDecimal(balance)
-        .dividedBy(toDecimal(priceState.currentPrice))
-        .floor()
-        .toNumber(),
     );
     const maxQty = isBuy ? maxBuyShares : ownedShares;
-    const summaryMoney =
-      safeShares > 0
-        ? toMoneyString(toDecimal(priceState.currentPrice).times(safeShares))
-        : ZERO_MONEY;
+    const buyQuote = quoteStockBuy(priceState.currentPrice, safeShares);
+    const sellQuote = quoteStockSell(priceState.currentPrice, safeShares);
+    const feePctText = (Number(buyQuote.feeRate) * 100).toFixed(2);
+    const subtotalMoney = isBuy ? buyQuote.grossAmount : sellQuote.grossProceeds;
+    const feeMoney = isBuy ? buyQuote.fee : sellQuote.fee;
+    const summaryMoney = isBuy ? buyQuote.totalCost : sellQuote.netProceeds;
 
     const hasValidRange = isBuy
       ? safeShares > 0 && safeShares <= remainingCatalogShares
       : safeShares > 0 && safeShares <= ownedShares;
-    const hasFunds = !isBuy || gteMoney(balance, summaryMoney);
+    const hasFunds = !isBuy || gteMoney(balance, buyQuote.totalCost);
     const canSubmit = hasValidRange && hasFunds;
 
     const handleSubmit = () => {
@@ -122,7 +130,11 @@ export function StockDetailScreen() {
             i18n.language,
           ),
         })}
-        summaryLabel={t('investing.trade.summary')}
+        subtotalLabel={t('investing.trade.subtotal')}
+        subtotalMoney={subtotalMoney}
+        feeLabel={t('investing.trade.fee', { pct: feePctText })}
+        feeMoney={feeMoney}
+        summaryLabel={isBuy ? t('investing.trade.totalCost') : t('investing.trade.netProceeds')}
         summaryMoney={summaryMoney}
         ctaLabel={isBuy ? t('common.buy') : t('common.sell')}
         canSubmit={canSubmit}
@@ -141,7 +153,7 @@ export function StockDetailScreen() {
     ? toMoneyString(toDecimal(priceState.currentPrice).times(holding.shares))
     : ZERO_MONEY;
   const costBasis = holding
-    ? toMoneyString(toDecimal(holding.averageBuyPrice).times(holding.shares))
+    ? (holding.totalCostBasis ?? toMoneyString(toDecimal(holding.averageBuyPrice).times(holding.shares)))
     : ZERO_MONEY;
   const positionDelta = holding ? getHoldingDeltaInfo(positionValue, costBasis) : null;
   const ownershipPct = ((ownedShares / spec.totalShares) * 100).toFixed(4);
@@ -275,7 +287,7 @@ export function StockDetailScreen() {
             adjustsFontSizeToFit
             minimumFontScale={0.72}
           >
-            {formatMoney(priceState.currentPrice, i18n.language, { compact: false })}
+            {formatAssetPrice(priceState.currentPrice, i18n.language)}
           </Text>
         </View>
 
@@ -298,7 +310,7 @@ export function StockDetailScreen() {
             <View style={styles.detailRow}>
               <Text style={styles.detailLabel}>{t('investing.stockDetail.avgPrice')}</Text>
               <Text style={styles.detailVal}>
-                {formatMoney(holding.averageBuyPrice, i18n.language, { compact: false })}
+                {formatAssetPrice(holding.averageBuyPrice, i18n.language)}
               </Text>
             </View>
             <View style={styles.detailRow}>

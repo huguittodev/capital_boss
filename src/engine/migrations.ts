@@ -29,7 +29,8 @@ import { normalizePlayGamesSyncMetadata } from './playGamesSync';
 import { createInitialClockMeta } from './clockGuard';
 import { createInitialDailyContractsState, ensureDailyContractsCurrent } from './dailyContracts';
 import { createInitialResidenceState } from './livingEconomy';
-import { createInitialMarketState, ensureCatalogMarketEntries } from './markets';
+import { createInitialMarketState } from './markets';
+import { normalizeMarketStateForSchemaV17 } from './marketRegimes';
 import { appendUniquePropertyHistory, appendUniqueSectorHistory } from './ownershipHistory';
 import { ZERO_MONEY, addMoney, toDecimal, toMoneyString, type MoneyString } from './money';
 import {
@@ -63,6 +64,7 @@ import {
   type EmpireRankId,
   type EstateId,
   type FashionHouseState,
+  type FinancialPortfolioStats,
   type GameState,
   type GameStudioState,
   type GlobalAirlineState,
@@ -1181,6 +1183,34 @@ function normalizeDailyContractsState(
  * Pure incremental save migrator handling v1 -> v2 -> v3 -> v4 -> v5 -> v6 -> v7 -> v13 normalization.
  * Rejects future schema versions and malformed payloads explicitly instead of dropping data.
  */
+function normalizeFinancialPortfolioStats(
+  raw: unknown,
+): FinancialPortfolioStats | undefined {
+  if (!raw || typeof raw !== 'object') {
+    return undefined;
+  }
+  const stats = raw as Partial<FinancialPortfolioStats>;
+  let dividendAccruedFraction = '0';
+  if (isFiniteDecimalString(stats.dividendAccruedFraction)) {
+    const fracDec = toDecimal(stats.dividendAccruedFraction);
+    if (fracDec.greaterThanOrEqualTo(0) && fracDec.lessThan('0.01')) {
+      dividendAccruedFraction = stats.dividendAccruedFraction;
+    }
+  }
+  return {
+    totalDividendsEarned: isFiniteDecimalString(stats.totalDividendsEarned)
+      ? stats.totalDividendsEarned
+      : ZERO_MONEY,
+    totalFeesPaid: isFiniteDecimalString(stats.totalFeesPaid)
+      ? stats.totalFeesPaid
+      : ZERO_MONEY,
+    totalRealizedProfit: isFiniteDecimalString(stats.totalRealizedProfit)
+      ? stats.totalRealizedProfit
+      : ZERO_MONEY,
+    dividendAccruedFraction,
+  };
+}
+
 export function migrateRawGameState(
   raw: unknown,
   nowMs: TimestampMs = Date.now(),
@@ -1304,7 +1334,7 @@ export function migrateRawGameState(
       market = initMarket;
       rngStreams = { ...rngStreams, market: updatedMarketRng };
     } else {
-      const [patchedMarket, updatedMarketRng] = ensureCatalogMarketEntries(
+      const [patchedMarket, updatedMarketRng] = normalizeMarketStateForSchemaV17(
         market,
         rngStreams.market,
         safeNowMs,
@@ -1439,6 +1469,9 @@ export function migrateRawGameState(
       ownedSectorHistory,
       ownedPropertyHistory,
       cryptoHoldings: Array.isArray(candidate.cryptoHoldings) ? candidate.cryptoHoldings : [],
+      ...(normalizeFinancialPortfolioStats(candidate.financialStats)
+        ? { financialStats: normalizeFinancialPortfolioStats(candidate.financialStats) }
+        : {}),
       economy: {
         ...candidate.economy,
         activeEvents: Array.isArray(candidate.economy.activeEvents)

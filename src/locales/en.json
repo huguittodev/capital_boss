@@ -1343,12 +1343,50 @@
       "max": "Max",
       "pcsAvailable": "{{formattedCount}} shares available",
       "coinsAvailable": "{{count}} available",
+      "subtotal": "Subtotal:",
+      "fee": "Fee ({{pct}}%):",
+      "totalCost": "Total cost:",
+      "netProceeds": "Net proceeds:",
       "summary": "Summary:",
       "details": "Details",
       "buyMore": "Buy more",
       "insufficientFunds": "Insufficient balance",
       "pcsAvailable_one": "{{formattedCount}} share available",
       "pcsAvailable_other": "{{formattedCount}} shares available"
+    },
+    "marketEvents": {
+      "strong_growth": {
+        "title": "{{symbol}} gains momentum",
+        "summary": "Sustained buying pressure pushed {{symbol}} higher during the latest session."
+      },
+      "increased_volatility": {
+        "title": "Volatility rises in {{symbol}}",
+        "summary": "Price swings widened around {{symbol}} after a sharp recent move."
+      },
+      "market_correction": {
+        "title": "{{symbol}} pulls back",
+        "summary": "Recent selling dragged {{symbol}} lower relative to its prior range."
+      },
+      "severe_decline": {
+        "title": "Sharp drop in {{symbol}}",
+        "summary": "Heavy selling drove {{symbol}} into a deep drawdown. Future direction remains uncertain."
+      },
+      "sector_slowdown": {
+        "title": "Momentum cools in {{symbol}}",
+        "summary": "Trading interest slowed after earlier movement around {{symbol}}."
+      },
+      "stabilization_signal": {
+        "title": "{{symbol}} shows stabilization",
+        "summary": "Price action steadied after a prior decline. Recoveries are never guaranteed."
+      },
+      "speculative_enthusiasm": {
+        "title": "Heightened enthusiasm in {{symbol}}",
+        "summary": "Rapid gains increased risk and volatility around {{symbol}}."
+      },
+      "economic_expansion": {
+        "title": "Broad market tailwinds",
+        "summary": "Macroeconomic conditions supported stronger activity across risk assets."
+      }
     },
     "stockDetail": {
       "sharePrice": "Share price",

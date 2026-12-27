@@ -1,4 +1,4 @@
-import { toDecimal, toMoneyString, type MoneyString } from '@/engine';
+import { toAssetPriceString, toDecimal, toMoneyString, type MoneyString } from '@/engine';
 import { formatInteger } from '@/utils/format';
 
 export interface PriceDeltaInfo {
@@ -27,7 +27,7 @@ export function getPriceDeltaInfo(
   return {
     isUp,
     isFlat,
-    absDeltaMoney: toMoneyString(absDec),
+    absDeltaMoney: toAssetPriceString(absDec),
     pctText: `${pct.toFixed(2)} %`,
     signChar: isUp ? '+' : '-',
     arrowChar: isUp ? '▲' : '▼',
@@ -38,7 +38,24 @@ export function getHoldingDeltaInfo(
   currentValue: MoneyString,
   costBasis: MoneyString,
 ): PriceDeltaInfo {
-  return getPriceDeltaInfo(currentValue, costBasis);
+  const curDec = toDecimal(currentValue);
+  const basisDec = toDecimal(costBasis);
+  const diffDec = curDec.minus(basisDec);
+  const isFlat = diffDec.isZero();
+  const isUp = diffDec.greaterThanOrEqualTo(0);
+  const absDec = diffDec.abs();
+  const pct = basisDec.greaterThan(0)
+    ? absDec.dividedBy(basisDec).times(100).toNumber()
+    : 0;
+
+  return {
+    isUp,
+    isFlat,
+    absDeltaMoney: toMoneyString(absDec),
+    pctText: `${pct.toFixed(2)} %`,
+    signChar: isUp ? '+' : '-',
+    arrowChar: isUp ? '▲' : '▼',
+  };
 }
 
 export function formatIntegerCount(value: number, language: string): string {

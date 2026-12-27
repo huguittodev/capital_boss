@@ -60,7 +60,7 @@ function createInMemoryDb(): SqlDatabaseLike & { readonly slots: Map<string, Slo
 
 describe('database/saveMigrationV16 (Phase 1.6.1)', () => {
   it('migrates a representative v15 save honestly to v16 while preserving all assets and GPGS ownership', () => {
-    expect(SAVE_SCHEMA_VERSION).toBe(16);
+    expect(SAVE_SCHEMA_VERSION).toBeGreaterThanOrEqual(16);
 
     const t0 = 1_700_000_000_000;
     let base = createInitialGameState(55, t0, 'Founder');
@@ -116,7 +116,7 @@ describe('database/saveMigrationV16 (Phase 1.6.1)', () => {
 
     expect(migrated.fromVersion).toBe(15);
     expect(migrated.migrated).toBe(true);
-    expect(migrated.state.schemaVersion).toBe(16);
+    expect(migrated.state.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
     expect(migrated.state.profile.balance).toBe(bound.state.profile.balance);
     expect(migrated.state.businesses.length).toBe(1);
     expect(migrated.state.ownedProperties.length).toBe(1);
@@ -240,7 +240,7 @@ describe('database/saveMigrationV16 (Phase 1.6.1)', () => {
     const migrated = migrateRawGameState(v1, 2000);
     expect(migrated.ok).toBe(true);
     if (!migrated.ok) return;
-    expect(migrated.state.schemaVersion).toBe(16);
+    expect(migrated.state.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
     expect(migrated.state.ownedSectorHistory).toEqual([]);
     expect(migrated.state.ownedPropertyHistory).toEqual([]);
   });

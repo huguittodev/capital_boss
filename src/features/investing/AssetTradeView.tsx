@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLogo, type BrandAssetKind } from '@/components/BrandLogo';
 import type { MoneyString } from '@/engine';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatAssetPrice, formatMoney } from '@/utils/format';
 import { useSafeTopInset } from '@/utils/safeArea';
 
 import { getPriceDeltaInfo } from './marketFormatters';
@@ -37,6 +37,10 @@ interface AssetTradeViewProps {
   readonly maxLabel: string;
   readonly onPressMax: () => void;
   readonly availableLabel: string;
+  readonly subtotalLabel?: string;
+  readonly subtotalMoney?: MoneyString;
+  readonly feeLabel?: string;
+  readonly feeMoney?: MoneyString;
   readonly summaryLabel: string;
   readonly summaryMoney: MoneyString;
   readonly ctaLabel: string;
@@ -66,6 +70,10 @@ export function AssetTradeView({
   maxLabel,
   onPressMax,
   availableLabel,
+  subtotalLabel,
+  subtotalMoney,
+  feeLabel,
+  feeMoney,
   summaryLabel,
   summaryMoney,
   ctaLabel,
@@ -139,7 +147,7 @@ export function AssetTradeView({
               adjustsFontSizeToFit
               minimumFontScale={0.72}
             >
-              {formatMoney(currentPrice, language, { compact: false })}
+              {formatAssetPrice(currentPrice, language)}
             </Text>
             <Text
               style={[
@@ -150,7 +158,7 @@ export function AssetTradeView({
               adjustsFontSizeToFit
               minimumFontScale={0.72}
             >
-              {delta.signChar} {formatMoney(delta.absDeltaMoney, language, { compact: false })} (
+              {delta.signChar} {formatAssetPrice(delta.absDeltaMoney, language)} (
               {delta.pctText})
             </Text>
           </View>
@@ -180,6 +188,28 @@ export function AssetTradeView({
         </View>
 
         <Text style={styles.availableText}>{availableLabel}</Text>
+
+        {subtotalLabel && subtotalMoney !== undefined ? (
+          <View style={styles.breakdownRow}>
+            <Text style={styles.breakdownLabel} numberOfLines={1}>
+              {subtotalLabel}
+            </Text>
+            <Text style={styles.breakdownValue} numberOfLines={1}>
+              {formatMoney(subtotalMoney, language, { compact: false })}
+            </Text>
+          </View>
+        ) : null}
+
+        {feeLabel && feeMoney !== undefined ? (
+          <View style={styles.breakdownRow}>
+            <Text style={styles.breakdownLabel} numberOfLines={1}>
+              {feeLabel}
+            </Text>
+            <Text style={styles.breakdownValue} numberOfLines={1}>
+              {formatMoney(feeMoney, language, { compact: false })}
+            </Text>
+          </View>
+        ) : null}
 
         <View style={styles.summaryRow}>
           <Text style={styles.summaryLabel} numberOfLines={1}>
@@ -352,11 +382,31 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     fontSize: 13,
   },
+  breakdownRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  breakdownLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontSize: 14,
+    flexShrink: 1,
+  },
+  breakdownValue: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontFamily: fontFamilies.semibold,
+    fontSize: 14,
+    fontVariant: ['tabular-nums'],
+  },
   summaryRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: spacing.sm,
-    marginTop: spacing.xl,
+    marginTop: spacing.md,
     marginBottom: spacing.lg,
   },
   summaryLabel: {

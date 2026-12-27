@@ -381,6 +381,7 @@ export function computeStockHoldingsHourlyDividendsExact(
 ): InstanceType<typeof MoneyDecimal> {
   let total = toDecimal(0);
   for (const holding of stockHoldings) {
+    if (!(holding.shares > 0 && Number.isFinite(holding.shares))) continue;
     const spec = findStockSpec(holding.stockId);
     const currentPrice = getStockPrice(holding.stockId);
     if (!spec || !currentPrice) continue;
@@ -993,8 +994,13 @@ export function getStockPortfolioSummary(state: GameState): StockPortfolioSummar
     const spec = findStockSpec(holding.stockId);
     const priceState = state.market.stocks[holding.stockId];
     if (!spec || !priceState) continue;
+    if (!(holding.shares > 0 && Number.isFinite(holding.shares))) continue;
     valueDec = valueDec.plus(toDecimal(priceState.currentPrice).times(holding.shares));
-    basisDec = basisDec.plus(toDecimal(holding.averageBuyPrice).times(holding.shares));
+    basisDec = basisDec.plus(
+      holding.totalCostBasis !== undefined
+        ? toDecimal(holding.totalCostBasis)
+        : toDecimal(holding.averageBuyPrice).times(holding.shares),
+    );
     if (holding.shares >= spec.totalShares) {
       controlled += 1;
     }

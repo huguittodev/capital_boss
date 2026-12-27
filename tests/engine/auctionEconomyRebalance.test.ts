@@ -501,7 +501,7 @@ describe('Phase 1.6.2 / 1.6.2.1 — Auction Economy & Strategic Gameplay (Refine
       const mig = migrateRawGameState(legacyPayload, START_MS + 4000);
       expect(mig.ok).toBe(true);
       if (mig.ok) {
-        expect(mig.state.schemaVersion).toBe(16);
+        expect(mig.state.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
         assertAllEightFields(mig.state);
       }
     }

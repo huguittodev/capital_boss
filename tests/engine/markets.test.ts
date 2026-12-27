@@ -23,13 +23,16 @@ import {
 describe('engine/markets', () => {
   const START_MS = 1_700_000_000_000;
 
-  it('produces deterministic market histories and bounded mean-reverting ticks', () => {
+  it('produces deterministic market histories, v17 regime runtime, and bounded safety limits', () => {
     const s1 = createInitialGameState(777, START_MS);
     const s2 = createInitialGameState(777, START_MS);
 
     expect(s1.market).toEqual(s2.market);
     expect(s1.market.stocks.xoml?.history).toHaveLength(120);
     expect(s1.market.crypto.btcx?.history).toHaveLength(120);
+    expect(s1.market.stocks.xoml?.history1m).toHaveLength(120);
+    expect(s1.market.stocks.xoml?.candles15m?.length).toBeGreaterThanOrEqual(8);
+    expect(s1.market.stocks.xoml?.runtime).toBeDefined();
 
     const a1 = advanceMarketPrices(s1, START_MS + 60_000);
     const a2 = advanceMarketPrices(s2, START_MS + 60_000);
@@ -38,15 +41,17 @@ describe('engine/markets', () => {
     for (const spec of STOCK_CATALOG) {
       const price = Number(a1.market.stocks[spec.id]!.currentPrice);
       const fair = Number(spec.fairPrice);
-      expect(price).toBeGreaterThanOrEqual(fair * 0.6 - 0.01);
-      expect(price).toBeLessThanOrEqual(fair * 1.6 + 0.01);
+      expect(price).toBeGreaterThanOrEqual(Math.max(0.01, fair * 0.02 - 0.01));
+      expect(price).toBeLessThanOrEqual(fair * 25 + 0.01);
+      expect(Number.isFinite(price)).toBe(true);
     }
 
     for (const spec of CRYPTO_CATALOG) {
       const price = Number(a1.market.crypto[spec.id]!.currentPrice);
       const fair = Number(spec.fairPrice);
-      expect(price).toBeGreaterThanOrEqual(fair * 0.35 - 0.01);
-      expect(price).toBeLessThanOrEqual(fair * 2.4 + 0.01);
+      expect(price).toBeGreaterThanOrEqual(Math.max(0.01, fair * 0.02 - 0.01));
+      expect(price).toBeLessThanOrEqual(fair * 25 + 0.01);
+      expect(Number.isFinite(price)).toBe(true);
     }
   });
 
@@ -160,12 +165,15 @@ describe('engine/markets', () => {
     }
   });
 
-  it('backfills missing catalog entries and short histories deterministically', () => {
+  it('backfills missing catalog entries and preserves short legacy histories honestly', () => {
     const state = createInitialGameState(123, START_MS);
     const { renolt: _dropped, ...restStocks } = state.market.stocks;
     const xomlShort = {
       ...state.market.stocks.xoml!,
       history: state.market.stocks.xoml!.history.slice(-12),
+      history1m: undefined,
+      candles15m: undefined,
+      runtime: undefined,
     };
 
     const [patchedMarket] = ensureCatalogMarketEntries(
@@ -180,9 +188,19 @@ describe('engine/markets', () => {
       START_MS + 1000,
     );
 
-    expect(patchedMarket.stocks.renolt?.history).toHaveLength(120);
-    expect(patchedMarket.stocks.xoml?.history).toHaveLength(120);
+    // Missing catalog entries initialize honestly without fabricated historical crashes.
+    expect(patchedMarket.stocks.renolt?.currentPrice).toBe('36.93');
+    expect(patchedMarket.stocks.renolt?.history).toHaveLength(1);
+    expect(patchedMarket.stocks.renolt?.runtime).toBeDefined();
+
+    // Existing short legacy histories are preserved verbatim (never fabricated) with neutral runtime.
+    expect(patchedMarket.stocks.xoml?.history).toHaveLength(12);
+    expect(patchedMarket.stocks.xoml?.history).toEqual(xomlShort.history);
     expect(patchedMarket.stocks.xoml?.currentPrice).toBe(xomlShort.currentPrice);
+    expect(patchedMarket.stocks.xoml?.runtime?.regime).toBe('calm');
+    expect(patchedMarket.stocks.xoml?.runtime?.referencePrice).toBe(xomlShort.currentPrice);
+    expect(patchedMarket.stocks.xoml?.history1m?.length).toBeGreaterThanOrEqual(1);
+    expect(patchedMarket.stocks.xoml?.candles15m?.length).toBeGreaterThanOrEqual(1);
   });
 
   it('supports numeric quantity + Max crypto buy and sell cleanly', () => {

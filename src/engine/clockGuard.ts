@@ -1,6 +1,6 @@
 import { ECONOMY_CONFIG } from '@/config/economy';
 
-import type { ClockMeta, GameState, TimestampMs } from './types';
+import type { ClockMeta, GameState, MarketAssetPriceState, TimestampMs } from './types';
 
 export function createInitialClockMeta(nowMs: TimestampMs): ClockMeta {
   return {
@@ -236,11 +236,52 @@ export function shiftLiveTimelineAnchors(
 
   const nextBusinesses = anyBizChanged ? mappedBusinesses : state.businesses;
 
+  const shiftAssetMapTimestamps = (
+    map: Readonly<Record<string, MarketAssetPriceState>>,
+  ): Readonly<Record<string, MarketAssetPriceState>> => {
+    let anyChanged = false;
+    const out: Record<string, MarketAssetPriceState> = {};
+    for (const [assetId, entry] of Object.entries(map)) {
+      const nextRuntime = entry.runtime
+        ? { ...entry.runtime, regimeStartedAtMs: entry.runtime.regimeStartedAtMs + deltaMs }
+        : undefined;
+      const nextCandles = entry.candles15m
+        ? entry.candles15m.map((c) => ({ ...c, t: c.t + deltaMs }))
+        : undefined;
+      if (nextRuntime || nextCandles) {
+        anyChanged = true;
+        out[assetId] = {
+          ...entry,
+          ...(nextRuntime ? { runtime: nextRuntime } : {}),
+          ...(nextCandles ? { candles15m: nextCandles } : {}),
+        };
+      } else {
+        out[assetId] = entry;
+      }
+    }
+    return anyChanged ? out : map;
+  };
+
+  const nextStocks = shiftAssetMapTimestamps(state.market.stocks);
+  const nextCrypto = shiftAssetMapTimestamps(state.market.crypto);
+  const nextMarketEvents = state.market.events
+    ? state.market.events.map((ev) => ({ ...ev, createdAtMs: ev.createdAtMs + deltaMs }))
+    : undefined;
+  const nextLastEventAtByAsset = state.market.lastEventAtByAsset
+    ? Object.fromEntries(
+        Object.entries(state.market.lastEventAtByAsset).map(([k, ts]) => [k, ts + deltaMs]),
+      )
+    : undefined;
+
   return {
     ...state,
     businesses: nextBusinesses,
     market: {
       ...state.market,
+      stocks: nextStocks,
+      crypto: nextCrypto,
+      ...(nextMarketEvents ? { events: nextMarketEvents } : {}),
+      ...(nextLastEventAtByAsset ? { lastEventAtByAsset: nextLastEventAtByAsset } : {}),
       lastUpdatedAtMs: nextMarketLastUpdated,
     },
     economy: {

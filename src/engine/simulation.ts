@@ -19,7 +19,7 @@ import {
   finalizeMarketWorkingBuffers,
   stepMarketWorkingBuffers,
   type MarketWorkingBuffers,
-} from './markets';
+} from './marketRegimes';
 import {
   MoneyDecimal,
   ZERO_MONEY,
@@ -237,6 +237,11 @@ export function advanceSimulationTo(
   let nextTxSeq = effectiveState.profile.nextTxSeq;
   let totalEarnedPeriod = toDecimal(0);
   let carryDec = toDecimal(effectiveState.profile.accruedFraction || '0');
+  let dividendCarryDec = toDecimal(
+    effectiveState.financialStats?.dividendAccruedFraction || '0',
+  );
+  let totalDividendsPeriod = toDecimal(0);
+  let hadDividendActivity = false;
 
   const studioDigests = new Map<
     string,
@@ -270,6 +275,9 @@ export function advanceSimulationTo(
 
   const stockDividendFactors = effectiveState.stockHoldings
     .map((holding) => {
+      if (!(holding.shares > 0 && Number.isFinite(holding.shares))) {
+        return null;
+      }
       const spec = findStockSpec(holding.stockId);
       return spec
         ? {
@@ -364,6 +372,18 @@ export function advanceSimulationTo(
       .plus(stockHourlyExact)
       .plus(cachedBusinessesHourlyNet);
 
+    if (stockDividendFactors.length > 0 && stockHourlyExact.greaterThan(0)) {
+      hadDividendActivity = true;
+      const divDelta = stockHourlyExact.times(elapsedSegMs).dividedBy(MS_PER_HOUR);
+      const divWithCarry = divDelta.plus(dividendCarryDec);
+      const divSnapped = divWithCarry.toDecimalPlaces(18, MoneyDecimal.ROUND_HALF_EVEN);
+      const divWholeCents = divSnapped.toDecimalPlaces(2, MoneyDecimal.ROUND_DOWN);
+      dividendCarryDec = divWithCarry.minus(divWholeCents);
+      if (!divWholeCents.isZero()) {
+        totalDividendsPeriod = totalDividendsPeriod.plus(divWholeCents);
+      }
+    }
+
     const segDelta = segmentHourlyNet.times(elapsedSegMs).dividedBy(MS_PER_HOUR);
     const totalWithCarry = segDelta.plus(carryDec);
     const snappedForCents = totalWithCarry.toDecimalPlaces(18, MoneyDecimal.ROUND_HALF_EVEN);
@@ -435,7 +455,10 @@ export function advanceSimulationTo(
       if (!marketBuffers) {
         marketBuffers = createMarketWorkingBuffers(effectiveState.market);
       }
-      marketRng = stepMarketWorkingBuffers(marketBuffers, marketRng, economy.cyclePhase);
+      marketRng = stepMarketWorkingBuffers(marketBuffers, marketRng, economy.cyclePhase, {
+        activeEvents: economy.activeEvents,
+        emitEvents: true,
+      });
       advancedAnything = true;
     }
 
@@ -660,6 +683,17 @@ export function advanceSimulationTo(
   }
 
   const prevClockMeta = effectiveState.clockMeta ?? createInitialClockMeta(nowMs);
+  const nextFinancialStats = hadDividendActivity
+    ? {
+        totalDividendsEarned: addMoney(
+          effectiveState.financialStats?.totalDividendsEarned ?? ZERO_MONEY,
+          toMoneyString(totalDividendsPeriod),
+        ),
+        totalFeesPaid: effectiveState.financialStats?.totalFeesPaid ?? ZERO_MONEY,
+        totalRealizedProfit: effectiveState.financialStats?.totalRealizedProfit ?? ZERO_MONEY,
+        dividendAccruedFraction: dividendCarryDec.toString(),
+      }
+    : effectiveState.financialStats;
   let nextState: GameState = {
     ...effectiveState,
     profile: {
@@ -669,6 +703,7 @@ export function advanceSimulationTo(
       accruedFraction: carryDec.toString(),
       nextTxSeq,
     },
+    ...(nextFinancialStats ? { financialStats: nextFinancialStats } : {}),
     businesses,
     market: finalizedMarket,
     economy,
