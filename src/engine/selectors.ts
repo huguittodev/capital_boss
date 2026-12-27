@@ -67,6 +67,14 @@ import {
   computeMaxBusinessSlotsFromProgression,
   type EmpireRankProgressSummary,
 } from './progression';
+import {
+  computeOwnedPropertyHourlyRentDec,
+  computeOwnedPropertyResaleValue,
+  getPropertyRenovationCost,
+  getPropertyRenovationCounts,
+  getPropertyResaleRecoveryFactorDec,
+  isLegacyOwnedProperty,
+} from './realEstate';
 import { resolveSectorAdapter } from './sectors';
 import type {
   ActiveAdBoostsState,
@@ -80,6 +88,8 @@ import type {
   MarketState,
   OwnedProperty,
   PlayerProfile,
+  PropertyArchetypeId,
+  PropertyDemandLevel,
   ResidenceState,
   SectorId,
   StockHolding,
@@ -345,6 +355,13 @@ export interface PropertyMetrics {
   readonly hourlyRent: MoneyString;
   readonly nextUpgradeCost: MoneyString | null;
   readonly resaleValue: MoneyString;
+  readonly archetype: PropertyArchetypeId;
+  readonly demand: PropertyDemandLevel;
+  readonly resaleRecoveryPct: number;
+  readonly isLegacy: boolean;
+  readonly legacyUpgradeCount: number;
+  readonly rentalUpgradeCount: number;
+  readonly valueUpgradeCount: number;
 }
 
 export function getPropertyCurrentMetrics(owned: OwnedProperty): PropertyMetrics | null {
@@ -352,26 +369,24 @@ export function getPropertyCurrentMetrics(owned: OwnedProperty): PropertyMetrics
   if (!spec) {
     return null;
   }
-  const boost = toDecimal(1).plus(
-    toDecimal(spec.rentBoostPerUpgrade).times(owned.upgradeLevel),
-  );
-  const hourlyRent = toMoneyString(toDecimal(spec.baseHourlyRent).times(boost));
-  const nextUpgradeCost =
-    owned.upgradeLevel >= ECONOMY_CONFIG.REAL_ESTATE_MAX_UPGRADES
-      ? null
-      : toMoneyString(
-          toDecimal(spec.price)
-            .times(toDecimal(spec.upgradeCostRatio))
-            .times(owned.upgradeLevel + 1),
-        );
-  const resaleValue = toMoneyString(
-    toDecimal(owned.investedTotal).times(toDecimal(ECONOMY_CONFIG.REAL_ESTATE_RESALE_FACTOR)),
-  );
+  const counts = getPropertyRenovationCounts(owned);
+  const hourlyRent = toMoneyString(computeOwnedPropertyHourlyRentDec(owned, spec));
+  const nextUpgradeCost = getPropertyRenovationCost(spec, counts.total);
+  const resaleValue = computeOwnedPropertyResaleValue(owned, spec);
+  const resaleRecoveryPct = getPropertyResaleRecoveryFactorDec(owned, spec).times(100).toNumber();
+  const isLegacy = isLegacyOwnedProperty(owned);
   return {
     currentValue: owned.investedTotal,
     hourlyRent,
     nextUpgradeCost,
     resaleValue,
+    archetype: spec.archetype,
+    demand: owned.demandAtPurchase ?? spec.demand,
+    resaleRecoveryPct,
+    isLegacy,
+    legacyUpgradeCount: counts.legacyCount,
+    rentalUpgradeCount: counts.rentalCount,
+    valueUpgradeCount: counts.valueCount,
   };
 }
 
@@ -407,10 +422,7 @@ export function computeRealEstateHourlyRentExact(
   for (const owned of state.ownedProperties) {
     const spec = findRealEstateSpec(owned.propertyId);
     if (!spec) continue;
-    const boost = toDecimal(1).plus(
-      toDecimal(spec.rentBoostPerUpgrade).times(owned.upgradeLevel),
-    );
-    total = total.plus(toDecimal(spec.baseHourlyRent).times(boost));
+    total = total.plus(computeOwnedPropertyHourlyRentDec(owned, spec));
   }
   return total;
 }
@@ -1023,17 +1035,24 @@ export function getStockPortfolioSummary(state: GameState): StockPortfolioSummar
 
 export interface RealEstateSummary {
   readonly totalValue: MoneyString;
+  readonly totalResaleValue: MoneyString;
   readonly totalHourlyRent: MoneyString;
   readonly ownedCount: number;
 }
 
 export function getRealEstateSummary(state: GameState): RealEstateSummary {
   let value = ZERO_MONEY;
+  let resaleValue = ZERO_MONEY;
   for (const prop of state.ownedProperties) {
     value = addMoney(value, prop.investedTotal);
+    const spec = findRealEstateSpec(prop.propertyId);
+    if (spec) {
+      resaleValue = addMoney(resaleValue, computeOwnedPropertyResaleValue(prop, spec));
+    }
   }
   return {
     totalValue: value,
+    totalResaleValue: resaleValue,
     totalHourlyRent: toMoneyString(computeRealEstateHourlyRentExact(state)),
     ownedCount: state.ownedProperties.length,
   };

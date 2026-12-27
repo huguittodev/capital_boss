@@ -1586,16 +1586,92 @@
       "dubai": "Dubái, EAU"
     },
     "properties": {
-      "re_lisbon_studio": "Casa Familiar con Porche",
-      "re_madrid_loft": "Loft Urbano",
-      "re_berlin_office": "Oficina Tecnológica",
-      "re_miami_villa": "Villa Frente al Mar",
+      "re_lisbon_studio": "Casa familiar con porche",
+      "re_madrid_loft": "Loft urbano",
+      "re_berlin_office": "Oficina tecnológica",
+      "re_miami_villa": "Villa frente al mar",
       "re_london_townhouse": "Casa Kensington",
-      "re_tokyo_mall": "Galería Comercial Shibuya",
+      "re_tokyo_mall": "Galería comercial Shibuya",
       "re_nyc_penthouse": "Ático en Midtown",
-      "re_singapore_hub": "Centro Empresarial Marina",
+      "re_singapore_hub": "Centro empresarial Marina",
       "re_monaco_tower": "Torre Vista Puerto",
-      "re_dubai_resort": "Resort de Lujo Marina"
+      "re_dubai_resort": "Resort de lujo Marina"
+    },
+    "realEstate": {
+      "archetypes": {
+        "residential": "Residencial",
+        "commercial": "Comercial",
+        "luxury": "Lujo"
+      },
+      "demand": {
+        "low": "Demanda baja",
+        "medium": "Demanda media",
+        "high": "Demanda alta"
+      },
+      "market": {
+        "estimatedRentLabel": "Alquiler estimado",
+        "estimatedRentRange": "{{range}}/h",
+        "allOwnedBanner": "Ya posees todas las propiedades disponibles en el mercado.",
+        "noneAffordableBanner": "Sigue aumentando tu saldo para desbloquear la siguiente propiedad.",
+        "buyA11y": "Comprar {{name}} por {{price}}",
+        "ownedA11y": "Ya posees {{name}}"
+      },
+      "acquired": {
+        "title": "Propiedad adquirida",
+        "actualRentLabel": "Ingresos por alquiler",
+        "actualRentValue": "+{{amount}}/h",
+        "estimateNote": "Rango estimado: {{range}}/h",
+        "totalRentLabel": "Ingresos totales por alquiler",
+        "totalRentValue": "{{amount}}/h",
+        "continueCta": "Continuar"
+      },
+      "portfolio": {
+        "summaryTitle": "Cartera inmobiliaria",
+        "totalRentLabel": "Ingresos totales por alquiler",
+        "saleValueLabel": "Valor de venta total",
+        "saleValueHint": "Importe estimado si vendes ahora",
+        "renovationsCount": "Reformas: {{level}}/{{max}}",
+        "legacyCount": "Anteriores: {{count}}",
+        "rentalCount": "Alquiler: {{count}}",
+        "valueCount": "Valor: {{count}}",
+        "renovateCta": "Reformar",
+        "maxLevelCta": "Nivel máximo",
+        "sellCta": "Vender • {{price}}",
+        "emptyHint": "Compra tu primera propiedad para generar alquiler estable cada hora.",
+        "browseMarketCta": "Ver mercado"
+      },
+      "renovation": {
+        "title": "Reformar propiedad",
+        "levelTransition": "Nivel {{current}} → Nivel {{next}}",
+        "choosePrompt": "Elige una mejora:",
+        "trackRentalTitle": "Potenciar el alquiler",
+        "trackRentalDelta": "+{{amount}}/h",
+        "trackValueTitle": "Potenciar el valor",
+        "trackValueRentDelta": "+{{amount}}/h",
+        "trackValueResaleDelta": "+{{amount}} en venta",
+        "valueCapReached": "Beneficio de reventa máximo alcanzado",
+        "currentRentLabel": "Alquiler actual",
+        "newRentLabel": "Nuevo alquiler",
+        "costLabel": "Coste de la reforma",
+        "insufficientFunds": "No tienes saldo suficiente para esta reforma.",
+        "confirmCta": "Reformar",
+        "cancelCta": "Cancelar",
+        "successTitle": "Reforma completada",
+        "successSummary": "{{name}} ahora es Niv. {{level}}/{{max}} (+{{addedRent}}/h).",
+        "successResaleNote": "Valor de venta actual: {{value}}"
+      },
+      "sale": {
+        "title": "¿Vender propiedad?",
+        "proceedsLabel": "Importe de la venta",
+        "lostRentLabel": "Ingresos por alquiler que perderás",
+        "lostRentValue": "-{{amount}}/h",
+        "recoveryNote": "Recuperación: {{pct}}%",
+        "confirmCta": "Vender propiedad",
+        "cancelCta": "Cancelar",
+        "confirmA11y": "Confirmar venta de {{name}} por {{price}}",
+        "cancelA11y": "Cancelar venta de {{name}}",
+        "successSummary": "Has vendido {{name}} por {{price}}."
+      }
     }
   },
   "profile": {

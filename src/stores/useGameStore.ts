@@ -184,7 +184,9 @@ import {
   type NeobankCreditTierId,
   type NeobankProductId,
   type OfflineSettlementSummary,
+  type OwnedProperty,
   type PropertyBlueprintId,
+  type PropertyRenovationTrack,
   type PublishedGame,
   type SaasB2bContractId,
   type SaasCeoStrategyId,
@@ -517,8 +519,46 @@ interface GameStoreState {
     | { readonly ok: false; readonly reason: string };
   toggleWatchlistAsset: (assetId: string) => boolean;
   buyRealEstateProperty: (propertyId: string) => boolean;
-  upgradeRealEstateProperty: (propertyId: string) => boolean;
+  upgradeRealEstateProperty: (propertyId: string, track?: PropertyRenovationTrack) => boolean;
   sellRealEstateProperty: (propertyId: string) => boolean;
+  executeRealEstateBuy: (
+    propertyId: string,
+  ) =>
+    | {
+        readonly ok: true;
+        readonly property: OwnedProperty;
+        readonly actualHourlyRent: MoneyString;
+        readonly estimatedMinRent: MoneyString;
+        readonly estimatedMaxRent: MoneyString;
+        readonly totalHourlyRentAfter: MoneyString;
+      }
+    | { readonly ok: false; readonly reason: string };
+  executeRealEstateRenovate: (
+    propertyId: string,
+    track: PropertyRenovationTrack,
+  ) =>
+    | {
+        readonly ok: true;
+        readonly property: OwnedProperty;
+        readonly track: PropertyRenovationTrack;
+        readonly cost: MoneyString;
+        readonly previousHourlyRent: MoneyString;
+        readonly newHourlyRent: MoneyString;
+        readonly addedHourlyRent: MoneyString;
+        readonly previousResaleValue: MoneyString;
+        readonly newResaleValue: MoneyString;
+      }
+    | { readonly ok: false; readonly reason: string };
+  executeRealEstateSell: (
+    propertyId: string,
+  ) =>
+    | {
+        readonly ok: true;
+        readonly resaleValue: MoneyString;
+        readonly lostHourlyRent: MoneyString;
+        readonly investedTotal: MoneyString;
+      }
+    | { readonly ok: false; readonly reason: string };
   buyCryptoUsd: (cryptoId: string, usdAmount: MoneyString) => boolean;
   buyCryptoQuantity: (cryptoId: string, quantity: string) => boolean;
   sellCryptoFraction: (cryptoId: string, fraction: number) => boolean;
@@ -2044,11 +2084,77 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       );
     },
 
-    upgradeRealEstateProperty: (propertyId) =>
-      commitEngineAction(engineUpgradeRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()), 'business_upgrade'),
+    upgradeRealEstateProperty: (propertyId, track = 'rental') =>
+      commitEngineAction(
+        engineUpgradeRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs(), track),
+        'business_upgrade',
+      ),
 
     sellRealEstateProperty: (propertyId) =>
-      commitEngineAction(engineSellRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()), 'sale_success'),
+      commitEngineAction(
+        engineSellRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs()),
+        'sale_success',
+      ),
+
+    executeRealEstateBuy: (propertyId) => {
+      const prev = get().gameState;
+      const res = engineBuyRealEstateProperty(prev, propertyId, sessionClock.nowMs());
+      const qualifies = hasQualifyingInvestmentSpend(prev, res);
+      const ok = commitEngineAction(
+        res,
+        'residence_purchase',
+        qualifies ? { metric: 'investments_bought', metricDelta: 1 } : undefined,
+      );
+      if (!ok || !res.ok) {
+        return { ok: false, reason: res.ok ? 'unknown_error' : res.reason };
+      }
+      return {
+        ok: true,
+        property: res.property,
+        actualHourlyRent: res.actualHourlyRent,
+        estimatedMinRent: res.estimatedMinRent,
+        estimatedMaxRent: res.estimatedMaxRent,
+        totalHourlyRentAfter: res.totalHourlyRentAfter,
+      };
+    },
+
+    executeRealEstateRenovate: (propertyId, track) => {
+      const res = engineUpgradeRealEstateProperty(
+        get().gameState,
+        propertyId,
+        sessionClock.nowMs(),
+        track,
+      );
+      const ok = commitEngineAction(res, 'business_upgrade');
+      if (!ok || !res.ok) {
+        return { ok: false, reason: res.ok ? 'unknown_error' : res.reason };
+      }
+      return {
+        ok: true,
+        property: res.property,
+        track: res.track,
+        cost: res.cost,
+        previousHourlyRent: res.previousHourlyRent,
+        newHourlyRent: res.newHourlyRent,
+        addedHourlyRent: res.addedHourlyRent,
+        previousResaleValue: res.previousResaleValue,
+        newResaleValue: res.newResaleValue,
+      };
+    },
+
+    executeRealEstateSell: (propertyId) => {
+      const res = engineSellRealEstateProperty(get().gameState, propertyId, sessionClock.nowMs());
+      const ok = commitEngineAction(res, 'sale_success');
+      if (!ok || !res.ok) {
+        return { ok: false, reason: res.ok ? 'unknown_error' : res.reason };
+      }
+      return {
+        ok: true,
+        resaleValue: res.resaleValue,
+        lostHourlyRent: res.lostHourlyRent,
+        investedTotal: res.investedTotal,
+      };
+    },
 
     buyCryptoUsd: (cryptoId, usdAmount) => {
       const prev = get().gameState;

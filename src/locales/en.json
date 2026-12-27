@@ -1586,7 +1586,7 @@
       "dubai": "Dubai, UAE"
     },
     "properties": {
-      "re_lisbon_studio": "Porch Family House",
+      "re_lisbon_studio": "Family House with Porch",
       "re_madrid_loft": "Downtown Loft",
       "re_berlin_office": "Tech Office Suite",
       "re_miami_villa": "Waterfront Villa",
@@ -1596,6 +1596,82 @@
       "re_singapore_hub": "Marina Business Hub",
       "re_monaco_tower": "Harbor View Tower",
       "re_dubai_resort": "Marina Luxury Resort"
+    },
+    "realEstate": {
+      "archetypes": {
+        "residential": "Residential",
+        "commercial": "Commercial",
+        "luxury": "Luxury"
+      },
+      "demand": {
+        "low": "Low demand",
+        "medium": "Medium demand",
+        "high": "High demand"
+      },
+      "market": {
+        "estimatedRentLabel": "Estimated rent",
+        "estimatedRentRange": "{{range}}/hr",
+        "allOwnedBanner": "You own every property currently on the market.",
+        "noneAffordableBanner": "Keep growing your cash balance to unlock the next property.",
+        "buyA11y": "Buy {{name}} for {{price}}",
+        "ownedA11y": "{{name}} is already owned"
+      },
+      "acquired": {
+        "title": "Property acquired",
+        "actualRentLabel": "Actual rental income",
+        "actualRentValue": "+{{amount}}/hr",
+        "estimateNote": "Estimated range: {{range}}/hr",
+        "totalRentLabel": "Total rental income",
+        "totalRentValue": "{{amount}}/hr",
+        "continueCta": "Continue"
+      },
+      "portfolio": {
+        "summaryTitle": "Property portfolio",
+        "totalRentLabel": "Total rental income",
+        "saleValueLabel": "Total sale value",
+        "saleValueHint": "Estimated proceeds if sold now",
+        "renovationsCount": "Renovations: {{level}}/{{max}}",
+        "legacyCount": "Legacy: {{count}}",
+        "rentalCount": "Rental: {{count}}",
+        "valueCount": "Value: {{count}}",
+        "renovateCta": "Renovate",
+        "maxLevelCta": "Max level",
+        "sellCta": "Sell • {{price}}",
+        "emptyHint": "Buy your first property to build steady hourly rental income.",
+        "browseMarketCta": "Browse market"
+      },
+      "renovation": {
+        "title": "Renovate property",
+        "levelTransition": "Level {{current}} → Level {{next}}",
+        "choosePrompt": "Choose an improvement:",
+        "trackRentalTitle": "Increase rental income",
+        "trackRentalDelta": "+{{amount}}/hr",
+        "trackValueTitle": "Increase property value",
+        "trackValueRentDelta": "+{{amount}}/hr",
+        "trackValueResaleDelta": "+{{amount}} sale proceeds",
+        "valueCapReached": "Maximum resale benefit reached",
+        "currentRentLabel": "Current rent",
+        "newRentLabel": "New rent",
+        "costLabel": "Renovation cost",
+        "insufficientFunds": "Not enough cash for this renovation.",
+        "confirmCta": "Renovate",
+        "cancelCta": "Cancel",
+        "successTitle": "Renovation complete",
+        "successSummary": "{{name}} is now Lv. {{level}}/{{max}} (+{{addedRent}}/hr).",
+        "successResaleNote": "Current sale value: {{value}}"
+      },
+      "sale": {
+        "title": "Sell property?",
+        "proceedsLabel": "Sale proceeds",
+        "lostRentLabel": "Rental income lost",
+        "lostRentValue": "-{{amount}}/hr",
+        "recoveryNote": "Recovery rate: {{pct}}%",
+        "confirmCta": "Sell property",
+        "cancelCta": "Cancel",
+        "confirmA11y": "Confirm selling {{name}} for {{price}}",
+        "cancelA11y": "Cancel selling {{name}}",
+        "successSummary": "Sold {{name}} for {{price}}."
+      }
     }
   },
   "profile": {

@@ -745,11 +745,25 @@ export interface StockHolding {
   readonly totalCostBasis?: MoneyString;
 }
 
+export type PropertyArchetypeId = 'residential' | 'commercial' | 'luxury';
+
+export type PropertyDemandLevel = 'low' | 'medium' | 'high';
+
+export type PropertyRenovationTrack = 'rental' | 'value';
+
+export type PropertyEconomicModel = 'legacy_v1' | 'r2_v1';
+
 export interface OwnedProperty {
   readonly propertyId: string;
   readonly upgradeLevel: number;
   readonly investedTotal: MoneyString;
   readonly purchasedAtMs: TimestampMs;
+  readonly economicModel?: PropertyEconomicModel;
+  readonly rentalMultiplier?: string;
+  readonly demandAtPurchase?: PropertyDemandLevel;
+  readonly contractedBaseRent?: MoneyString;
+  readonly legacyUpgradeCount?: number;
+  readonly renovations?: readonly PropertyRenovationTrack[];
 }
 
 export interface CryptoHolding {
@@ -1051,6 +1065,8 @@ export interface GameState {
   readonly ownedProperties: readonly OwnedProperty[];
   readonly ownedSectorHistory?: readonly SectorId[];
   readonly ownedPropertyHistory?: readonly string[];
+  /** Immutable base seed used to derive deterministic real estate lease outcomes without touching RNG streams. */
+  readonly realEstateSeed?: number;
   readonly cryptoHoldings: readonly CryptoHolding[];
   readonly financialStats?: FinancialPortfolioStats;
   readonly economy: EconomySnapshot;
@@ -1105,7 +1121,8 @@ export type EngineFailureReason =
   | 'invalid_action'
   | 'item_not_found'
   | 'insufficient_shares'
-  | 'invalid_input';
+  | 'invalid_input'
+  | 'value_renovation_cap_reached';
 
 export type EngineResult<T> =
   | ({ readonly ok: true; readonly state: GameState } & T)

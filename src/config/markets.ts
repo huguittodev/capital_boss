@@ -5,6 +5,9 @@ import type {
   MarketAssetProfileId,
   MarketRegimeId,
   MarketSectorId,
+  PropertyArchetypeId,
+  PropertyDemandLevel,
+  PropertyRenovationTrack,
   StockProfileId,
 } from '@/engine/types';
 
@@ -32,7 +35,65 @@ export interface RealEstateSpec {
   readonly baseHourlyRent: MoneyString;
   readonly upgradeCostRatio: string;
   readonly rentBoostPerUpgrade: string;
+  readonly archetype: PropertyArchetypeId;
+  readonly demand: PropertyDemandLevel;
 }
+
+export interface PropertyArchetypeConfig {
+  readonly rentalFactor: string;
+  readonly baseResaleRecovery: string;
+}
+
+export interface PropertyRenovationTrackConfig {
+  readonly rentBoostFraction: string;
+  readonly resaleBonusPerLevel: string;
+}
+
+/**
+ * Approved R2 — Strategic Ownership real estate configuration.
+ * All economic parameters remain provisional pending Phase 1.6.4.2 & 1.6.6 balancing.
+ * NOTE: Original catalog `baseHourlyRent` values are preserved verbatim.
+ * NOTE: Value-track `resaleBonusPerLevel` uses '0.015' (+1.5pp) instead of research '0.02' (+2pp)
+ * because '+0.02' allowed zero-time arbitrage on Luxury Lv0->Lv1 (0.255P resale gain > 0.250P cost).
+ */
+export const REAL_ESTATE_CONFIG = {
+  ECONOMIC_MODEL_LEGACY: 'legacy_v1' as const,
+  ECONOMIC_MODEL_R2: 'r2_v1' as const,
+  RENTAL_UNCERTAINTY_SPREAD: '0.12',
+  RENTAL_FACTOR_MIN: '0.88',
+  RENTAL_FACTOR_MAX: '1.12',
+  ARCHETYPES: {
+    residential: {
+      rentalFactor: '1.00',
+      baseResaleRecovery: '0.90',
+    },
+    commercial: {
+      rentalFactor: '1.06',
+      baseResaleRecovery: '0.88',
+    },
+    luxury: {
+      rentalFactor: '0.94',
+      baseResaleRecovery: '0.92',
+    },
+  } satisfies Readonly<Record<PropertyArchetypeId, PropertyArchetypeConfig>>,
+  DEMAND_MODIFIERS: {
+    low: '0.94',
+    medium: '1.00',
+    high: '1.06',
+  } satisfies Readonly<Record<PropertyDemandLevel, string>>,
+  RENOVATION_COST_RATIOS: ['0.25', '0.40', '0.60'] as const,
+  RENOVATION_TRACKS: {
+    rental: {
+      rentBoostFraction: '0.25',
+      resaleBonusPerLevel: '0.00',
+    },
+    value: {
+      rentBoostFraction: '0.14',
+      resaleBonusPerLevel: '0.015',
+    },
+  } satisfies Readonly<Record<PropertyRenovationTrack, PropertyRenovationTrackConfig>>,
+  MAX_RESALE_RECOVERY: '0.95',
+} as const;
 
 export interface CryptoSpec {
   readonly id: string;
@@ -555,6 +616,8 @@ export const REAL_ESTATE_CATALOG: readonly RealEstateSpec[] = [
     baseHourlyRent: '1150.00',
     upgradeCostRatio: '0.35',
     rentBoostPerUpgrade: '0.25',
+    archetype: 'residential',
+    demand: 'medium',
   },
   {
     id: 're_madrid_loft',
@@ -564,6 +627,8 @@ export const REAL_ESTATE_CATALOG: readonly RealEstateSpec[] = [
     baseHourlyRent: '5400.00',
     upgradeCostRatio: '0.35',
     rentBoostPerUpgrade: '0.25',
+    archetype: 'residential',
+    demand: 'high',
   },
   {
     id: 're_berlin_office',
@@ -573,6 +638,8 @@ export const REAL_ESTATE_CATALOG: readonly RealEstateSpec[] = [
     baseHourlyRent: '24000.00',
     upgradeCostRatio: '0.35',
     rentBoostPerUpgrade: '0.25',
+    archetype: 'commercial',
+    demand: 'medium',
   },
   {
     id: 're_miami_villa',
@@ -582,6 +649,8 @@ export const REAL_ESTATE_CATALOG: readonly RealEstateSpec[] = [
     baseHourlyRent: '110000.00',
     upgradeCostRatio: '0.35',
     rentBoostPerUpgrade: '0.25',
+    archetype: 'luxury',
+    demand: 'high',
   },
   {
     id: 're_london_townhouse',
@@ -591,6 +660,8 @@ export const REAL_ESTATE_CATALOG: readonly RealEstateSpec[] = [
     baseHourlyRent: '440000.00',
     upgradeCostRatio: '0.35',
     rentBoostPerUpgrade: '0.25',
+    archetype: 'residential',
+    demand: 'low',
   },
   {
     id: 're_tokyo_mall',
@@ -600,6 +671,8 @@ export const REAL_ESTATE_CATALOG: readonly RealEstateSpec[] = [
     baseHourlyRent: '1850000.00',
     upgradeCostRatio: '0.35',
     rentBoostPerUpgrade: '0.25',
+    archetype: 'commercial',
+    demand: 'high',
   },
   {
     id: 're_nyc_penthouse',
@@ -609,6 +682,8 @@ export const REAL_ESTATE_CATALOG: readonly RealEstateSpec[] = [
     baseHourlyRent: '6200000.00',
     upgradeCostRatio: '0.35',
     rentBoostPerUpgrade: '0.25',
+    archetype: 'luxury',
+    demand: 'medium',
   },
   {
     id: 're_singapore_hub',
@@ -618,6 +693,8 @@ export const REAL_ESTATE_CATALOG: readonly RealEstateSpec[] = [
     baseHourlyRent: '16500000.00',
     upgradeCostRatio: '0.35',
     rentBoostPerUpgrade: '0.25',
+    archetype: 'commercial',
+    demand: 'low',
   },
   {
     id: 're_monaco_tower',
@@ -627,6 +704,8 @@ export const REAL_ESTATE_CATALOG: readonly RealEstateSpec[] = [
     baseHourlyRent: '29500000.00',
     upgradeCostRatio: '0.35',
     rentBoostPerUpgrade: '0.25',
+    archetype: 'luxury',
+    demand: 'low',
   },
   {
     id: 're_dubai_resort',
@@ -636,6 +715,8 @@ export const REAL_ESTATE_CATALOG: readonly RealEstateSpec[] = [
     baseHourlyRent: '46000000.00',
     upgradeCostRatio: '0.35',
     rentBoostPerUpgrade: '0.25',
+    archetype: 'luxury',
+    demand: 'medium',
   },
 ];
 

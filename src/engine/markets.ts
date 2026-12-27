@@ -2,6 +2,7 @@ import { ECONOMY_CONFIG } from '@/config/economy';
 import {
   FINANCIAL_MARKET_CONFIG,
   REAL_ESTATE_CATALOG,
+  REAL_ESTATE_CONFIG,
   findCryptoSpec,
   findRealEstateSpec,
   findStockSpec,
@@ -29,6 +30,18 @@ import {
   type MoneyString,
 } from './money';
 import { appendUniquePropertyHistory } from './ownershipHistory';
+import {
+  computeContractedBaseRent,
+  computeOwnedPropertyHourlyRentDec,
+  computeOwnedPropertyResaleValue,
+  deriveRealEstateRentalFactor,
+  getImmutableRealEstateSeed,
+  getPropertyEstimatedRentRange,
+  getPropertyRenovationCost,
+  getPropertyRenovationCounts,
+  isValidRenovationTrack,
+  isValueRenovationCapReached,
+} from './realEstate';
 import { advanceSimulationTo } from './simulation';
 import { createSequencedTransaction } from './txHelpers';
 import type {
@@ -37,6 +50,7 @@ import type {
   FinancialPortfolioStats,
   GameState,
   OwnedProperty,
+  PropertyRenovationTrack,
   StockHolding,
   TimestampMs,
   TransactionRecord,
@@ -375,7 +389,14 @@ export function buyRealEstateProperty(
   state: GameState,
   propertyId: string,
   nowMs: TimestampMs,
-): EngineResult<{ readonly property: OwnedProperty; readonly transaction: TransactionRecord }> {
+): EngineResult<{
+  readonly property: OwnedProperty;
+  readonly actualHourlyRent: MoneyString;
+  readonly estimatedMinRent: MoneyString;
+  readonly estimatedMaxRent: MoneyString;
+  readonly totalHourlyRentAfter: MoneyString;
+  readonly transaction: TransactionRecord;
+}> {
   if (state.ownedProperties.some((p) => p.propertyId === propertyId)) {
     return { ok: false, reason: 'already_owned', state };
   }
@@ -383,20 +404,47 @@ export function buyRealEstateProperty(
   if (!spec) {
     return { ok: false, reason: 'item_not_found', state };
   }
-  if (!gteMoney(state.profile.balance, spec.price)) {
+
+  // RE-001 fix: settle all pending passive/rental/dividend income before advancing lastTickAtMs.
+  const settled = settlePendingAccrualBeforeTrade(state, nowMs);
+  if (settled.ownedProperties.some((p) => p.propertyId === propertyId)) {
+    return { ok: false, reason: 'already_owned', state };
+  }
+  if (!gteMoney(settled.profile.balance, spec.price)) {
     return { ok: false, reason: 'insufficient_funds', state };
   }
+
+  const realEstateSeed = getImmutableRealEstateSeed(settled);
+  const rentalMultiplier = deriveRealEstateRentalFactor(realEstateSeed, spec.id);
+  const range = getPropertyEstimatedRentRange(spec);
+  const contractedBaseRent = computeContractedBaseRent(spec, spec.demand, rentalMultiplier);
 
   const property: OwnedProperty = {
     propertyId: spec.id,
     upgradeLevel: 0,
     investedTotal: spec.price,
     purchasedAtMs: nowMs,
+    economicModel: REAL_ESTATE_CONFIG.ECONOMIC_MODEL_R2,
+    rentalMultiplier,
+    demandAtPurchase: spec.demand,
+    contractedBaseRent,
+    legacyUpgradeCount: 0,
+    renovations: [],
   };
 
-  const nextBalance = subMoney(state.profile.balance, spec.price);
+  const nextProperties = [...settled.ownedProperties, property];
+  let totalRentAfterDec = toDecimal(0);
+  for (let i = 0; i < nextProperties.length; i += 1) {
+    const item = nextProperties[i]!;
+    const itemSpec = findRealEstateSpec(item.propertyId);
+    if (itemSpec) {
+      totalRentAfterDec = totalRentAfterDec.plus(computeOwnedPropertyHourlyRentDec(item, itemSpec));
+    }
+  }
+
+  const nextBalance = subMoney(settled.profile.balance, spec.price);
   const [transaction, nextTxSeq] = createSequencedTransaction(
-    state.profile.nextTxSeq,
+    settled.profile.nextTxSeq,
     'property_buy',
     subMoney(ZERO_MONEY, spec.price),
     nextBalance,
@@ -407,13 +455,18 @@ export function buyRealEstateProperty(
   return {
     ok: true,
     property,
+    actualHourlyRent: contractedBaseRent,
+    estimatedMinRent: range.estimatedMinRent,
+    estimatedMaxRent: range.estimatedMaxRent,
+    totalHourlyRentAfter: toMoneyString(totalRentAfterDec),
     transaction,
     state: {
-      ...state,
-      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
-      ownedProperties: [...state.ownedProperties, property],
-      ownedPropertyHistory: appendUniquePropertyHistory(state.ownedPropertyHistory, spec.id),
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+      ...settled,
+      profile: { ...settled.profile, balance: nextBalance, nextTxSeq },
+      ownedProperties: nextProperties,
+      ownedPropertyHistory: appendUniquePropertyHistory(settled.ownedPropertyHistory, spec.id),
+      realEstateSeed,
+      lastTickAtMs: Math.max(settled.lastTickAtMs, nowMs),
     },
   };
 }
@@ -422,38 +475,78 @@ export function upgradeRealEstateProperty(
   state: GameState,
   propertyId: string,
   nowMs: TimestampMs,
-): EngineResult<{ readonly property: OwnedProperty; readonly transaction: TransactionRecord }> {
-  const existing = state.ownedProperties.find((p) => p.propertyId === propertyId);
+  track: PropertyRenovationTrack = 'rental',
+): EngineResult<{
+  readonly property: OwnedProperty;
+  readonly track: PropertyRenovationTrack;
+  readonly cost: MoneyString;
+  readonly previousHourlyRent: MoneyString;
+  readonly newHourlyRent: MoneyString;
+  readonly addedHourlyRent: MoneyString;
+  readonly previousResaleValue: MoneyString;
+  readonly newResaleValue: MoneyString;
+  readonly transaction: TransactionRecord;
+}> {
+  if (!isValidRenovationTrack(track)) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+  const initialExisting = state.ownedProperties.find((p) => p.propertyId === propertyId);
   const spec = findRealEstateSpec(propertyId);
-  if (!existing || !spec) {
+  if (!initialExisting || !spec) {
     return { ok: false, reason: 'item_not_found', state };
   }
-  if (existing.upgradeLevel >= ECONOMY_CONFIG.REAL_ESTATE_MAX_UPGRADES) {
+  const initialCounts = getPropertyRenovationCounts(initialExisting);
+  if (initialCounts.total >= ECONOMY_CONFIG.REAL_ESTATE_MAX_UPGRADES) {
     return { ok: false, reason: 'max_level_reached', state };
   }
+  if (track === 'value' && isValueRenovationCapReached(initialExisting, spec)) {
+    return { ok: false, reason: 'value_renovation_cap_reached', state };
+  }
 
-  const cost = toMoneyString(
-    toDecimal(spec.price)
-      .times(toDecimal(spec.upgradeCostRatio))
-      .times(existing.upgradeLevel + 1),
-  );
-  if (!gteMoney(state.profile.balance, cost)) {
+  // RE-001 fix: settle all pending passive/rental/dividend income before applying renovation.
+  const settled = settlePendingAccrualBeforeTrade(state, nowMs);
+  const existing = settled.ownedProperties.find((p) => p.propertyId === propertyId);
+  if (!existing) {
+    return { ok: false, reason: 'item_not_found', state };
+  }
+  const counts = getPropertyRenovationCounts(existing);
+  if (counts.total >= ECONOMY_CONFIG.REAL_ESTATE_MAX_UPGRADES) {
+    return { ok: false, reason: 'max_level_reached', state };
+  }
+  if (track === 'value' && isValueRenovationCapReached(existing, spec)) {
+    return { ok: false, reason: 'value_renovation_cap_reached', state };
+  }
+
+  const cost = getPropertyRenovationCost(spec, counts.total);
+  if (cost === null) {
+    return { ok: false, reason: 'max_level_reached', state };
+  }
+  if (!gteMoney(settled.profile.balance, cost)) {
     return { ok: false, reason: 'insufficient_funds', state };
   }
 
+  const previousHourlyRent = toMoneyString(computeOwnedPropertyHourlyRentDec(existing, spec));
+  const previousResaleValue = computeOwnedPropertyResaleValue(existing, spec);
+
   const updated: OwnedProperty = {
     ...existing,
-    upgradeLevel: existing.upgradeLevel + 1,
+    upgradeLevel: counts.total + 1,
     investedTotal: addMoney(existing.investedTotal, cost),
+    legacyUpgradeCount: counts.legacyCount,
+    renovations: [...counts.renovations, track],
   };
 
-  const nextProperties = state.ownedProperties.map((p) =>
+  const newHourlyRent = toMoneyString(computeOwnedPropertyHourlyRentDec(updated, spec));
+  const addedHourlyRent = subMoney(newHourlyRent, previousHourlyRent);
+  const newResaleValue = computeOwnedPropertyResaleValue(updated, spec);
+
+  const nextProperties = settled.ownedProperties.map((p) =>
     p.propertyId === propertyId ? updated : p,
   );
 
-  const nextBalance = subMoney(state.profile.balance, cost);
+  const nextBalance = subMoney(settled.profile.balance, cost);
   const [transaction, nextTxSeq] = createSequencedTransaction(
-    state.profile.nextTxSeq,
+    settled.profile.nextTxSeq,
     'property_upgrade',
     subMoney(ZERO_MONEY, cost),
     nextBalance,
@@ -464,12 +557,19 @@ export function upgradeRealEstateProperty(
   return {
     ok: true,
     property: updated,
+    track,
+    cost,
+    previousHourlyRent,
+    newHourlyRent,
+    addedHourlyRent,
+    previousResaleValue,
+    newResaleValue,
     transaction,
     state: {
-      ...state,
-      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
+      ...settled,
+      profile: { ...settled.profile, balance: nextBalance, nextTxSeq },
       ownedProperties: nextProperties,
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+      lastTickAtMs: Math.max(settled.lastTickAtMs, nowMs),
     },
   };
 }
@@ -478,19 +578,31 @@ export function sellRealEstateProperty(
   state: GameState,
   propertyId: string,
   nowMs: TimestampMs,
-): EngineResult<{ readonly resaleValue: MoneyString; readonly transaction: TransactionRecord }> {
-  const existing = state.ownedProperties.find((p) => p.propertyId === propertyId);
+): EngineResult<{
+  readonly resaleValue: MoneyString;
+  readonly lostHourlyRent: MoneyString;
+  readonly investedTotal: MoneyString;
+  readonly transaction: TransactionRecord;
+}> {
+  const initialExisting = state.ownedProperties.find((p) => p.propertyId === propertyId);
+  const spec = findRealEstateSpec(propertyId);
+  if (!initialExisting || !spec) {
+    return { ok: false, reason: 'item_not_found', state };
+  }
+
+  // RE-001 fix: settle all pending passive/rental/dividend income before removing property.
+  const settled = settlePendingAccrualBeforeTrade(state, nowMs);
+  const existing = settled.ownedProperties.find((p) => p.propertyId === propertyId);
   if (!existing) {
     return { ok: false, reason: 'item_not_found', state };
   }
 
-  const resaleValue = toMoneyString(
-    toDecimal(existing.investedTotal).times(toDecimal(ECONOMY_CONFIG.REAL_ESTATE_RESALE_FACTOR)),
-  );
+  const resaleValue = computeOwnedPropertyResaleValue(existing, spec);
+  const lostHourlyRent = toMoneyString(computeOwnedPropertyHourlyRentDec(existing, spec));
 
-  const nextBalance = addMoney(state.profile.balance, resaleValue);
+  const nextBalance = addMoney(settled.profile.balance, resaleValue);
   const [transaction, nextTxSeq] = createSequencedTransaction(
-    state.profile.nextTxSeq,
+    settled.profile.nextTxSeq,
     'property_sell',
     resaleValue,
     nextBalance,
@@ -501,16 +613,18 @@ export function sellRealEstateProperty(
   return {
     ok: true,
     resaleValue,
+    lostHourlyRent,
+    investedTotal: existing.investedTotal,
     transaction,
     state: {
-      ...state,
-      profile: { ...state.profile, balance: nextBalance, nextTxSeq },
-      ownedProperties: state.ownedProperties.filter((p) => p.propertyId !== propertyId),
+      ...settled,
+      profile: { ...settled.profile, balance: nextBalance, nextTxSeq },
+      ownedProperties: settled.ownedProperties.filter((p) => p.propertyId !== propertyId),
       ownedPropertyHistory: appendUniquePropertyHistory(
-        state.ownedPropertyHistory,
+        settled.ownedPropertyHistory,
         existing.propertyId,
       ),
-      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+      lastTickAtMs: Math.max(settled.lastTickAtMs, nowMs),
     },
   };
 }

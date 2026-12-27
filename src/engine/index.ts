@@ -23,6 +23,7 @@ export * from './money';
 export * from './ownershipHistory';
 export * from './prng';
 export * from './progression';
+export * from './realEstate';
 export * from './sectors';
 export * from './selectors';
 export * from './simulation';

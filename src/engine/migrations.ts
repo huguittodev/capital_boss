@@ -32,6 +32,10 @@ import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState } from './markets';
 import { normalizeMarketStateForSchemaV17 } from './marketRegimes';
 import { appendUniquePropertyHistory, appendUniqueSectorHistory } from './ownershipHistory';
+import {
+  deriveImmutableRealEstateSeedFromRng,
+  normalizeOwnedProperties,
+} from './realEstate';
 import { ZERO_MONEY, addMoney, toDecimal, toMoneyString, type MoneyString } from './money';
 import {
   deriveDomainRngStreamsFromLegacy,
@@ -1411,9 +1415,20 @@ export function migrateRawGameState(
       safeNowMs,
     );
 
-    const rawOwnedProperties: OwnedProperty[] = Array.isArray(candidate.ownedProperties)
-      ? candidate.ownedProperties
-      : [];
+    // Immutable base seed for deterministic R2 real estate lease outcomes.
+    const realEstateSeed =
+      typeof candidate.realEstateSeed === 'number' &&
+      Number.isFinite(candidate.realEstateSeed) &&
+      Number.isInteger(candidate.realEstateSeed)
+        ? candidate.realEstateSeed >>> 0
+        : deriveImmutableRealEstateSeedFromRng(rngStreams.gameplay);
+
+    // RE-005 fix: validate, deduplicate, and normalize ownedProperties while preserving legacy contracts.
+    const rawOwnedProperties: OwnedProperty[] = normalizeOwnedProperties(
+      candidate.ownedProperties,
+      realEstateSeed,
+      safeNowMs,
+    );
 
     // Step v15 -> v16: honest ownership history (never fabricate previously sold items).
     const sanitizedSectorHistoryInput = Array.isArray(candidate.ownedSectorHistory)
@@ -1468,6 +1483,7 @@ export function migrateRawGameState(
       ownedProperties: rawOwnedProperties,
       ownedSectorHistory,
       ownedPropertyHistory,
+      realEstateSeed,
       cryptoHoldings: Array.isArray(candidate.cryptoHoldings) ? candidate.cryptoHoldings : [],
       ...(normalizeFinancialPortfolioStats(candidate.financialStats)
         ? { financialStats: normalizeFinancialPortfolioStats(candidate.financialStats) }

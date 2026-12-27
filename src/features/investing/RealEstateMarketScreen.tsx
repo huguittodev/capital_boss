@@ -1,41 +1,80 @@
-import { MapPin } from '@/components/icons';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { Building2, Crown, Home, MapPin } from '@/components/icons';
+import { useRouter } from 'expo-router';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { LiveBalanceLine, useCanAfford } from '@/components/LiveBalance';
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { StableImage } from '@/components/StableImage';
 import { REAL_ESTATE_CATALOG, type RealEstateSpec } from '@/config/markets';
-import { toDecimal, type MoneyString } from '@/engine';
+import {
+  getPropertyEstimatedRentRange,
+  gteMoney,
+  toDecimal,
+  type MoneyString,
+  type PropertyArchetypeId,
+  type PropertyDemandLevel,
+} from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatInteger, formatMoney } from '@/utils/format';
+import { formatPropertyListPrice, formatRealEstateRentRange } from '@/utils/format';
 
+import {
+  PropertyAcquiredModal,
+  type PropertyAcquiredModalData,
+} from './components/PropertyAcquiredModal';
 import { getPropertyPhoto } from './propertyPhotos';
 
 type PropertySortMode = 'cheap_first' | 'expensive_first';
 
-function formatPropertyPrice(price: string, language: string): string {
-  const num = toDecimal(price).toNumber();
-  if (Number.isFinite(num) && num < 1_000_000) {
-    const locale = language.startsWith('es') ? 'es-ES' : 'en-US';
-    return `$ ${formatInteger(num, locale)}`;
+const keyExtractor = (item: RealEstateSpec) => item.id;
+
+function ArchetypeIcon({ archetype }: { readonly archetype: PropertyArchetypeId }) {
+  if (archetype === 'commercial') {
+    return <Building2 size={12} color={colors.textSecondary} />;
   }
-  return formatMoney(price, language);
+  if (archetype === 'luxury') {
+    return <Crown size={12} color={colors.gold} />;
+  }
+  return <Home size={12} color={colors.textSecondary} />;
 }
 
-const keyExtractor = (item: RealEstateSpec) => item.id;
+function getDemandBadgeStyle(demand: PropertyDemandLevel) {
+  if (demand === 'high') {
+    return styles.demandPillHigh;
+  }
+  if (demand === 'low') {
+    return styles.demandPillLow;
+  }
+  return styles.demandPillMedium;
+}
+
+function getDemandTextStyle(demand: PropertyDemandLevel) {
+  if (demand === 'high') {
+    return styles.demandTextHigh;
+  }
+  if (demand === 'low') {
+    return styles.demandTextLow;
+  }
+  return styles.demandTextMedium;
+}
 
 const PropertyBuyButton = memo(function PropertyBuyButton({
   propertyId,
+  propertyName,
   price,
+  priceText,
   onBuy,
+  fullWidth,
 }: {
   readonly propertyId: string;
+  readonly propertyName: string;
   readonly price: MoneyString;
+  readonly priceText: string;
   readonly onBuy: (id: string) => void;
+  readonly fullWidth: boolean;
 }) {
   const { t } = useTranslation();
   const canBuy = useCanAfford(price);
@@ -44,13 +83,23 @@ const PropertyBuyButton = memo(function PropertyBuyButton({
     <Pressable
       onPress={() => onBuy(propertyId)}
       disabled={!canBuy}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !canBuy }}
+      accessibilityLabel={t('investing.realEstate.market.buyA11y', {
+        name: propertyName,
+        price: priceText,
+      })}
       style={({ pressed }) => [
         styles.buyBtn,
+        fullWidth && styles.actionBtnFull,
         !canBuy && styles.buyBtnDisabled,
         pressed && canBuy && styles.pressed,
       ]}
     >
-      <Text style={[styles.buyBtnText, !canBuy && styles.buyBtnTextDisabled]}>
+      <Text
+        style={[styles.buyBtnText, !canBuy && styles.buyBtnTextDisabled]}
+        maxFontSizeMultiplier={1.3}
+      >
         {t('common.buy')}
       </Text>
     </Pressable>
@@ -76,48 +125,79 @@ const PropertyNewBadge = memo(function PropertyNewBadge({
 
 const PropertyMarketCard = memo(function PropertyMarketCard({
   spec,
-  isOwned,
   previouslyOwned,
+  isNarrow,
   onBuy,
 }: {
   readonly spec: RealEstateSpec;
-  readonly isOwned: boolean;
   readonly previouslyOwned: boolean;
+  readonly isNarrow: boolean;
   readonly onBuy: (id: string) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const propertyName = t(spec.nameKey);
+  const priceText = formatPropertyListPrice(spec.price, i18n.language);
+  const range = useMemo(() => getPropertyEstimatedRentRange(spec), [spec]);
+  const formattedRange = useMemo(
+    () => formatRealEstateRentRange(range.estimatedMinRent, range.estimatedMaxRent, i18n.language),
+    [i18n.language, range.estimatedMaxRent, range.estimatedMinRent],
+  );
 
   return (
     <View style={styles.card}>
       <View style={styles.photoWrap}>
         <StableImage source={getPropertyPhoto(spec.id)} style={styles.photo} />
-        {!isOwned && !previouslyOwned ? <PropertyNewBadge price={spec.price} /> : null}
+        {!previouslyOwned ? <PropertyNewBadge price={spec.price} /> : null}
       </View>
 
-      <View style={styles.cardBody}>
+      <View style={[styles.cardBody, isNarrow && styles.cardBodyStacked]}>
         <View style={styles.cardLeft}>
-          <Text style={styles.price}>{formatPropertyPrice(spec.price, i18n.language)}</Text>
+          <Text style={styles.price} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
+            {priceText}
+          </Text>
+
+          <Text style={styles.propName}>{propertyName}</Text>
+
           <View style={styles.locationRow}>
-            <MapPin size={15} color={colors.primaryAccent} />
-            <Text style={styles.locationText} numberOfLines={2}>
-              {t(spec.cityKey)}
+            <MapPin size={14} color={colors.primaryAccent} />
+            <Text style={styles.locationText}>{t(spec.cityKey)}</Text>
+          </View>
+
+          <View style={styles.rentEstimateBlock}>
+            <Text style={styles.rentEstimateLabel}>
+              {t('investing.realEstate.market.estimatedRentLabel')}
+            </Text>
+            <Text style={styles.rentEstimateValue}>
+              {t('investing.realEstate.market.estimatedRentRange', {
+                range: formattedRange.rangeText,
+              })}
             </Text>
           </View>
-          <Text style={styles.rentBadge}>
-            {t(spec.nameKey)} •{' '}
-            {t('investing.propertyDetail.rentPerHour', {
-              amount: formatMoney(spec.baseHourlyRent, i18n.language, { compact: true }),
-            })}
-          </Text>
+
+          <View style={styles.chipsRow}>
+            <View style={styles.archetypePill}>
+              <ArchetypeIcon archetype={spec.archetype} />
+              <Text style={styles.archetypeText}>
+                {t(`investing.realEstate.archetypes.${spec.archetype}`)}
+              </Text>
+            </View>
+
+            <View style={[styles.demandPill, getDemandBadgeStyle(spec.demand)]}>
+              <Text style={[styles.demandText, getDemandTextStyle(spec.demand)]}>
+                {t(`investing.realEstate.demand.${spec.demand}`)}
+              </Text>
+            </View>
+          </View>
         </View>
 
-        {isOwned ? (
-          <View style={styles.ownedBadge}>
-            <Text style={styles.ownedBadgeText}>{t('common.owned')}</Text>
-          </View>
-        ) : (
-          <PropertyBuyButton propertyId={spec.id} price={spec.price} onBuy={onBuy} />
-        )}
+        <PropertyBuyButton
+          propertyId={spec.id}
+          propertyName={propertyName}
+          price={spec.price}
+          priceText={priceText}
+          onBuy={onBuy}
+          fullWidth={isNarrow}
+        />
       </View>
     </View>
   );
@@ -125,11 +205,17 @@ const PropertyMarketCard = memo(function PropertyMarketCard({
 
 export function RealEstateMarketScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isNarrow = width < 360;
   const [sortMode, setSortMode] = useState<PropertySortMode>('cheap_first');
+  const [acquiredData, setAcquiredData] = useState<PropertyAcquiredModalData | null>(null);
+  const buyingRef = useRef(false);
 
   const ownedProperties = useGameStore((s) => s.gameState.ownedProperties);
   const ownedPropertyHistory = useGameStore((s) => s.gameState.ownedPropertyHistory);
-  const buyRealEstateProperty = useGameStore((s) => s.buyRealEstateProperty);
+  const balance = useGameStore((s) => s.gameState.profile.balance);
+  const executeRealEstateBuy = useGameStore((s) => s.executeRealEstateBuy);
 
   const ownedSet = useMemo(
     () => new Set(ownedProperties.map((p) => p.propertyId)),
@@ -140,34 +226,67 @@ export function RealEstateMarketScreen() {
     [ownedPropertyHistory],
   );
 
-  const sortedCatalog = useMemo(() => {
-    const list = [...REAL_ESTATE_CATALOG];
+  const availableCatalog = useMemo(() => {
+    const list = REAL_ESTATE_CATALOG.filter((item) => !ownedSet.has(item.id));
     list.sort((a, b) => {
       const pa = toDecimal(a.price);
       const pb = toDecimal(b.price);
       return sortMode === 'expensive_first' ? pb.comparedTo(pa) : pa.comparedTo(pb);
     });
     return list;
-  }, [sortMode]);
+  }, [ownedSet, sortMode]);
+
+  const hasAffordableAvailable = useMemo(
+    () => availableCatalog.some((item) => gteMoney(balance, item.price)),
+    [availableCatalog, balance],
+  );
 
   const handleBuyProperty = useCallback(
     (propertyId: string) => {
-      buyRealEstateProperty(propertyId);
+      if (buyingRef.current) return;
+      buyingRef.current = true;
+      try {
+        const res = executeRealEstateBuy(propertyId);
+        if (res.ok) {
+          setAcquiredData({
+            propertyId,
+            actualHourlyRent: res.actualHourlyRent,
+            estimatedMinRent: res.estimatedMinRent,
+            estimatedMaxRent: res.estimatedMaxRent,
+            totalHourlyRentAfter: res.totalHourlyRentAfter,
+          });
+        }
+      } finally {
+        buyingRef.current = false;
+      }
     },
-    [buyRealEstateProperty],
+    [executeRealEstateBuy],
   );
 
   const renderItem = useCallback(
     ({ item }: { readonly item: RealEstateSpec }) => (
       <PropertyMarketCard
         spec={item}
-        isOwned={ownedSet.has(item.id)}
         previouslyOwned={historySet.has(item.id)}
+        isNarrow={isNarrow}
         onBuy={handleBuyProperty}
       />
     ),
-    [handleBuyProperty, historySet, ownedSet],
+    [handleBuyProperty, historySet, isNarrow],
   );
+
+  const listHeader = useMemo(() => {
+    if (availableCatalog.length > 0 && !hasAffordableAvailable) {
+      return (
+        <View style={styles.infoBanner}>
+          <Text style={styles.infoBannerText}>
+            {t('investing.realEstate.market.noneAffordableBanner')}
+          </Text>
+        </View>
+      );
+    }
+    return null;
+  }, [availableCatalog.length, hasAffordableAvailable, t]);
 
   return (
     <ScreenContainer scrollable={false} noPadding>
@@ -178,6 +297,8 @@ export function RealEstateMarketScreen() {
         <View style={styles.pillsRow}>
           <Pressable
             onPress={() => setSortMode('expensive_first')}
+            accessibilityRole="button"
+            accessibilityState={{ selected: sortMode === 'expensive_first' }}
             style={[styles.pill, sortMode === 'expensive_first' && styles.pillActive]}
           >
             <Text
@@ -192,6 +313,8 @@ export function RealEstateMarketScreen() {
 
           <Pressable
             onPress={() => setSortMode('cheap_first')}
+            accessibilityRole="button"
+            accessibilityState={{ selected: sortMode === 'cheap_first' }}
             style={[styles.pill, sortMode === 'cheap_first' && styles.pillActive]}
           >
             <Text
@@ -206,14 +329,36 @@ export function RealEstateMarketScreen() {
         </View>
       </View>
 
-      <FlatList
-        data={sortedCatalog}
-        keyExtractor={keyExtractor}
-        renderItem={renderItem}
-        contentContainerStyle={styles.listContent}
-        initialNumToRender={5}
-        windowSize={5}
-      />
+      {availableCatalog.length === 0 ? (
+        <View style={styles.emptyWrap}>
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>
+              {t('investing.realEstate.market.allOwnedBanner')}
+            </Text>
+            <Pressable
+              onPress={() => router.replace('/investing/my-properties')}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.emptyCtaBtn, pressed && styles.pressed]}
+            >
+              <Text style={styles.emptyCtaText} maxFontSizeMultiplier={1.35}>
+                {t('investing.myProperties')}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <FlatList
+          data={availableCatalog}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
+          ListHeaderComponent={listHeader ?? undefined}
+          contentContainerStyle={styles.listContent}
+          initialNumToRender={5}
+          windowSize={5}
+        />
+      )}
+
+      <PropertyAcquiredModal data={acquiredData} onClose={() => setAcquiredData(null)} />
     </ScreenContainer>
   );
 }
@@ -249,6 +394,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     paddingHorizontal: 16,
     paddingVertical: 9,
+    minHeight: 38,
+    justifyContent: 'center',
   },
   pillActive: {
     backgroundColor: colors.primarySubtle,
@@ -263,6 +410,19 @@ const styles = StyleSheet.create({
   },
   pillTextActive: {
     color: colors.primaryAccent,
+  },
+  infoBanner: {
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  infoBannerText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textAlign: 'center',
   },
   listContent: {
     paddingHorizontal: spacing.lg,
@@ -282,7 +442,7 @@ const styles = StyleSheet.create({
   },
   photo: {
     width: '100%',
-    height: 205,
+    height: 196,
     backgroundColor: colors.surfaceElevated,
   },
   newCardBadge: {
@@ -308,6 +468,10 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
+  cardBodyStacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
   cardLeft: {
     flex: 1,
     minWidth: 0,
@@ -315,36 +479,103 @@ const styles = StyleSheet.create({
   },
   price: {
     ...typography.h1,
-    fontSize: 24,
+    fontSize: 23,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
+  },
+  propName: {
+    ...typography.bodyMedium,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.semibold,
   },
   locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
   },
   locationText: {
-    ...typography.body,
-    color: colors.textPrimary,
-    fontSize: 14.5,
+    ...typography.caption,
+    color: colors.textSecondary,
     flex: 1,
   },
-  rentBadge: {
-    ...typography.caption,
-    color: colors.successAccent,
-    fontFamily: fontFamilies.semibold,
+  rentEstimateBlock: {
     marginTop: 2,
+    gap: 1,
+  },
+  rentEstimateLabel: {
+    ...typography.micro,
+    color: colors.textMuted,
+  },
+  rentEstimateValue: {
+    ...typography.bodyMedium,
+    color: colors.successAccent,
+    fontFamily: fontFamilies.bold,
+    fontVariant: ['tabular-nums'],
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: 4,
+  },
+  archetypePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.full,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  archetypeText: {
+    ...typography.micro,
+    color: colors.textSecondary,
+  },
+  demandPill: {
+    borderWidth: borderWidths.hairline,
+    borderRadius: radii.full,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  demandPillHigh: {
+    backgroundColor: colors.successSubtle,
+    borderColor: colors.successBorder,
+  },
+  demandPillMedium: {
+    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.border,
+  },
+  demandPillLow: {
+    backgroundColor: colors.warningSubtle,
+    borderColor: colors.warningBorder,
+  },
+  demandText: {
+    ...typography.micro,
+  },
+  demandTextHigh: {
+    color: colors.successAccent,
+  },
+  demandTextMedium: {
+    color: colors.textSecondary,
+  },
+  demandTextLow: {
+    color: colors.warning,
   },
   buyBtn: {
     backgroundColor: colors.primary,
     borderRadius: radii.md,
-    minWidth: 108,
+    minWidth: 102,
+    minHeight: 44,
     flexShrink: 0,
-    paddingVertical: 14,
+    paddingVertical: 12,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  actionBtnFull: {
+    width: '100%',
   },
   buyBtnDisabled: {
     backgroundColor: colors.surfaceInteractive,
@@ -360,21 +591,36 @@ const styles = StyleSheet.create({
   buyBtnTextDisabled: {
     color: colors.textDisabled,
   },
-  ownedBadge: {
-    backgroundColor: colors.successSubtle,
-    borderWidth: borderWidths.hairline,
-    borderColor: colors.successBorder,
-    borderRadius: radii.md,
-    minWidth: 108,
-    flexShrink: 0,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
+  emptyWrap: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
   },
-  ownedBadgeText: {
-    color: colors.successAccent,
+  emptyCard: {
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.xl,
+    padding: spacing.xl,
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  emptyText: {
+    ...typography.body,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  emptyCtaBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    minHeight: 44,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: 12,
+    justifyContent: 'center',
+  },
+  emptyCtaText: {
+    ...typography.body,
+    color: colors.textOnPrimary,
     fontFamily: fontFamilies.bold,
-    fontSize: 14,
     textAlign: 'center',
   },
   pressed: {

@@ -354,6 +354,74 @@ export function formatAssetPrice(value: MoneyString, locale: string = 'en'): str
   return `${sign}$${isEs ? text.replace('.', ',') : text}`;
 }
 
+export interface FormattedRealEstateRentRange {
+  readonly minText: string;
+  readonly maxText: string;
+  readonly rangeText: string;
+}
+
+function formatCompactMoneyWithMode(
+  value: MoneyString,
+  locale: string,
+  roundingMode: typeof MoneyDecimal.ROUND_DOWN | typeof MoneyDecimal.ROUND_UP,
+): string {
+  const abs = toDecimal(value).abs();
+  if (abs.lessThan(10_000)) {
+    const rounded = abs.toDecimalPlaces(2, roundingMode);
+    return `$${formatStandardDecimal(rounded, locale)}`;
+  }
+  if (abs.lessThan(1_000_000)) {
+    const scaledK = abs.dividedBy(1_000).toDecimalPlaces(1, roundingMode);
+    if (scaledK.greaterThanOrEqualTo(1_000)) {
+      const scaledM = abs.dividedBy(1_000_000).toDecimalPlaces(2, roundingMode);
+      return `$${formatStandardDecimal(scaledM, locale)}M`;
+    }
+    return `$${formatCompactThousands(scaledK, locale)}K`;
+  }
+  if (abs.lessThan(DECIMAL_THRESHOLD_1E36)) {
+    for (const tier of COMPACT_SUFFIXES) {
+      if (abs.greaterThanOrEqualTo(tier.threshold)) {
+        const scaled = abs.dividedBy(tier.threshold).toDecimalPlaces(2, roundingMode);
+        return `$${formatStandardDecimal(scaled, locale)}${tier.suffix}`;
+      }
+    }
+  }
+  return formatMoney(value, locale, { compact: true });
+}
+
+/**
+ * Formats a pre-purchase real estate rental range using outward rounding
+ * (floor for min, ceil for max) so a realized rent inside [min, max] never
+ * appears visually outside the displayed interval.
+ */
+export function formatRealEstateRentRange(
+  minRent: MoneyString,
+  maxRent: MoneyString,
+  locale: string = 'en',
+): FormattedRealEstateRentRange {
+  const minText = formatCompactMoneyWithMode(minRent, locale, MoneyDecimal.ROUND_DOWN);
+  const maxText = formatCompactMoneyWithMode(maxRent, locale, MoneyDecimal.ROUND_UP);
+  return {
+    minText,
+    maxText,
+    rangeText: `${minText}–${maxText}`,
+  };
+}
+
+/**
+ * Locale-aware property acquisition price formatter without stray spaces after `$` (fixes RE-007).
+ */
+export function formatPropertyListPrice(price: MoneyString, locale: string = 'en'): string {
+  const dec = toDecimal(price);
+  if (dec.isFinite() && dec.greaterThanOrEqualTo(0) && dec.lessThan(1_000_000)) {
+    if (dec.isInteger()) {
+      return `$${formatInteger(dec.toNumber(), locale)}`;
+    }
+    return `$${formatStandardDecimal(dec, locale)}`;
+  }
+  return formatMoney(price, locale, { compact: true });
+}
+
 export function formatDuration(elapsedMs: number, locale: string = 'en'): string {
   const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
   const days = Math.floor(totalSeconds / 86_400);

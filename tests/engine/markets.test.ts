@@ -93,7 +93,7 @@ describe('engine/markets', () => {
     }
   });
 
-  it('handles real estate purchase, renovation upgrades, hourly rent, and 90% resale', () => {
+  it('handles real estate purchase, R2 renovation upgrades, hourly rent, and resale', () => {
     let state = createInitialGameState(99, START_MS);
     state = {
       ...state,
@@ -108,27 +108,32 @@ describe('engine/markets', () => {
     expect(bought.ok).toBe(true);
     if (!bought.ok) return;
 
+    // R2 Strategic Ownership: re_lisbon_studio is residential/medium with base rent 1150.00;
+    // actual rent is deterministically inside [0.88x, 1.12x] => [1012.00, 1288.00].
     expect(bought.state.profile.balance).toBe('75000.00');
-    expect(getRealEstateSummary(bought.state).totalHourlyRent).toBe('1150.00');
+    const rentAfterBuy = Number(getRealEstateSummary(bought.state).totalHourlyRent);
+    expect(rentAfterBuy).toBeGreaterThanOrEqual(1012);
+    expect(rentAfterBuy).toBeLessThanOrEqual(1288);
+    expect(getRealEstateSummary(bought.state).totalHourlyRent).toBe(bought.actualHourlyRent);
     expect(getFortuneBreakdown(bought.state).realEstate).toBe('25000.00');
 
-    const upg = upgradeRealEstateProperty(bought.state, 're_lisbon_studio', START_MS + 200);
+    const upg = upgradeRealEstateProperty(bought.state, 're_lisbon_studio', START_MS + 200, 'rental');
     expect(upg.ok).toBe(true);
     if (!upg.ok) return;
-    // Upgrade cost = 25000 * 0.35 * 1 = 8750 -> invested = 33750
+    // R2 Lv1 renovation cost = 25000 * 0.25 = 6250 -> invested = 31250
     expect(upg.property.upgradeLevel).toBe(1);
-    expect(upg.property.investedTotal).toBe('33750.00');
-    expect(Number(getRealEstateSummary(upg.state).totalHourlyRent)).toBeGreaterThan(1150);
+    expect(upg.property.investedTotal).toBe('31250.00');
+    expect(Number(getRealEstateSummary(upg.state).totalHourlyRent)).toBeGreaterThan(rentAfterBuy);
 
     // 1 hour rent settles cleanly
     const afterHour = settleTimeElapsed(upg.state, START_MS + 200 + 3_600_000);
-    expect(Number(afterHour.summary.earned)).toBeGreaterThan(1400);
+    expect(Number(afterHour.summary.earned)).toBeGreaterThan(rentAfterBuy * 1.24);
 
-    // Sell for 90% of investedTotal (33750 * 0.90 = 30375.00)
+    // Residential R2 resale = 90% of investedTotal (31250 * 0.90 = 28125.00)
     const sold = sellRealEstateProperty(afterHour.state, 're_lisbon_studio', START_MS + 3_700_000);
     expect(sold.ok).toBe(true);
     if (sold.ok) {
-      expect(sold.resaleValue).toBe('30375.00');
+      expect(sold.resaleValue).toBe('28125.00');
       expect(sold.state.ownedProperties).toHaveLength(0);
     }
   });

@@ -104,6 +104,7 @@ export function createInitialGameState(
     ownedProperties: [],
     ownedSectorHistory: [],
     ownedPropertyHistory: [],
+    realEstateSeed: seed >>> 0,
     cryptoHoldings: [],
     economy: {
       cyclePhase: 'recovery',
