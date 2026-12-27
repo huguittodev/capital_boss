@@ -123,6 +123,8 @@ import {
   settleTimeElapsed,
   shipSaasFeature as engineShipSaasFeature,
   signEsportsPlayer as engineSignEsportsPlayer,
+  toDecimal,
+  toggleMarketWatchlistAsset as engineToggleMarketWatchlistAsset,
   signSaasB2bContract as engineSignSaasB2bContract,
   speedUpBusinessUpgrade as engineSpeedUpBusinessUpgrade,
   startBusinessUpgrade as engineStartBusinessUpgrade,
@@ -445,6 +447,75 @@ interface GameStoreState {
 
   buyStockShares: (stockId: string, shares: number) => boolean;
   sellStockShares: (stockId: string, shares: number) => boolean;
+  executeStockBuy: (
+    stockId: string,
+    shares: number,
+  ) =>
+    | {
+        readonly ok: true;
+        readonly assetId: string;
+        readonly quantity: string;
+        readonly grossAmount: MoneyString;
+        readonly fee: MoneyString;
+        readonly settledAmount: MoneyString;
+      }
+    | { readonly ok: false; readonly reason: string };
+  executeStockSell: (
+    stockId: string,
+    shares: number,
+  ) =>
+    | {
+        readonly ok: true;
+        readonly assetId: string;
+        readonly quantity: string;
+        readonly grossAmount: MoneyString;
+        readonly fee: MoneyString;
+        readonly settledAmount: MoneyString;
+        readonly realizedProfit: MoneyString;
+      }
+    | { readonly ok: false; readonly reason: string };
+  executeCryptoBuyQuantity: (
+    cryptoId: string,
+    quantity: string,
+  ) =>
+    | {
+        readonly ok: true;
+        readonly assetId: string;
+        readonly quantity: string;
+        readonly grossAmount: MoneyString;
+        readonly fee: MoneyString;
+        readonly settledAmount: MoneyString;
+      }
+    | { readonly ok: false; readonly reason: string };
+  executeCryptoSellQuantity: (
+    cryptoId: string,
+    quantity: string,
+  ) =>
+    | {
+        readonly ok: true;
+        readonly assetId: string;
+        readonly quantity: string;
+        readonly grossAmount: MoneyString;
+        readonly fee: MoneyString;
+        readonly settledAmount: MoneyString;
+        readonly realizedProfit: MoneyString;
+      }
+    | { readonly ok: false; readonly reason: string };
+  executeCryptoSellFraction: (
+    cryptoId: string,
+    fraction: number,
+  ) =>
+    | {
+        readonly ok: true;
+        readonly assetId: string;
+        readonly quantity: string;
+        readonly grossAmount: MoneyString;
+        readonly fee: MoneyString;
+        readonly settledAmount: MoneyString;
+        readonly realizedProfit: MoneyString;
+      }
+    | { readonly ok: false; readonly reason: string };
+  toggleWatchlistAsset: (assetId: string) => boolean;
   buyRealEstateProperty: (propertyId: string) => boolean;
   upgradeRealEstateProperty: (propertyId: string) => boolean;
   sellRealEstateProperty: (propertyId: string) => boolean;
@@ -1824,6 +1895,142 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         'investment_sell',
         res.ok ? { realizedInvestmentProfit: res.realizedProfit } : undefined,
       );
+    },
+
+    executeStockBuy: (stockId, shares) => {
+      const prev = get().gameState;
+      const res = engineBuyStockShares(prev, stockId, shares, sessionClock.nowMs());
+      const qualifies = hasQualifyingInvestmentSpend(prev, res);
+      const ok = commitEngineAction(
+        res,
+        'investment_buy',
+        qualifies ? { metric: 'investments_bought', metricDelta: 1 } : undefined,
+      );
+      if (!ok || !res.ok) {
+        return { ok: false, reason: res.ok ? 'unknown_error' : res.reason };
+      }
+      return {
+        ok: true,
+        assetId: stockId,
+        quantity: String(shares),
+        grossAmount: res.grossAmount,
+        fee: res.fee,
+        settledAmount: res.totalCost,
+      };
+    },
+
+    executeStockSell: (stockId, shares) => {
+      const res = engineSellStockShares(get().gameState, stockId, shares, sessionClock.nowMs());
+      const ok = commitEngineAction(
+        res,
+        'investment_sell',
+        res.ok ? { realizedInvestmentProfit: res.realizedProfit } : undefined,
+      );
+      if (!ok || !res.ok) {
+        return { ok: false, reason: res.ok ? 'unknown_error' : res.reason };
+      }
+      return {
+        ok: true,
+        assetId: stockId,
+        quantity: String(shares),
+        grossAmount: res.grossProceeds,
+        fee: res.fee,
+        settledAmount: res.proceeds,
+        realizedProfit: res.realizedProfit,
+      };
+    },
+
+    executeCryptoBuyQuantity: (cryptoId, quantity) => {
+      const prev = get().gameState;
+      const res = engineBuyCryptoQuantity(prev, cryptoId, quantity, sessionClock.nowMs());
+      const qualifies = hasQualifyingInvestmentSpend(prev, res);
+      const ok = commitEngineAction(
+        res,
+        'investment_buy',
+        qualifies ? { metric: 'investments_bought', metricDelta: 1 } : undefined,
+      );
+      if (!ok || !res.ok) {
+        return { ok: false, reason: res.ok ? 'unknown_error' : res.reason };
+      }
+      return {
+        ok: true,
+        assetId: cryptoId,
+        quantity,
+        grossAmount: res.grossAmount,
+        fee: res.fee,
+        settledAmount: res.totalCost,
+      };
+    },
+
+    executeCryptoSellQuantity: (cryptoId, quantity) => {
+      const res = engineSellCryptoQuantity(get().gameState, cryptoId, quantity, sessionClock.nowMs());
+      const ok = commitEngineAction(
+        res,
+        'investment_sell',
+        res.ok ? { realizedInvestmentProfit: res.realizedProfit } : undefined,
+      );
+      if (!ok || !res.ok) {
+        return { ok: false, reason: res.ok ? 'unknown_error' : res.reason };
+      }
+      return {
+        ok: true,
+        assetId: cryptoId,
+        quantity,
+        grossAmount: res.grossProceeds,
+        fee: res.fee,
+        settledAmount: res.proceeds,
+        realizedProfit: res.realizedProfit,
+      };
+    },
+
+    executeCryptoSellFraction: (cryptoId, fraction) => {
+      const prev = get().gameState;
+      const prevHolding = prev.cryptoHoldings.find((h) => h.cryptoId === cryptoId);
+      const res = engineSellCryptoFraction(prev, cryptoId, fraction, sessionClock.nowMs());
+      const ok = commitEngineAction(
+        res,
+        'investment_sell',
+        res.ok ? { realizedInvestmentProfit: res.realizedProfit } : undefined,
+      );
+      if (!ok || !res.ok) {
+        return { ok: false, reason: res.ok ? 'unknown_error' : res.reason };
+      }
+      const afterHolding = res.state.cryptoHoldings.find((h) => h.cryptoId === cryptoId);
+      const soldQtyStr = prevHolding
+        ? (afterHolding
+            ? toDecimal(prevHolding.quantity)
+                .minus(toDecimal(afterHolding.quantity))
+                .toDecimalPlaces(8)
+                .toFixed(8)
+            : prevHolding.quantity
+          ).replace(/\.?0+$/, '') || '0'
+        : '0';
+      return {
+        ok: true,
+        assetId: cryptoId,
+        quantity: soldQtyStr,
+        grossAmount: res.grossProceeds,
+        fee: res.fee,
+        settledAmount: res.proceeds,
+        realizedProfit: res.realizedProfit,
+      };
+    },
+
+    toggleWatchlistAsset: (assetId) => {
+      const prev = get().gameState;
+      const res = engineToggleMarketWatchlistAsset(prev, assetId);
+      if (!res.ok) {
+        return false;
+      }
+      const persistBlocked = get().autosaveBlocked;
+      set({
+        gameState: res.state,
+        isDirty: !persistBlocked,
+      });
+      if (!persistBlocked) {
+        scheduleCoalescedSave([]);
+      }
+      return res.isWatchlisted;
     },
 
     buyRealEstateProperty: (propertyId) => {

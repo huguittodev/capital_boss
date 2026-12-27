@@ -1611,8 +1611,14 @@ export function normalizeMarketStateForSchemaV17(
   }
   const watchlist = [...watchlistSet];
 
+  const watchlistChanged =
+    !Array.isArray(market.watchlist) ||
+    watchlist.length !== market.watchlist.length ||
+    watchlist.some((id, idx) => id !== market.watchlist![idx]);
+
   if (
     !changed &&
+    !watchlistChanged &&
     market.commodities &&
     market.tickCounter !== undefined &&
     market.lastMacroShock !== undefined &&

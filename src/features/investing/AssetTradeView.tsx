@@ -1,4 +1,6 @@
-import { ArrowLeft } from '@/components/icons';
+import { ArrowLeft, Info } from '@/components/icons';
+import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -19,6 +21,13 @@ import { useSafeTopInset } from '@/utils/safeArea';
 
 import { getPriceDeltaInfo } from './marketFormatters';
 
+export interface QuickPresetChip {
+  readonly key: string;
+  readonly label: string;
+  readonly disabled?: boolean;
+  readonly onPress: () => void;
+}
+
 interface AssetTradeViewProps {
   readonly kind: BrandAssetKind;
   readonly assetId: string;
@@ -31,11 +40,13 @@ interface AssetTradeViewProps {
   readonly balanceLabel: string;
   readonly currentPrice: MoneyString;
   readonly previousPrice: MoneyString;
+  readonly initialQuotedPrice?: MoneyString;
   readonly quantityLabel: string;
   readonly quantityText: string;
   readonly onChangeQuantityText: (next: string) => void;
   readonly maxLabel: string;
   readonly onPressMax: () => void;
+  readonly quickChips?: readonly QuickPresetChip[];
   readonly availableLabel: string;
   readonly subtotalLabel?: string;
   readonly subtotalMoney?: MoneyString;
@@ -43,6 +54,11 @@ interface AssetTradeViewProps {
   readonly feeMoney?: MoneyString;
   readonly summaryLabel: string;
   readonly summaryMoney: MoneyString;
+  readonly secondaryInfoLabel?: string;
+  readonly secondaryInfoValue?: string;
+  readonly secondaryInfoTone?: 'pos' | 'neg' | 'neutral';
+  readonly tertiaryInfoLabel?: string;
+  readonly tertiaryInfoValue?: string;
   readonly ctaLabel: string;
   readonly canSubmit: boolean;
   readonly insufficientFundsHint?: string | null;
@@ -64,11 +80,13 @@ export function AssetTradeView({
   balanceLabel,
   currentPrice,
   previousPrice,
+  initialQuotedPrice,
   quantityLabel,
   quantityText,
   onChangeQuantityText,
   maxLabel,
   onPressMax,
+  quickChips,
   availableLabel,
   subtotalLabel,
   subtotalMoney,
@@ -76,6 +94,11 @@ export function AssetTradeView({
   feeMoney,
   summaryLabel,
   summaryMoney,
+  secondaryInfoLabel,
+  secondaryInfoValue,
+  secondaryInfoTone = 'neutral',
+  tertiaryInfoLabel,
+  tertiaryInfoValue,
   ctaLabel,
   canSubmit,
   insufficientFundsHint,
@@ -84,9 +107,24 @@ export function AssetTradeView({
   allowDecimal,
   language,
 }: AssetTradeViewProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const safeTop = useSafeTopInset();
+  const submittingRef = useRef(false);
+
   const delta = getPriceDeltaInfo(currentPrice, previousPrice);
+  const priceChangedSinceOpen =
+    initialQuotedPrice !== undefined && initialQuotedPrice !== currentPrice;
+
+  const handleSafeSubmit = () => {
+    if (!canSubmit || submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      onSubmit();
+    } finally {
+      submittingRef.current = false;
+    }
+  };
 
   return (
     <KeyboardAvoidingView
@@ -97,12 +135,18 @@ export function AssetTradeView({
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: safeTop + spacing.sm, paddingBottom: insets.bottom + spacing.xl },
+          { paddingTop: safeTop + spacing.sm, paddingBottom: insets.bottom + 84 },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Pressable onPress={onBack} hitSlop={12} style={styles.backBtn}>
+        <Pressable
+          onPress={onBack}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+          style={styles.backBtn}
+        >
           <ArrowLeft size={24} color={colors.textPrimary} />
         </Pressable>
 
@@ -164,6 +208,17 @@ export function AssetTradeView({
           </View>
         </View>
 
+        {priceChangedSinceOpen ? (
+          <View style={styles.priceNotice}>
+            <Info size={14} color={colors.warning} />
+            <Text style={styles.priceNoticeText}>
+              {t('investing.trade.priceUpdatedNotice', {
+                price: formatAssetPrice(currentPrice, language),
+              })}
+            </Text>
+          </View>
+        ) : null}
+
         <View style={styles.hairline} />
 
         <Text style={styles.fieldLabel}>{quantityLabel}</Text>
@@ -176,62 +231,131 @@ export function AssetTradeView({
             placeholder="0"
             placeholderTextColor={colors.textMuted}
             selectTextOnFocus
+            accessibilityLabel={quantityLabel}
             style={styles.input}
           />
           <Pressable
             onPress={onPressMax}
             hitSlop={8}
+            accessibilityRole="button"
             style={({ pressed }) => [styles.maxBtn, pressed && styles.pressed]}
           >
             <Text style={styles.maxBtnText}>{maxLabel}</Text>
           </Pressable>
         </View>
 
+        {quickChips && quickChips.length > 0 ? (
+          <View style={styles.chipsRow}>
+            {quickChips.map((chip) => (
+              <Pressable
+                key={chip.key}
+                disabled={chip.disabled}
+                onPress={chip.onPress}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: Boolean(chip.disabled) }}
+                style={({ pressed }) => [
+                  styles.quickChip,
+                  chip.disabled && styles.quickChipDisabled,
+                  pressed && !chip.disabled && styles.pressed,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.quickChipText,
+                    chip.disabled && styles.quickChipTextDisabled,
+                  ]}
+                >
+                  {chip.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
         <Text style={styles.availableText}>{availableLabel}</Text>
 
-        {subtotalLabel && subtotalMoney !== undefined ? (
-          <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownLabel} numberOfLines={1}>
-              {subtotalLabel}
+        <View style={styles.quoteBox}>
+          {subtotalLabel && subtotalMoney !== undefined ? (
+            <View style={styles.breakdownRow}>
+              <Text style={styles.breakdownLabel} numberOfLines={1}>
+                {subtotalLabel}
+              </Text>
+              <Text style={styles.breakdownValue} numberOfLines={1}>
+                {formatMoney(subtotalMoney, language, { compact: false })}
+              </Text>
+            </View>
+          ) : null}
+
+          {feeLabel && feeMoney !== undefined ? (
+            <View style={styles.breakdownRow}>
+              <Text style={styles.breakdownLabel} numberOfLines={1}>
+                {feeLabel}
+              </Text>
+              <Text style={styles.breakdownValue} numberOfLines={1}>
+                {formatMoney(feeMoney, language, { compact: false })}
+              </Text>
+            </View>
+          ) : null}
+
+          <View style={styles.summaryDivider} />
+
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel} numberOfLines={1}>
+              {summaryLabel}
             </Text>
-            <Text style={styles.breakdownValue} numberOfLines={1}>
-              {formatMoney(subtotalMoney, language, { compact: false })}
+            <Text
+              style={styles.summaryValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.68}
+            >
+              {formatMoney(summaryMoney, language, { compact: false })}
             </Text>
           </View>
-        ) : null}
 
-        {feeLabel && feeMoney !== undefined ? (
-          <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownLabel} numberOfLines={1}>
-              {feeLabel}
-            </Text>
-            <Text style={styles.breakdownValue} numberOfLines={1}>
-              {formatMoney(feeMoney, language, { compact: false })}
-            </Text>
-          </View>
-        ) : null}
+          {secondaryInfoLabel && secondaryInfoValue ? (
+            <View style={styles.breakdownRow}>
+              <Text style={styles.breakdownLabel} numberOfLines={1}>
+                {secondaryInfoLabel}
+              </Text>
+              <Text
+                style={[
+                  styles.breakdownValue,
+                  secondaryInfoTone === 'pos' && styles.posText,
+                  secondaryInfoTone === 'neg' && styles.negText,
+                ]}
+                numberOfLines={1}
+              >
+                {secondaryInfoValue}
+              </Text>
+            </View>
+          ) : null}
 
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel} numberOfLines={1}>
-            {summaryLabel}
-          </Text>
-          <Text
-            style={styles.summaryValue}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.68}
-          >
-            {formatMoney(summaryMoney, language, { compact: false })}
-          </Text>
+          {tertiaryInfoLabel && tertiaryInfoValue ? (
+            <View style={styles.breakdownRow}>
+              <Text style={styles.breakdownLabel} numberOfLines={1}>
+                {tertiaryInfoLabel}
+              </Text>
+              <Text style={styles.breakdownValue} numberOfLines={1}>
+                {tertiaryInfoValue}
+              </Text>
+            </View>
+          ) : null}
         </View>
+
+        <Text style={styles.executionDisclaimer}>
+          {t('investing.trade.executionDisclaimer')}
+        </Text>
 
         {insufficientFundsHint ? (
           <Text style={styles.errorHint}>{insufficientFundsHint}</Text>
         ) : null}
 
         <Pressable
-          onPress={onSubmit}
+          onPress={handleSafeSubmit}
           disabled={!canSubmit}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !canSubmit }}
           style={({ pressed }) => [
             styles.submitBtn,
             !canSubmit && styles.submitBtnDisabled,
@@ -253,17 +377,9 @@ export function AssetTradeView({
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scroll: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-  },
+  flex: { flex: 1, backgroundColor: colors.background },
+  scroll: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: spacing.lg },
   backBtn: {
     width: 36,
     height: 36,
@@ -274,64 +390,41 @@ const styles = StyleSheet.create({
   screenTitle: {
     ...typography.h1,
     color: colors.textPrimary,
-    fontSize: 28,
-    marginBottom: spacing.md,
+    fontSize: 26,
+    marginBottom: spacing.sm,
   },
   balanceRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: spacing.sm,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   balanceCaption: {
-    ...typography.body,
+    ...typography.secondary,
     color: colors.textSecondary,
-    fontSize: 16,
     flexShrink: 0,
   },
   balanceValue: {
-    ...typography.h2,
+    ...typography.h3,
     color: colors.textPrimary,
-    fontSize: 18,
     fontVariant: ['tabular-nums'],
     flex: 1,
     minWidth: 0,
   },
-  hairline: {
-    height: 1,
-    backgroundColor: colors.border,
-  },
+  hairline: { height: 1, backgroundColor: colors.borderSubtle },
   assetRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingVertical: spacing.md,
   },
-  assetMeta: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  assetName: {
-    ...typography.body,
-    fontFamily: fontFamilies.bold,
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  assetSub: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  assetPriceCol: {
-    alignItems: 'flex-end',
-    flexShrink: 0,
-    maxWidth: '48%',
-    gap: 2,
-  },
+  assetMeta: { flex: 1, minWidth: 0, gap: 2 },
+  assetName: { ...typography.body, fontFamily: fontFamilies.bold, color: colors.textPrimary },
+  assetSub: { ...typography.caption, color: colors.textSecondary },
+  assetPriceCol: { alignItems: 'flex-end', flexShrink: 0, maxWidth: '48%', gap: 2 },
   assetPrice: {
     ...typography.body,
     fontFamily: fontFamilies.bold,
-    fontSize: 16,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },
@@ -340,11 +433,27 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.semibold,
     fontVariant: ['tabular-nums'],
   },
+  priceNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    backgroundColor: colors.warningSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.warningBorder,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs + 2,
+    marginBottom: spacing.sm,
+  },
+  priceNoticeText: {
+    ...typography.micro,
+    color: colors.warning,
+    flex: 1,
+  },
   fieldLabel: {
-    ...typography.body,
+    ...typography.secondary,
     color: colors.textSecondary,
-    fontSize: 16,
-    marginTop: spacing.xl,
+    marginTop: spacing.lg,
     marginBottom: spacing.xs,
   },
   inputRow: {
@@ -374,57 +483,90 @@ const styles = StyleSheet.create({
   maxBtnText: {
     color: colors.primaryAccent,
     fontFamily: fontFamilies.bold,
-    fontSize: 14,
+    fontSize: 13.5,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    gap: spacing.xs + 2,
+    marginTop: spacing.sm,
+  },
+  quickChip: {
+    flex: 1,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    paddingVertical: 7,
+    alignItems: 'center',
+  },
+  quickChipDisabled: {
+    opacity: 0.4,
+  },
+  quickChipText: {
+    ...typography.micro,
+    color: colors.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
+  quickChipTextDisabled: {
+    color: colors.textDisabled,
   },
   availableText: {
     ...typography.caption,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-    fontSize: 13,
+    color: colors.textMuted,
+    marginTop: spacing.xs + 2,
+  },
+  quoteBox: {
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderSubtle,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    marginTop: spacing.md,
+    gap: spacing.xs + 2,
   },
   breakdownRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    marginTop: spacing.md,
   },
-  breakdownLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    fontSize: 14,
-    flexShrink: 1,
-  },
+  breakdownLabel: { ...typography.caption, color: colors.textSecondary, flexShrink: 1 },
   breakdownValue: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: colors.textPrimary,
     fontFamily: fontFamilies.semibold,
-    fontSize: 14,
     fontVariant: ['tabular-nums'],
+  },
+  summaryDivider: {
+    height: 1,
+    backgroundColor: colors.borderSubtle,
+    marginVertical: 2,
   },
   summaryRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
+    justifyContent: 'space-between',
     gap: spacing.sm,
-    marginTop: spacing.md,
-    marginBottom: spacing.lg,
   },
-  summaryLabel: {
-    ...typography.body,
-    color: colors.textSecondary,
-    fontSize: 16,
-    flexShrink: 0,
-  },
+  summaryLabel: { ...typography.bodyMedium, color: colors.textPrimary, flexShrink: 0 },
   summaryValue: {
-    ...typography.h2,
+    ...typography.h3,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
+    textAlign: 'right',
     flex: 1,
     minWidth: 0,
   },
+  executionDisclaimer: {
+    ...typography.micro,
+    color: colors.textMuted,
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+    lineHeight: 15,
+  },
   errorHint: {
     ...typography.caption,
-    color: colors.danger,
+    color: colors.dangerAccent,
     marginBottom: spacing.sm,
     fontFamily: fontFamilies.semibold,
   },
@@ -442,15 +584,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     opacity: 0.72,
   },
-  submitBtnText: {
-    color: colors.textOnPrimary,
-    fontFamily: fontFamilies.bold,
-    fontSize: 16,
-  },
-  submitBtnTextDisabled: {
-    color: colors.textDisabled,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
+  submitBtnText: { color: colors.textOnPrimary, fontFamily: fontFamilies.bold, fontSize: 16 },
+  submitBtnTextDisabled: { color: colors.textDisabled },
+  posText: { color: colors.successAccent },
+  negText: { color: colors.dangerAccent },
+  pressed: { opacity: 0.85 },
 });

@@ -982,6 +982,56 @@ export function sellCryptoQuantity(
   };
 }
 
+/**
+ * Pure, immutable watchlist toggle backed by existing schema v17 `market.watchlist`.
+ * Has zero effect on simulation clock, RNG streams, asset prices, holdings, or achievements.
+ */
+export function toggleMarketWatchlistAsset(
+  state: GameState,
+  assetId: string,
+): EngineResult<{
+  readonly isWatchlisted: boolean;
+  readonly watchlist: readonly string[];
+}> {
+  if (!findStockSpec(assetId) && !findCryptoSpec(assetId)) {
+    return { ok: false, reason: 'item_not_found', state };
+  }
+
+  const prev = state.market.watchlist ?? [];
+  const deduped: string[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < prev.length; i += 1) {
+    const id = prev[i]!;
+    if (seen.has(id)) continue;
+    if (!findStockSpec(id) && !findCryptoSpec(id)) continue;
+    seen.add(id);
+    deduped.push(id);
+  }
+
+  let isWatchlisted: boolean;
+  let nextWatchlist: string[];
+  if (seen.has(assetId)) {
+    nextWatchlist = deduped.filter((id) => id !== assetId);
+    isWatchlisted = false;
+  } else {
+    nextWatchlist = [...deduped, assetId];
+    isWatchlisted = true;
+  }
+
+  return {
+    ok: true,
+    isWatchlisted,
+    watchlist: nextWatchlist,
+    state: {
+      ...state,
+      market: {
+        ...state.market,
+        watchlist: nextWatchlist,
+      },
+    },
+  };
+}
+
 export function getRealEstateCatalogCount(): number {
   return REAL_ESTATE_CATALOG.length;
 }
