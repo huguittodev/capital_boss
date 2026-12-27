@@ -33,14 +33,33 @@ export interface AuctionPartMetaSpec {
   readonly impactWeight: number;
 }
 
+export type AuctionArchetypeId =
+  | 'overpriced_trap'
+  | 'fair_tight'
+  | 'solid_value'
+  | 'hidden_gem';
+
+export interface AuctionArchetypeSpec {
+  readonly id: AuctionArchetypeId;
+  readonly weight: number;
+  readonly askRatioMin: number;
+  readonly askRatioMax: number;
+  readonly reserveRatioMin: number;
+  readonly reserveRatioMax: number;
+  readonly walkawayRatioMin: number;
+  readonly walkawayRatioMax: number;
+  readonly highConditionTrap?: boolean;
+}
+
 export const AUCTION_HOUSE_CONFIG = {
   OPENING_COST: '15000.00' as MoneyString,
   MAX_SHOWROOM_LEVEL: 10,
   MARKET_OFFERS_COUNT: 6,
-  MARKET_REFRESH_COOLDOWN_MS: 30_000,
-  EXPRESS_REFRESH_BASE_COST: '750.00' as MoneyString,
-  UPGRADE_BASE_COST: '14000.00' as MoneyString,
-  UPGRADE_COST_RATE: '1.95',
+  MARKET_REFRESH_COOLDOWN_MS: 75_000,
+  EXPRESS_REFRESH_BASE_COST: '1800.00' as MoneyString,
+  EXPRESS_REFRESH_COST_RATE: '1.75',
+  UPGRADE_BASE_COST: '22000.00' as MoneyString,
+  UPGRADE_COST_RATE: '2.25',
   BASE_HOURLY_SHOWROOM_REVENUE: '1800.00' as MoneyString,
   BASE_HOURLY_WORKSHOP_OVERHEAD: '480.00' as MoneyString,
   LEVEL_REVENUE_RATE: '1.66',
@@ -48,10 +67,62 @@ export const AUCTION_HOUSE_CONFIG = {
   MAX_RECENT_HISTORY: 15,
   AUTO_SELLER_UNLOCK_LEVEL: 2,
   AUTO_SELLER_MARGIN_OPTIONS: [10, 15, 25] as const,
-  INSTANT_SALE_FACTOR: '0.86',
+  INSTANT_SALE_FACTOR: '0.78',
   LISTED_SALE_BASE_FACTOR: '1.04',
+  LISTED_SALE_COMMISSION_RATE: '0.09',
+  MARKET_REPUTATION_BONUS_PER_POINT: 0.0004,
+  LISTED_REPUTATION_BONUS_PER_POINT: 0.0003,
+  NEGOTIATION_COUNTER_STICKINESS: '0.72',
+  UNINSPECTED_ASK_ANCHOR: 0.85,
+  UNINSPECTED_BASE_SPREAD: 0.26,
+  APPRAISAL_UNCERTAINTY_MAX_BIAS: 0.10,
+  APPRAISAL_DISPLAY_SPREAD: 0.08,
+  MIN_INSPECTION_FEE: '30.00' as MoneyString,
   LOWBALL_WALKAWAY_RATIO: '0.58',
   MAX_NEGOTIATION_ATTEMPTS: 2,
+  OPPORTUNITY_ARCHETYPES: [
+    {
+      id: 'overpriced_trap',
+      weight: 0.26,
+      askRatioMin: 1.18,
+      askRatioMax: 1.40,
+      reserveRatioMin: 0.91,
+      reserveRatioMax: 0.98,
+      walkawayRatioMin: 0.80,
+      walkawayRatioMax: 0.88,
+      highConditionTrap: true,
+    },
+    {
+      id: 'fair_tight',
+      weight: 0.40,
+      askRatioMin: 0.96,
+      askRatioMax: 1.10,
+      reserveRatioMin: 0.86,
+      reserveRatioMax: 0.95,
+      walkawayRatioMin: 0.74,
+      walkawayRatioMax: 0.82,
+    },
+    {
+      id: 'solid_value',
+      weight: 0.25,
+      askRatioMin: 0.82,
+      askRatioMax: 0.94,
+      reserveRatioMin: 0.82,
+      reserveRatioMax: 0.90,
+      walkawayRatioMin: 0.68,
+      walkawayRatioMax: 0.76,
+    },
+    {
+      id: 'hidden_gem',
+      weight: 0.09,
+      askRatioMin: 0.62,
+      askRatioMax: 0.74,
+      reserveRatioMin: 0.75,
+      reserveRatioMax: 0.85,
+      walkawayRatioMin: 0.60,
+      walkawayRatioMax: 0.68,
+    },
+  ] as readonly AuctionArchetypeSpec[],
   DEMAND_MULTIPLIERS: {
     low: 0.88,
     normal: 1.0,
@@ -80,54 +151,54 @@ export const AUCTION_HOUSE_CONFIG = {
       nameKey: 'businesses.detail.auctionCategories.electronics',
       unlockLevel: 1,
       accentColor: '#3B82F6',
-      inspectionFeeRate: 0.045,
-      restoreCostRate: 0.34,
-      listingDurationMs: 45_000,
+      inspectionFeeRate: 0.027,
+      restoreCostRate: 0.56,
+      listingDurationMs: 60_000,
     },
     {
       id: 'mobility',
       nameKey: 'businesses.detail.auctionCategories.mobility',
       unlockLevel: 1,
       accentColor: '#0EA5E9',
-      inspectionFeeRate: 0.045,
-      restoreCostRate: 0.35,
-      listingDurationMs: 60_000,
+      inspectionFeeRate: 0.027,
+      restoreCostRate: 0.58,
+      listingDurationMs: 80_000,
     },
     {
       id: 'vehicles',
       nameKey: 'businesses.detail.auctionCategories.vehicles',
       unlockLevel: 2,
       accentColor: '#10B981',
-      inspectionFeeRate: 0.04,
-      restoreCostRate: 0.37,
-      listingDurationMs: 90_000,
+      inspectionFeeRate: 0.024,
+      restoreCostRate: 0.61,
+      listingDurationMs: 120_000,
     },
     {
       id: 'watches_jewelry',
       nameKey: 'businesses.detail.auctionCategories.watches_jewelry',
-      unlockLevel: 3,
+      unlockLevel: 4,
       accentColor: '#F59E0B',
-      inspectionFeeRate: 0.038,
-      restoreCostRate: 0.36,
-      listingDurationMs: 120_000,
+      inspectionFeeRate: 0.023,
+      restoreCostRate: 0.59,
+      listingDurationMs: 160_000,
     },
     {
       id: 'fine_art',
       nameKey: 'businesses.detail.auctionCategories.fine_art',
-      unlockLevel: 4,
+      unlockLevel: 6,
       accentColor: '#8B5CF6',
-      inspectionFeeRate: 0.035,
-      restoreCostRate: 0.38,
-      listingDurationMs: 150_000,
+      inspectionFeeRate: 0.021,
+      restoreCostRate: 0.63,
+      listingDurationMs: 200_000,
     },
     {
       id: 'classic_luxury',
       nameKey: 'businesses.detail.auctionCategories.classic_luxury',
-      unlockLevel: 5,
+      unlockLevel: 8,
       accentColor: '#B45309',
-      inspectionFeeRate: 0.032,
-      restoreCostRate: 0.40,
-      listingDurationMs: 180_000,
+      inspectionFeeRate: 0.019,
+      restoreCostRate: 0.66,
+      listingDurationMs: 240_000,
     },
   ] as readonly AuctionCategorySpec[],
   TEMPLATES: [

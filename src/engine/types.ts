@@ -340,6 +340,8 @@ export interface AuctionPartState {
   readonly restored: boolean;
 }
 
+export type AuctionAppraisalVerdict = 'overpriced' | 'fair' | 'good_value' | 'hidden_gem';
+
 export interface AuctionLotOffer {
   readonly id: string;
   readonly templateId: string;
@@ -351,6 +353,7 @@ export interface AuctionLotOffer {
   readonly trueBaseValue: MoneyString;
   readonly askingPrice: MoneyString;
   readonly minAcceptablePrice: MoneyString;
+  readonly walkawayPrice?: MoneyString;
   readonly inspectionCost: MoneyString;
   readonly inspected: boolean;
   readonly clueId: AuctionClueId;
@@ -372,6 +375,7 @@ export interface AuctionOwnedLot {
   readonly rarity: AuctionRarityId;
   readonly purchasePrice: MoneyString;
   readonly restorationSpent: MoneyString;
+  readonly inspectionSpent?: MoneyString;
   readonly trueBaseValue: MoneyString;
   readonly demandLevel: AuctionDemandLevel;
   readonly clueId: AuctionClueId;
@@ -382,6 +386,8 @@ export interface AuctionOwnedLot {
   readonly listingStartedAtMs?: TimestampMs;
   readonly listingEndsAtMs?: TimestampMs;
   readonly listedEstimatePrice?: MoneyString;
+  readonly listedGrossPrice?: MoneyString;
+  readonly listedCommissionFee?: MoneyString;
   readonly acquiredAtMs: TimestampMs;
 }
 
@@ -392,6 +398,9 @@ export interface AuctionHistoryEntry {
   readonly rarity: AuctionRarityId;
   readonly outcome: 'sold' | 'collected';
   readonly totalCost: MoneyString;
+  readonly inspectionCost?: MoneyString;
+  readonly grossSalePrice?: MoneyString;
+  readonly commissionFee?: MoneyString;
   readonly salePrice: MoneyString;
   readonly netProfit: MoneyString;
   readonly resolvedAtMs: TimestampMs;

@@ -79,3 +79,80 @@ Boundaries processed chronologically inside $[t_{\text{start}}, t_{\text{end}}]$
   10. Digital Neobank (`$300M` open, Charter Lv 1..20, ~$1.90M/h Lv 1 -> ~$650M–$1.1B/h mid-late Lv 15–16 -> ~$3.2B+/h max)
   11. AI Lab (`$900M` open, Cluster Lv 1..15 + Frontier AI, ~$5.9M/h Lv 1 -> ~$10B–$13.9B/h max)
 - **Empire Rank Milestones (`EMPIRE_RANKS_CATALOG`):** `$0` (5 slots) -> `$150K` (8) -> `$10M` (12) -> `$1.5B` (18) -> `$300B` (25 slots).
+
+## 8. Auction House Economy Rebalance (Phase 1.6.2 / 1.6.2.1 — Refined Candidate D3.2)
+
+### Approved D3.2 Configuration (`src/config/auctionHouse.ts`)
+- **Pricing & Fees:** `LISTED_SALE_BASE_FACTOR = '1.04'`, `LISTED_SALE_COMMISSION_RATE = '0.09'` (9%), `INSTANT_SALE_FACTOR = '0.78'` (0% commission).
+- **Market Cadence & Progression:** `MARKET_REFRESH_COOLDOWN_MS = 75_000` (75s), `EXPRESS_REFRESH_BASE_COST = '1800.00'` (`1.75x/lvl`), `UPGRADE_BASE_COST = '22000.00'` (`2.25x/lvl`).
+- **Reputation Scaling:** `MARKET_REPUTATION_BONUS_PER_POINT = 0.0004`, `LISTED_REPUTATION_BONUS_PER_POINT = 0.0003`.
+- **Opportunity Archetypes:** `overpriced_trap` (26%, ask `1.18–1.40`, `highConditionTrap: true` parts `74–95`), `fair_tight` (40%, ask `0.96–1.10`), `solid_value` (25%, ask `0.82–0.94`), `hidden_gem` (9%, ask `0.62–0.74`).
+- **Negotiation:** `NEGOTIATION_COUNTER_STICKINESS = '0.72'`, `walkawayPrice` clamped to `min(rawWalkawayRatio, reserveRatio * 0.84)`.
+- **Appraisal & UX:** Deterministic FNV-1a appraiser bias `APPRAISAL_UNCERTAINTY_MAX_BIAS = 0.10` (`±10%` on `offer.id`, zero `Math.random()` or PRNG drift) with `APPRAISAL_DISPLAY_SPREAD = 0.08` (`±8%` displayed range). `getInspectedOfferVerdict` reads strictly player-visible fields (`inspected`, `askingPrice`, `estimatedMin`, `estimatedMax`) and renders `Above` / `Near` / `Below Appraisal` (explicit `"Hidden Gem"` spoiler removed). Restoration shows qualitative impact bands (`high` / `moderate` / `low`). Lightweight dismissible contextual tips appear while `auction.lotsSold < 3`.
+- **Accounting:** `inspectionSpent` is recorded on acquisition and included in `totalCost` / `netProfit` without double-charging `profile.balance`. `sellAuctionLotInstant` and `claimAuctionListedLot` return full breakdown fields powering the dismissible Sale Summary card.
+- **Category Unlock Levels:** `electronics` (`1`), `mobility` (`1`), `vehicles` (`2`), `watches_jewelry` (`4`), `fine_art` (`6`), `classic_luxury` (`8`).
+
+### Backward Compatibility & Existing Category Access Policy
+- `SAVE_SCHEMA_VERSION` remains **`16`** using strictly optional fields: `walkawayPrice`, `inspectionSpent`, `listedGrossPrice`, `listedCommissionFee`, `inspectionCost`, `grossSalePrice`, and `commissionFee`.
+- `migrateAuctionHouseState` preserves `profitableRestoredLotsSold` (fixing the pre-existing normalization drop bug) and `playGamesSync` ownership metadata across SQLite save/load, backup recovery, export/import, and `v14 -> v15 -> v16` migrations.
+- **Legacy Pending Listings:** Pre-update listed lots with a committed `listedEstimatePrice` and no `listedGrossPrice`/`listedCommissionFee` settle at the exact committed payout with `$0.00` retroactive commission.
+- **Previously Unlocked Categories:** Existing owned items and pending offers/listings from `watches_jewelry`, `fine_art`, or `classic_luxury` remain 100% usable, restorable, listable, and claimable regardless of showroom level. Newly generated market lots after refresh enforce the updated `1/1/2/4/6/8` unlock levels.
+
+### Simulation Methodology & Evidence (`scripts/simulate-auction-economy.js`)
+- Runs the real `src/engine/` and `src/config/auctionHouse.ts` modules with realistic mobile interaction timings (`inspect 5s`, `negotiate 7s`, `buy 4s`, `restore 4.5s`, `list 4s`, `instant 3.5s`, `claim 3s`, `refresh 3.5s`, `upgrade 4s`), showroom passive net profit included, and strictly player-visible inputs for profiles `A`, `A2`, `B`, `C`, `D` (`E` omniscient kept strictly separate as a diagnostic upper bound).
+- Independent validation seeds **`5001..5100`** (100 seeds, separate from tuning seeds `1001..1100`).
+
+**Apples-to-Apples Comparison (Profile C, 60 independent seeds `5001..5060`, realistic timing):**
+
+| Version | 30m Profit / NW / Lv | 60m Profit / NW / Lv | `loss%` | `exc50/s` | `exc50/g` | `medROI` |
+|---|---:|---:|---:|---:|---:|---:|
+| Pre-D3 Baseline | `$678.5K` / `$402.1K` / Lv 5 | `$9.25M` / `$7.34M` / Lv 9 | `0.0%` | `98.3%` | `74.4%` | `110.0%` |
+| Initial D3 | `$50.6K` / `$52.6K` / Lv 2 | `$314.5K` / `$208.3K` / Lv 3 | `0.0%` | `60.5%` | `22.7%` | `55.5%` |
+| **Refined D3.2** | **`$38.3K` / `$49.9K` / Lv 1** | **`$152.9K` / `$123.0K` / Lv 3** | **`0.4%`** | **`39.4%`** | **`14.9%`** | **`44.7%`** |
+
+*(Reductions D3.2 vs Pre-D3: `-94.4%` at 30m, `-98.3%` at 60m.)*
+
+**Player Profiles (30 active min, 100 independent seeds `5001..5100`, `$20K` start -> `$5K` post-open cash):**
+- `A` (Blind beginner): `-$4.8K` realized | `$993` cash | `$16.0K` NW | Lv 1 | `49.8%` loss | `-0.1%` ROI.
+- `A2` (Learning beginner): `+$35.8K` realized | `$33.3K` cash | `$48.3K` NW | Lv 1 | `8.0%` loss | `30.1%` ROI.
+- `B` (Casual): `+$29.0K` realized | `$27.4K` cash | `$42.4K` NW | Lv 1 | `22.4%` loss | `24.9%` ROI.
+- `C` (Experienced): `+$37.6K` realized | `$33.1K` cash | `$49.5K` NW | Lv 1 | `0.5%` loss | `43.8%` ROI.
+- `D` (Optimizer): `+$40.1K` realized | `$31.2K` cash | `$49.5K` NW | Lv 1 | `0.7%` loss | `42.3%` ROI.
+- *Diagnostic `E` (Omniscient — NOT a player profile):* `+$72.7K` realized | `$27.8K` cash | `$61.5K` NW | Lv 2 | `0.0%` loss | `54.6%` ROI.
+
+**Appraisal A/B Test (Profile C, 100 independent seeds, 30m):**
+- WITH Inspection: `$37.6K` median profit | `0.5%` loss | `43.8%` ROI.
+- WITHOUT Inspection: `$26.1K` median profit | `23.4%` loss | `27.9%` ROI.
+- Delta: **`+$11.5K` (+44.1%) and `-22.9pp` loss rate**.
+
+**Compounding Isolation (Profile C, 60 seeds):**
+- Primary driver is showroom upgrades + category access (`120m FULL $876.8K` Lv 5 vs `Upgrades OFF $185.6K` Lv 1, `4.7x`).
+- Reputation contributes moderately (`120m Rep Frozen=50: $626.7K`, ~29%).
+- Express refresh is non-exploitable (`120m Express ON: $866.3K`).
+
+**Cross-System Progression & Affordability Distinction (Profile C from `$20K` start):**
+- **30m:** `$33.1K` liquid cash / `$49.5K` NW (below `$65K` Game Studio cost).
+- **60m:** **`$63,900` liquid cash** / `$120.9K` NW — eligible by net worth, **but still below the `$65,000` Game Studio acquisition cost in liquid cash** (requires finishing an active sale/waiting briefly).
+- **120m:** `$332.9K` liquid cash / `$640.8K` NW (makes `$300K` SaaS Startup affordable; far below `$1.4M` EV Automaker).
+- **Context Benchmarks:** Active Tapping `3/s` (`$20K` start, greedy upgrades): 60m `$30.0K` cash + `$547.9K` upgrades; `5/s`: 60m `$783.5K` cash + `$547.9K` upgrades. Coffee Chain (`$20K` start, aggressive reinvestment): 60m `$18.7K` NW. Real Estate Lisbon (`$25K`): 60m `$26.2K` NW (`+$1,150` rent). Daily Contracts: `$800/day` base at `$20K` NW (`0.60%` NW capped scaling).
+
+**Honest Limitations:** Deterministic bot simulations verify mathematical invariants and comparative progression, not real human enjoyment, pacing perception, or permanent economic finality. Live playtesting and telemetry remain required.
+
+### Pending Physical Android Verification (Consolidated `v1.0.4` Preview Build)
+- [ ] Beginner contextual guidance (appears `< 3` sold lots, dismissible, auto-hides at `>= 3`).
+- [ ] Appraisal ranges and range-based verdicts (`Above` / `Near` / `Below Appraisal`, visible only post-inspection).
+- [ ] Negotiation feedback (accepted, countered, walked away, and error state).
+- [ ] Qualitative restoration impact bands (`high` / `moderate` / `low`, no dollar spoiler).
+- [ ] Instant sales (`0%` commission).
+- [ ] Listed timed sales (`9%` commission).
+- [ ] Transparent commission breakdown before listing.
+- [ ] Positive and negative dismissible sale summary cards.
+- [ ] Existing auction inventory preserved after update.
+- [ ] Previously committed legacy listings settle with `$0.00` retroactive fee.
+- [ ] Offline Auto-Seller settlement (commission + `inspectionSpent` margin floor).
+- [ ] Achievement progression (`auction_master`, `collectors_eye_10`, `profitableRestoredLotsSold`).
+- [ ] Save compatibility (reload, export/import, backup recovery, `playGamesSync` intact).
+- [ ] English and Spanish localization parity and clarity.
+- [ ] Small-screen readability (badges, buttons, commission rows, negotiation modal).
+- [ ] Mobile responsiveness and double-tap protection.
+- [ ] Natural gameplay session (~15–30 minutes).

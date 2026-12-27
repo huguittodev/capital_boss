@@ -2,6 +2,7 @@ import {
   AUCTION_HOUSE_CONFIG,
   findAuctionCategorySpec,
   getAuctionBayCapacity,
+  type AuctionArchetypeSpec,
 } from '@/config/auctionHouse';
 
 import { getBusinessEcosystemModifiers } from '../corporateGroup';
@@ -24,6 +25,7 @@ import {
   withDomainRng,
 } from '../txHelpers';
 import type {
+  AuctionAppraisalVerdict,
   AuctionCategoryId,
   AuctionClueId,
   AuctionDemandLevel,
@@ -86,7 +88,7 @@ export function getAuctionHouseMetrics(
   );
   const expressRefreshCost = toMoneyString(
     toDecimal(AUCTION_HOUSE_CONFIG.EXPRESS_REFRESH_BASE_COST).times(
-      toDecimal(1.45).pow(levelFactor - 1),
+      toDecimal(AUCTION_HOUSE_CONFIG.EXPRESS_REFRESH_COST_RATE).pow(levelFactor - 1),
     ),
   );
 
@@ -130,7 +132,9 @@ export function computeLotMarketValue(
   const condScore = computeLotConditionScore(lot.parts);
   const conditionFactor = Math.pow(Math.max(0.15, condScore / 100), 1.25);
   const demandMult = AUCTION_HOUSE_CONFIG.DEMAND_MULTIPLIERS[lot.demandLevel] ?? 1.0;
-  const repMult = 1 + Math.max(0, Math.min(100, reputation)) * 0.0012;
+  const repMult =
+    1 +
+    Math.max(0, Math.min(100, reputation)) * AUCTION_HOUSE_CONFIG.MARKET_REPUTATION_BONUS_PER_POINT;
   const safeEcoMult = Math.max(1, auctionSaleMult);
 
   const valDec = toDecimal(lot.trueBaseValue)
@@ -188,23 +192,115 @@ export function getLotInstantSellPrice(
   return toMoneyString(toDecimal(marketVal).times(AUCTION_HOUSE_CONFIG.INSTANT_SALE_FACTOR));
 }
 
-export function getLotAuctionListEstimate(
-  lot: Pick<AuctionOwnedLot, 'trueBaseValue' | 'parts' | 'demandLevel'>,
+export interface AuctionListEstimateBreakdown {
+  readonly grossPrice: MoneyString;
+  readonly commissionFee: MoneyString;
+  readonly netProceeds: MoneyString;
+  readonly commissionRate: number;
+}
+
+export function getLotAuctionListBreakdown(
+  lot: Pick<AuctionOwnedLot | AuctionLotOffer, 'trueBaseValue' | 'parts' | 'demandLevel'>,
   reputation: number,
   auctionSaleMult: number = 1,
-): MoneyString {
+): AuctionListEstimateBreakdown {
   const marketVal = computeLotMarketValue(lot, reputation, auctionSaleMult);
-  const repBonus = 1 + Math.max(0, Math.min(100, reputation)) * 0.0008;
-  return toMoneyString(
+  const repBonus =
+    1 +
+    Math.max(0, Math.min(100, reputation)) * AUCTION_HOUSE_CONFIG.LISTED_REPUTATION_BONUS_PER_POINT;
+  const grossPrice = toMoneyString(
     toDecimal(marketVal)
       .times(AUCTION_HOUSE_CONFIG.LISTED_SALE_BASE_FACTOR)
       .times(toDecimal(repBonus)),
   );
+  const commissionRate = Number(AUCTION_HOUSE_CONFIG.LISTED_SALE_COMMISSION_RATE);
+  const commissionFee = toMoneyString(
+    toDecimal(grossPrice).times(AUCTION_HOUSE_CONFIG.LISTED_SALE_COMMISSION_RATE),
+  );
+  return {
+    grossPrice,
+    commissionFee,
+    netProceeds: subMoney(grossPrice, commissionFee),
+    commissionRate,
+  };
+}
+
+export function getLotAuctionListEstimate(
+  lot: Pick<AuctionOwnedLot | AuctionLotOffer, 'trueBaseValue' | 'parts' | 'demandLevel'>,
+  reputation: number,
+  auctionSaleMult: number = 1,
+): MoneyString {
+  return getLotAuctionListBreakdown(lot, reputation, auctionSaleMult).netProceeds;
+}
+
+/**
+ * Pure deterministic appraiser bias in [-APPRAISAL_UNCERTAINTY_MAX_BIAS, +APPRAISAL_UNCERTAINTY_MAX_BIAS]
+ * derived from offer.id via FNV-1a 32-bit hashing (zero Math.random(), zero PRNG stream drift).
+ */
+export function computeAppraisalBias(offerId: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < offerId.length; i += 1) {
+    hash ^= offerId.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  const normalized = (hash % 10001) / 10000; // [0, 1]
+  const maxBias = AUCTION_HOUSE_CONFIG.APPRAISAL_UNCERTAINTY_MAX_BIAS;
+  return (normalized * 2 - 1) * maxBias;
+}
+
+/**
+ * Classifies an inspected offer strictly from player-visible appraisal bounds
+ * (estimatedMin, estimatedMax, askingPrice) without reading hidden trueBaseValue.
+ */
+export function getInspectedOfferVerdict(
+  offer: Pick<AuctionLotOffer, 'inspected' | 'askingPrice' | 'estimatedMin' | 'estimatedMax'>,
+  _reputation?: number,
+  _auctionSaleMult?: number,
+): AuctionAppraisalVerdict | null {
+  if (!offer.inspected) return null;
+  if (gtMoney(offer.askingPrice, offer.estimatedMax)) return 'overpriced';
+  if (gtMoney(offer.estimatedMin, offer.askingPrice)) return 'good_value';
+  return 'fair';
+}
+
+export function getPartRestorationImpactBand(
+  lot: Pick<AuctionOwnedLot, 'trueBaseValue' | 'category' | 'parts' | 'demandLevel'>,
+  part: AuctionPartState,
+  reputation: number,
+  auctionSaleMult: number = 1,
+): 'high' | 'moderate' | 'low' {
+  if (part.condition >= 100) return 'low';
+  const cost = toDecimal(getPartRestorationCost(lot, part));
+  if (cost.lte(0)) return 'low';
+  const gain = toDecimal(getPartRestorationValueGain(lot, part.key, reputation, auctionSaleMult));
+  const roiRatio = gain.dividedBy(cost);
+  if (roiRatio.gte('1.20')) return 'high';
+  if (roiRatio.gte('0.95')) return 'moderate';
+  return 'low';
+}
+
+function pickOpportunityArchetype(
+  rng: SeededRngState,
+): { readonly archetype: AuctionArchetypeSpec; readonly rng: SeededRngState } {
+  const [roll, nextRng] = nextFloat(rng);
+  let cumulative = 0;
+  for (const spec of AUCTION_HOUSE_CONFIG.OPPORTUNITY_ARCHETYPES) {
+    cumulative += spec.weight;
+    if (roll <= cumulative) {
+      return { archetype: spec, rng: nextRng };
+    }
+  }
+  const last =
+    AUCTION_HOUSE_CONFIG.OPPORTUNITY_ARCHETYPES[
+      AUCTION_HOUSE_CONFIG.OPPORTUNITY_ARCHETYPES.length - 1
+    ]!;
+  return { archetype: last, rng: nextRng };
 }
 
 function createInitialPartStates(
   clueId: AuctionClueId,
   rng: SeededRngState,
+  highConditionTrap: boolean = false,
 ): { readonly parts: readonly AuctionPartState[]; readonly rng: SeededRngState } {
   let nextRng = rng;
   const parts: AuctionPartState[] = [];
@@ -213,7 +309,10 @@ function createInitialPartStates(
     let minCond = 52;
     let maxCond = 88;
 
-    if (clueId === 'structural_fault' && spec.key === 'structure') {
+    if (highConditionTrap) {
+      minCond = 74;
+      maxCond = 95;
+    } else if (clueId === 'structural_fault' && spec.key === 'structure') {
       minCond = 26;
       maxCond = 50;
     } else if (clueId === 'cosmetic_wear' && spec.key === 'cosmetics') {
@@ -289,7 +388,11 @@ export function generateAuctionMarketLots(
       demandLevel = 'hot';
     }
 
-    const partsGen = createInitialPartStates(clueId, nextRng);
+    const archetypePick = pickOpportunityArchetype(nextRng);
+    nextRng = archetypePick.rng;
+    const archetype = archetypePick.archetype;
+
+    const partsGen = createInitialPartStates(clueId, nextRng, Boolean(archetype.highConditionTrap));
     nextRng = partsGen.rng;
 
     const currentConditionMarketStr = computeLotMarketValue(
@@ -299,38 +402,46 @@ export function generateAuctionMarketLots(
     );
     const currentMarketDec = toDecimal(currentConditionMarketStr);
 
-    const [discountRoll, r5] = nextFloat(nextRng);
-    nextRng = r5;
-    // Honest pricing anchored to current lot condition + seller urgency clue
-    let askRatio = 0.78 + discountRoll * 0.16; // 0.78..0.94
-    let reserveRatio = 0.80 + discountRoll * 0.08;
-    if (clueId === 'estate_rush') {
-      askRatio -= 0.06;
-      reserveRatio = 0.72 + discountRoll * 0.06;
-    } else if (clueId === 'barn_find') {
-      askRatio -= 0.10;
-      reserveRatio = 0.74 + discountRoll * 0.08;
-    } else if (clueId === 'collector_gem') {
-      askRatio += 0.04;
-      reserveRatio = 0.85 + discountRoll * 0.06;
-    }
+    const [askRoll, r5a] = nextFloat(nextRng);
+    nextRng = r5a;
+    const [reserveRoll, r5b] = nextFloat(nextRng);
+    nextRng = r5b;
+    const [walkRoll, r5c] = nextFloat(nextRng);
+    nextRng = r5c;
 
-    const askingPriceDec = currentMarketDec.times(toDecimal(Math.max(0.55, askRatio)));
+    const askRatio =
+      archetype.askRatioMin + askRoll * (archetype.askRatioMax - archetype.askRatioMin);
+    const reserveRatio =
+      archetype.reserveRatioMin +
+      reserveRoll * (archetype.reserveRatioMax - archetype.reserveRatioMin);
+    const rawWalkawayRatio =
+      archetype.walkawayRatioMin +
+      walkRoll * (archetype.walkawayRatioMax - archetype.walkawayRatioMin);
+    const walkawayRatio = Math.min(rawWalkawayRatio, reserveRatio * 0.84);
+
+    const askingPriceDec = currentMarketDec.times(toDecimal(askRatio));
     const askingPrice = toMoneyString(askingPriceDec);
     const minAcceptablePrice = toMoneyString(askingPriceDec.times(toDecimal(reserveRatio)));
+    const walkawayPrice = toMoneyString(askingPriceDec.times(toDecimal(walkawayRatio)));
 
-    const spread = clueId === 'barn_find' ? 0.30 : 0.22;
+    const spread =
+      AUCTION_HOUSE_CONFIG.UNINSPECTED_BASE_SPREAD + (clueId === 'barn_find' ? 0.08 : 0);
     const [biasRoll, r6] = nextFloat(nextRng);
     nextRng = r6;
-    const midpoint = currentMarketDec.times(toDecimal(0.94 + biasRoll * 0.12));
+    const anchor = AUCTION_HOUSE_CONFIG.UNINSPECTED_ASK_ANCHOR;
+    const blendedAnchor = askingPriceDec
+      .times(toDecimal(anchor))
+      .plus(currentMarketDec.times(toDecimal(1 - anchor)));
+    const midpoint = blendedAnchor.times(toDecimal(0.94 + biasRoll * 0.12));
     const estimatedMin = toMoneyString(midpoint.times(toDecimal(1 - spread)));
     const estimatedMax = toMoneyString(midpoint.times(toDecimal(1 + spread)));
 
-    const inspectionCostDec = currentMarketDec
+    const inspectionCostDec = askingPriceDec
       .times(toDecimal(catSpec.inspectionFeeRate))
       .toDecimalPlaces(2);
+    const minInspectionDec = toDecimal(AUCTION_HOUSE_CONFIG.MIN_INSPECTION_FEE);
     const inspectionCost = toMoneyString(
-      inspectionCostDec.greaterThan('35.00') ? inspectionCostDec : toDecimal('35.00'),
+      inspectionCostDec.greaterThan(minInspectionDec) ? inspectionCostDec : minInspectionDec,
     );
 
     const [offerId, r7] = generateDeterministicId(nextRng, 'lot', nowMs + i);
@@ -347,6 +458,7 @@ export function generateAuctionMarketLots(
       trueBaseValue,
       askingPrice,
       minAcceptablePrice,
+      walkawayPrice,
       inspectionCost,
       inspected: false,
       clueId,
@@ -367,9 +479,20 @@ function finalizeAuctionLotSale(
   lot: AuctionOwnedLot,
   salePrice: MoneyString,
   nowMs: TimestampMs,
-): { readonly nextAuction: AuctionHouseState; readonly netProfit: MoneyString } {
-  const totalCost = addMoney(lot.purchasePrice, lot.restorationSpent);
+  saleMeta?: { readonly grossSalePrice?: MoneyString; readonly commissionFee?: MoneyString },
+): {
+  readonly nextAuction: AuctionHouseState;
+  readonly netProfit: MoneyString;
+  readonly inspectionCost: MoneyString;
+  readonly grossSalePrice: MoneyString;
+  readonly commissionFee: MoneyString;
+} {
+  // Inspection was already charged during inspectAuctionOffer; include it in cost basis only.
+  const inspectionCost = lot.inspectionSpent ?? ZERO_MONEY;
+  const totalCost = addMoney(addMoney(lot.purchasePrice, lot.restorationSpent), inspectionCost);
   const netProfit = subMoney(salePrice, totalCost);
+  const grossSalePrice = saleMeta?.grossSalePrice ?? salePrice;
+  const commissionFee = saleMeta?.commissionFee ?? ZERO_MONEY;
   const repDelta = isNegative(netProfit) ? -1 : gtMoney(netProfit, '0.00') ? 2 : 0;
   const nextRep = Math.max(0, Math.min(100, auction.reputation + repDelta));
 
@@ -380,6 +503,9 @@ function finalizeAuctionLotSale(
     rarity: lot.rarity,
     outcome: 'sold',
     totalCost,
+    inspectionCost,
+    grossSalePrice,
+    commissionFee,
     salePrice,
     netProfit,
     resolvedAtMs: nowMs,
@@ -390,6 +516,9 @@ function finalizeAuctionLotSale(
 
   return {
     netProfit,
+    inspectionCost,
+    grossSalePrice,
+    commissionFee,
     nextAuction: {
       ...auction,
       reputation: nextRep,
@@ -585,8 +714,11 @@ export function inspectAuctionOffer(
     auction.reputation,
     ecoMods.auctionHouseSaleMult,
   );
-  const tightLow = toMoneyString(toDecimal(currentAppraised).times('0.96'));
-  const tightHigh = toMoneyString(toDecimal(currentAppraised).times('1.04'));
+  const appraisalBias = computeAppraisalBias(offer.id);
+  const appraisedMid = toDecimal(currentAppraised).times(toDecimal(1 + appraisalBias));
+  const spread = AUCTION_HOUSE_CONFIG.APPRAISAL_DISPLAY_SPREAD;
+  const tightLow = toMoneyString(appraisedMid.times(toDecimal(1 - spread)));
+  const tightHigh = toMoneyString(appraisedMid.times(toDecimal(1 + spread)));
 
   const inspectedOffer: AuctionLotOffer = {
     ...offer,
@@ -653,6 +785,7 @@ function acquireOfferIntoWorkshop(
     rarity: offer.rarity,
     purchasePrice: paidPrice,
     restorationSpent: ZERO_MONEY,
+    inspectionSpent: offer.inspected ? offer.inspectionCost : ZERO_MONEY,
     trueBaseValue: offer.trueBaseValue,
     demandLevel: offer.demandLevel,
     clueId: offer.clueId,
@@ -796,9 +929,11 @@ export function submitAuctionOfferBid(
     };
   }
 
-  const lowballFloor = toMoneyString(
-    toDecimal(offer.askingPrice).times(AUCTION_HOUSE_CONFIG.LOWBALL_WALKAWAY_RATIO),
-  );
+  const lowballFloor =
+    offer.walkawayPrice ??
+    toMoneyString(
+      toDecimal(offer.askingPrice).times(AUCTION_HOUSE_CONFIG.LOWBALL_WALKAWAY_RATIO),
+    );
   const nextAttempts = offer.attemptsUsed + 1;
   const isWalkAway =
     !gteMoney(effectiveBidPrice, lowballFloor) || nextAttempts >= offer.maxAttempts;
@@ -829,9 +964,11 @@ export function submitAuctionOfferBid(
     };
   }
 
-  const anchorCounter = toDecimal(offer.minAcceptablePrice)
-    .plus(toDecimal(activeAskPrice))
-    .dividedBy(2);
+  const minDec = toDecimal(offer.minAcceptablePrice);
+  const askDec = toDecimal(activeAskPrice);
+  const anchorCounter = minDec.plus(
+    askDec.minus(minDec).times(AUCTION_HOUSE_CONFIG.NEGOTIATION_COUNTER_STICKINESS),
+  );
   const counterPrice = toMoneyString(anchorCounter);
   const counteredOffer: AuctionLotOffer = {
     ...offer,
@@ -940,6 +1077,9 @@ export function sellAuctionLotInstant(
   nowMs: TimestampMs,
 ): EngineResult<{
   readonly salePrice: MoneyString;
+  readonly grossSalePrice: MoneyString;
+  readonly commissionFee: MoneyString;
+  readonly inspectionCost: MoneyString;
   readonly netProfit: MoneyString;
   readonly wasRestored: boolean;
   readonly transaction: TransactionRecord;
@@ -964,7 +1104,10 @@ export function sellAuctionLotInstant(
     auction.reputation,
     ecoMods.auctionHouseSaleMult,
   );
-  const settled = finalizeAuctionLotSale(auction, lot, salePrice, nowMs);
+  const settled = finalizeAuctionLotSale(auction, lot, salePrice, nowMs, {
+    grossSalePrice: salePrice,
+    commissionFee: ZERO_MONEY,
+  });
 
   const nextBalance = addMoney(state.profile.balance, salePrice);
   const [transaction, nextTxSeq] = createSequencedTransaction(
@@ -987,6 +1130,9 @@ export function sellAuctionLotInstant(
   return {
     ok: true,
     salePrice,
+    grossSalePrice: settled.grossSalePrice,
+    commissionFee: settled.commissionFee,
+    inspectionCost: settled.inspectionCost,
     netProfit: settled.netProfit,
     wasRestored,
     transaction,
@@ -1026,7 +1172,7 @@ export function listAuctionLotForSale(
 
   const ecoMods = getBusinessEcosystemModifiers(current.id, current.sectorId, state.ecosystemLinks);
   const catSpec = findAuctionCategorySpec(lot.category);
-  const listedEstimatePrice = getLotAuctionListEstimate(
+  const breakdown = getLotAuctionListBreakdown(
     lot,
     auction.reputation,
     ecoMods.auctionHouseSaleMult,
@@ -1036,7 +1182,9 @@ export function listAuctionLotForSale(
     status: 'listed',
     listingStartedAtMs: nowMs,
     listingEndsAtMs: nowMs + catSpec.listingDurationMs,
-    listedEstimatePrice,
+    listedEstimatePrice: breakdown.netProceeds,
+    listedGrossPrice: breakdown.grossPrice,
+    listedCommissionFee: breakdown.commissionFee,
   };
 
   const updatedBusiness: BusinessEntity = {
@@ -1065,6 +1213,9 @@ export function claimAuctionListedLot(
   nowMs: TimestampMs,
 ): EngineResult<{
   readonly salePrice: MoneyString;
+  readonly grossSalePrice: MoneyString;
+  readonly commissionFee: MoneyString;
+  readonly inspectionCost: MoneyString;
   readonly netProfit: MoneyString;
   readonly wasRestored: boolean;
   readonly transaction: TransactionRecord;
@@ -1084,10 +1235,23 @@ export function claimAuctionListedLot(
   }
 
   const ecoMods = getBusinessEcosystemModifiers(current.id, current.sectorId, state.ecosystemLinks);
-  const salePrice =
-    lot.listedEstimatePrice ??
-    getLotAuctionListEstimate(lot, auction.reputation, ecoMods.auctionHouseSaleMult);
-  const settled = finalizeAuctionLotSale(auction, lot, salePrice, nowMs);
+  // Honor already-committed listing estimates with zero retroactive commission on legacy saves.
+  const hasCommittedPrice = Boolean(lot.listedEstimatePrice);
+  const freshBreakdown = hasCommittedPrice
+    ? null
+    : getLotAuctionListBreakdown(lot, auction.reputation, ecoMods.auctionHouseSaleMult);
+  const salePrice = hasCommittedPrice ? lot.listedEstimatePrice! : freshBreakdown!.netProceeds;
+  const grossSalePrice = hasCommittedPrice
+    ? (lot.listedGrossPrice ?? salePrice)
+    : freshBreakdown!.grossPrice;
+  const commissionFee = hasCommittedPrice
+    ? (lot.listedCommissionFee ?? ZERO_MONEY)
+    : freshBreakdown!.commissionFee;
+
+  const settled = finalizeAuctionLotSale(auction, lot, salePrice, nowMs, {
+    grossSalePrice,
+    commissionFee,
+  });
 
   const nextBalance = addMoney(state.profile.balance, salePrice);
   const [transaction, nextTxSeq] = createSequencedTransaction(
@@ -1110,6 +1274,9 @@ export function claimAuctionListedLot(
   return {
     ok: true,
     salePrice,
+    grossSalePrice: settled.grossSalePrice,
+    commissionFee: settled.commissionFee,
+    inspectionCost: settled.inspectionCost,
     netProfit: settled.netProfit,
     wasRestored,
     transaction,
@@ -1153,7 +1320,8 @@ export function collectAuctionLotToGallery(
     auction.reputation,
     ecoMods.auctionHouseSaleMult,
   );
-  const totalCost = addMoney(lot.purchasePrice, lot.restorationSpent);
+  const inspectionCost = lot.inspectionSpent ?? ZERO_MONEY;
+  const totalCost = addMoney(addMoney(lot.purchasePrice, lot.restorationSpent), inspectionCost);
 
   const historyEntry: AuctionHistoryEntry = {
     id: `${lot.id}-collected-${nowMs}`,
@@ -1162,6 +1330,7 @@ export function collectAuctionLotToGallery(
     rarity: lot.rarity,
     outcome: 'collected',
     totalCost,
+    inspectionCost,
     salePrice: curatedValueAdded,
     netProfit: subMoney(curatedValueAdded, totalCost),
     resolvedAtMs: nowMs,
@@ -1240,10 +1409,11 @@ function lotMeetsAutoSellerFloor(
   auctionSaleMult: number,
   minMarginPct: number,
 ): boolean {
-  const totalCost = addMoney(lot.purchasePrice, lot.restorationSpent);
-  const listedPrice = getLotAuctionListEstimate(lot, reputation, auctionSaleMult);
+  const inspectionCost = lot.inspectionSpent ?? ZERO_MONEY;
+  const totalCost = addMoney(addMoney(lot.purchasePrice, lot.restorationSpent), inspectionCost);
+  const netListedPrice = getLotAuctionListEstimate(lot, reputation, auctionSaleMult);
   const targetMin = toDecimal(totalCost).times(toDecimal(1 + minMarginPct / 100));
-  return toDecimal(listedPrice).gte(targetMin);
+  return toDecimal(netListedPrice).gte(targetMin);
 }
 
 export function getNextAuctionHouseBoundaryMs(
@@ -1320,10 +1490,21 @@ export function stepAuctionHouseAtBoundary(
   const currentInventory = [...nextAuction.inventory];
   for (const lot of currentInventory) {
     if (lot.status === 'listed' && lot.listingEndsAtMs !== undefined && lot.listingEndsAtMs <= atMs) {
-      const salePrice =
-        lot.listedEstimatePrice ??
-        getLotAuctionListEstimate(lot, nextAuction.reputation, ecoMods.auctionHouseSaleMult);
-      const settled = finalizeAuctionLotSale(nextAuction, lot, salePrice, atMs);
+      const hasCommittedPrice = Boolean(lot.listedEstimatePrice);
+      const freshBreakdown = hasCommittedPrice
+        ? null
+        : getLotAuctionListBreakdown(lot, nextAuction.reputation, ecoMods.auctionHouseSaleMult);
+      const salePrice = hasCommittedPrice ? lot.listedEstimatePrice! : freshBreakdown!.netProceeds;
+      const grossSalePrice = hasCommittedPrice
+        ? (lot.listedGrossPrice ?? salePrice)
+        : freshBreakdown!.grossPrice;
+      const commissionFee = hasCommittedPrice
+        ? (lot.listedCommissionFee ?? ZERO_MONEY)
+        : freshBreakdown!.commissionFee;
+      const settled = finalizeAuctionLotSale(nextAuction, lot, salePrice, atMs, {
+        grossSalePrice,
+        commissionFee,
+      });
       nextAuction = settled.nextAuction;
       balance = addMoney(balance, salePrice);
       totalEarnedLifetime = addMoney(totalEarnedLifetime, salePrice);
@@ -1353,7 +1534,7 @@ export function stepAuctionHouseAtBoundary(
       )
     ) {
       const catSpec = findAuctionCategorySpec(lot.category);
-      const listedPrice = getLotAuctionListEstimate(
+      const breakdown = getLotAuctionListBreakdown(
         lot,
         nextAuction.reputation,
         ecoMods.auctionHouseSaleMult,
@@ -1363,7 +1544,9 @@ export function stepAuctionHouseAtBoundary(
         status: 'listed',
         listingStartedAtMs: atMs,
         listingEndsAtMs: atMs + catSpec.listingDurationMs,
-        listedEstimatePrice: listedPrice,
+        listedEstimatePrice: breakdown.netProceeds,
+        listedGrossPrice: breakdown.grossPrice,
+        listedCommissionFee: breakdown.commissionFee,
       });
       changed = true;
     } else {

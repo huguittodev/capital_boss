@@ -14,7 +14,7 @@ import {
   Wrench,
   X,
 } from '@/components/icons';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
@@ -33,23 +33,27 @@ import {
   findAuctionCategorySpec,
 } from '@/config/auctionHouse';
 import {
+  ZERO_MONEY,
   addMoney,
   computeLotConditionScore,
   computeLotMarketValue,
   getAuctionHouseMetrics,
   getBusinessEcosystemModifiers,
-  getLotAuctionListEstimate,
+  getInspectedOfferVerdict,
+  getLotAuctionListBreakdown,
   getLotInstantSellPrice,
   getPartRestorationCost,
-  getPartRestorationValueGain,
+  getPartRestorationImpactBand,
+  gtMoney,
   gteMoney,
   isNegative,
   subMoney,
   toDecimal,
   toMoneyString,
+  type AuctionAppraisalVerdict,
   type AuctionLotOffer,
 } from '@/engine';
-import { useGameStore } from '@/stores/useGameStore';
+import { useGameStore, type AuctionSaleFeedbackResult } from '@/stores/useGameStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
 
@@ -78,9 +82,9 @@ export function AuctionHouseSectorView({
   const buyAuctionOfferDirect = useGameStore((s) => s.buyAuctionOfferDirect);
   const submitAuctionOfferBid = useGameStore((s) => s.submitAuctionOfferBid);
   const restoreAuctionPart = useGameStore((s) => s.restoreAuctionPart);
-  const sellAuctionLotInstant = useGameStore((s) => s.sellAuctionLotInstant);
+  const sellAuctionLotInstantDetailed = useGameStore((s) => s.sellAuctionLotInstantDetailed);
   const listAuctionLotForSale = useGameStore((s) => s.listAuctionLotForSale);
-  const claimAuctionListedLot = useGameStore((s) => s.claimAuctionListedLot);
+  const claimAuctionListedLotDetailed = useGameStore((s) => s.claimAuctionListedLotDetailed);
   const collectAuctionLotToGallery = useGameStore((s) => s.collectAuctionLotToGallery);
   const configureAuctionAutoSeller = useGameStore((s) => s.configureAuctionAutoSeller);
 
@@ -89,8 +93,25 @@ export function AuctionHouseSectorView({
   const [negotiatingOfferId, setNegotiatingOfferId] = useState<string | null>(null);
   const [customBidInput, setCustomBidInput] = useState('');
   const [negotiationOutcome, setNegotiationOutcome] = useState<
-    'accepted' | 'countered' | 'walked_away' | null
+    'accepted' | 'countered' | 'walked_away' | 'error' | null
   >(null);
+  const [lastSaleResult, setLastSaleResult] = useState<
+    Extract<AuctionSaleFeedbackResult, { readonly ok: true }> | null
+  >(null);
+  const [beginnerTipDismissed, setBeginnerTipDismissed] = useState(false);
+  const actionBusyRef = useRef(false);
+
+  const runGuarded = (fn: () => void) => {
+    if (actionBusyRef.current) return;
+    actionBusyRef.current = true;
+    try {
+      fn();
+    } finally {
+      Promise.resolve().then(() => {
+        actionBusyRef.current = false;
+      });
+    }
+  };
 
   const auction = business.auctionState;
   if (!auction) return null;
@@ -116,11 +137,46 @@ export function AuctionHouseSectorView({
   };
 
   const handleSubmitBid = (offerId: string, bidPrice: string) => {
-    const outcome = submitAuctionOfferBid(business.id, offerId, bidPrice);
-    setNegotiationOutcome(outcome);
-    if (outcome === 'accepted') {
-      setNegotiatingOfferId(null);
-      setTab('workshop');
+    runGuarded(() => {
+      const outcome = submitAuctionOfferBid(business.id, offerId, bidPrice);
+      setNegotiationOutcome(outcome ?? 'error');
+      if (outcome === 'accepted') {
+        setNegotiatingOfferId(null);
+        setTab('workshop');
+      }
+    });
+  };
+
+  const getVerdictMeta = (verdict: AuctionAppraisalVerdict) => {
+    switch (verdict) {
+      case 'hidden_gem':
+        return {
+          labelKey: 'businesses.detail.auction.verdictHiddenGem',
+          bg: colors.prestigeSubtle,
+          border: colors.prestigeBorder,
+          text: colors.prestige,
+        };
+      case 'good_value':
+        return {
+          labelKey: 'businesses.detail.auction.verdictGoodValue',
+          bg: colors.emeraldSoft,
+          border: colors.successBorder,
+          text: colors.emeraldDark,
+        };
+      case 'fair':
+        return {
+          labelKey: 'businesses.detail.auction.verdictFair',
+          bg: colors.surfaceInteractive,
+          border: colors.borderStrong,
+          text: colors.textSecondary,
+        };
+      case 'overpriced':
+        return {
+          labelKey: 'businesses.detail.auction.verdictOverpriced',
+          bg: colors.dangerSoft,
+          border: colors.dangerBorder,
+          text: colors.danger,
+        };
     }
   };
 
@@ -219,9 +275,122 @@ export function AuctionHouseSectorView({
         </View>
       </View>
 
+      {/* Last Sale Result Card */}
+      {lastSaleResult ? (() => {
+        const lastSaleLoss = isNegative(lastSaleResult.netProfit);
+        return (
+        <View style={[localStyles.lastSaleCard, lastSaleLoss && localStyles.lastSaleCardLoss]}>
+          <View style={styles.rowBetween}>
+            <View style={styles.headerTitleRow}>
+              <CheckCircle2
+                size={16}
+                color={lastSaleLoss ? colors.danger : colors.emeraldDark}
+              />
+              <Text
+                style={[localStyles.lastSaleTitle, lastSaleLoss && styles.dangerText]}
+              >
+                {t('businesses.detail.auction.lastSaleTitle')} •{' '}
+                {t(
+                  lastSaleResult.mode === 'listed'
+                    ? 'businesses.detail.auction.lastSaleListedTag'
+                    : 'businesses.detail.auction.lastSaleInstantTag',
+                )}
+              </Text>
+            </View>
+            <Pressable onPress={() => setLastSaleResult(null)} hitSlop={8}>
+              <X size={16} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+          <Text style={styles.subTitle}>{t(lastSaleResult.nameKey)}</Text>
+          <View style={localStyles.lastSaleRows}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.mutedText}>{t('businesses.detail.auction.lastSalePurchase')}</Text>
+              <Text style={localStyles.lastSaleVal}>
+                -{formatMoney(lastSaleResult.purchasePrice, i18n.language, { compact: false })}
+              </Text>
+            </View>
+            {gtMoney(lastSaleResult.inspectionCost, ZERO_MONEY) ? (
+              <View style={styles.rowBetween}>
+                <Text style={styles.mutedText}>
+                  {t('businesses.detail.auction.lastSaleInspection')}
+                </Text>
+                <Text style={localStyles.lastSaleVal}>
+                  -{formatMoney(lastSaleResult.inspectionCost, i18n.language, { compact: false })}
+                </Text>
+              </View>
+            ) : null}
+            {gtMoney(lastSaleResult.restorationSpent, ZERO_MONEY) ? (
+              <View style={styles.rowBetween}>
+                <Text style={styles.mutedText}>
+                  {t('businesses.detail.auction.lastSaleRestoration')}
+                </Text>
+                <Text style={localStyles.lastSaleVal}>
+                  -{formatMoney(lastSaleResult.restorationSpent, i18n.language, { compact: false })}
+                </Text>
+              </View>
+            ) : null}
+            <View style={styles.rowBetween}>
+              <Text style={styles.mutedText}>{t('businesses.detail.auction.lastSaleGross')}</Text>
+              <Text style={localStyles.lastSaleVal}>
+                {formatMoney(lastSaleResult.grossSalePrice, i18n.language, { compact: false })}
+              </Text>
+            </View>
+            {gtMoney(lastSaleResult.commissionFee, ZERO_MONEY) ? (
+              <View style={styles.rowBetween}>
+                <Text style={styles.mutedText}>{t('businesses.detail.auction.lastSaleFee')}</Text>
+                <Text style={[localStyles.lastSaleVal, styles.dangerText]}>
+                  -{formatMoney(lastSaleResult.commissionFee, i18n.language, { compact: false })}
+                </Text>
+              </View>
+            ) : null}
+            <View
+              style={[
+                styles.rowBetween,
+                localStyles.lastSaleDivider,
+                lastSaleLoss && localStyles.lastSaleDividerLoss,
+              ]}
+            >
+              <Text style={localStyles.lastSaleNetLabel}>
+                {t('businesses.detail.auction.lastSaleProceeds')}
+              </Text>
+              <Text style={localStyles.lastSaleVal}>
+                {formatMoney(lastSaleResult.salePrice, i18n.language, { compact: false })}
+              </Text>
+            </View>
+            <View style={styles.rowBetween}>
+              <Text style={localStyles.lastSaleNetLabel}>
+                {t('businesses.detail.auction.lastSaleNetProfit')}
+              </Text>
+              <Text
+                style={[
+                  localStyles.lastSaleNetVal,
+                  lastSaleLoss ? styles.dangerText : styles.emeraldText,
+                ]}
+              >
+                {lastSaleLoss ? '' : '+'}
+                {formatMoney(lastSaleResult.netProfit, i18n.language, { compact: false })}
+              </Text>
+            </View>
+          </View>
+        </View>
+        );
+      })() : null}
+
       {/* TAB 1: MARKET OFFERS */}
       {tab === 'market' ? (
         <>
+          {auction.lotsSold < 3 && !beginnerTipDismissed ? (
+            <View style={styles.infoTipBox}>
+              <Info size={14} color={colors.primaryAccent} />
+              <Text style={[styles.infoTipText, styles.flexTitle]}>
+                {t('businesses.detail.auction.beginnerMarketTip')}
+              </Text>
+              <Pressable onPress={() => setBeginnerTipDismissed(true)} hitSlop={8}>
+                <X size={14} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+          ) : null}
+
           {auction.marketLots.map((offer) => {
             const catSpec = findAuctionCategorySpec(offer.category);
             const effectivePrice =
@@ -231,6 +400,10 @@ export function AuctionHouseSectorView({
             const canAffordBuy = !baysFull && gteMoney(balance, effectivePrice);
             const canAffordInspect = !offer.inspected && gteMoney(balance, offer.inspectionCost);
             const walkedAway = offer.negotiationStatus === 'walked_away';
+            const verdict = offer.inspected
+              ? getInspectedOfferVerdict(offer, auction.reputation, ecoSaleMult)
+              : null;
+            const verdictMeta = verdict ? getVerdictMeta(verdict) : null;
 
             return (
               <View key={offer.id} style={styles.elevatedCard}>
@@ -272,6 +445,18 @@ export function AuctionHouseSectorView({
                     <View style={styles.reqChipOk}>
                       <Text style={styles.reqChipOkText}>
                         {t('businesses.detail.auction.collectibleTag')}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {verdictMeta ? (
+                    <View
+                      style={[
+                        localStyles.verdictBadge,
+                        { backgroundColor: verdictMeta.bg, borderColor: verdictMeta.border },
+                      ]}
+                    >
+                      <Text style={[localStyles.verdictText, { color: verdictMeta.text }]}>
+                        {t(verdictMeta.labelKey)}
                       </Text>
                     </View>
                   ) : null}
@@ -338,7 +523,7 @@ export function AuctionHouseSectorView({
                       {!offer.inspected ? (
                         <Pressable
                           disabled={!canAffordInspect}
-                          onPress={() => inspectAuctionOffer(business.id, offer.id)}
+                          onPress={() => runGuarded(() => inspectAuctionOffer(business.id, offer.id))}
                           style={[
                             localStyles.secondaryActionBtn,
                             localStyles.equalRowAction,
@@ -396,7 +581,13 @@ export function AuctionHouseSectorView({
 
                     <Pressable
                       disabled={!canAffordBuy}
-                      onPress={() => buyAuctionOfferDirect(business.id, offer.id)}
+                      onPress={() =>
+                        runGuarded(() => {
+                          if (buyAuctionOfferDirect(business.id, offer.id)) {
+                            setTab('workshop');
+                          }
+                        })
+                      }
                       style={[
                         localStyles.primaryActionBtn,
                         localStyles.fullWidthActionBtn,
@@ -539,6 +730,18 @@ export function AuctionHouseSectorView({
             )}
           </View>
 
+          {auction.lotsSold < 3 && !beginnerTipDismissed ? (
+            <View style={styles.infoTipBox}>
+              <Info size={14} color={colors.primaryAccent} />
+              <Text style={[styles.infoTipText, styles.flexTitle]}>
+                {t('businesses.detail.auction.beginnerWorkshopTip')}
+              </Text>
+              <Pressable onPress={() => setBeginnerTipDismissed(true)} hitSlop={8}>
+                <X size={14} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+          ) : null}
+
           {auction.inventory.length === 0 ? (
             <View style={styles.elevatedCard}>
               <Text style={styles.mutedText}>{t('businesses.detail.auction.emptyWorkshop')}</Text>
@@ -546,10 +749,19 @@ export function AuctionHouseSectorView({
           ) : (
             auction.inventory.map((lot) => {
               const catSpec = findAuctionCategorySpec(lot.category);
-              const totalCost = addMoney(lot.purchasePrice, lot.restorationSpent);
+              const inspectionCost = lot.inspectionSpent ?? ZERO_MONEY;
+              const totalCost = addMoney(
+                addMoney(lot.purchasePrice, lot.restorationSpent),
+                inspectionCost,
+              );
               const marketValue = computeLotMarketValue(lot, auction.reputation, ecoSaleMult);
               const instantPrice = getLotInstantSellPrice(lot, auction.reputation, ecoSaleMult);
-              const listedEstimate = getLotAuctionListEstimate(lot, auction.reputation, ecoSaleMult);
+              const listBreakdown = getLotAuctionListBreakdown(
+                lot,
+                auction.reputation,
+                ecoSaleMult,
+              );
+              const listedEstimate = lot.listedEstimatePrice ?? listBreakdown.netProceeds;
               const projectedNet = subMoney(listedEstimate, totalCost);
               const projNeg = isNegative(projectedNet);
               const condScore = computeLotConditionScore(lot.parts);
@@ -611,6 +823,14 @@ export function AuctionHouseSectorView({
                     </View>
                   </View>
 
+                  {gtMoney(inspectionCost, ZERO_MONEY) ? (
+                    <Text style={localStyles.inspectionHint}>
+                      {t('businesses.detail.auction.inspectionIncludedHint', {
+                        cost: formatMoney(inspectionCost, i18n.language, { compact: true }),
+                      })}
+                    </Text>
+                  ) : null}
+
                   {lot.status === 'workshop' ? (
                     <>
                       <Text style={styles.mutedText}>
@@ -619,15 +839,25 @@ export function AuctionHouseSectorView({
 
                       {lot.parts.map((part) => {
                         const partCost = getPartRestorationCost(lot, part);
-                        const partGain = getPartRestorationValueGain(
+                        const impactBand = getPartRestorationImpactBand(
                           lot,
-                          part.key,
+                          part,
                           auction.reputation,
                           ecoSaleMult,
                         );
-                        const isProfitable =
-                          part.condition < 100 && !isNegative(subMoney(partGain, partCost));
                         const canRestore = part.condition < 100 && gteMoney(balance, partCost);
+                        const impactLabelKey =
+                          impactBand === 'high'
+                            ? 'businesses.detail.auction.impactHigh'
+                            : impactBand === 'moderate'
+                              ? 'businesses.detail.auction.impactModerate'
+                              : 'businesses.detail.auction.impactLow';
+                        const impactStyle =
+                          impactBand === 'high'
+                            ? styles.emeraldText
+                            : impactBand === 'moderate'
+                              ? localStyles.amberText
+                              : localStyles.lowRoiBadge;
 
                         return (
                           <View key={part.key} style={localStyles.partCard}>
@@ -658,23 +888,9 @@ export function AuctionHouseSectorView({
                             <View style={localStyles.partFooterRow}>
                               <View style={localStyles.partRoiWrap}>
                                 {part.condition < 100 ? (
-                                  <>
-                                    <Text
-                                      style={[
-                                        localStyles.roiHint,
-                                        isProfitable ? styles.emeraldText : localStyles.amberText,
-                                      ]}
-                                    >
-                                      {t('businesses.detail.auction.gainHint', {
-                                        gain: formatMoney(partGain, i18n.language, { compact: true }),
-                                      })}
-                                    </Text>
-                                    {!isProfitable ? (
-                                      <Text style={localStyles.lowRoiBadge}>
-                                        • {t('businesses.detail.auction.lowRoiTag')}
-                                      </Text>
-                                    ) : null}
-                                  </>
+                                  <Text style={[localStyles.roiHint, impactStyle]}>
+                                    {t(impactLabelKey)}
+                                  </Text>
                                 ) : (
                                   <Text style={localStyles.restoredCaption}>
                                     {t('businesses.detail.auction.restoredTag')}
@@ -692,7 +908,9 @@ export function AuctionHouseSectorView({
                               ) : (
                                 <Pressable
                                   disabled={!canRestore}
-                                  onPress={() => restoreAuctionPart(business.id, lot.id, part.key)}
+                                  onPress={() =>
+                                    runGuarded(() => restoreAuctionPart(business.id, lot.id, part.key))
+                                  }
                                   style={[
                                     localStyles.restoreBtn,
                                     !canRestore && styles.disabledBtn,
@@ -716,9 +934,29 @@ export function AuctionHouseSectorView({
                         );
                       })}
 
+                      <View style={localStyles.feeBreakdownBox}>
+                        <Text style={localStyles.feeBreakdownText}>
+                          {t('businesses.detail.auction.commissionFeeNote', {
+                            pct: Math.round(listBreakdown.commissionRate * 100),
+                            fee: formatMoney(listBreakdown.commissionFee, i18n.language, {
+                              compact: true,
+                            }),
+                            gross: formatMoney(listBreakdown.grossPrice, i18n.language, {
+                              compact: true,
+                            }),
+                            net: formatMoney(listBreakdown.netProceeds, i18n.language, {
+                              compact: true,
+                            }),
+                          })}
+                        </Text>
+                        <Text style={localStyles.feeZeroText}>
+                          {t('businesses.detail.auction.instantZeroFeeNote')}
+                        </Text>
+                      </View>
+
                       <View style={localStyles.offerActionsStack}>
                         <Pressable
-                          onPress={() => listAuctionLotForSale(business.id, lot.id)}
+                          onPress={() => runGuarded(() => listAuctionLotForSale(business.id, lot.id))}
                           style={[
                             localStyles.primaryActionBtn,
                             localStyles.fullWidthActionBtn,
@@ -733,7 +971,9 @@ export function AuctionHouseSectorView({
                             minimumFontScale={0.78}
                           >
                             {t('businesses.detail.auction.listAuctionBtn', {
-                              price: formatMoney(listedEstimate, i18n.language, { compact: true }),
+                              price: formatMoney(listBreakdown.netProceeds, i18n.language, {
+                                compact: true,
+                              }),
                               duration: formatDuration(catSpec.listingDurationMs),
                             })}
                           </Text>
@@ -741,7 +981,12 @@ export function AuctionHouseSectorView({
 
                         <View style={localStyles.offerSecondaryRow}>
                           <Pressable
-                            onPress={() => sellAuctionLotInstant(business.id, lot.id)}
+                            onPress={() =>
+                              runGuarded(() => {
+                                const res = sellAuctionLotInstantDetailed(business.id, lot.id);
+                                if (res.ok) setLastSaleResult(res);
+                              })
+                            }
                             style={[localStyles.secondaryActionBtn, localStyles.equalRowAction]}
                           >
                             <Tag size={14} color={colors.primaryAccent} />
@@ -778,7 +1023,12 @@ export function AuctionHouseSectorView({
                     </>
                   ) : listingReady ? (
                     <Pressable
-                      onPress={() => claimAuctionListedLot(business.id, lot.id)}
+                      onPress={() =>
+                        runGuarded(() => {
+                          const res = claimAuctionListedLotDetailed(business.id, lot.id);
+                          if (res.ok) setLastSaleResult(res);
+                        })
+                      }
                       style={styles.claimBtn}
                     >
                       <CheckCircle2 size={18} color="#FFFFFF" />
@@ -905,6 +1155,8 @@ export function AuctionHouseSectorView({
             ) : (
               auction.recentHistory.map((entry) => {
                 const negProfit = isNegative(entry.netProfit);
+                const hasFee =
+                  entry.commissionFee !== undefined && gtMoney(entry.commissionFee, ZERO_MONEY);
                 return (
                   <View key={entry.id} style={styles.listItemRow}>
                     <View style={styles.listItemMeta}>
@@ -915,7 +1167,19 @@ export function AuctionHouseSectorView({
                             ? 'businesses.detail.auction.outcomeCollected'
                             : 'businesses.detail.auction.outcomeSold',
                         )}{' '}
-                        • {formatMoney(entry.salePrice, i18n.language, { compact: true })}
+                        •{' '}
+                        {hasFee
+                          ? t('businesses.detail.auction.historyMetaWithFee', {
+                              cost: formatMoney(entry.totalCost, i18n.language, { compact: true }),
+                              fee: formatMoney(entry.commissionFee!, i18n.language, {
+                                compact: true,
+                              }),
+                              sale: formatMoney(entry.salePrice, i18n.language, { compact: true }),
+                            })
+                          : t('businesses.detail.auction.historyMeta', {
+                              cost: formatMoney(entry.totalCost, i18n.language, { compact: true }),
+                              sale: formatMoney(entry.salePrice, i18n.language, { compact: true }),
+                            })}
                       </Text>
                     </View>
                     <Text
@@ -981,6 +1245,14 @@ export function AuctionHouseSectorView({
                             compact: false,
                           }),
                         })}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  {negotiationOutcome === 'error' ? (
+                    <View style={styles.reqChipMiss}>
+                      <Text style={styles.reqChipMissText}>
+                        {t('businesses.detail.auction.negotiationFailedNotice')}
                       </Text>
                     </View>
                   ) : null}
@@ -1456,5 +1728,85 @@ const localStyles = StyleSheet.create({
     ...typography.caption,
     color: colors.textPrimary,
     lineHeight: 18,
+  },
+  verdictBadge: {
+    borderWidth: 1,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
+  verdictText: {
+    ...typography.caption,
+    fontFamily: fontFamilies.bold,
+  },
+  inspectionHint: {
+    ...typography.caption,
+    color: colors.textMuted,
+    fontStyle: 'italic',
+  },
+  feeBreakdownBox: {
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    gap: 2,
+  },
+  feeBreakdownText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontFamily: fontFamilies.semibold,
+    fontVariant: ['tabular-nums'],
+  },
+  feeZeroText: {
+    ...typography.caption,
+    color: colors.textMuted,
+  },
+  lastSaleCard: {
+    backgroundColor: colors.emeraldSoft,
+    borderWidth: 1,
+    borderColor: colors.successBorder,
+    borderRadius: radii.xl,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  lastSaleCardLoss: {
+    backgroundColor: colors.dangerSoft,
+    borderColor: colors.dangerBorder,
+  },
+  lastSaleTitle: {
+    ...typography.caption,
+    color: colors.emeraldDark,
+    fontFamily: fontFamilies.bold,
+  },
+  lastSaleRows: {
+    gap: 3,
+    marginTop: 2,
+  },
+  lastSaleVal: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.semibold,
+    fontVariant: ['tabular-nums'],
+  },
+  lastSaleDivider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.successBorder,
+    paddingTop: 4,
+    marginTop: 2,
+  },
+  lastSaleDividerLoss: {
+    borderTopColor: colors.dangerBorder,
+  },
+  lastSaleNetLabel: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.bold,
+  },
+  lastSaleNetVal: {
+    ...typography.body,
+    fontFamily: fontFamilies.bold,
+    fontVariant: ['tabular-nums'],
   },
 });

@@ -536,6 +536,11 @@ function migrateAuctionHouseState(
       typeof rawAuction.lotsSold === 'number' && Number.isFinite(rawAuction.lotsSold)
         ? Math.max(0, Math.floor(rawAuction.lotsSold))
         : 0,
+    profitableRestoredLotsSold:
+      typeof rawAuction.profitableRestoredLotsSold === 'number' &&
+      Number.isFinite(rawAuction.profitableRestoredLotsSold)
+        ? Math.max(0, Math.floor(rawAuction.profitableRestoredLotsSold))
+        : 0,
     totalRealizedProfit: isFiniteDecimalString(rawAuction.totalRealizedProfit)
       ? rawAuction.totalRealizedProfit
       : ZERO_MONEY,

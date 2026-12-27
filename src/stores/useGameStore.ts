@@ -242,6 +242,24 @@ export type GameReleaseActionResult =
       readonly reason: EngineFailureReason;
     };
 
+export type AuctionSaleFeedbackResult =
+  | {
+      readonly ok: true;
+      readonly mode: 'instant' | 'listed';
+      readonly nameKey: string;
+      readonly purchasePrice: MoneyString;
+      readonly inspectionCost: MoneyString;
+      readonly restorationSpent: MoneyString;
+      readonly grossSalePrice: MoneyString;
+      readonly commissionFee: MoneyString;
+      readonly salePrice: MoneyString;
+      readonly netProfit: MoneyString;
+    }
+  | {
+      readonly ok: false;
+      readonly reason: EngineFailureReason;
+    };
+
 export type AchievementToastItem =
   | {
       readonly kind: 'single';
@@ -349,8 +367,16 @@ interface GameStoreState {
   ) => 'accepted' | 'countered' | 'walked_away' | null;
   restoreAuctionPart: (businessId: string, lotId: string, partKey: AuctionPartKey) => boolean;
   sellAuctionLotInstant: (businessId: string, lotId: string) => boolean;
+  sellAuctionLotInstantDetailed: (
+    businessId: string,
+    lotId: string,
+  ) => AuctionSaleFeedbackResult;
   listAuctionLotForSale: (businessId: string, lotId: string) => boolean;
   claimAuctionListedLot: (businessId: string, lotId: string) => boolean;
+  claimAuctionListedLotDetailed: (
+    businessId: string,
+    lotId: string,
+  ) => AuctionSaleFeedbackResult;
   collectAuctionLotToGallery: (businessId: string, lotId: string) => boolean;
   configureAuctionAutoSeller: (businessId: string, enabled: boolean, minMarginPct: number) => boolean;
   unlockAirlineRegion: (businessId: string, regionId: AirlineRegionId) => boolean;
@@ -1443,16 +1469,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         'project_completed',
       ),
 
-    sellAuctionLotInstant: (businessId, lotId) => {
+    sellAuctionLotInstantDetailed: (businessId, lotId) => {
+      const prevState = get().gameState;
+      const targetLot = prevState.businesses
+        .find((b) => b.id === businessId)
+        ?.auctionState?.inventory.find((item) => item.id === lotId);
       const res = engineSellAuctionLotInstant(
-        get().gameState,
+        prevState,
         businessId,
         lotId,
         sessionClock.nowMs(),
       );
       const isProfitableRestored =
         res.ok && res.wasRestored && gtMoney(res.netProfit, ZERO_MONEY);
-      return commitEngineAction(res, 'sale_success', {
+      const ok = commitEngineAction(res, 'sale_success', {
         metric: 'auctions_sold',
         metricDelta: 1,
         extraCounters: {
@@ -1460,7 +1490,25 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           ...(isProfitableRestored ? { profitableRestoredAuctions: 1 } : {}),
         },
       });
+      if (!ok || !res.ok) {
+        return { ok: false, reason: res.ok ? 'invalid_input' : res.reason };
+      }
+      return {
+        ok: true,
+        mode: 'instant',
+        nameKey: targetLot?.nameKey ?? '',
+        purchasePrice: targetLot?.purchasePrice ?? ZERO_MONEY,
+        inspectionCost: res.inspectionCost,
+        restorationSpent: targetLot?.restorationSpent ?? ZERO_MONEY,
+        grossSalePrice: res.grossSalePrice,
+        commissionFee: res.commissionFee,
+        salePrice: res.salePrice,
+        netProfit: res.netProfit,
+      };
     },
+
+    sellAuctionLotInstant: (businessId, lotId) =>
+      get().sellAuctionLotInstantDetailed(businessId, lotId).ok,
 
     listAuctionLotForSale: (businessId, lotId) =>
       commitEngineAction(
@@ -1468,16 +1516,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         null,
       ),
 
-    claimAuctionListedLot: (businessId, lotId) => {
+    claimAuctionListedLotDetailed: (businessId, lotId) => {
+      const prevState = get().gameState;
+      const targetLot = prevState.businesses
+        .find((b) => b.id === businessId)
+        ?.auctionState?.inventory.find((item) => item.id === lotId);
       const res = engineClaimAuctionListedLot(
-        get().gameState,
+        prevState,
         businessId,
         lotId,
         sessionClock.nowMs(),
       );
       const isProfitableRestored =
         res.ok && res.wasRestored && gtMoney(res.netProfit, ZERO_MONEY);
-      return commitEngineAction(res, 'sale_success', {
+      const ok = commitEngineAction(res, 'sale_success', {
         metric: 'auctions_sold',
         metricDelta: 1,
         extraCounters: {
@@ -1485,7 +1537,25 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           ...(isProfitableRestored ? { profitableRestoredAuctions: 1 } : {}),
         },
       });
+      if (!ok || !res.ok) {
+        return { ok: false, reason: res.ok ? 'invalid_input' : res.reason };
+      }
+      return {
+        ok: true,
+        mode: 'listed',
+        nameKey: targetLot?.nameKey ?? '',
+        purchasePrice: targetLot?.purchasePrice ?? ZERO_MONEY,
+        inspectionCost: res.inspectionCost,
+        restorationSpent: targetLot?.restorationSpent ?? ZERO_MONEY,
+        grossSalePrice: res.grossSalePrice,
+        commissionFee: res.commissionFee,
+        salePrice: res.salePrice,
+        netProfit: res.netProfit,
+      };
     },
+
+    claimAuctionListedLot: (businessId, lotId) =>
+      get().claimAuctionListedLotDetailed(businessId, lotId).ok,
 
     collectAuctionLotToGallery: (businessId, lotId) =>
       commitEngineAction(
