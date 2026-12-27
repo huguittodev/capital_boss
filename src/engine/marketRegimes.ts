@@ -907,9 +907,10 @@ function stepSingleRegimeAsset(
   const priceNum = prevNum > 0.000001 ? prevNum : 0.000001;
 
   if (isMinuteBoundary) {
-    // Slow adaptive reference anchor (eliminates fixed-corridor wiki exploits)
+    // Slow geometric (log-space) adaptive reference anchor: eliminates Jensen upward ratchet
+    // on volatile log-normal prices while avoiding fixed-corridor wiki exploits.
     const refBase = entry.refNum > 0.000001 ? entry.refNum : 0.000001;
-    const rawAdapted = refBase * (1 - pp.refAdaptPerMin) + priceNum * pp.refAdaptPerMin;
+    const rawAdapted = refBase * Math.exp(pp.refAdaptPerMin * Math.log(priceNum / refBase));
     const boundedAdapted = Number.isFinite(rawAdapted) ? rawAdapted : spec.fairNum;
     const clampedRefNum = Math.min(spec.refMaxNum, Math.max(spec.refMinNum, boundedAdapted));
     entry.refNum = Math.round(clampedRefNum * ASSET_PRICE_SCALE) / ASSET_PRICE_SCALE;
@@ -1282,11 +1283,13 @@ function normalizeRuntimeState(
         })();
 
   const regimeSpec = FINANCIAL_MARKET_CONFIG.REGIME_SPECS[regime];
+  // Prospective compatibility: preserve valid positive in-progress durations from earlier v17
+  // configs (e.g. shorter pre-1.6.3.3 windows) instead of abruptly resetting active regimes.
   const regimeDurationMinutes =
     typeof rt.regimeDurationMinutes === 'number' &&
     Number.isInteger(rt.regimeDurationMinutes) &&
-    rt.regimeDurationMinutes >= regimeSpec.minDurationMin &&
-    rt.regimeDurationMinutes <= regimeSpec.maxDurationMin
+    rt.regimeDurationMinutes >= 1 &&
+    rt.regimeDurationMinutes <= 1440
       ? rt.regimeDurationMinutes
       : (() => {
           repaired = true;

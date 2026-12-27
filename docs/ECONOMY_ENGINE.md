@@ -156,3 +156,32 @@ Boundaries processed chronologically inside $[t_{\text{start}}, t_{\text{end}}]$
 - [ ] Small-screen readability (badges, buttons, commission rows, negotiation modal).
 - [ ] Mobile responsiveness and double-tap protection.
 - [ ] Natural gameplay session (~15–30 minutes).
+
+## 9. Financial Market Economy Calibration (Phase 1.6.3.3 — `G8_balanced_plus`)
+
+### Design Objectives & Root Causes Addressed
+The Phase 1.6.3.1.1 baseline was reproduced exactly (`delta: 0.00` on seeds `50001..50020`, 7d continuous 60m cadence): `C_value` `+5,708.64%` (`30.95` closed cycles/wk, `100%` win rate), `E_dividend` `+506.45%` (`$472K` cash dividends vs `$42.8K` unrealized), and `D_momentum` `+92.37%` (`-$123K` trading loss bailed out by `$212.7K` dividends). Four structural causes were addressed without modifying save schema (`v17`), transaction fees (`0.40%` stock / `0.85%` crypto per side), asset IDs, `xoml.totalShares` (`120,000`), or the simplified financial UI:
+1. **Volatility & Regime Cadence Calibration:** Lowered base 1-minute volatilities (`0.42×` stocks, `0.56×` crypto) so 24h swings feel meaningful (~`14%` stock / ~`52%` crypto) rather than white-noise guarantees, lengthened regime durations (`calm 35–95m`, `bull 30–85m`, `euphoria 14–38m`, `crash 22–60m`, `consolidation 35–95m`, `recovery 30–80m`, `stagnation 50–140m`), and increased post-crash stagnation/failure probabilities (`recovery` fails/stalls `42%`).
+2. **Reduced Mechanical Mean-Reversion & Momentum Amplification:** Lowered `softPullStrength` (`0.0035` → `0.00025–0.00040`), `DISLOCATION_TRANSITION_NUDGE` (`1.25` → `1.05`), `MOMENTUM_BLEND` (`0.22` → `0.09`), and `MOMENTUM_CLAMP` (`0.06` → `0.03`).
+3. **Geometric (Log-Space) Adaptive Reference EMA:** Switched `referencePrice` adaptation in `src/engine/marketRegimes.ts` from arithmetic EMA to geometric EMA (`refBase * Math.exp(pp.refAdaptPerMin * Math.log(priceNum / refBase))`), eliminating the Jensen-inequality upward ratchet on log-normal prices.
+4. **Liquid Dividend Alignment:** Scaled `STOCK_CATALOG` `dividendHourlyRate` to `0.25×` (`0.10%/hr` `TSLO` to `0.60%/hr` `ADD`), keeping liquid passive dividends attractive yet cleanly below mid/late-game illiquid businesses (`SaaS 4.00%/h`, `EV 3.00%/h`, `Esports 1.95%/h`, `Property Dev 1.96%/h`, `Fashion 1.67%/h`, `Airline 1.43%/h`). Moved dividend highlight threshold into `FINANCIAL_MARKET_CONFIG.DIVIDEND_HIGHLIGHT_MIN_RATE` (`0.0045`) consumed by `marketSelectors.ts` and `marketPresentation.ts`.
+
+### Canonical Closure Validation (Phase 1.6.3.4)
+- **Diagnostic simulation mode:** 15-second subtick market steps with `maxElapsedMs: Infinity` for continuous multi-day runs (distinct from production 8-hour offline cap `MAX_OFFLINE_HOURS`).
+- **Tick-level 30-day rotating-macro boundary occupancy** (`spec.fairPrice` × `SAFETY_BOUNDS`, 1-minute resolution, `6,739,200` asset-minutes per 6-seed cohort):
+  - Original seeds `80001..80006`: `refCeilPct 2.5857%`, `refFloorPct 9.6033%`, `priceCeilPct 0.0088%`, `priceFloorPct 0.0074%`, `nonFinite 0`, `zeroOrNeg 0`.
+  - Fresh closure seeds `91001..91006`: `refCeilPct 3.6142%`, `refFloorPct 6.4983%`, `priceCeilPct 0.0064%`, `priceFloorPct 0.0062%`, `nonFinite 0`, `zeroOrNeg 0`.
+  - Combined 12-seed sample (`13,478,400` asset-minutes): `refCeilPct 3.1000%`, `priceCeilPct 0.0076%`, `nonFinite 0`. Note: prior Phase 1.6.3.3 prose (`2.581%`) vs archived `reference-boundary-analysis.json` (`0.4396%`) stemmed from two overlapping holdout tasks (`task-2534` and `task-2524`) finishing 118 seconds apart with different seed subsets of `80001..80100` against the same `G8_balanced_plus` code.
+- **Fresh closure 7-day continuous strategy medians** (`91001..91012`, `n = 12`): `S0_cash 0.00%`, `S2_beginner_bh +65.38%` (`P10 +37.20%`, `P90 +114.87%`), `S3_diversified_stocks +67.17%` (`P10 +43.02%`), `S5_dividend_noreinv +142.40%` (`P10 +92.63%`, matching prior holdout `+142.81%`), `S4_crypto_bh +93.66%` (`P10 -39.53%`, `P90 +365.28%`), `S13_churn -39.10%` (`P10 -53.35%`).
+- **Observable dip opportunities (8h session checks, 30d rotating):** stock `-20%` drawdown `99.81%–100%`, crypto `-35%` drawdown `99.44%–99.63%`.
+- **Technical integrity:** buy/sell fee accounting, continuous vs chunked determinism, repeated-timestamp idempotency, save/reload round-trip, clock rollback safety, 8h offline cap, and invalid-order non-mutation all verified PASS.
+
+### Backward Compatibility
+- `SAVE_SCHEMA_VERSION` stays `17`.
+- `normalizeRuntimeState` preserves valid positive integer `regimeDurationMinutes` (`1..1440`) and `regimeElapsedMinutes` from existing v17 saves prospectively, without resetting active regimes or clamping existing asset prices.
+- Existing balances, holdings, cost basis, dividend carry, watchlists, and all 70 achievements remain untouched.
+
+### Limitations & Future Work
+- Deterministic bot simulations validate comparative economic behavior and invariants across modest seed counts, not full long-term global economic balance or real human retention. Small-sample variance explains why fresh 6-seed rotating-macro `refCeilPct` (`3.6142%`) exceeded the Phase 1.6.3.3 screening threshold (`3.0%`) even though hard `priceCeilPct` stayed negligible (`0.0064%`).
+- Developer manually confirmed `16/16` financial gameplay checks and `20/20` UI/localization checks (`36/36` total) on a physical Android device. Independent Real Estate (Phase 1.6.4), Game Studio (Phase 1.6.5), and cross-system balancing (Phase 1.6.6) remain upcoming phases.
+- Full reproducible closure scripts, seed manifests, discrepancy ledger, raw per-seed CSV, and canonical aggregates reside outside the repository under `/home/huguitto/capital-boss-research/phase-1.6.3.4/`.

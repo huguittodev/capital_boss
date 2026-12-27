@@ -378,7 +378,7 @@ export function getObservableMarketOpportunities(
   for (const spec of STOCK_CATALOG) {
     const ind = getAssetMarketIndicators(state, 'stock', spec.id);
     if (!ind) continue;
-    if (spec.dividendHourlyRate >= 0.018) {
+    if (spec.dividendHourlyRate >= FINANCIAL_MARKET_CONFIG.DIVIDEND_HIGHLIGHT_MIN_RATE) {
       dividendPayers.push(spec.id);
     }
     if (ind.drawdownFromHighPct !== null && ind.drawdownFromHighPct <= -22) {

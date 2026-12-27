@@ -325,7 +325,7 @@ function deriveObservableTags(
     tags.push('high_volatility');
   }
 
-  if (kind === 'stock' && dividendHourlyRate >= 0.015) {
+  if (kind === 'stock' && dividendHourlyRate >= FINANCIAL_MARKET_CONFIG.DIVIDEND_HIGHLIGHT_MIN_RATE) {
     tags.push('dividend_payer');
   }
 
