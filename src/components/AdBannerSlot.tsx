@@ -16,6 +16,33 @@ import { borderWidths, colors, radii, spacing, typography } from '@/theme';
 const MAX_BANNER_RETRIES = 3;
 const BANNER_RETRY_COOLDOWN_MS = 60_000;
 
+/** Standard MMA banner creative height in Android/iOS density-independent pixels (320x50 dp). */
+export const COMPACT_BANNER_CREATIVE_HEIGHT = 50;
+export const COMPACT_BANNER_PADDING_TOP = 4;
+export const COMPACT_BANNER_MIN_PADDING_BOTTOM = 4;
+
+/**
+ * Selects the fixed compact 320x50 dp AdMob banner format (`BANNER`).
+ * Avoids `ANCHORED_ADAPTIVE_BANNER` because react-native-google-mobile-ads v17+ aliases
+ * it to `getLargeAnchoredAdaptiveBannerAdSize` (~100-120 dp on phones).
+ */
+export function resolveCompactBannerSize(bannerAdSize?: { readonly BANNER?: string }): string {
+  return bannerAdSize?.BANNER ?? 'BANNER';
+}
+
+export function computeCompactBannerBottomPadding(bottomInset: number): number {
+  const safeInset = Number.isFinite(bottomInset) ? Math.max(0, bottomInset) : 0;
+  return Math.max(COMPACT_BANNER_MIN_PADDING_BOTTOM, safeInset);
+}
+
+export function computeCompactBannerReservedHeight(bottomInset: number): number {
+  return (
+    COMPACT_BANNER_CREATIVE_HEIGHT +
+    COMPACT_BANNER_PADDING_TOP +
+    computeCompactBannerBottomPadding(bottomInset)
+  );
+}
+
 interface BannerErrorBoundaryProps {
   readonly onError: () => void;
   readonly children: ReactNode;
@@ -62,11 +89,9 @@ export function AdBannerSlot() {
 
   const nativeBanner = getNativeBannerModule();
   const NativeBannerAd = nativeBanner?.BannerAd;
-  const bannerSize =
-    nativeBanner?.BannerAdSize?.ANCHORED_ADAPTIVE_BANNER ??
-    nativeBanner?.BannerAdSize?.BANNER ??
-    'BANNER';
+  const bannerSize = resolveCompactBannerSize(nativeBanner?.BannerAdSize);
   const bannerUnitId = getBannerAdUnitId();
+  const bottomPadding = computeCompactBannerBottomPadding(insets.bottom);
 
   useEffect(() => {
     const unsubscribe = subscribeAdsLifecycle(setLifecycle);
@@ -111,7 +136,7 @@ export function AdBannerSlot() {
   }
 
   return (
-    <View style={[styles.container, { paddingBottom: Math.max(4, insets.bottom) }]}>
+    <View style={[styles.container, { paddingBottom: bottomPadding }]}>
       {canRenderNativeBanner && NativeBannerAd ? (
         <AdBannerErrorBoundary
           onError={() => {
@@ -119,18 +144,20 @@ export function AdBannerSlot() {
             setLoadFailed(true);
           }}
         >
-          <NativeBannerAd
-            key={bannerAttemptKey}
-            unitId={bannerUnitId}
-            size={bannerSize}
-            onAdLoaded={() => {
-              setLoadFailed(false);
-            }}
-            onAdFailedToLoad={() => {
-              setLoadFailed(true);
-              setLastFailureAtMs(Date.now());
-            }}
-          />
+          <View style={styles.nativeBannerFrame}>
+            <NativeBannerAd
+              key={bannerAttemptKey}
+              unitId={bannerUnitId}
+              size={bannerSize}
+              onAdLoaded={() => {
+                setLoadFailed(false);
+              }}
+              onAdFailedToLoad={() => {
+                setLoadFailed(true);
+                setLastFailureAtMs(Date.now());
+              }}
+            />
+          </View>
         </AdBannerErrorBoundary>
       ) : (
         <View style={styles.fallbackSlot}>
@@ -153,14 +180,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.backgroundDeep,
     borderTopWidth: borderWidths.hairline,
     borderTopColor: colors.border,
-    paddingTop: 8,
-    paddingHorizontal: spacing.md,
+    paddingTop: COMPACT_BANNER_PADDING_TOP,
+    paddingHorizontal: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nativeBannerFrame: {
+    width: '100%',
+    minHeight: COMPACT_BANNER_CREATIVE_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
   },
   fallbackSlot: {
-    width: '100%',
-    height: 36,
+    alignSelf: 'stretch',
+    height: COMPACT_BANNER_CREATIVE_HEIGHT,
+    marginHorizontal: spacing.md,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
