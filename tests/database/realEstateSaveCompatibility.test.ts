@@ -87,8 +87,10 @@ describe('Phase 1.6.4.1 — Real Estate Save Compatibility & RE-005 Normalizatio
             toDecimal(spec.price).times(toDecimal(spec.upgradeCostRatio)).times(l),
           );
         }
+        const legacyBaseRent = spec.legacyBaseHourlyRent ?? spec.baseHourlyRent;
+        expect(toDecimal(legacyBaseRent).greaterThan(toDecimal(spec.baseHourlyRent))).toBe(true);
         const expectedLegacyRent = toMoneyString(
-          toDecimal(spec.baseHourlyRent).times(toDecimal(1).plus(toDecimal(spec.rentBoostPerUpgrade).times(level))),
+          toDecimal(legacyBaseRent).times(toDecimal(1).plus(toDecimal(spec.rentBoostPerUpgrade).times(level))),
         );
         const expectedLegacyResale = toMoneyString(investedDec.times(toDecimal('0.90')));
 

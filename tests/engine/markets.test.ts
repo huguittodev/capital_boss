@@ -108,12 +108,12 @@ describe('engine/markets', () => {
     expect(bought.ok).toBe(true);
     if (!bought.ok) return;
 
-    // R2 Strategic Ownership: re_lisbon_studio is residential/medium with base rent 1150.00;
-    // actual rent is deterministically inside [0.88x, 1.12x] => [1012.00, 1288.00].
+    // Phase 1.6.6.1 (E4_focused_hybrid): re_lisbon_studio is residential/medium with base rent 632.50;
+    // actual rent is deterministically inside [0.88x, 1.12x] => [556.60, 708.40].
     expect(bought.state.profile.balance).toBe('75000.00');
     const rentAfterBuy = Number(getRealEstateSummary(bought.state).totalHourlyRent);
-    expect(rentAfterBuy).toBeGreaterThanOrEqual(1012);
-    expect(rentAfterBuy).toBeLessThanOrEqual(1288);
+    expect(rentAfterBuy).toBeGreaterThanOrEqual(556.6);
+    expect(rentAfterBuy).toBeLessThanOrEqual(708.4);
     expect(getRealEstateSummary(bought.state).totalHourlyRent).toBe(bought.actualHourlyRent);
     expect(getFortuneBreakdown(bought.state).realEstate).toBe('25000.00');
 

@@ -200,3 +200,19 @@ The Phase 1.6.3.1.1 baseline was reproduced exactly (`delta: 0.00` on seeds `500
   - Contextual DLC demand scaling (`computeDlcCommercialMultiplier`, persisted as optional `dlcDemandMultApplied`) smoothly scales `g4` DLC launch payout and peak royalty (`peak: 1.00`, `maturity: 0.85`, `catalog: clamp(0.10, 0.50, (currentHourly/peakHourly) * 1.6)`), keeping peak/maturity DLCs attractive and exhausted late-catalog DLCs unprofitable while synchronizing `getPostLaunchAdvice`. Existing/legacy DLCs default to `1.0`.
   - Exact offline performance optimizations (`GS-B05`): precomputed `HALF_STEP_FACTORS` table, zero-`Decimal` integer-ms `getNextCurveBoundaryMs`, single-pass `topGross` tracking, early return in `advanceGameStudioSegment` when no whole cents accrue, and exact per-studio segment batching in `advanceSimulationTo`.
 - **Global Economic Balance Boundary:** `G4.1` numerical parameters remain subject to Phase 1.6.6 cross-system calibration alongside Businesses, Auction House `D3.2`, Financial Markets `G8_balanced_plus`, and Real Estate `R2`.
+
+## Global Economic Balance Calibration — `E4_focused_hybrid` (Phase 1.6.6.1)
+
+- **Authorized Parameters (`src/config/markets.ts`):**
+  - `REAL_ESTATE_CATALOG[*].baseHourlyRent` × `0.55` (`-45%` for newly acquired properties; estimated yields move from `3.83%–6.13%/h` to `~2.11%–3.37%/h`).
+  - `STOCK_CATALOG[*].dividendHourlyRate` × `1.25` (`+25%` exact; top liquid stock `ADD` moves from `0.60%/h` to `0.75%/h`).
+  - All other economic configs (`CRYPTO_CATALOG`, `FINANCIAL_MARKET_CONFIG` regimes/fees, `REAL_ESTATE_CONFIG`, `AUCTION_HOUSE_CONFIG` D3.2, `GAME_STUDIO_G4_CONFIG` G4.1, `BUSINESS_CATEGORIES`, `AD_BOOST_CONFIG`, `MAX_OFFLINE_HOURS = 8`) remain unchanged.
+- **Existing-Player Compatibility (`SAVE_SCHEMA_VERSION = 17`, Zero Migration):**
+  - **Real Estate (Approach A):** Existing `r2_v1` properties retain persisted `contractedBaseRent`, `rentalMultiplier`, `demandAtPurchase`, and `renovations`. Pre-R2 `legacy_v1` properties read `spec.legacyBaseHourlyRent ?? spec.baseHourlyRent` inside `getPropertyContractBaseRentDec` (`src/engine/realEstate.ts`), preserving 100% of pre-E4 rents. Renovations apply to the preserved contractual base; selling and reacquiring later creates a new E4 `r2_v1` contract (deterministic `rentalMultiplier` prevents reroll farming).
+  - **Dividends (Approach B — Prospective):** Existing stock holdings, share counts, cost basis, realized profit, and historical dividends remain untouched; future ticks accrue at the updated rate. Because saves do not store an install-version timestamp, pending offline dividends at the first post-update resume settle prospectively at the active E4 rate.
+- **Protected Systems:** `D3.2`, `G4.1`, `G8` price regimes/fees, `70` achievements (`$0` cash), `Play Games` mappings, and `AdMob`/`UMP` remain untouched.
+- **Final Acceptance & Design Tradeoffs (Phase 1.6.6.2):**
+  - Developer-reported manual acceptance: `15/15 PASS`.
+  - Residual real estate compounding advantage at `30d` (`S09B` vs `S04B`: `5.96×–9.67×`; `S09B` vs `S10A`: `3.10×`; `S09C` renovation-focused: `$343.66M` from `$300K` vs `$26.66B` E0) is explicitly accepted as a provisional design exception for `v1.0.4` (`ACCEPTED_DESIGN_EXCEPTION`), not described as fully resolved.
+  - Research limitations: `90d` diagnostic uses `n=5`, desktop Node.js benchmarks are not physical Android hardware measurements, and Phase `1.6.2.2` external archive is absent on disk.
+  - Forward boundary: revisit global cross-system sinks and balance after **Phase 2 — Production Chains** introduces B2B procurement, inventory, and manufacturing capital requirements. Keep the current local-first economy strictly separated from any future server-authoritative multiplayer economy (never transfer local-first balances directly into shared multiplayer markets).

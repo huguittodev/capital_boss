@@ -253,7 +253,7 @@ export function getPropertyContractBaseRentDec(
   spec: RealEstateSpec,
 ): MoneyDecimalValue {
   if (isLegacyOwnedProperty(owned)) {
-    return toDecimal(spec.baseHourlyRent);
+    return toDecimal(spec.legacyBaseHourlyRent ?? spec.baseHourlyRent);
   }
   const parsed = parseFiniteNonNegativeMoney(owned.contractedBaseRent);
   if (parsed !== null && toDecimal(parsed).greaterThan(0)) {
