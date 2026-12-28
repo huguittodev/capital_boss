@@ -4,25 +4,37 @@ All notable changes to **Capital Boss** (`com.capitalboss.app`) are documented i
 
 ---
 
-## [Unreleased — Phase 1.6.1 / Target 1.0.4]
+## [1.0.4] - Unreleased (Release Candidate Prepared)
 
-### Technical Fixes, Clock Consistency & Business Discovery UX
-- **Clock Consistency (`BusinessDetailScreen.tsx`, `BusinessesScreen.tsx`):**
-  - Replaced stale macroeconomic cycle anchor reads (`economy.lastUpdatedAtMs`, which rotates every 5 minutes) with the authoritative settled simulation timestamp (`lastTickAtMs`) across business revenue, net profit, active income boosts, pending upgrade countdowns, and actionable notifications.
-  - Removed the redundant local `Date.now()` `setInterval` inside `BusinessDetailScreen.tsx`, ensuring a single centralized simulation loop and strict consistency with `sessionClock.nowMs()`.
-- **Game Studio Publication UX (`src/engine/sectors/gameStudio.ts`, `src/stores/useGameStore.ts`, `GameStudioSectorView.tsx`):**
-  - Added `releaseGameProjectDetailed` (keeping `releaseGameProject(): boolean` intact for backward compatibility) returning exact committed launch data (`game`, `payout`, `fansGained`, `franchiseCreated`) and structured failure reasons.
-  - Automatically selects the newly published game by its stable ID, adds synchronous double-tap guarding alongside atomic engine validation, displays immediate localized launch success and failure feedback (`en.json`, `es.json`), and ensures `Patch`, `Boost`, and `DLC` immediately reflect updated hourly revenue.
-  - Added optional `PublishedGame.launchPayout` to separate launch revenue, accumulated catalog royalties (`totalRevenueEarned`), and combined total revenue without altering accounting formulas, fan calculations, or fabricating historical payouts for legacy games.
-- **Persistent Ownership History & Discovery Badge UX (`src/engine/ownershipHistory.ts`, `src/engine/selectors.ts`, `NewBusinessScreen.tsx`, `RealEstateMarketScreen.tsx`, `src/app/(tabs)/_layout.tsx`):**
-  - Introduced idempotent `ownedSectorHistory` and `ownedPropertyHistory` tracking (completely independent of `playGamesSync`) updated only on successful acquisitions/sales across `buyBusiness`, `sellBusiness`, `executeBusinessMerger`, `buyRealEstateProperty`, and `sellRealEstateProperty`.
-  - Displayed specific `"New"` / `"Nuevo"` badges on eligible business sector cards and real estate property cards using memoized affordability checks, and updated the Businesses tab badge (`resolveBusinessesTabBadge`) so actionable upgrade counts are never hidden by discovery badges (pairing counts with a non-obstructive discovery dot when both apply).
-- **Save Schema Migration (`SAVE_SCHEMA_VERSION = 16`):**
-  - Lossless `v15 → v16` migration sanitizing malformed/duplicate history entries and honestly seeding `ownedSectorHistory` / `ownedPropertyHistory` strictly from currently owned businesses and properties while preserving all balances, assets, investments, auction inventory, published games, achievements, RNG streams, and `playGamesSync` account ownership & sync records.
-  - **Known Limitation (Legacy Saves):** Historical ownership of businesses and properties sold *prior* to `v16` cannot always be reconstructed accurately from `v15` saves (not fabricated); such items may display `"New"` once until reacquired.
-- **Economic & Protected Systems Preservation:** Zero changes to economic balance formulas, prices, yields, payouts, achievements, Google Play Games native/auth/sync integration, AdMob/UMP, Supabase, MCP configuration, app version (`1.0.3`), or Android `versionCode`.
-- **Deferred Roadmap & Phase 1.6.2 Dependencies:** Auction economy rebalance (Phase 1.6.2), stock/crypto multi-regime redesign (Phase 1.6.3), real estate UX/balance improvements (Phase 1.6.4), and focused Game Studio creative redesign (Phase 1.6.5) remain deferred and cleanly decoupled from this checkpoint.
-- **Physical Verification Status:** Automated engine/store/migration tests (258/258 across 44 suites) do not replace physical Android UI testing. Physical Android verification remains **pending** for the consolidated `v1.0.4` preview build across: (A) Game Studio publication/live-ops, (B) other business upgrade countdowns/boosts/badges, (C) business/property `"New"` discovery persistence, and (D) `v15 → v16` save/GPGS/EN-ES compatibility.
+### Added
+- **Dynamic Multi-Regime Financial Markets (Stocks & Crypto):** Deterministic asset-specific market regimes covering all 18 stocks and 8 cryptocurrencies, with meaningful crashes, progressive recoveries, market news events, bounded price history, transaction fees, continuous dividend accrual, and exact arbitrary-precision accounting.
+- **Simplified Casual-First Investing Experience & Interactive Charts:** Streamlined market browsing, portfolio overview, interactive price charts, and optional advanced detail views aligned with *Simple to play. Deep to master*.
+- **Strategic Real Estate Ownership:** Pre-purchase rental estimate ranges, post-purchase contractual rent revelation, meaningful permanent property renovation options, and removal of purchased properties from the market listing pool.
+- **Expanded Game Studio Gameplay:** Creative project choices, visible genre trends, genre specialization, audience fatigue, optional playtesting, reviews, launch payouts separated from catalog royalties, patches, marketing boosts, DLC lifecycle, and franchises.
+- **Persistent Discovery Tracking:** Idempotent `ownedSectorHistory` and `ownedPropertyHistory` tracking so previously owned businesses and properties do not show the `"New"` / `"Nuevo"` badge again after sale.
+
+### Improved
+- **Auction House Risk, Appraisal & Progression:** Rebalanced opportunity archetypes, strategic appraisal uncertainty, negotiation, qualitative restoration bands, instant-sale vs listed-auction choices, transaction accounting, sale feedback, and beginner guidance.
+- **Global Economic Balance:** Calibrated new-acquisition base real estate rent (`×0.55`) and stock dividend hourly rates (`×1.25`) while preserving existing property owners' contractual entitlements via `legacyBaseHourlyRent` and existing R2 contracts.
+- **Compact Bottom Banner Ad Layout:** Switched the persistent bottom banner from large anchored adaptive sizing to standard `BannerAdSize.BANNER` (`320×50 dp`), reducing vertical footprint while preserving AdMob/UMP compliance and safe-area handling.
+- **Responsive UI & Native-Quality Bilingual Localization:** Cross-screen responsive layout refinements, overflow/wrapping fixes, consistent EN/ES terminology, and locale-aware currency, percentage, and duration formatting.
+- **Offline Simulation Performance & Stability:** Optimized offline Game Studio progression while maintaining exact economic equivalence and preserving the 8-hour offline cap.
+
+### Fixed
+- **Clock Consistency (`BusinessDetailScreen.tsx`, `BusinessesScreen.tsx`):** Replaced stale macroeconomic cycle anchor reads (`economy.lastUpdatedAtMs`) with authoritative settled simulation time (`lastTickAtMs`) and removed redundant local `Date.now()` polling.
+- **Game Studio Publication & Live-Ops UX:** Added `releaseGameProjectDetailed`, automatic selection of newly published titles by stable ID, synchronous double-tap guarding, immediate localized feedback, and separate `launchPayout` accounting.
+- **Discovery Badge Accuracy:** Resolved tab badge conflicts (`resolveBusinessesTabBadge`) so actionable upgrade counts remain visible alongside discovery indicators.
+- **Financial Precision & Accounting Integrity:** Fixed asset price precision, transaction fee rounding, state immutability, and working-buffer isolation across market ticks and persistence.
+- **Existing-Player Property Compatibility:** Protected legacy pre-R2 property rental income on update while ensuring sold-and-reacquired properties use current acquisition terms.
+
+### Save & Economic Compatibility
+- **Save Schema Version:** `SAVE_SCHEMA_VERSION = 17` (no schema increment required for `1.0.3 → 1.0.4`; includes historical `v14 → v15 → v16 → v17` migration lineage).
+- **Protected Systems:** Zero changes to Google Play Games native module, Project ID (`145149838632`), 70 achievement mappings, save ownership guards, Android application ID (`com.capitalboss.app`), EAS project identity, dependency graph, AdMob/UMP consent pipeline, or rewarded ad multipliers.
+- **Known Limitations:** Legacy saves predating `v16` may show `"New"` once for items sold prior to `v16`. Desktop Node.js offline timings do not measure physical Android performance. Residual long-term real estate advantage is explicitly accepted for `v1.0.4`. Production Chains, multiplayer, cloud saves, and server-authoritative economy are future scope and not included in `v1.0.4`.
+
+### Verification & Pending Checks
+- **Automated Verification (Desktop):** `typecheck`, `expo lint --no-cache`, `verify:ads` (`6/6` guardrails), `git diff --check`, and full Jest suite (`60/60` suites, `379/379` tests) verified in Phase 1.6.7.1.
+- **Pending (Phase 1.6.7.2):** Developer external Console confirmations are closed (`versionCode 10` confirmed next against published `1.0.3` / `versionCode 9`). Remaining checks: signed production `.aab` artifact inspection (manifest, signing cert, 16 KB ELF/APK alignment) and physical Android release acceptance testing over Google Play-distributed `v1.0.3`.
 
 ---
 
