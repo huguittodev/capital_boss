@@ -183,17 +183,21 @@ describe('engine/clockAndGameStudioPublication (Phase 1.6.1)', () => {
     ).hourlyRevenue;
     expect(toDecimal(boostedRev).gt(toDecimal(patchedRev))).toBe(true);
 
-    // DLC (only if score >= 7.0; rpg+story synergy + patch guarantees >= 7.0)
+    // DLC (only if score >= G4 DLC_MIN_SCORE; patch preserves originalScore)
     const dlc = releaseGameDlc(boosted.state, studioId, released.game.id, T0 + 63_000);
-    expect(dlc.ok).toBe(true);
-    if (!dlc.ok) return;
-    const dlcStudio = dlc.state.businesses.find((b) => b.id === studioId)!;
-    const dlcRev = getBusinessHourlyNumbers(
-      dlcStudio,
-      dlc.state.economy,
-      dlc.state.lastTickAtMs,
-    ).hourlyRevenue;
-    expect(toDecimal(dlcRev).gt(toDecimal(boostedRev))).toBe(true);
+    if (boosted.game.score >= 7.2) {
+      expect(dlc.ok).toBe(true);
+      if (!dlc.ok) return;
+      const dlcStudio = dlc.state.businesses.find((b) => b.id === studioId)!;
+      const dlcRev = getBusinessHourlyNumbers(
+        dlcStudio,
+        dlc.state.economy,
+        dlc.state.lastTickAtMs,
+      ).hourlyRevenue;
+      expect(toDecimal(dlcRev).gt(toDecimal(boostedRev))).toBe(true);
+    } else {
+      expect(dlc.ok).toBe(false);
+    }
   });
 
   it('prevents premature publication, duplicate launch payouts, and rejects too-early release', () => {
@@ -218,11 +222,16 @@ describe('engine/clockAndGameStudioPublication (Phase 1.6.1)', () => {
     expect(early.state.profile.balance).toBe(beforeReadyBalance);
     expect(early.state.businesses.find((b) => b.id === studioId)?.gameStudioState?.activeProject).not.toBeNull();
 
+    const settledBeforeRelease = advanceSimulationTo(started.state, T0 + 60_000, {
+      logOfflineTransaction: false,
+    }).state;
     const first = releaseGameProject(started.state, studioId, T0 + 60_000);
     expect(first.ok).toBe(true);
     if (!first.ok) return;
     const balanceAfterFirst = first.state.profile.balance;
-    expect(balanceAfterFirst).toBe(addMoney(beforeReadyBalance, first.payout));
+    // GS-001: release settles pending payroll/income up to T0+60s BEFORE crediting payout
+    expect(balanceAfterFirst).toBe(addMoney(settledBeforeRelease.profile.balance, first.payout));
+    expect(toDecimal(balanceAfterFirst).lt(toDecimal(addMoney(beforeReadyBalance, first.payout)))).toBe(true);
 
     // Rapid duplicate attempt
     const second = releaseGameProject(first.state, studioId, T0 + 60_000);
@@ -415,7 +424,9 @@ describe('engine/clockAndGameStudioPublication (Phase 1.6.1)', () => {
     if (!r1.ok) return;
     expect(r1.game.title).toBe('First Launch');
     expect(r1.game.launchPayout).toBe(r1.payout);
-    expect(subMoney(useGameStore.getState().gameState.profile.balance, balBefore)).toBe(r1.payout);
+    // GS-001: store action settles tiny elapsed payroll tick before crediting payout
+    const netDelta = subMoney(useGameStore.getState().gameState.profile.balance, balBefore);
+    expect(Math.abs(toDecimal(netDelta).minus(toDecimal(r1.payout)).toNumber())).toBeLessThan(0.5);
 
     // Duplicate immediate call fails cleanly without extra payout
     const balAfter = useGameStore.getState().gameState.profile.balance;

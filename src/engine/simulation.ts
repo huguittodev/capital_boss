@@ -36,7 +36,7 @@ import {
   advanceGameStudioSegment,
   getNextGameStudioBoundaryMs,
   stepGameStudioAtBoundary,
-} from './sectors/gameStudio';
+} from './sectors/gameStudioLifecycle';
 import {
   getNextAirlineBoundaryMs,
   stepAirlineAtBoundary,
@@ -291,6 +291,41 @@ export function advanceSimulationTo(
   let cachedBusinessesHourlyNet = toDecimal(0);
   let businessesCacheDirty = businesses.length > 0;
   let cachedUnsteppedStockHourlyExact: InstanceType<typeof MoneyDecimal> | null = null;
+  let studioPendingStartMs: number[] | null = null;
+
+  const flushStudioSegment = (bizIndex: number, segEnd: TimestampMs): void => {
+    if (!studioPendingStartMs) return;
+    const pStart = studioPendingStartMs[bizIndex] ?? -1;
+    if (pStart < 0 || segEnd <= pStart) {
+      studioPendingStartMs[bizIndex] = -1;
+      return;
+    }
+    studioPendingStartMs[bizIndex] = -1;
+    const biz = businesses[bizIndex]!;
+    if (biz.sectorId === 'game_studio' && biz.gameStudioState && biz.gameStudioState.publishedGames.length > 0) {
+      const ecoMods = getBusinessEcosystemModifiers(
+        biz.id,
+        biz.sectorId,
+        effectiveState.ecosystemLinks,
+      );
+      const segDelta = advanceGameStudioSegment(
+        biz.gameStudioState,
+        pStart,
+        segEnd,
+        ecoMods.gameFanMult,
+      );
+      if (segDelta.studio !== biz.gameStudioState) {
+        setBusinessAt(bizIndex, {
+          ...biz,
+          gameStudioState: segDelta.studio,
+        });
+        const dEntry = ensureDigestEntry(biz.id);
+        dEntry.copies += segDelta.copiesSoldDelta;
+        dEntry.fans += segDelta.fansGainedDelta;
+        dEntry.revDec = dEntry.revDec.plus(segDelta.catalogRevenueDec);
+      }
+    }
+  };
 
   const applySegmentEarnings = (segStart: TimestampMs, segEnd: TimestampMs): void => {
     if (!hasPassiveStreams || segEnd <= segStart) {
@@ -302,26 +337,11 @@ export function advanceSimulationTo(
     for (let i = 0; i < businesses.length; i += 1) {
       const biz = businesses[i]!;
       if (biz.sectorId === 'game_studio' && biz.gameStudioState && biz.gameStudioState.publishedGames.length > 0) {
-        const ecoMods = getBusinessEcosystemModifiers(
-          biz.id,
-          biz.sectorId,
-          effectiveState.ecosystemLinks,
-        );
-        const segDelta = advanceGameStudioSegment(
-          biz.gameStudioState,
-          segStart,
-          segEnd,
-          ecoMods.gameFanMult,
-        );
-        if (segDelta.studio !== biz.gameStudioState) {
-          setBusinessAt(i, {
-            ...biz,
-            gameStudioState: segDelta.studio,
-          });
-          const dEntry = ensureDigestEntry(biz.id);
-          dEntry.copies += segDelta.copiesSoldDelta;
-          dEntry.fans += segDelta.fansGainedDelta;
-          dEntry.revDec = dEntry.revDec.plus(segDelta.catalogRevenueDec);
+        if (!studioPendingStartMs) {
+          studioPendingStartMs = new Array<number>(businesses.length).fill(-1);
+        }
+        if (studioPendingStartMs[i]! < 0) {
+          studioPendingStartMs[i] = segStart;
         }
       }
     }
@@ -502,16 +522,23 @@ export function advanceSimulationTo(
       for (let i = 0; i < businesses.length; i += 1) {
         let biz = businesses[i]!;
         if (biz.pendingUpgrade && biz.pendingUpgrade.completesAtMs <= nextBoundary) {
+          const pendingUpgrade = biz.pendingUpgrade;
+          if (biz.sectorId === 'game_studio') {
+            flushStudioSegment(i, nextBoundary);
+            biz = businesses[i]!;
+          }
           biz = resolveSectorAdapter(biz).applyUpgrade(
             { ...biz, pendingUpgrade: null },
-            biz.pendingUpgrade.costPaid,
+            pendingUpgrade.costPaid,
           );
           setBusinessAt(i, biz);
           advancedAnything = true;
           businessesCacheDirty = true;
         }
         if (biz.sectorId === 'game_studio' && biz.gameStudioState) {
-          const stStep = stepGameStudioAtBoundary(biz.gameStudioState, nextBoundary);
+          flushStudioSegment(i, nextBoundary);
+          biz = businesses[i]!;
+          const stStep = stepGameStudioAtBoundary(biz.gameStudioState!, nextBoundary);
           if (stStep.changed) {
             advancedAnything = true;
             businessesCacheDirty = true;
@@ -617,6 +644,11 @@ export function advanceSimulationTo(
 
   if (curMs < endMs) {
     applySegmentEarnings(curMs, endMs);
+  }
+  if (studioPendingStartMs) {
+    for (let i = 0; i < businesses.length; i += 1) {
+      flushStudioSegment(i, endMs);
+    }
   }
 
   const studioDigestsList: {

@@ -99,6 +99,51 @@ export type GameGenreId = 'rpg' | 'survival' | 'shooter' | 'city_builder' | 'rac
 export type GameScopeId = 'indie' | 'aa' | 'aaa' | 'mega';
 export type GameFocusId = 'gameplay' | 'graphics' | 'story';
 export type GameLifecyclePhase = 'peak' | 'maturity' | 'catalog' | 'legacy_archived';
+export type GameStudioModelVersion = 'legacy' | 'g4';
+export type GameCreativeFitTier = 'strong' | 'promising' | 'experimental';
+export type GameAudienceInterestLevel = 'fresh' | 'strong' | 'saturated';
+export type GamePlaytestChoiceId = 'polish_craft' | 'launch_teaser' | 'stay_on_schedule';
+export type GameCommercialTier =
+  | 'disappointment'
+  | 'modest'
+  | 'successful'
+  | 'major_hit'
+  | 'blockbuster';
+export type GameReviewReasonCode =
+  | 'strong_fit'
+  | 'promising_fit'
+  | 'experimental_bet'
+  | 'trend_momentum'
+  | 'trend_protected'
+  | 'playtest_polish'
+  | 'playtest_teaser'
+  | 'genre_mastery'
+  | 'market_saturation'
+  | 'sequel_hype'
+  | 'sequel_expectations'
+  | 'sequel_rushed'
+  | 'engine_craft';
+export type GamePostLaunchAdviceTier =
+  | 'good_opportunity'
+  | 'limited_potential'
+  | 'low_benefit'
+  | 'unavailable';
+
+export interface GameRecentReleaseEntry {
+  readonly genre: GameGenreId;
+  readonly focus: GameFocusId;
+  readonly scope: GameScopeId;
+  readonly releasedAtMs: TimestampMs;
+}
+
+export interface GameStudioLifetimeStats {
+  readonly totalGamesPublished: number;
+  readonly lifetimeRevenueGross: MoneyString;
+  readonly bestScore: number;
+  readonly bestGameTitle: string | null;
+  readonly topGrossTitle: string | null;
+  readonly topGrossRevenue: MoneyString;
+}
 
 export interface GameCriticReview {
   readonly id: string;
@@ -106,9 +151,11 @@ export interface GameCriticReview {
   readonly score: number;
   readonly quoteKey: string;
   readonly revealsAtMs: TimestampMs;
+  readonly facetKey?: string;
 }
 
 export interface ActiveGameDev {
+  readonly id?: string;
   readonly title: string;
   readonly genre: GameGenreId;
   readonly scope: GameScopeId;
@@ -117,6 +164,13 @@ export interface ActiveGameDev {
   readonly installmentNumber?: number;
   readonly startedAtMs: TimestampMs;
   readonly endsAtMs: TimestampMs;
+  readonly modelVersion?: GameStudioModelVersion;
+  readonly projectSeed?: number;
+  readonly budgetPaid?: MoneyString;
+  readonly committedTrendingGenre?: GameGenreId;
+  readonly playtestWindowStartMs?: TimestampMs;
+  readonly playtestChoice?: GamePlaytestChoiceId | null;
+  readonly playtestResolvedAtMs?: TimestampMs | null;
 }
 
 export interface PublishedGame {
@@ -145,6 +199,18 @@ export interface PublishedGame {
   readonly releasedAtMs: TimestampMs;
   readonly archivedAtMs: TimestampMs | null;
   readonly wasTrendingLaunch?: boolean;
+  readonly modelVersion?: GameStudioModelVersion;
+  readonly originalScore?: number;
+  readonly postPatchScoreDelta?: number;
+  readonly patchRoyaltyMultApplied?: string;
+  readonly marketingCampaignsUsed?: number;
+  readonly marketingCooldownEndsAtMs?: TimestampMs | null;
+  readonly dlcLaunchPayout?: MoneyString;
+  readonly dlcDemandMultApplied?: string;
+  readonly budgetPaid?: MoneyString;
+  readonly commercialTier?: GameCommercialTier;
+  readonly reviewReasons?: readonly GameReviewReasonCode[];
+  readonly playtestChoice?: GamePlaytestChoiceId | null;
 }
 
 export interface GameHistorySummaryRecord {
@@ -157,6 +223,10 @@ export interface GameHistorySummaryRecord {
   readonly copiesSold: number;
   readonly totalRevenueEarned: MoneyString;
   readonly franchiseName: string | null;
+  readonly launchPayout?: MoneyString;
+  readonly dlcLaunchPayout?: MoneyString;
+  readonly commercialTier?: GameCommercialTier;
+  readonly modelVersion?: GameStudioModelVersion;
 }
 
 export interface FranchiseRecord {
@@ -190,6 +260,10 @@ export interface GameStudioState {
   readonly franchises: readonly FranchiseRecord[];
   readonly lastOfflineDigest: GameStudioOfflineDigest | null;
   readonly fanbase: number;
+  readonly genreMastery?: Readonly<Partial<Record<GameGenreId, number>>>;
+  readonly recentReleases?: readonly GameRecentReleaseEntry[];
+  readonly totalProjectsStarted?: number;
+  readonly lifetimeStats?: GameStudioLifetimeStats;
 }
 
 export type SaasPlanTier = 'starter' | 'pro' | 'enterprise';

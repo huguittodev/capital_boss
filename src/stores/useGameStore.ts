@@ -44,6 +44,7 @@ import {
   buyVaultAsset as engineBuyVaultAsset,
   bindPlayGamesSaveOwner,
   buyVehicleItem as engineBuyVehicleItem,
+  chooseGamePlaytest as engineChooseGamePlaytest,
   claimAuctionListedLot as engineClaimAuctionListedLot,
   claimDailyContractReward as engineClaimDailyContractReward,
   claimDailyStreakBonus as engineClaimDailyStreakBonus,
@@ -177,6 +178,7 @@ import {
   type FashionPositioningId,
   type GameFocusId,
   type GameGenreId,
+  type GamePlaytestChoiceId,
   type GameScopeId,
   type GameState,
   type HoldingFocusId,
@@ -240,6 +242,7 @@ export type GameReleaseActionResult =
       readonly payout: MoneyString;
       readonly fansGained: number;
       readonly franchiseCreated: boolean;
+      readonly isNewBestScore: boolean;
     }
   | {
       readonly ok: false;
@@ -335,6 +338,7 @@ interface GameStoreState {
     focus: GameFocusId,
     franchiseId?: string | null,
   ) => boolean;
+  chooseGamePlaytest: (businessId: string, choice: GamePlaytestChoiceId) => boolean;
   releaseGameProject: (businessId: string) => boolean;
   releaseGameProjectDetailed: (businessId: string) => GameReleaseActionResult;
   patchPublishedGame: (businessId: string, gameId: string) => boolean;
@@ -1362,7 +1366,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       ),
 
     fireGameStudioStaff: (businessId, role) =>
-      commitEngineAction(engineFireGameStudioStaff(get().gameState, businessId, role), null),
+      commitEngineAction(
+        engineFireGameStudioStaff(get().gameState, businessId, role, sessionClock.nowMs()),
+        null,
+      ),
 
     startGameProject: (businessId, title, genre, scope, focus, franchiseId) =>
       commitEngineAction(
@@ -1380,9 +1387,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         { metric: 'sector_projects_launched', metricDelta: 1, counter: 'projectsCompletedOrLaunched', counterDelta: 1 },
       ),
 
+    chooseGamePlaytest: (businessId, choice) =>
+      commitEngineAction(
+        engineChooseGamePlaytest(get().gameState, businessId, choice, sessionClock.nowMs()),
+        'project_completed',
+      ),
+
     releaseGameProjectDetailed: (businessId) => {
-      const res = engineReleaseGameProject(get().gameState, businessId, sessionClock.nowMs());
+      const prevState = get().gameState;
+      const prevBestScore =
+        prevState.businesses.find((b) => b.id === businessId)?.gameStudioState?.lifetimeStats
+          ?.bestScore ?? 0;
+      const res = engineReleaseGameProject(prevState, businessId, sessionClock.nowMs());
       const isExcellent = res.ok && res.game.score >= GAME_STUDIO_EXCELLENT_SCORE;
+      const isNewBestScore = res.ok && res.game.score > prevBestScore && prevBestScore > 0;
       const ok = commitEngineAction(res, 'product_launch', {
         metric: 'sector_projects_launched',
         metricDelta: 1,
@@ -1403,6 +1421,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         payout: res.payout,
         fansGained: res.fansGained,
         franchiseCreated: res.franchiseCreated,
+        isNewBestScore,
       };
     },
 

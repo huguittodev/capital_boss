@@ -10,6 +10,7 @@ import { GLOBAL_AIRLINE_CONFIG, createZeroFleetCounts } from '@/config/globalAir
 import { NEOBANK_CONFIG } from '@/config/neobank';
 import {
   GAME_STUDIO_CONFIG,
+  GAME_STUDIO_G4_CONFIG,
   SAAS_STARTUP_CONFIG,
   isSupportedBusinessSectorId,
 } from '@/config/businesses';
@@ -47,7 +48,7 @@ import {
   createInitialEmpireProgression,
   getDefaultPreV7PreservedSlots,
 } from './progression';
-import { evaluateGameRoyaltyAt, toGameHistorySummary } from './sectors/gameStudio';
+import { evaluateGameRoyaltyAt, toGameHistorySummary } from './sectors/gameStudioLifecycle';
 import { createInitialMergerOpsState } from './sectors/holdings';
 import { createInitialSaasExecutivesState } from './sectors/saas';
 import { getNetWorth, getTapReward } from './selectors';
@@ -69,6 +70,7 @@ import {
   type EstateId,
   type FashionHouseState,
   type FinancialPortfolioStats,
+  type GameGenreId,
   type GameState,
   type GameStudioState,
   type GlobalAirlineState,
@@ -301,6 +303,11 @@ function normalizePublishedGame(
       ? rawGame.releasedAtMs
       : safeNowMs;
 
+  const modelVersion =
+    rawGame.modelVersion === 'g4' || rawGame.modelVersion === 'legacy'
+      ? rawGame.modelVersion
+      : 'legacy';
+
   const draft: PublishedGame = {
     id: rawGame.id,
     title: rawGame.title,
@@ -347,6 +354,13 @@ function normalizePublishedGame(
     ...(isFiniteDecimalString(rawGame.launchPayout)
       ? { launchPayout: rawGame.launchPayout }
       : {}),
+    ...(isFiniteDecimalString(rawGame.dlcLaunchPayout)
+      ? { dlcLaunchPayout: rawGame.dlcLaunchPayout }
+      : {}),
+    ...(isFiniteDecimalString(rawGame.dlcDemandMultApplied)
+      ? { dlcDemandMultApplied: rawGame.dlcDemandMultApplied }
+      : {}),
+    ...(isFiniteDecimalString(rawGame.budgetPaid) ? { budgetPaid: rawGame.budgetPaid } : {}),
     revenueCarry: isFiniteDecimalString(rawGame.revenueCarry) ? rawGame.revenueCarry : '0',
     salesCurveHistory:
       Array.isArray(rawGame.salesCurveHistory) && rawGame.salesCurveHistory.length > 0
@@ -357,6 +371,40 @@ function normalizePublishedGame(
       typeof rawGame.archivedAtMs === 'number' && Number.isFinite(rawGame.archivedAtMs)
         ? rawGame.archivedAtMs
         : null,
+    ...(typeof rawGame.wasTrendingLaunch === 'boolean'
+      ? { wasTrendingLaunch: rawGame.wasTrendingLaunch }
+      : {}),
+    modelVersion,
+    ...(typeof rawGame.originalScore === 'number' && Number.isFinite(rawGame.originalScore)
+      ? { originalScore: rawGame.originalScore }
+      : {}),
+    ...(typeof rawGame.postPatchScoreDelta === 'number' &&
+    Number.isFinite(rawGame.postPatchScoreDelta)
+      ? { postPatchScoreDelta: rawGame.postPatchScoreDelta }
+      : {}),
+    ...(isFiniteDecimalString(rawGame.patchRoyaltyMultApplied)
+      ? { patchRoyaltyMultApplied: rawGame.patchRoyaltyMultApplied }
+      : {}),
+    ...(typeof rawGame.marketingCampaignsUsed === 'number' &&
+    Number.isFinite(rawGame.marketingCampaignsUsed) &&
+    rawGame.marketingCampaignsUsed >= 0
+      ? { marketingCampaignsUsed: Math.floor(rawGame.marketingCampaignsUsed) }
+      : {}),
+    ...(typeof rawGame.marketingCooldownEndsAtMs === 'number' &&
+    Number.isFinite(rawGame.marketingCooldownEndsAtMs)
+      ? { marketingCooldownEndsAtMs: rawGame.marketingCooldownEndsAtMs }
+      : rawGame.marketingCooldownEndsAtMs === null
+        ? { marketingCooldownEndsAtMs: null }
+        : {}),
+    ...(typeof rawGame.commercialTier === 'string'
+      ? { commercialTier: rawGame.commercialTier }
+      : {}),
+    ...(Array.isArray(rawGame.reviewReasons) ? { reviewReasons: rawGame.reviewReasons } : {}),
+    ...(rawGame.playtestChoice === 'polish_craft' ||
+    rawGame.playtestChoice === 'launch_teaser' ||
+    rawGame.playtestChoice === 'stay_on_schedule'
+      ? { playtestChoice: rawGame.playtestChoice }
+      : {}),
   };
 
   if (rawGame.lifecyclePhase !== undefined) {
@@ -370,6 +418,64 @@ function normalizePublishedGame(
     hourlyRoyalty: currentRate,
     lifecyclePhase: evaluated.phase,
     archivedAtMs: evaluated.isRetired ? safeNowMs : null,
+  };
+}
+
+function normalizeActiveGameProject(rawActive: unknown): GameStudioState['activeProject'] {
+  if (!rawActive || typeof rawActive !== 'object') return null;
+  const p = rawActive as Partial<NonNullable<GameStudioState['activeProject']>>;
+  if (
+    typeof p.title !== 'string' ||
+    typeof p.startedAtMs !== 'number' ||
+    !Number.isFinite(p.startedAtMs) ||
+    typeof p.endsAtMs !== 'number' ||
+    !Number.isFinite(p.endsAtMs)
+  ) {
+    return null;
+  }
+  const modelVersion =
+    p.modelVersion === 'g4' || p.modelVersion === 'legacy' ? p.modelVersion : 'legacy';
+  return {
+    ...(typeof p.id === 'string' ? { id: p.id } : {}),
+    title: p.title,
+    genre: p.genre ?? 'rpg',
+    scope: p.scope ?? 'indie',
+    focus: p.focus ?? 'gameplay',
+    ...(typeof p.franchiseId === 'string'
+      ? { franchiseId: p.franchiseId }
+      : p.franchiseId === null
+        ? { franchiseId: null }
+        : {}),
+    ...(typeof p.installmentNumber === 'number' &&
+    Number.isFinite(p.installmentNumber) &&
+    p.installmentNumber >= 1
+      ? { installmentNumber: Math.floor(p.installmentNumber) }
+      : {}),
+    startedAtMs: p.startedAtMs,
+    endsAtMs: p.endsAtMs,
+    modelVersion,
+    ...(typeof p.projectSeed === 'number' && Number.isFinite(p.projectSeed)
+      ? { projectSeed: p.projectSeed >>> 0 }
+      : {}),
+    ...(isFiniteDecimalString(p.budgetPaid) ? { budgetPaid: p.budgetPaid } : {}),
+    ...(typeof p.committedTrendingGenre === 'string'
+      ? { committedTrendingGenre: p.committedTrendingGenre }
+      : {}),
+    ...(typeof p.playtestWindowStartMs === 'number' && Number.isFinite(p.playtestWindowStartMs)
+      ? { playtestWindowStartMs: p.playtestWindowStartMs }
+      : {}),
+    ...(p.playtestChoice === 'polish_craft' ||
+    p.playtestChoice === 'launch_teaser' ||
+    p.playtestChoice === 'stay_on_schedule'
+      ? { playtestChoice: p.playtestChoice }
+      : p.playtestChoice === null
+        ? { playtestChoice: null }
+        : {}),
+    ...(typeof p.playtestResolvedAtMs === 'number' && Number.isFinite(p.playtestResolvedAtMs)
+      ? { playtestResolvedAtMs: p.playtestResolvedAtMs }
+      : p.playtestResolvedAtMs === null
+        ? { playtestResolvedAtMs: null }
+        : {}),
   };
 }
 
@@ -402,8 +508,34 @@ function migrateGameStudioState(
   );
 
   const compactHistory = Array.isArray(rawStudio.compactHistory)
-    ? rawStudio.compactHistory
-    : [...activeGames, ...archivedGames].map(toGameHistorySummary);
+    ? rawStudio.compactHistory.slice(0, GAME_STUDIO_G4_CONFIG.MAX_COMPACT_HISTORY)
+    : [...activeGames, ...archivedGames]
+        .map(toGameHistorySummary)
+        .slice(0, GAME_STUDIO_G4_CONFIG.MAX_COMPACT_HISTORY);
+
+  const recentReleases = Array.isArray(rawStudio.recentReleases)
+    ? rawStudio.recentReleases
+        .filter(
+          (r) =>
+            r &&
+            typeof r.genre === 'string' &&
+            typeof r.focus === 'string' &&
+            typeof r.scope === 'string' &&
+            typeof r.releasedAtMs === 'number' &&
+            Number.isFinite(r.releasedAtMs),
+        )
+        .slice(0, GAME_STUDIO_G4_CONFIG.MAX_RECENT_RELEASES)
+    : [];
+
+  const genreMastery: Partial<Record<GameGenreId, number>> = {};
+  if (rawStudio.genreMastery && typeof rawStudio.genreMastery === 'object') {
+    for (const g of GAME_STUDIO_CONFIG.GENRES) {
+      const val = rawStudio.genreMastery[g];
+      if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
+        genreMastery[g] = Math.floor(val);
+      }
+    }
+  }
 
   return {
     developers:
@@ -418,7 +550,7 @@ function migrateGameStudioState(
       typeof rawStudio.engineLevel === 'number' && Number.isFinite(rawStudio.engineLevel)
         ? Math.max(1, Math.floor(rawStudio.engineLevel))
         : 1,
-    activeProject: rawStudio.activeProject ?? null,
+    activeProject: normalizeActiveGameProject(rawStudio.activeProject),
     publishedGames: activeGames,
     archivedGames,
     compactHistory,
@@ -428,6 +560,41 @@ function migrateGameStudioState(
       typeof rawStudio.fanbase === 'number' && Number.isFinite(rawStudio.fanbase)
         ? Math.max(0, Math.floor(rawStudio.fanbase))
         : 500,
+    genreMastery,
+    recentReleases,
+    ...(typeof rawStudio.totalProjectsStarted === 'number' &&
+    Number.isFinite(rawStudio.totalProjectsStarted) &&
+    rawStudio.totalProjectsStarted >= 0
+      ? { totalProjectsStarted: Math.floor(rawStudio.totalProjectsStarted) }
+      : {}),
+    ...(rawStudio.lifetimeStats &&
+    typeof rawStudio.lifetimeStats === 'object' &&
+    typeof rawStudio.lifetimeStats.totalGamesPublished === 'number' &&
+    Number.isFinite(rawStudio.lifetimeStats.totalGamesPublished) &&
+    isFiniteDecimalString(rawStudio.lifetimeStats.lifetimeRevenueGross)
+      ? {
+          lifetimeStats: {
+            totalGamesPublished: Math.max(0, Math.floor(rawStudio.lifetimeStats.totalGamesPublished)),
+            lifetimeRevenueGross: rawStudio.lifetimeStats.lifetimeRevenueGross,
+            bestScore:
+              typeof rawStudio.lifetimeStats.bestScore === 'number' &&
+              Number.isFinite(rawStudio.lifetimeStats.bestScore)
+                ? rawStudio.lifetimeStats.bestScore
+                : 0,
+            bestGameTitle:
+              typeof rawStudio.lifetimeStats.bestGameTitle === 'string'
+                ? rawStudio.lifetimeStats.bestGameTitle
+                : null,
+            topGrossTitle:
+              typeof rawStudio.lifetimeStats.topGrossTitle === 'string'
+                ? rawStudio.lifetimeStats.topGrossTitle
+                : null,
+            topGrossRevenue: isFiniteDecimalString(rawStudio.lifetimeStats.topGrossRevenue)
+              ? rawStudio.lifetimeStats.topGrossRevenue
+              : ZERO_MONEY,
+          },
+        }
+      : {}),
   };
 }
 

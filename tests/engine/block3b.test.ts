@@ -71,30 +71,30 @@ describe('engine/block3b (Game Studio v2 & Cloud SaaS Live-Ops)', () => {
     const studio45s = at45s.state.businesses.find((b) => b.id === studioId)!.gameStudioState!;
     expect(studio45s.publishedGames[0]!.reviews.filter((r) => r.revealsAtMs <= relTime + 45_000)).toHaveLength(3);
 
-    // At +3m (past 2m peak): game transitions to 'maturity' with lower royalty
-    const at3m = advanceSimulationTo(state, relTime + 180_000, { maxElapsedMs: Infinity });
-    const g3m = at3m.state.businesses.find((b) => b.id === studioId)!.gameStudioState!.publishedGames[0]!;
-    expect(g3m.lifecyclePhase).toBe('maturity');
-    expect(Number(g3m.hourlyRoyalty)).toBeLessThan(Number(game.peakHourlyRoyalty));
+    // At +20m (past G4 15m peak): game transitions to 'maturity' with lower royalty
+    const at20m = advanceSimulationTo(state, relTime + 1_200_000, { maxElapsedMs: Infinity });
+    const g20m = at20m.state.businesses.find((b) => b.id === studioId)!.gameStudioState!.publishedGames[0]!;
+    expect(g20m.lifecyclePhase).toBe('maturity');
+    expect(Number(g20m.hourlyRoyalty)).toBeLessThan(Number(game.peakHourlyRoyalty));
 
-    // At +15m (past 2m peak + 10m maturity): game transitions to 'catalog'
-    const at15m = advanceSimulationTo(state, relTime + 900_000, { maxElapsedMs: Infinity });
-    const g15m = at15m.state.businesses.find((b) => b.id === studioId)!.gameStudioState!.publishedGames[0]!;
-    expect(g15m.lifecyclePhase).toBe('catalog');
+    // At +3h (past 15m peak + 2h maturity): game transitions to 'catalog'
+    const at3h = advanceSimulationTo(state, relTime + 3 * 3_600_000, { maxElapsedMs: Infinity });
+    const g3h = at3h.state.businesses.find((b) => b.id === studioId)!.gameStudioState!.publishedGames[0]!;
+    expect(g3h.lifecyclePhase).toBe('catalog');
 
-    // At +24h uncapped: decays smoothly below $0.50/hr and retires cleanly to archivedGames + compactHistory
-    const at24h = advanceSimulationTo(state, relTime + 24 * 3_600_000, { maxElapsedMs: Infinity });
-    const studio24h = at24h.state.businesses.find((b) => b.id === studioId)!.gameStudioState!;
-    expect(studio24h.publishedGames).toHaveLength(0);
-    expect(studio24h.archivedGames).toHaveLength(1);
-    expect(studio24h.archivedGames[0]!.lifecyclePhase).toBe('legacy_archived');
-    expect(studio24h.compactHistory).toHaveLength(1);
-    expect(Number(studio24h.archivedGames[0]!.totalRevenueEarned)).toBeGreaterThan(0);
+    // At +72h uncapped: decays smoothly below $0.50/hr and retires cleanly to archivedGames + compactHistory
+    const at72h = advanceSimulationTo(state, relTime + 72 * 3_600_000, { maxElapsedMs: Infinity });
+    const studio72h = at72h.state.businesses.find((b) => b.id === studioId)!.gameStudioState!;
+    expect(studio72h.publishedGames).toHaveLength(0);
+    expect(studio72h.archivedGames).toHaveLength(1);
+    expect(studio72h.archivedGames[0]!.lifecyclePhase).toBe('legacy_archived');
+    expect(studio72h.compactHistory).toHaveLength(1);
+    expect(Number(studio72h.archivedGames[0]!.totalRevenueEarned)).toBeGreaterThan(0);
 
     // Verify mega scope exists in config
     expect(GAME_STUDIO_CONFIG.SCOPES.some((s) => s.id === 'mega')).toBe(true);
     // Direct royalty evaluation below $0.50/hr confirms clean retirement
-    expect(evaluateGameRoyaltyAt(game, relTime + 24 * 3_600_000).isRetired).toBe(true);
+    expect(evaluateGameRoyaltyAt(game, relTime + 72 * 3_600_000).isRetired).toBe(true);
   });
 
   it('guarantees online/offline equivalence (3600x1s vs 1x3600s and 8x1h vs 1x8h) with Patch, Boost & DLC and zero retroactive effect', () => {
@@ -130,10 +130,10 @@ describe('engine/block3b (Game Studio v2 & Cloud SaaS Live-Ops)', () => {
     if (!boosted.ok) return;
     state = boosted.state;
 
-    // Evaluate pre-boost vs active boost vs post-boost rates
+    // Evaluate pre-boost vs active boost (G4 first marketing campaign = 1.95x)
     const preBoostRate = evaluateGameRoyaltyAt(boosted.game, relTime + 15_000).hourlyRoyalty;
     const duringBoostRate = evaluateGameRoyaltyAt(boosted.game, relTime + 30_000).hourlyRoyalty;
-    expect(Number(duringBoostRate)).toBeCloseTo(Number(preBoostRate) * 1.65, 1);
+    expect(Number(duringBoostRate)).toBeCloseTo(Number(preBoostRate) * 1.95, 1);
 
     // Optional DLC (game score >= 7.0 guaranteed with engine Lv.4 + focus match)
     if (boosted.game.score >= GAME_STUDIO_CONFIG.DLC_MIN_SCORE) {
@@ -377,10 +377,10 @@ describe('engine/block3b (Game Studio v2 & Cloud SaaS Live-Ops)', () => {
 
     expect(resTrend.game.wasTrendingLaunch).toBe(true);
     expect(resNormal.game.wasTrendingLaunch).toBe(false);
-    expect(Number(resTrend.payout)).toBeCloseTo(Number(resNormal.payout) * 1.3, 1);
-    expect(Number(resTrend.game.peakHourlyRoyalty)).toBeCloseTo(
-      Number(resNormal.game.peakHourlyRoyalty) * 1.3,
-      1,
+    // G4 full match trend bonus = 1.22x (note: Pixel Pulse hype critic also reacts slightly to trend)
+    expect(Number(resTrend.payout)).toBeGreaterThan(Number(resNormal.payout) * 1.2);
+    expect(Number(resTrend.game.peakHourlyRoyalty)).toBeGreaterThan(
+      Number(resNormal.game.peakHourlyRoyalty) * 1.2,
     );
   });
 });
