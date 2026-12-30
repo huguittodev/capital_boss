@@ -7,6 +7,7 @@ import {
   recordAuthDiagnostic,
   startAuthDiagnosticFlow,
   type AuthDiagnosticEntry,
+  type AuthDiagnosticMetadata,
 } from '@/services/multiplayer/auth/authDiagnostics';
 import {
   createNativeGoogleAuthProvider,
@@ -261,10 +262,12 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
     config: ResolvedMultiplayerConfig,
     stage: Parameters<typeof recordAuthDiagnostic>[0],
     errorCode?: MultiplayerError['code'],
+    meta?: AuthDiagnosticMetadata,
   ) {
     const entry = recordAuthDiagnostic(stage, {
       enabled: config.appEnv === 'development',
       errorCode,
+      meta,
     });
     if (entry) {
       set({ lastAuthDiag: entry });
@@ -389,7 +392,10 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         if (!isResponseGenerationCurrent(get().session, gen)) return;
         if (error) {
           const mapped = mapSupabaseAuthError(error);
-          diag(config, 'AUTH_STAGE_FAILED', mapped.code);
+          diag(config, 'AUTH_STAGE_FAILED', mapped.code, {
+            operation: 'getSession',
+            exceptionCategory: mapped.code,
+          });
           set({
             session: reduceMultiplayerSession(get().session, { type: 'RESTORE_EMPTY' }),
             authUiPhase: 'signed_out',
@@ -407,7 +413,7 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
           });
           return;
         }
-        diag(config, 'SESSION_RESTORED');
+        diag(config, 'SESSION_RESTORED', undefined, { operation: 'getSession' });
         const nextSession = reduceMultiplayerSession(get().session, {
           type: 'AUTHENTICATED',
           userId: data.session.user.id,
@@ -417,7 +423,10 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       } catch (err) {
         if (!isResponseGenerationCurrent(get().session, gen)) return;
         const mapped = mapSupabaseAuthError(err);
-        diag(config, 'AUTH_STAGE_FAILED', mapped.code);
+        diag(config, 'AUTH_STAGE_FAILED', mapped.code, {
+          operation: 'getSession',
+          exceptionCategory: mapped.code,
+        });
         const offline = mapped.code === 'network_unavailable' || mapped.code === 'timeout';
         set({
           session: reduceMultiplayerSession(get().session, {
@@ -532,7 +541,11 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         ensureAuthListener(client);
 
         set({ authUiPhase: 'authenticating_with_server', isBusy: true, error: null });
-        diag(config, 'SUPABASE_AUTH_STARTED');
+        diag(config, 'SUPABASE_AUTH_STARTED', undefined, {
+          operation: 'signInWithIdToken',
+          method: 'POST',
+          path: '/auth/v1/token',
+        });
 
         const { data, error } = await withAuthTimeout(
           client.auth.signInWithIdToken({
@@ -548,7 +561,12 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
           const mapped = error
             ? mapSupabaseAuthError(error)
             : { code: 'invalid_credentials' as const, retryable: false };
-          diag(config, 'AUTH_STAGE_FAILED', mapped.code);
+          diag(config, 'AUTH_STAGE_FAILED', mapped.code, {
+            operation: 'signInWithIdToken',
+            method: 'POST',
+            path: '/auth/v1/token',
+            exceptionCategory: mapped.code,
+          });
           const isNet = mapped.code === 'network_unavailable' || mapped.code === 'timeout';
           set({
             session: reduceMultiplayerSession(get().session, {
@@ -563,9 +581,15 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
           return;
         }
 
-        diag(config, 'SUPABASE_AUTH_SUCCEEDED');
+        diag(config, 'SUPABASE_AUTH_SUCCEEDED', undefined, {
+          operation: 'signInWithIdToken',
+          method: 'POST',
+          path: '/auth/v1/token',
+        });
         // Reaching this line means supabase-js completed `_saveSession()` without throwing.
-        diag(config, 'SESSION_STORAGE_SUCCEEDED');
+        diag(config, 'SESSION_STORAGE_SUCCEEDED', undefined, {
+          operation: 'secureSessionStorage.setItem',
+        });
 
         const authed = reduceMultiplayerSession(get().session, {
           type: 'AUTHENTICATED',
@@ -583,7 +607,12 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       } catch (err) {
         if (!isResponseGenerationCurrent(get().session, gen)) return;
         const mapped = mapSupabaseAuthError(err);
-        diag(config, 'AUTH_STAGE_FAILED', mapped.code);
+        diag(config, 'AUTH_STAGE_FAILED', mapped.code, {
+          operation: 'signInWithIdToken',
+          method: 'POST',
+          path: '/auth/v1/token',
+          exceptionCategory: mapped.code,
+        });
         const isNet = mapped.code === 'network_unavailable' || mapped.code === 'timeout';
         set({
           session: reduceMultiplayerSession(get().session, {
@@ -648,13 +677,23 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       if (!ctx) return;
       const config = resolveMultiplayerConfig();
       set({ authUiPhase: 'loading_profile', isBusy: true, error: null });
-      diag(config, 'PROFILE_FETCH_STARTED');
+      diag(config, 'PROFILE_FETCH_STARTED', undefined, {
+        operation: 'getOwnProfile',
+        method: 'GET',
+        path: '/rest/v1/profiles',
+      });
       const profileRes = await ctx.api.getOwnProfile(ctx.userId);
       if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
       if (!profileRes.ok) {
         const offline =
           profileRes.error.code === 'network_unavailable' || profileRes.error.code === 'timeout';
-        diag(config, 'AUTH_STAGE_FAILED', profileRes.error.code);
+        diag(config, 'AUTH_STAGE_FAILED', profileRes.error.code, {
+          operation: 'getOwnProfile',
+          method: 'GET',
+          path: '/rest/v1/profiles',
+          httpStatus: profileRes.error.httpStatus,
+          exceptionCategory: profileRes.error.code,
+        });
         set({
           authUiPhase: offline ? 'network_unavailable' : 'recoverable_error',
           connectionStatus: offline ? 'offline' : 'backend_unavailable',
@@ -664,7 +703,11 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         return;
       }
       if (!profileRes.data) {
-        diag(config, 'PROFILE_SETUP_REQUIRED');
+        diag(config, 'PROFILE_SETUP_REQUIRED', undefined, {
+          operation: 'getOwnProfile',
+          method: 'GET',
+          path: '/rest/v1/profiles',
+        });
         set({
           ...clearedDomainData(),
           authUiPhase: 'profile_setup_required',
@@ -694,6 +737,13 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       if (!walletRes.ok) {
         const offline =
           walletRes.error.code === 'network_unavailable' || walletRes.error.code === 'timeout';
+        diag(config, 'AUTH_STAGE_FAILED', walletRes.error.code, {
+          operation: 'getOwnWallet',
+          method: 'POST',
+          path: '/rest/v1/rpc/rpc_get_my_wallet',
+          httpStatus: walletRes.error.httpStatus,
+          exceptionCategory: walletRes.error.code,
+        });
         set({
           profile: profileRes.data,
           authUiPhase: offline ? 'network_unavailable' : 'recoverable_error',

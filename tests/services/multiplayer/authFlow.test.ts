@@ -407,6 +407,36 @@ describe('Phase 2.3.1.3 multiplayer auth recovery, session persistence & onboard
     expect(st.error?.code).toBe('network_unavailable');
   });
 
+  it('records sanitized operation, method, path, and HTTP status on profile permission denial (42501/403)', async () => {
+    setMultiplayerApiForTests(
+      makeMockApi({
+        async getOwnProfile() {
+          return {
+            ok: false,
+            error: { code: 'forbidden', retryable: false, httpStatus: 403 },
+          };
+        },
+      }),
+    );
+    useMultiplayerStore.setState({
+      session: { status: 'signed_in', sessionGeneration: 1, userId: 'private-uid-never-logged', errorCode: null },
+    });
+
+    await useMultiplayerStore.getState().refreshAccount();
+    const st = useMultiplayerStore.getState();
+    expect(st.authUiPhase).toBe('recoverable_error');
+    expect(st.error?.code).toBe('forbidden');
+    expect(st.lastAuthDiag).toMatchObject({
+      stage: 'AUTH_STAGE_FAILED',
+      operation: 'getOwnProfile',
+      method: 'GET',
+      path: '/rest/v1/profiles',
+      httpStatus: 403,
+      errorCode: 'forbidden',
+    });
+    expect(JSON.stringify(getAuthDiagnosticHistory())).not.toContain('private-uid-never-logged');
+  });
+
   it('clears session and profile cleanly on signOut and allows re-signing in', async () => {
     const { client } = makeMockSupabaseClient();
     setMultiplayerSupabaseClientForTests(client);

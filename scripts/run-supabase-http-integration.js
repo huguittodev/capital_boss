@@ -175,6 +175,8 @@ async function main() {
     await checkBlocked('auth_direct_update_economy', userA.client.from('company_economy_state').update({ cumulative_operating_profit: 999999 }).neq('sim_version', 0));
     await checkBlocked('auth_direct_insert_contracts', userA.client.from('company_contracts').insert({ company_id: uuid(), template_code: 'hack', archetype: 'order_fulfillment', config_version: 2, reward_amount: '999.00', xp_reward: 1, duration_hours: 1 }));
     await checkBlocked('auth_direct_insert_proposals', userA.client.from('company_proposals').insert({ company_id: uuid(), proposer_id: userA.userId, proposal_type: 'dividend_distribution', required_bps: 1, required_voters: 1, expires_at: new Date(Date.now() + 86400000).toISOString() }));
+    await checkBlocked('auth_direct_select_profile_deleted_at', userA.client.from('profiles').select('deleted_at').eq('id', userA.userId).maybeSingle());
+    await checkBlocked('auth_direct_update_profiles', userA.client.from('profiles').update({ display_name: 'Hack' }).eq('id', userA.userId));
 
     // 3. Full RPC Compatibility Matrix via real PostgREST HTTP
     const rpcPassed = [];
@@ -191,7 +193,18 @@ async function main() {
     const hD = `hd_${Date.now().toString().slice(-6)}`;
     const hR = `hr_${Date.now().toString().slice(-6)}`;
 
+    // Phase 2.3.1.4 regression: exact client getOwnProfile query BEFORE provisioning MUST return HTTP 200 + null (never 403/42501)
+    const PROFILE_SELECT = 'id, handle, display_name, avatar_id, preferred_lang, play_style, preferred_desk, lifecycle_status, moderation_status';
+    const preProfile = await userA.client.from('profiles').select(PROFILE_SELECT).eq('id', userA.userId).maybeSingle();
+    assert(!preProfile.error && preProfile.status === 200 && preProfile.data === null,
+      `getOwnProfile before provisioning failed: status=${preProfile.status} err=${preProfile.error?.message} code=${preProfile.error?.code}`);
+
     await callRpc('rpc_provision_profile_A', userA.client, 'rpc_provision_profile', { p_handle: hA, p_display_name: 'Alice HTTP', p_preferred_lang: 'en' });
+
+    // Exact client getOwnProfile query AFTER provisioning MUST return full profile including play_style & preferred_desk
+    const postProfile = await userA.client.from('profiles').select(PROFILE_SELECT).eq('id', userA.userId).maybeSingle();
+    assert(!postProfile.error && postProfile.status === 200 && postProfile.data?.play_style === 'balanced' && postProfile.data?.preferred_desk === 'any',
+      `getOwnProfile after provisioning failed: status=${postProfile.status} err=${postProfile.error?.message} data=${JSON.stringify(postProfile.data)}`);
     await callRpc('rpc_provision_profile_B', userB.client, 'rpc_provision_profile', { p_handle: hB, p_display_name: 'Bob HTTP', p_preferred_lang: 'es' });
     await callRpc('rpc_provision_profile_C', userC.client, 'rpc_provision_profile', { p_handle: hC, p_display_name: 'Carol HTTP', p_preferred_lang: 'en' });
     await callRpc('rpc_provision_profile_D', userD.client, 'rpc_provision_profile', { p_handle: hD, p_display_name: 'Dan HTTP', p_preferred_lang: 'es' });

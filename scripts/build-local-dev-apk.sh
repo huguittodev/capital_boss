@@ -113,7 +113,7 @@ cd "$REPO_ROOT/android"
 T1=$(date +%s)
 DURATION=$((T1 - T0))
 
-APK_FILENAME="${APK_FILENAME:-capital-boss-dev-multiplayer-2.3.1.3.apk}"
+APK_FILENAME="${APK_FILENAME:-capital-boss-dev-multiplayer-2.3.1.4.apk}"
 APK_SRC="$REPO_ROOT/android/app/build/outputs/apk/release/app-release.apk"
 APK_DST="$OUT_DIR/${APK_FILENAME}"
 if [ ! -f "$APK_SRC" ]; then

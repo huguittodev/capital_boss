@@ -519,6 +519,7 @@ export interface ExecutiveActionResult {
 export interface MultiplayerError {
   readonly code: MultiplayerErrorCode;
   readonly retryable: boolean;
+  readonly httpStatus?: number;
 }
 
 export type MultiplayerResult<T> =

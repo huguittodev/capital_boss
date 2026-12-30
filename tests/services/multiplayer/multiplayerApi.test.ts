@@ -65,6 +65,11 @@ describe('Phase 2.2 multiplayer contracts, validation & error taxonomy', () => {
     expect(mapRpcError({ message: 'stale_offer' })).toEqual({ code: 'stale_offer', retryable: false });
     expect(mapRpcError({ message: 'company_full' })).toEqual({ code: 'company_full', retryable: false });
     expect(mapRpcError({ message: 'invite_code_expired' })).toEqual({ code: 'invite_code_expired', retryable: false });
+    expect(mapRpcError({ code: '42501', message: 'permission denied for table profiles' }, 403)).toEqual({
+      code: 'forbidden',
+      retryable: false,
+      httpStatus: 403,
+    });
     expect(mapRpcError({ message: 'postgres fatal syntax secret' })).toEqual({ code: 'backend_unavailable', retryable: true });
   });
 });

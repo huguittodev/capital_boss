@@ -123,10 +123,12 @@ export function MultiplayerFoundationView() {
 
   const renderDevDiagNote = () => {
     if (!showDevDiag || !lastAuthDiag) return null;
-    const parts = [lastAuthDiag.stage, `${lastAuthDiag.elapsedMs}ms`];
-    if (lastAuthDiag.errorCode) {
-      parts.push(lastAuthDiag.errorCode);
-    }
+    const parts: string[] = [lastAuthDiag.stage];
+    if (lastAuthDiag.operation) parts.push(lastAuthDiag.operation);
+    if (lastAuthDiag.method && lastAuthDiag.path) parts.push(`${lastAuthDiag.method} ${lastAuthDiag.path}`);
+    if (lastAuthDiag.httpStatus) parts.push(`HTTP ${lastAuthDiag.httpStatus}`);
+    parts.push(`${lastAuthDiag.elapsedMs}ms`);
+    if (lastAuthDiag.errorCode) parts.push(lastAuthDiag.errorCode);
     return <Text style={coopStyles.label}>{t('multiplayer.devDiagnostic', { info: parts.join(' · ') })}</Text>;
   };
 
