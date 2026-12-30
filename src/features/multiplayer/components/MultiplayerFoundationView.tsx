@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { resolveMultiplayerConfig } from '@/config/multiplayer';
+import type { MultiplayerAvatarId } from '@/services/multiplayer/contracts/types';
 import {
   formatOwnershipPercent,
   validateDisplayNameInput,
@@ -20,11 +21,23 @@ import { coopStyles } from './coopStyles';
 
 type CoopTab = 'home' | 'friends' | 'match';
 
+const AVATAR_OPTIONS: readonly MultiplayerAvatarId[] = [
+  'default_01',
+  'founder_01',
+  'founder_02',
+  'strategist_01',
+  'ops_01',
+  'finance_01',
+  'marketing_01',
+  'builder_01',
+];
+
 /**
- * Obsidian cooperative hub screen (Phase 2.1.1 + Phase 2.2).
+ * Obsidian cooperative hub screen (Phase 2.1.1 – Phase 2.3.1.3).
  * - Never renders when `resolveMultiplayerConfig().enabled === false`.
  * - Zero fake companies or simulated authoritative balances.
- * - Keeps error keys aligned with snake_case entries in `en.json` / `es.json` (fixes FINDING-08).
+ * - Explicit authentication state screens with immediate loading indicators,
+ *   graceful cancellation notice, localized retry actions, and welcome onboarding.
  */
 export function MultiplayerFoundationView() {
   const { t, i18n } = useTranslation();
@@ -32,6 +45,9 @@ export function MultiplayerFoundationView() {
   const config = useMemo(() => resolveMultiplayerConfig(), []);
 
   const session = useMultiplayerStore((s) => s.session);
+  const authUiPhase = useMultiplayerStore((s) => s.authUiPhase);
+  const authNotice = useMultiplayerStore((s) => s.authNotice);
+  const lastAuthDiag = useMultiplayerStore((s) => s.lastAuthDiag);
   const profile = useMultiplayerStore((s) => s.profile);
   const walletSnapshot = useMultiplayerStore((s) => s.walletSnapshot);
   const connectionStatus = useMultiplayerStore((s) => s.connectionStatus);
@@ -56,9 +72,11 @@ export function MultiplayerFoundationView() {
   const [createVisible, setCreateVisible] = useState(false);
   const [handleInput, setHandleInput] = useState('');
   const [displayNameInput, setDisplayNameInput] = useState('');
+  const [avatarId, setAvatarId] = useState<MultiplayerAvatarId>('default_01');
   const [localError, setLocalError] = useState<string | null>(null);
 
   const isOffline = connectionStatus === 'offline';
+  const showDevDiag = config.appEnv === 'development' && lastAuthDiag !== null;
 
   useEffect(() => {
     if (config.enabled && session.status === 'uninitialized') {
@@ -67,17 +85,29 @@ export function MultiplayerFoundationView() {
   }, [config, initialize, session.status]);
 
   useEffect(() => {
-    if (session.status === 'signed_in' && profile?.lifecycleStatus === 'active') {
+    if (
+      session.status === 'signed_in' &&
+      authUiPhase === 'authenticated_ready' &&
+      profile?.lifecycleStatus === 'active'
+    ) {
       void refreshCooperativeHub();
       void refreshSocial();
     }
-  }, [profile?.id, profile?.lifecycleStatus, refreshCooperativeHub, refreshSocial, session.status]);
+  }, [
+    authUiPhase,
+    profile?.id,
+    profile?.lifecycleStatus,
+    refreshCooperativeHub,
+    refreshSocial,
+    session.status,
+  ]);
 
   if (!config.enabled) {
     return null;
   }
 
   const handleSubmitProfile = async () => {
+    if (isBusy) return;
     const hCheck = validateHandleInput(handleInput);
     if (!hCheck.ok) {
       setLocalError(t(`multiplayer.errors.${hCheck.reason}`));
@@ -88,10 +118,19 @@ export function MultiplayerFoundationView() {
       return;
     }
     setLocalError(null);
-    await provisionProfile(hCheck.normalized, displayNameInput.trim(), locale);
+    await provisionProfile(hCheck.normalized, displayNameInput.trim(), locale, avatarId);
   };
 
-  if (!config.isConfigured || session.status === 'configuration_unavailable') {
+  const renderDevDiagNote = () => {
+    if (!showDevDiag || !lastAuthDiag) return null;
+    const parts = [lastAuthDiag.stage, `${lastAuthDiag.elapsedMs}ms`];
+    if (lastAuthDiag.errorCode) {
+      parts.push(lastAuthDiag.errorCode);
+    }
+    return <Text style={coopStyles.label}>{t('multiplayer.devDiagnostic', { info: parts.join(' · ') })}</Text>;
+  };
+
+  if (!config.isConfigured || session.status === 'configuration_unavailable' || authUiPhase === 'configuration_unavailable') {
     return (
       <View style={coopStyles.card}>
         <Text style={coopStyles.title}>{t('multiplayer.title')}</Text>
@@ -100,30 +139,41 @@ export function MultiplayerFoundationView() {
     );
   }
 
-  if (session.status === 'signed_out' || session.status === 'uninitialized' || session.status === 'recoverable_error') {
+  if (
+    authUiPhase === 'initializing' ||
+    authUiPhase === 'restoring_session' ||
+    authUiPhase === 'opening_google_selector' ||
+    authUiPhase === 'authenticating_with_server' ||
+    authUiPhase === 'loading_profile' ||
+    authUiPhase === 'signing_out'
+  ) {
+    const labelKey =
+      authUiPhase === 'restoring_session'
+        ? 'multiplayer.authStates.restoringSession'
+        : authUiPhase === 'opening_google_selector'
+          ? 'multiplayer.authStates.openingGoogle'
+          : authUiPhase === 'authenticating_with_server'
+            ? 'multiplayer.authStates.authenticatingServer'
+            : authUiPhase === 'loading_profile'
+              ? 'multiplayer.authStates.loadingProfile'
+              : authUiPhase === 'signing_out'
+                ? 'multiplayer.authStates.signingOut'
+                : 'multiplayer.authStates.initializing';
+
     return (
       <View style={coopStyles.card}>
         <Text style={coopStyles.title}>{t('multiplayer.title')}</Text>
-        <Text style={coopStyles.body}>{t('multiplayer.soloSafeNote')}</Text>
-        {error ? (
-          <Text style={coopStyles.errorText}>
-            {t(`multiplayer.errors.${error.code}`, { defaultValue: t('multiplayer.errors.unexpected') })}
-          </Text>
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('multiplayer.signInGoogle')}
-          disabled={isBusy}
-          style={[coopStyles.primaryButton, isBusy && coopStyles.disabled]}
-          onPress={() => void signInWithGoogle()}
-        >
-          <Text style={coopStyles.primaryButtonText}>{t('multiplayer.signInGoogle')}</Text>
-        </Pressable>
+        <View style={coopStyles.row}>
+          <ActivityIndicator size="small" color={colors.primaryAccent} />
+          <Text style={coopStyles.body}>{t(labelKey)}</Text>
+        </View>
+        <Text style={coopStyles.metaText}>{t('multiplayer.soloSafeNote')}</Text>
+        {renderDevDiagNote()}
       </View>
     );
   }
 
-  if (session.status === 'restricted') {
+  if (session.status === 'restricted' || authUiPhase === 'restricted') {
     return (
       <View style={coopStyles.card}>
         <Text style={coopStyles.title}>{t('multiplayer.accountRestricted')}</Text>
@@ -134,41 +184,167 @@ export function MultiplayerFoundationView() {
     );
   }
 
-  if (session.status === 'signed_in' && !profile) {
+  if (session.status === 'signed_in' && !profile && (authUiPhase === 'recoverable_error' || authUiPhase === 'network_unavailable')) {
+    return (
+      <View style={coopStyles.card}>
+        <Text style={coopStyles.title}>{t('multiplayer.title')}</Text>
+        <Text style={coopStyles.errorText}>
+          {t(`multiplayer.errors.${error?.code ?? (authUiPhase === 'network_unavailable' ? 'network_unavailable' : 'backend_unavailable')}`, {
+            defaultValue: t('multiplayer.errors.unexpected'),
+          })}
+        </Text>
+        {renderDevDiagNote()}
+        <View style={coopStyles.row}>
+          <Pressable
+            accessibilityRole="button"
+            disabled={isBusy}
+            style={[coopStyles.primaryButton, isBusy && coopStyles.disabled]}
+            onPress={() => void refreshAccount()}
+          >
+            <Text style={coopStyles.primaryButtonText}>{t('multiplayer.retry')}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={isBusy}
+            style={[coopStyles.secondaryButton, isBusy && coopStyles.disabled]}
+            onPress={() => void signOut()}
+          >
+            <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.signOut')}</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  if (
+    session.status === 'signed_out' ||
+    session.status === 'uninitialized' ||
+    session.status === 'recoverable_error' ||
+    authUiPhase === 'signed_out'
+  ) {
+    const isErrorState = error !== null;
+    const isCancelledNotice = !isErrorState && authNotice === 'user_cancelled';
+    return (
+      <View style={coopStyles.card}>
+        <Text style={coopStyles.title}>{t('multiplayer.title')}</Text>
+        <Text style={coopStyles.body}>{t('multiplayer.soloSafeNote')}</Text>
+        {isCancelledNotice ? (
+          <Text style={coopStyles.metaText}>{t('multiplayer.errors.user_cancelled')}</Text>
+        ) : null}
+        {isErrorState ? (
+          <Text style={coopStyles.errorText}>
+            {t(`multiplayer.errors.${error.code}`, { defaultValue: t('multiplayer.errors.unexpected') })}
+          </Text>
+        ) : null}
+        {renderDevDiagNote()}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={isErrorState ? t('multiplayer.retrySignIn') : t('multiplayer.signInGoogle')}
+          disabled={isBusy}
+          style={[coopStyles.primaryButton, isBusy && coopStyles.disabled]}
+          onPress={() => void signInWithGoogle()}
+        >
+          {isBusy ? (
+            <View style={coopStyles.row}>
+              <ActivityIndicator size="small" color={colors.textPrimary} />
+              <Text style={coopStyles.primaryButtonText}>{t('multiplayer.authStates.openingGoogle')}</Text>
+            </View>
+          ) : (
+            <Text style={coopStyles.primaryButtonText}>
+              {isErrorState ? t('multiplayer.retrySignIn') : t('multiplayer.signInGoogle')}
+            </Text>
+          )}
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (session.status === 'signed_in' && (!profile || authUiPhase === 'profile_setup_required')) {
     return (
       <View style={coopStyles.card}>
         <Text style={coopStyles.title}>{t('multiplayer.onboardingTitle')}</Text>
+        <Text style={coopStyles.body}>{t('multiplayer.onboardingSubtitle')}</Text>
+
+        <Text style={coopStyles.label}>{t('multiplayer.handleLabel')}</Text>
         <TextInput
           value={handleInput}
-          onChangeText={setHandleInput}
+          onChangeText={(val) => {
+            setHandleInput(val);
+            if (localError) setLocalError(null);
+          }}
           autoCapitalize="none"
           autoCorrect={false}
+          maxLength={20}
           placeholder={t('multiplayer.handlePlaceholder')}
           placeholderTextColor={colors.textMuted}
           style={coopStyles.input}
           accessibilityLabel={t('multiplayer.handlePlaceholder')}
         />
+        <Text style={coopStyles.metaText}>{t('multiplayer.handleHelper')}</Text>
+
+        <Text style={coopStyles.label}>{t('multiplayer.displayNameLabel')}</Text>
         <TextInput
           value={displayNameInput}
-          onChangeText={setDisplayNameInput}
+          onChangeText={(val) => {
+            setDisplayNameInput(val);
+            if (localError) setLocalError(null);
+          }}
+          maxLength={32}
           placeholder={t('multiplayer.displayNamePlaceholder')}
           placeholderTextColor={colors.textMuted}
           style={coopStyles.input}
           accessibilityLabel={t('multiplayer.displayNamePlaceholder')}
         />
+
+        <Text style={coopStyles.label}>{t('multiplayer.avatarLabel')}</Text>
+        <View style={coopStyles.row}>
+          {AVATAR_OPTIONS.map((opt) => (
+            <Pressable
+              key={opt}
+              accessibilityRole="button"
+              accessibilityState={{ selected: avatarId === opt }}
+              disabled={isBusy}
+              onPress={() => setAvatarId(opt)}
+              style={[coopStyles.chip, avatarId === opt && coopStyles.chipActive]}
+            >
+              <Text style={[coopStyles.chipText, avatarId === opt && coopStyles.chipTextActive]}>
+                {t(`multiplayer.avatars.${opt}`)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
         {localError ? <Text style={coopStyles.errorText}>{localError}</Text> : null}
         {error ? (
           <Text style={coopStyles.errorText}>
             {t(`multiplayer.errors.${error.code}`, { defaultValue: t('multiplayer.errors.unexpected') })}
           </Text>
         ) : null}
+        {renderDevDiagNote()}
+
         <Pressable
           accessibilityRole="button"
           disabled={isBusy}
           style={[coopStyles.primaryButton, isBusy && coopStyles.disabled]}
           onPress={() => void handleSubmitProfile()}
         >
-          <Text style={coopStyles.primaryButtonText}>{t('multiplayer.createProfile')}</Text>
+          {isBusy ? (
+            <View style={coopStyles.row}>
+              <ActivityIndicator size="small" color={colors.textPrimary} />
+              <Text style={coopStyles.primaryButtonText}>{t('multiplayer.creatingProfile')}</Text>
+            </View>
+          ) : (
+            <Text style={coopStyles.primaryButtonText}>{t('multiplayer.createProfile')}</Text>
+          )}
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={isBusy}
+          style={[coopStyles.secondaryButton, isBusy && coopStyles.disabled]}
+          onPress={() => void signOut()}
+        >
+          <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.signOut')}</Text>
         </Pressable>
       </View>
     );

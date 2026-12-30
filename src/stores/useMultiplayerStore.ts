@@ -3,7 +3,14 @@ import { create } from 'zustand';
 import { resolveMultiplayerConfig, type ResolvedMultiplayerConfig } from '@/config/multiplayer';
 import { createMultiplayerApi, type MultiplayerApi } from '@/services/multiplayer/api/multiplayerApi';
 import {
+  clearAuthDiagnostics,
+  recordAuthDiagnostic,
+  startAuthDiagnosticFlow,
+  type AuthDiagnosticEntry,
+} from '@/services/multiplayer/auth/authDiagnostics';
+import {
   createNativeGoogleAuthProvider,
+  mapSupabaseAuthError,
   type MultiplayerAuthProvider,
 } from '@/services/multiplayer/auth/googleAuthAdapter';
 import {
@@ -52,8 +59,43 @@ const EMPTY_INVITES: MyInvitationsOverview = {
   outgoing: [],
 };
 
+export type AuthUiPhase =
+  | 'initializing'
+  | 'signed_out'
+  | 'opening_google_selector'
+  | 'authenticating_with_server'
+  | 'restoring_session'
+  | 'loading_profile'
+  | 'profile_setup_required'
+  | 'authenticated_ready'
+  | 'recoverable_error'
+  | 'network_unavailable'
+  | 'signing_out'
+  | 'restricted'
+  | 'configuration_unavailable';
+
+const AUTH_RESTORE_TIMEOUT_MS = 10_000;
+const SUPABASE_SIGN_IN_TIMEOUT_MS = 15_000;
+
+async function withAuthTimeout<T>(promise: PromiseLike<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await Promise.race([
+      Promise.resolve(promise),
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+}
+
 export interface MultiplayerStoreState {
   readonly session: MultiplayerSessionState;
+  readonly authUiPhase: AuthUiPhase;
+  readonly authNotice: 'user_cancelled' | null;
+  readonly lastAuthDiag: AuthDiagnosticEntry | null;
   readonly profile: MultiplayerProfile | null;
   readonly walletSnapshot: MultiplayerWalletSnapshot | null;
   readonly connectionStatus: MultiplayerConnectionStatus;
@@ -79,7 +121,12 @@ export interface MultiplayerStoreState {
     provider?: MultiplayerAuthProvider,
     overrideConfig?: ResolvedMultiplayerConfig,
   ) => Promise<void>;
-  readonly provisionProfile: (handle: string, displayName: string, lang: 'en' | 'es') => Promise<boolean>;
+  readonly provisionProfile: (
+    handle: string,
+    displayName: string,
+    lang: 'en' | 'es',
+    avatarId?: string,
+  ) => Promise<boolean>;
   readonly refreshAccount: () => Promise<void>;
   readonly signOut: (provider?: MultiplayerAuthProvider) => Promise<void>;
   readonly setConnectionStatus: (status: MultiplayerConnectionStatus) => void;
@@ -142,9 +189,24 @@ export interface MultiplayerStoreState {
 }
 
 let activeApiOverride: MultiplayerApi | null = null;
+let subscribedClientRef: object | null = null;
+let authStateUnsubscribe: (() => void) | null = null;
+let signInInFlight = false;
 
 export function setMultiplayerApiForTests(api: MultiplayerApi | null): void {
   activeApiOverride = api;
+}
+
+function detachAuthListener(): void {
+  if (authStateUnsubscribe) {
+    try {
+      authStateUnsubscribe();
+    } catch {
+      // Ignore cleanup errors
+    }
+    authStateUnsubscribe = null;
+  }
+  subscribedClientRef = null;
 }
 
 function getApi(config: ResolvedMultiplayerConfig): MultiplayerApi | null {
@@ -195,8 +257,76 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
     });
   }
 
+  function diag(
+    config: ResolvedMultiplayerConfig,
+    stage: Parameters<typeof recordAuthDiagnostic>[0],
+    errorCode?: MultiplayerError['code'],
+  ) {
+    const entry = recordAuthDiagnostic(stage, {
+      enabled: config.appEnv === 'development',
+      errorCode,
+    });
+    if (entry) {
+      set({ lastAuthDiag: entry });
+    }
+  }
+
+  function ensureAuthListener(client: NonNullable<ReturnType<typeof getMultiplayerSupabaseClient>>) {
+    if (subscribedClientRef === client || typeof client.auth.onAuthStateChange !== 'function') {
+      return;
+    }
+    detachAuthListener();
+    const { data } = client.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'TOKEN_REFRESHED') {
+        // Preserve active profile/dashboard/companies on silent token refresh.
+        if (nextSession?.user?.id && get().session.userId === nextSession.user.id) {
+          set({ connectionStatus: 'online' });
+        }
+        return;
+      }
+      if (event === 'SIGNED_OUT') {
+        const cur = get().session.status;
+        if (cur !== 'signed_out' && cur !== 'signing_out') {
+          set({
+            session: reduceMultiplayerSession(get().session, { type: 'SIGNED_OUT' }),
+            authUiPhase: 'signed_out',
+            authNotice: null,
+            ...clearedDomainData(),
+            isBusy: false,
+            error: null,
+          });
+        }
+        return;
+      }
+      if (event === 'SIGNED_IN' && nextSession?.user?.id) {
+        if (signInInFlight) {
+          // Active signInWithGoogle() flow will advance state right after session persistence completes.
+          return;
+        }
+        const cur = get();
+        if (cur.session.userId !== nextSession.user.id) {
+          set({
+            session: reduceMultiplayerSession(cur.session, {
+              type: 'AUTHENTICATED',
+              userId: nextSession.user.id,
+            }),
+            ...clearedDomainData(),
+            authNotice: null,
+            error: null,
+          });
+          void get().refreshAccount();
+        }
+      }
+    });
+    subscribedClientRef = client;
+    authStateUnsubscribe = data?.subscription?.unsubscribe ?? null;
+  }
+
   return {
     session: createInitialSessionState(),
+    authUiPhase: 'initializing',
+    authNotice: null,
+    lastAuthDiag: null,
     ...clearedDomainData(),
     connectionStatus: 'online',
     isBusy: false,
@@ -207,7 +337,7 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
     },
 
     clearError() {
-      set({ error: null });
+      set({ error: null, authNotice: null });
     },
 
     clearLastCreatedInviteCode() {
@@ -219,7 +349,10 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       if (!config.enabled || !config.isConfigured) {
         set({
           session: reduceMultiplayerSession(get().session, { type: 'CONFIG_UNAVAILABLE' }),
+          authUiPhase: 'configuration_unavailable',
+          authNotice: null,
           ...clearedDomainData(),
+          isBusy: false,
           error: { code: 'provider_not_configured', retryable: false },
         });
         return;
@@ -228,40 +361,72 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       if (!client) {
         set({
           session: reduceMultiplayerSession(get().session, { type: 'CONFIG_UNAVAILABLE' }),
+          authUiPhase: 'configuration_unavailable',
+          authNotice: null,
           ...clearedDomainData(),
+          isBusy: false,
         });
         return;
       }
 
+      ensureAuthListener(client);
+
       const restoring = reduceMultiplayerSession(get().session, { type: 'RESTORE_STARTED' });
-      set({ session: restoring, isBusy: true, error: null });
+      set({
+        session: restoring,
+        authUiPhase: 'restoring_session',
+        authNotice: null,
+        isBusy: true,
+        error: null,
+      });
       const gen = restoring.sessionGeneration;
 
       try {
-        const { data, error } = await client.auth.getSession();
+        const { data, error } = await withAuthTimeout(
+          client.auth.getSession(),
+          AUTH_RESTORE_TIMEOUT_MS,
+        );
         if (!isResponseGenerationCurrent(get().session, gen)) return;
-        if (error || !data.session?.user?.id) {
+        if (error) {
+          const mapped = mapSupabaseAuthError(error);
+          diag(config, 'AUTH_STAGE_FAILED', mapped.code);
           set({
             session: reduceMultiplayerSession(get().session, { type: 'RESTORE_EMPTY' }),
+            authUiPhase: 'signed_out',
             ...clearedDomainData(),
             isBusy: false,
           });
           return;
         }
+        if (!data.session?.user?.id) {
+          set({
+            session: reduceMultiplayerSession(get().session, { type: 'RESTORE_EMPTY' }),
+            authUiPhase: 'signed_out',
+            ...clearedDomainData(),
+            isBusy: false,
+          });
+          return;
+        }
+        diag(config, 'SESSION_RESTORED');
         const nextSession = reduceMultiplayerSession(get().session, {
           type: 'AUTHENTICATED',
           userId: data.session.user.id,
         });
-        set({ session: nextSession, isBusy: false });
+        set({ session: nextSession, authUiPhase: 'loading_profile', isBusy: false });
         await get().refreshAccount();
-      } catch {
+      } catch (err) {
         if (!isResponseGenerationCurrent(get().session, gen)) return;
+        const mapped = mapSupabaseAuthError(err);
+        diag(config, 'AUTH_STAGE_FAILED', mapped.code);
+        const offline = mapped.code === 'network_unavailable' || mapped.code === 'timeout';
         set({
           session: reduceMultiplayerSession(get().session, {
             type: 'ERROR',
-            errorCode: 'backend_unavailable',
+            errorCode: mapped.code,
           }),
-          connectionStatus: 'backend_unavailable',
+          authUiPhase: offline ? 'network_unavailable' : 'recoverable_error',
+          connectionStatus: offline ? 'offline' : 'backend_unavailable',
+          error: mapped,
           isBusy: false,
         });
       }
@@ -272,68 +437,176 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       if (!config.enabled || !config.isConfigured) {
         set({
           session: reduceMultiplayerSession(get().session, { type: 'CONFIG_UNAVAILABLE' }),
+          authUiPhase: 'configuration_unavailable',
           error: { code: 'provider_not_configured', retryable: false },
+          isBusy: false,
         });
+        return;
+      }
+
+      // Duplicate press guard while an auth operation is already running.
+      const phase = get().authUiPhase;
+      if (
+        signInInFlight ||
+        phase === 'opening_google_selector' ||
+        phase === 'authenticating_with_server' ||
+        phase === 'restoring_session' ||
+        phase === 'loading_profile'
+      ) {
         return;
       }
 
       const authProvider = provider ?? createNativeGoogleAuthProvider();
+      signInInFlight = true;
+      startAuthDiagnosticFlow();
+      diag(config, 'GOOGLE_SIGN_IN_STARTED');
+
       const next = reduceMultiplayerSession(get().session, { type: 'SIGN_IN_STARTED' });
-      set({ session: next, isBusy: true, error: null });
+      set({
+        session: next,
+        authUiPhase: 'opening_google_selector',
+        authNotice: null,
+        isBusy: true,
+        error: null,
+      });
       const gen = next.sessionGeneration;
 
-      const tokenRes = await authProvider.getGoogleIdToken(config.googleWebClientId);
-      if (!isResponseGenerationCurrent(get().session, gen)) return;
-      if (!tokenRes.ok) {
+      try {
+        const tokenRes = await authProvider.getGoogleIdToken(config.googleWebClientId);
+        if (!isResponseGenerationCurrent(get().session, gen)) return;
+        if (!tokenRes.ok) {
+          if (tokenRes.errorCode === 'user_cancelled') {
+            diag(config, 'AUTH_CANCELLED', 'user_cancelled');
+            set({
+              session: reduceMultiplayerSession(get().session, { type: 'RESTORE_EMPTY' }),
+              authUiPhase: 'signed_out',
+              authNotice: 'user_cancelled',
+              isBusy: false,
+              error: null,
+            });
+            return;
+          }
+          if (tokenRes.errorCode === 'sign_in_in_progress') {
+            diag(config, 'AUTH_STAGE_FAILED', 'sign_in_in_progress');
+            set({
+              session: reduceMultiplayerSession(get().session, {
+                type: 'ERROR',
+                errorCode: 'sign_in_in_progress',
+              }),
+              authUiPhase: 'recoverable_error',
+              isBusy: false,
+              error: { code: 'sign_in_in_progress', retryable: true },
+            });
+            return;
+          }
+          diag(config, 'AUTH_STAGE_FAILED', tokenRes.errorCode);
+          const isNet = tokenRes.errorCode === 'network_unavailable' || tokenRes.errorCode === 'timeout';
+          set({
+            session: reduceMultiplayerSession(get().session, {
+              type: 'ERROR',
+              errorCode: tokenRes.errorCode,
+            }),
+            authUiPhase: isNet ? 'network_unavailable' : 'recoverable_error',
+            connectionStatus: isNet ? 'offline' : get().connectionStatus,
+            isBusy: false,
+            error: { code: tokenRes.errorCode, retryable: isNet || tokenRes.errorCode === 'unexpected' },
+          });
+          return;
+        }
+
+        diag(config, 'GOOGLE_ACCOUNT_SELECTED');
+        diag(config, 'GOOGLE_ID_TOKEN_RECEIVED');
+
+        const client = getMultiplayerSupabaseClient(config);
+        if (!client) {
+          diag(config, 'AUTH_STAGE_FAILED', 'provider_not_configured');
+          set({
+            session: reduceMultiplayerSession(get().session, { type: 'CONFIG_UNAVAILABLE' }),
+            authUiPhase: 'configuration_unavailable',
+            error: { code: 'provider_not_configured', retryable: false },
+            isBusy: false,
+          });
+          return;
+        }
+
+        ensureAuthListener(client);
+
+        set({ authUiPhase: 'authenticating_with_server', isBusy: true, error: null });
+        diag(config, 'SUPABASE_AUTH_STARTED');
+
+        const { data, error } = await withAuthTimeout(
+          client.auth.signInWithIdToken({
+            provider: 'google',
+            token: tokenRes.idToken,
+            ...(tokenRes.nonce ? { nonce: tokenRes.nonce } : {}),
+          }),
+          SUPABASE_SIGN_IN_TIMEOUT_MS,
+        );
+        if (!isResponseGenerationCurrent(get().session, gen)) return;
+
+        if (error || !data?.user?.id || !data?.session) {
+          const mapped = error
+            ? mapSupabaseAuthError(error)
+            : { code: 'invalid_credentials' as const, retryable: false };
+          diag(config, 'AUTH_STAGE_FAILED', mapped.code);
+          const isNet = mapped.code === 'network_unavailable' || mapped.code === 'timeout';
+          set({
+            session: reduceMultiplayerSession(get().session, {
+              type: 'ERROR',
+              errorCode: mapped.code,
+            }),
+            authUiPhase: isNet ? 'network_unavailable' : 'recoverable_error',
+            connectionStatus: isNet ? 'offline' : get().connectionStatus,
+            isBusy: false,
+            error: mapped,
+          });
+          return;
+        }
+
+        diag(config, 'SUPABASE_AUTH_SUCCEEDED');
+        // Reaching this line means supabase-js completed `_saveSession()` without throwing.
+        diag(config, 'SESSION_STORAGE_SUCCEEDED');
+
+        const authed = reduceMultiplayerSession(get().session, {
+          type: 'AUTHENTICATED',
+          userId: data.user.id,
+        });
+        set({
+          session: authed,
+          authUiPhase: 'loading_profile',
+          authNotice: null,
+          ...clearedDomainData(),
+          connectionStatus: 'online',
+          isBusy: false,
+          error: null,
+        });
+      } catch (err) {
+        if (!isResponseGenerationCurrent(get().session, gen)) return;
+        const mapped = mapSupabaseAuthError(err);
+        diag(config, 'AUTH_STAGE_FAILED', mapped.code);
+        const isNet = mapped.code === 'network_unavailable' || mapped.code === 'timeout';
         set({
           session: reduceMultiplayerSession(get().session, {
             type: 'ERROR',
-            errorCode: tokenRes.errorCode,
+            errorCode: mapped.code,
           }),
+          authUiPhase: isNet ? 'network_unavailable' : 'recoverable_error',
+          connectionStatus: isNet ? 'offline' : get().connectionStatus,
           isBusy: false,
-          error: { code: tokenRes.errorCode, retryable: tokenRes.errorCode === 'network_unavailable' },
+          error: mapped,
         });
         return;
+      } finally {
+        signInInFlight = false;
       }
 
-      const client = getMultiplayerSupabaseClient(config);
-      if (!client) {
-        set({
-          session: reduceMultiplayerSession(get().session, { type: 'CONFIG_UNAVAILABLE' }),
-          isBusy: false,
-        });
-        return;
-      }
-
-      const { data, error } = await client.auth.signInWithIdToken({
-        provider: 'google',
-        token: tokenRes.idToken,
-        ...(tokenRes.nonce ? { nonce: tokenRes.nonce } : {}),
-      });
-      if (!isResponseGenerationCurrent(get().session, gen)) return;
-      if (error || !data.user?.id) {
-        set({
-          session: reduceMultiplayerSession(get().session, {
-            type: 'ERROR',
-            errorCode: 'invalid_credentials',
-          }),
-          isBusy: false,
-          error: { code: 'invalid_credentials', retryable: false },
-        });
-        return;
-      }
-
-      const authed = reduceMultiplayerSession(get().session, {
-        type: 'AUTHENTICATED',
-        userId: data.user.id,
-      });
-      set({ session: authed, ...clearedDomainData(), isBusy: false, error: null });
       await get().refreshAccount();
     },
 
-    async provisionProfile(handle, displayName, lang) {
+    async provisionProfile(handle, displayName, lang, avatarId) {
       const ctx = captureContext();
       if (!ctx) return false;
+      const config = resolveMultiplayerConfig();
       set({ isBusy: true, error: null });
       const res = await ctx.api.provisionProfile(handle, displayName, lang);
       if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
@@ -344,6 +617,7 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
               type: 'RESTRICTED',
               errorCode: 'account_restricted',
             }),
+            authUiPhase: 'restricted',
             ...clearedDomainData(),
             isBusy: false,
             error: res.error,
@@ -353,7 +627,18 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         }
         return false;
       }
-      set({ profile: res.data, isBusy: false, error: null });
+
+      let finalProfile = res.data;
+      if (avatarId && avatarId !== 'default_01' && avatarId !== res.data.avatarId) {
+        const avatarRes = await ctx.api.updateProfile(displayName.trim(), avatarId, lang);
+        if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+        if (avatarRes.ok) {
+          finalProfile = avatarRes.data;
+        }
+      }
+
+      diag(config, 'PROFILE_CREATED');
+      set({ profile: finalProfile, isBusy: false, error: null });
       await get().refreshAccount();
       return true;
     },
@@ -361,15 +646,32 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
     async refreshAccount() {
       const ctx = captureContext();
       if (!ctx) return;
-      set({ isBusy: true, error: null });
+      const config = resolveMultiplayerConfig();
+      set({ authUiPhase: 'loading_profile', isBusy: true, error: null });
+      diag(config, 'PROFILE_FETCH_STARTED');
       const profileRes = await ctx.api.getOwnProfile(ctx.userId);
       if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
       if (!profileRes.ok) {
-        applyConnError(profileRes.error);
+        const offline =
+          profileRes.error.code === 'network_unavailable' || profileRes.error.code === 'timeout';
+        diag(config, 'AUTH_STAGE_FAILED', profileRes.error.code);
+        set({
+          authUiPhase: offline ? 'network_unavailable' : 'recoverable_error',
+          connectionStatus: offline ? 'offline' : 'backend_unavailable',
+          isBusy: false,
+          error: profileRes.error,
+        });
         return;
       }
       if (!profileRes.data) {
-        set({ ...clearedDomainData(), connectionStatus: 'online', isBusy: false });
+        diag(config, 'PROFILE_SETUP_REQUIRED');
+        set({
+          ...clearedDomainData(),
+          authUiPhase: 'profile_setup_required',
+          connectionStatus: 'online',
+          isBusy: false,
+          error: null,
+        });
         return;
       }
       if (profileRes.data.lifecycleStatus !== 'active') {
@@ -378,6 +680,7 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
             type: 'RESTRICTED',
             errorCode: 'account_restricted',
           }),
+          authUiPhase: 'restricted',
           ...clearedDomainData(),
           profile: profileRes.data,
           isBusy: false,
@@ -389,14 +692,22 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       const walletRes = await ctx.api.getOwnWallet();
       if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
       if (!walletRes.ok) {
-        set({ profile: profileRes.data });
-        applyConnError(walletRes.error);
+        const offline =
+          walletRes.error.code === 'network_unavailable' || walletRes.error.code === 'timeout';
+        set({
+          profile: profileRes.data,
+          authUiPhase: offline ? 'network_unavailable' : 'recoverable_error',
+          connectionStatus: offline ? 'offline' : 'backend_unavailable',
+          isBusy: false,
+          error: walletRes.error,
+        });
         return;
       }
 
       set({
         profile: profileRes.data,
         walletSnapshot: walletRes.data,
+        authUiPhase: 'authenticated_ready',
         connectionStatus: 'online',
         lastSyncedAtMs: walletRes.data.syncedAtMs,
         isBusy: false,
@@ -406,8 +717,11 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
 
     async signOut(provider) {
       const authProvider = provider ?? createNativeGoogleAuthProvider();
+      signInInFlight = false;
       set({
         session: reduceMultiplayerSession(get().session, { type: 'SIGN_OUT_STARTED' }),
+        authUiPhase: 'signing_out',
+        authNotice: null,
         ...clearedDomainData(),
         isBusy: true,
         error: null,
@@ -420,6 +734,8 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       ]);
       set({
         session: reduceMultiplayerSession(get().session, { type: 'SIGNED_OUT' }),
+        authUiPhase: 'signed_out',
+        authNotice: null,
         ...clearedDomainData(),
         isBusy: false,
         error: null,
@@ -1035,9 +1351,15 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
     },
 
     resetForTests() {
+      detachAuthListener();
+      signInInFlight = false;
       activeApiOverride = null;
+      clearAuthDiagnostics();
       set({
         session: createInitialSessionState(),
+        authUiPhase: 'initializing',
+        authNotice: null,
+        lastAuthDiag: null,
         ...clearedDomainData(),
         connectionStatus: 'online',
         isBusy: false,

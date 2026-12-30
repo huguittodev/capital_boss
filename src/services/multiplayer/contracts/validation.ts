@@ -132,16 +132,35 @@ const VALID_PROPOSAL_STATUSES = new Set<ProposalStatus>([
   'cancelled',
 ]);
 
-/** Generates an RFC-4122 v4 operation identifier using CSPRNG when available. */
+/** Generates an RFC-4122 v4 operation identifier using CSPRNG (Web Crypto or expo-crypto). */
 export function createOperationId(): string {
   const g = globalThis as { crypto?: { randomUUID?: () => string; getRandomValues?: (arr: Uint8Array) => Uint8Array } };
   if (typeof g.crypto?.randomUUID === 'function') {
     return g.crypto.randomUUID();
   }
-  const bytes = new Uint8Array(16);
+  let bytes: Uint8Array | null = null;
   if (typeof g.crypto?.getRandomValues === 'function') {
+    bytes = new Uint8Array(16);
     g.crypto.getRandomValues(bytes);
   } else {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const ExpoCrypto = require('expo-crypto') as {
+        randomUUID?: () => string;
+        getRandomBytes?: (size: number) => Uint8Array;
+      };
+      if (typeof ExpoCrypto?.randomUUID === 'function') {
+        return ExpoCrypto.randomUUID();
+      }
+      if (typeof ExpoCrypto?.getRandomBytes === 'function') {
+        const raw = ExpoCrypto.getRandomBytes(16);
+        bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw);
+      }
+    } catch {
+      // Fail closed below
+    }
+  }
+  if (!bytes || bytes.length !== 16) {
     throw new Error('csprng_unavailable');
   }
   bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;

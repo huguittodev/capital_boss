@@ -113,8 +113,9 @@ cd "$REPO_ROOT/android"
 T1=$(date +%s)
 DURATION=$((T1 - T0))
 
+APK_FILENAME="${APK_FILENAME:-capital-boss-dev-multiplayer-2.3.1.3.apk}"
 APK_SRC="$REPO_ROOT/android/app/build/outputs/apk/release/app-release.apk"
-APK_DST="$OUT_DIR/capital-boss-dev-multiplayer-2.3.1.1.apk"
+APK_DST="$OUT_DIR/${APK_FILENAME}"
 if [ ! -f "$APK_SRC" ]; then
   echo "ERROR: APK not found at $APK_SRC"
   exit 1
@@ -125,9 +126,9 @@ sha256sum "$APK_DST" > "${APK_DST}.sha256"
 
 # Inspect APK with build-tools (write to temp file first to avoid SIGPIPE under pipefail)
 BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n1)"
-"$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs "$APK_DST" > "$BUILD_LOG_DIR/apksigner-verify-2.3.1.1.txt"
-"$BUILD_TOOLS_DIR/aapt2" dump badging "$APK_DST" > "$BUILD_LOG_DIR/aapt2-badging-2.3.1.1.txt"
-"$BUILD_TOOLS_DIR/aapt2" dump xmltree "$APK_DST" --file AndroidManifest.xml > "$BUILD_LOG_DIR/aapt2-manifest-2.3.1.1.txt"
+"$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs "$APK_DST" > "$BUILD_LOG_DIR/apksigner-verify-${APK_FILENAME%.apk}.txt"
+"$BUILD_TOOLS_DIR/aapt2" dump badging "$APK_DST" > "$BUILD_LOG_DIR/aapt2-badging-${APK_FILENAME%.apk}.txt"
+"$BUILD_TOOLS_DIR/aapt2" dump xmltree "$APK_DST" --file AndroidManifest.xml > "$BUILD_LOG_DIR/aapt2-manifest-${APK_FILENAME%.apk}.txt"
 
 # Verify embedded Hermes bundle configuration (NEVER print secret values!)
 echo "=== Bundle Verification ==="
@@ -159,5 +160,5 @@ echo "DURATION_SEC=$DURATION"
 echo "APK=$APK_DST"
 echo "APK_BYTES=$(stat -c%s "$APK_DST")"
 cat "${APK_DST}.sha256"
-grep -E "^(package:|minSdkVersion:|targetSdkVersion:|application-label:)" "$BUILD_LOG_DIR/aapt2-badging-2.3.1.1.txt"
-grep -E "Verified using v2|V2 Signer: certificate (DN|SHA-1|SHA-256)" "$BUILD_LOG_DIR/apksigner-verify-2.3.1.1.txt"
+grep -E "^(package:|minSdkVersion:|targetSdkVersion:|application-label:)" "$BUILD_LOG_DIR/aapt2-badging-${APK_FILENAME%.apk}.txt"
+grep -E "Verified using v2|V2 Signer: certificate (DN|SHA-1|SHA-256)" "$BUILD_LOG_DIR/apksigner-verify-${APK_FILENAME%.apk}.txt"

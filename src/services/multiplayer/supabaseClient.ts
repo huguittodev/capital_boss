@@ -6,6 +6,11 @@ import { createRuntimeSecureSessionStorage } from './storage/secureSessionStorag
 
 let cachedClient: SupabaseClient | null = null;
 let cachedKey = '';
+let clientOverrideForTests: SupabaseClient | null = null;
+
+export function setMultiplayerSupabaseClientForTests(client: SupabaseClient | null): void {
+  clientOverrideForTests = client;
+}
 
 /**
  * Lazy singleton Supabase client for multiplayer ONLY.
@@ -15,6 +20,9 @@ let cachedKey = '';
 export function getMultiplayerSupabaseClient(
   config: ResolvedMultiplayerConfig = resolveMultiplayerConfig(),
 ): SupabaseClient | null {
+  if (clientOverrideForTests) {
+    return clientOverrideForTests;
+  }
   if (!config.enabled || !config.isConfigured) {
     return null;
   }
@@ -37,4 +45,5 @@ export function getMultiplayerSupabaseClient(
 export function resetMultiplayerSupabaseClientForTests(): void {
   cachedClient = null;
   cachedKey = '';
+  clientOverrideForTests = null;
 }

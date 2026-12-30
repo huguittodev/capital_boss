@@ -6,6 +6,7 @@
 
 export type MultiplayerAuthErrorCode =
   | 'user_cancelled'
+  | 'sign_in_in_progress'
   | 'network_unavailable'
   | 'invalid_credentials'
   | 'invalid_id_token'
@@ -16,6 +17,7 @@ export type MultiplayerAuthErrorCode =
   | 'profile_conflict'
   | 'account_restricted'
   | 'backend_unavailable'
+  | 'timeout'
   | 'unexpected';
 
 export type GoogleIdTokenResult =
@@ -25,6 +27,12 @@ export type GoogleIdTokenResult =
 export interface MultiplayerAuthProvider {
   getGoogleIdToken(webClientId: string): Promise<GoogleIdTokenResult>;
   signOutNative(): Promise<void>;
+}
+
+let configuredWebClientId: string | null = null;
+
+export function resetGoogleSignInConfigCacheForTests(): void {
+  configuredWebClientId = null;
 }
 
 export function mapNativeGoogleSignInError(err: unknown): MultiplayerAuthErrorCode {
@@ -38,19 +46,93 @@ export function mapNativeGoogleSignInError(err: unknown): MultiplayerAuthErrorCo
   if (code === 'SIGN_IN_CANCELLED' || code === '12501' || msg.includes('cancel')) {
     return 'user_cancelled';
   }
+  if (code === 'IN_PROGRESS' || msg.includes('in progress')) {
+    return 'sign_in_in_progress';
+  }
   if (code === 'PLAY_SERVICES_NOT_AVAILABLE' || msg.includes('play services')) {
     return 'play_services_unavailable';
   }
   if (code === 'DEVELOPER_ERROR' || code === '10' || msg.includes('developer_error')) {
     return 'provider_not_configured';
   }
-  if (msg.includes('network') || msg.includes('timeout') || code === '7') {
+  if (msg.includes('timeout') || msg.includes('timed out')) {
+    return 'timeout';
+  }
+  if (msg.includes('network') || code === '7') {
     return 'network_unavailable';
   }
   if (msg.includes('id token') || msg.includes('token')) {
     return 'invalid_id_token';
   }
   return 'unexpected';
+}
+
+/**
+ * Classifies Supabase Auth / session storage exceptions into sanitized player-safe categories.
+ * Never returns raw error messages, tokens, or private identifiers.
+ */
+export function mapSupabaseAuthError(err: unknown): { readonly code: MultiplayerAuthErrorCode; readonly retryable: boolean } {
+  const rec = err && typeof err === 'object' ? (err as { message?: unknown; status?: unknown; code?: unknown }) : {};
+  const msg = typeof rec.message === 'string' ? rec.message.toLowerCase() : '';
+  const code = typeof rec.code === 'string' ? rec.code.toLowerCase() : '';
+  const status = typeof rec.status === 'number' ? rec.status : 0;
+
+  if (
+    msg.includes('securestore') ||
+    msg.includes('invalid key') ||
+    msg.includes('getrandomvalues') ||
+    msg.includes('csprng') ||
+    msg.includes('secure_storage') ||
+    msg.includes('sqlite') ||
+    msg.includes('keystore') ||
+    msg.includes('mp_secure_kv')
+  ) {
+    return { code: 'secure_storage_failure', retryable: true };
+  }
+  if (msg.includes('timeout') || msg.includes('timed out') || msg.includes('abort')) {
+    return { code: 'timeout', retryable: true };
+  }
+  if (
+    msg.includes('network') ||
+    msg.includes('failed to fetch') ||
+    msg.includes('fetch failed') ||
+    msg.includes('load failed') ||
+    msg.includes('connection refused')
+  ) {
+    return { code: 'network_unavailable', retryable: true };
+  }
+  if (
+    msg.includes('provider is not enabled') ||
+    msg.includes('unsupported provider') ||
+    code === 'provider_disabled'
+  ) {
+    return { code: 'provider_not_configured', retryable: false };
+  }
+  if (
+    msg.includes('audience') ||
+    msg.includes('unacceptable audience') ||
+    msg.includes(' id token') ||
+    msg.includes('id_token') ||
+    msg.includes('nonce') ||
+    msg.includes('issuer') ||
+    msg.includes('jwt malformed') ||
+    msg.includes('bad_id_token') ||
+    code === 'bad_jwt' ||
+    code === 'bad_oauth_callback'
+  ) {
+    return { code: 'invalid_id_token', retryable: false };
+  }
+  if (
+    msg.includes('invalid login credentials') ||
+    msg.includes('invalid grant') ||
+    code === 'invalid_credentials'
+  ) {
+    return { code: 'invalid_credentials', retryable: false };
+  }
+  if (status >= 500 || msg.includes('server error') || msg.includes('service unavailable')) {
+    return { code: 'backend_unavailable', retryable: true };
+  }
+  return { code: 'backend_unavailable', retryable: true };
 }
 
 export function createNativeGoogleAuthProvider(): MultiplayerAuthProvider {
@@ -68,11 +150,19 @@ export function createNativeGoogleAuthProvider(): MultiplayerAuthProvider {
           GoogleSignin: {
             configure: (opts: { webClientId: string }) => void;
             hasPlayServices: (opts?: { showPlayServicesUpdateDialog?: boolean }) => Promise<boolean>;
-            signIn: () => Promise<{ type?: string; data?: { idToken?: string | null }; idToken?: string | null }>;
+            signIn: () => Promise<{
+              type?: string;
+              data?: { idToken?: string | null } | null;
+              idToken?: string | null;
+            }>;
           };
         };
 
-        mod.GoogleSignin.configure({ webClientId: trimmedClientId });
+        if (configuredWebClientId !== trimmedClientId) {
+          mod.GoogleSignin.configure({ webClientId: trimmedClientId });
+          configuredWebClientId = trimmedClientId;
+        }
+
         const hasServices = await mod.GoogleSignin.hasPlayServices({
           showPlayServicesUpdateDialog: true,
         });
@@ -84,8 +174,11 @@ export function createNativeGoogleAuthProvider(): MultiplayerAuthProvider {
         if (response?.type === 'cancelled') {
           return { ok: false, errorCode: 'user_cancelled' };
         }
+        if (response?.type !== undefined && response.type !== 'success') {
+          return { ok: false, errorCode: 'unexpected' };
+        }
         const idToken = response?.data?.idToken ?? response?.idToken ?? null;
-        if (!idToken || typeof idToken !== 'string') {
+        if (!idToken || typeof idToken !== 'string' || idToken.trim().length === 0) {
           return { ok: false, errorCode: 'invalid_id_token' };
         }
         return { ok: true, idToken };
