@@ -1,11 +1,16 @@
 const { resolveBuildAdMobConfig } = require('./scripts/admobConfig');
 const { resolvePlayGamesPluginConfig } = require('./plugins/withPlayGames');
+const { resolveLocalDevCleartextConfig } = require('./plugins/withLocalDevCleartext');
 
 module.exports = ({ config }) => {
   const admob = resolveBuildAdMobConfig(process.env);
   const playGames = resolvePlayGamesPluginConfig(process.env);
+  const localCleartext = resolveLocalDevCleartextConfig(process.env);
   const iosGoogleScheme = (process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME || '').trim();
   const hasIosGoogleScheme = iosGoogleScheme.startsWith('com.googleusercontent.apps.');
+  const requestedDevPkg = (process.env.EXPO_PUBLIC_ANDROID_DEV_PACKAGE || '').trim();
+  const useSideBySideDevPkg =
+    admob.appEnv === 'development' && requestedDevPkg === 'com.capitalboss.app.dev';
 
   const plugins = (config.plugins || []).map((entry) => {
     if (Array.isArray(entry) && entry[0] === 'react-native-google-mobile-ads') {
@@ -46,6 +51,18 @@ module.exports = ({ config }) => {
     plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: iosGoogleScheme }]);
   }
 
+  // Phase 2.3.1: Development-only narrowly scoped cleartext HTTP exception for local Supabase.
+  if (
+    localCleartext.enabled &&
+    !plugins.some(
+      (entry) =>
+        entry === './plugins/withLocalDevCleartext' ||
+        (Array.isArray(entry) && entry[0] === './plugins/withLocalDevCleartext'),
+    )
+  ) {
+    plugins.push('./plugins/withLocalDevCleartext');
+  }
+
   const baseBlocked = Array.isArray(config.android?.blockedPermissions)
     ? [...config.android.blockedPermissions]
     : [];
@@ -58,8 +75,10 @@ module.exports = ({ config }) => {
 
   return {
     ...config,
+    name: useSideBySideDevPkg ? 'Capital Boss Dev' : config.name,
     android: {
       ...(config.android || {}),
+      ...(useSideBySideDevPkg ? { package: 'com.capitalboss.app.dev' } : {}),
       blockedPermissions: baseBlocked,
     },
     plugins,
@@ -74,6 +93,8 @@ module.exports = ({ config }) => {
       },
       multiplayer: {
         googleIosUrlSchemeConfigured: hasIosGoogleScheme,
+        devSideBySidePackage: useSideBySideDevPkg,
+        localCleartextEnabled: localCleartext.enabled,
       },
     },
   };

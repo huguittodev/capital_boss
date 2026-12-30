@@ -26,6 +26,9 @@ describe('Native multiplayer Expo configuration (app.config.js)', () => {
     'EXPO_PUBLIC_APP_ENV',
     'EXPO_PUBLIC_ADMOB_TEST_MODE',
     'EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME',
+    'EXPO_PUBLIC_ANDROID_DEV_PACKAGE',
+    'EXPO_PUBLIC_ALLOW_LOCAL_CLEARTEXT',
+    'EXPO_PUBLIC_LOCAL_CLEARTEXT_HOST',
   ];
 
   beforeEach(() => {
@@ -35,6 +38,9 @@ describe('Native multiplayer Expo configuration (app.config.js)', () => {
     process.env.EXPO_PUBLIC_APP_ENV = 'development';
     process.env.EXPO_PUBLIC_ADMOB_TEST_MODE = 'true';
     delete process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME;
+    delete process.env.EXPO_PUBLIC_ANDROID_DEV_PACKAGE;
+    delete process.env.EXPO_PUBLIC_ALLOW_LOCAL_CLEARTEXT;
+    delete process.env.EXPO_PUBLIC_LOCAL_CLEARTEXT_HOST;
   });
 
   afterEach(() => {
@@ -62,6 +68,8 @@ describe('Native multiplayer Expo configuration (app.config.js)', () => {
     expect(googlePlugin).toBeUndefined();
     expect((resolved.extra as { multiplayer: { googleIosUrlSchemeConfigured: boolean } }).multiplayer).toEqual({
       googleIosUrlSchemeConfigured: false,
+      devSideBySidePackage: false,
+      localCleartextEnabled: false,
     });
   });
 
@@ -78,6 +86,53 @@ describe('Native multiplayer Expo configuration (app.config.js)', () => {
     ]);
     expect((resolved.extra as { multiplayer: { googleIosUrlSchemeConfigured: boolean } }).multiplayer).toEqual({
       googleIosUrlSchemeConfigured: true,
+      devSideBySidePackage: false,
+      localCleartextEnabled: false,
     });
+  });
+
+  it('enables side-by-side com.capitalboss.app.dev and scoped cleartext ONLY in development', () => {
+    process.env.EXPO_PUBLIC_ANDROID_DEV_PACKAGE = 'com.capitalboss.app.dev';
+    process.env.EXPO_PUBLIC_ALLOW_LOCAL_CLEARTEXT = 'true';
+    process.env.EXPO_PUBLIC_LOCAL_CLEARTEXT_HOST = '192.168.0.17';
+    const devResolved = appConfigFn({ config: JSON.parse(JSON.stringify(baseAppJson.expo)) });
+    expect((devResolved.android as { package: string }).package).toBe('com.capitalboss.app.dev');
+    expect(devResolved.name).toBe('Capital Boss Dev');
+    expect((devResolved.plugins as unknown[]).includes('./plugins/withLocalDevCleartext')).toBe(true);
+    expect((devResolved.extra as { multiplayer: Record<string, boolean> }).multiplayer).toEqual({
+      googleIosUrlSchemeConfigured: false,
+      devSideBySidePackage: true,
+      localCleartextEnabled: true,
+    });
+
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { buildNetworkSecurityConfigXml, resolveLocalDevCleartextConfig } = require(
+      path.join(ROOT, 'plugins/withLocalDevCleartext.js'),
+    ) as {
+      resolveLocalDevCleartextConfig: (env: Record<string, string>) => { enabled: boolean; hosts: string[] };
+      buildNetworkSecurityConfigXml: (hosts: string[]) => string;
+    };
+    const xml = buildNetworkSecurityConfigXml(resolveLocalDevCleartextConfig({
+      EXPO_PUBLIC_APP_ENV: 'development',
+      EXPO_PUBLIC_ALLOW_LOCAL_CLEARTEXT: 'true',
+      EXPO_PUBLIC_LOCAL_CLEARTEXT_HOST: '192.168.0.17',
+    }).hosts);
+    expect(xml).toContain('cleartextTrafficPermitted="false"');
+    expect(xml).toContain('<domain includeSubdomains="false">192.168.0.17</domain>');
+
+    // Production MUST ignore dev package & cleartext opt-in
+    process.env.EXPO_PUBLIC_APP_ENV = 'production';
+    process.env.EXPO_PUBLIC_ADMOB_TEST_MODE = 'false';
+    process.env.EXPO_PUBLIC_ADMOB_ANDROID_APP_ID = 'ca-app-pub-1234567890123456~1234567890';
+    process.env.EXPO_PUBLIC_ADMOB_ANDROID_BANNER = 'ca-app-pub-1234567890123456/1111111111';
+    process.env.EXPO_PUBLIC_ADMOB_ANDROID_REWARDED = 'ca-app-pub-1234567890123456/2222222222';
+    const prodResolved = appConfigFn({ config: JSON.parse(JSON.stringify(baseAppJson.expo)) });
+    expect((prodResolved.android as { package: string }).package).toBe('com.capitalboss.app');
+    expect(prodResolved.name).toBe('Capital Boss');
+    expect((prodResolved.plugins as unknown[]).includes('./plugins/withLocalDevCleartext')).toBe(false);
+    expect((prodResolved.extra as { multiplayer: Record<string, boolean> }).multiplayer.localCleartextEnabled).toBe(false);
+    delete process.env.EXPO_PUBLIC_ADMOB_ANDROID_APP_ID;
+    delete process.env.EXPO_PUBLIC_ADMOB_ANDROID_BANNER;
+    delete process.env.EXPO_PUBLIC_ADMOB_ANDROID_REWARDED;
   });
 });
