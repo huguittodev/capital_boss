@@ -55,8 +55,8 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "jest",
@@ -65,7 +65,9 @@
     "db:test:local": "node scripts/run-pg-foundation-tests.js",
     "db:test:phase22": "node scripts/run-pg-phase22-suite.js",
     "db:test:phase23": "node scripts/run-pg-phase23-suite.js",
-    "sim:coop": "node scripts/simulate-coop-economy.js"
+    "sim:coop": "node scripts/simulate-coop-economy.js",
+    "sim:coop:review": "node scripts/simulate-coop-economy-review.js",
+    "test:http:local": "node scripts/run-supabase-http-integration.js"
   },
   "private": true
 }
