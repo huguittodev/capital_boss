@@ -40,6 +40,12 @@
     "tapZoneAria": "Toca aquí para ganar dinero",
     "tapBoostDesc": "por toque durante 30 seg.",
     "tapBoostActive": "{{seconds}}s activo (6x)",
+    "boostActiveLabel": "Activo",
+    "freeLabel": "Gratis",
+    "dailyFreeBoostDesc": "Bono diario gratis • 6x por 30 s",
+    "claimFreeBtn": "Reclamar",
+    "watchAdBoostDesc": "Ver anuncio • 6x por 30 s",
+    "watchAdBoostClaimedNote": "Bono gratis usado • Ver anuncio (6x, 30 s)",
     "tapLevelLabel": "Nivel {{level}}"
   },
   "cards": {
@@ -77,7 +83,7 @@
       "ai": "{{models}} modelos",
       "airline": "{{routes}} rutas • {{planes}} aviones"
     },
-    "raiseIncomeAd": "Subir ingresos (+40% durante 4 h.)",
+    "raiseIncomeAd": "Ver anuncio: +40% ingresos (4 h)",
     "incomeBoostActive": "+40% activo • {{duration}}",
     "emptyCompanies": "Aún no tienes ningún negocio.",
     "emptyFiltered": "Ninguna empresa coincide con este filtro.",
@@ -1950,6 +1956,7 @@
     "offline_income": "Ingresos sin conexión",
     "passive_settlement": "Liquidación pasiva",
     "ad_reward": "Bono recompensado",
+    "daily_reward": "Bono diario gratis",
     "investment_trade": "Operación de mercado",
     "luxury_purchase": "Compra de lujo",
     "crisis_decision": "Decisión ejecutiva",

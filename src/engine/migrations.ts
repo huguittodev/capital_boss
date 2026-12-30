@@ -26,6 +26,10 @@ import {
   createInitialAchievementsState,
   evaluateAchievements,
 } from './achievements';
+import {
+  isEstablishedLegacySave,
+  normalizeAdMonetizationState,
+} from './adMonetization';
 import { normalizePlayGamesSyncMetadata } from './playGamesSync';
 import { createInitialClockMeta } from './clockGuard';
 import { createInitialDailyContractsState, ensureDailyContractsCurrent } from './dailyContracts';
@@ -1684,6 +1688,10 @@ export function migrateRawGameState(
           ? candidate.lastCrisisAtMs
           : safeNowMs,
       residence,
+      adMonetization: normalizeAdMonetizationState(
+        candidate.adMonetization,
+        isEstablishedLegacySave(candidate, fromVersion),
+      ),
       dailyContracts: normalizeDailyContractsState(
         candidate.dailyContracts,
         safeNowMs,

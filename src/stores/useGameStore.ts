@@ -19,14 +19,18 @@ import {
   type LoadGameStatus,
   type UserPreferences,
 } from '@/database/saveRepository';
+import { AD_MONETIZATION_CONFIG, resolveAdGracePeriodMs } from '@/config/ads';
 import { getBusinessUpgradeDurationSeconds } from '@/config/upgradeTimers';
 import {
   ZERO_MONEY,
+  accumulateActivePlaytime,
   addMoney,
   gteMoney,
+  isAdsUnlockedForPlayer,
   subMoney,
   activateBusinessIncomeAdBoost as engineActivateBusinessIncomeAdBoost,
   activateTapAdBoost as engineActivateTapAdBoost,
+  claimDailyFreeTapBoost as engineClaimDailyFreeTapBoost,
   addBusinessToHolding as engineAddBusinessToHolding,
   applyStudioOfflineDigests,
   assignAircraftToRoute as engineAssignAircraftToRoute,
@@ -307,6 +311,7 @@ interface GameStoreState {
   upgradeBusiness: (businessId: string) => boolean;
   startBusinessUpgrade: (businessId: string) => boolean;
   watchAdForTapBoost: () => Promise<boolean>;
+  claimDailyFreeTapBoost: () => boolean;
   watchAdForBusinessIncomeBoost: () => Promise<boolean>;
   watchAdForUpgradeSpeedup: (businessId: string) => Promise<boolean>;
   watchAdForOfflineDouble: () => Promise<boolean>;
@@ -576,6 +581,7 @@ interface GameStoreState {
   expandVaultChamber: (assetId: VaultAssetId, packageId: VaultExpansionPackageId) => boolean;
 
   tickForeground: () => void;
+  flushActivePlaytime: () => void;
   flushSave: (force?: boolean) => Promise<void>;
   handleResume: () => Promise<void>;
   dismissOfflineModal: () => void;
@@ -616,9 +622,14 @@ let saveDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingSaveTransactions: TransactionRecord[] = [];
 let stateGeneration = 0;
 let tapRateLimiterState: TapRateLimiterState = createTapRateLimiterState();
+let activePlayAnchorMonoMs: number | null = null;
+let pendingActivePlayDeltaMs = 0;
+let dailyFreeBoostClaimLock = false;
 
 function resetTapRateLimiter(): void {
   tapRateLimiterState = createTapRateLimiterState();
+  activePlayAnchorMonoMs = null;
+  pendingActivePlayDeltaMs = 0;
 }
 
 function cancelScheduledSave(): void {
@@ -914,6 +925,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     if (get().adWatchingPlacement !== null) {
       return false;
     }
+    if (!isAdsUnlockedForPlayer(get().gameState, resolveAdGracePeriodMs())) {
+      return false;
+    }
     const startGen = stateGeneration;
     set({ adWatchingPlacement: placement, adErrorCode: null });
     analyticsService.track({ name: 'rewarded_ad_started', params: { placement } });
@@ -1049,6 +1063,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       };
 
       const initialToastQueue = retroactiveToast ? [retroactiveToast] : [];
+      activePlayAnchorMonoMs = sessionClock.monotonicNowMs();
+      pendingActivePlayDeltaMs = 0;
       set({
         isHydrated: true,
         gameState: finalState,
@@ -1213,6 +1229,23 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       return runRewardedPlacement('tap_boost_30s', 'rewarded_ad_success', (rewardId, nowMs) =>
         engineActivateTapAdBoost(get().gameState, rewardId, nowMs),
       );
+    },
+
+    claimDailyFreeTapBoost: () => {
+      if (dailyFreeBoostClaimLock) {
+        return false;
+      }
+      dailyFreeBoostClaimLock = true;
+      try {
+        const res = engineClaimDailyFreeTapBoost(get().gameState, sessionClock.nowMs());
+        const ok = commitEngineAction(res, 'rewarded_ad_success');
+        if (ok) {
+          void get().flushSave(true);
+        }
+        return ok;
+      } finally {
+        dailyFreeBoostClaimLock = false;
+      }
     },
 
     watchAdForBusinessIncomeBoost: async () =>
@@ -2261,7 +2294,48 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       }
 
       const nowMs = sessionClock.nowMs();
-      const settled = settleTimeElapsed(gameState, nowMs);
+      const monoMs = sessionClock.monotonicNowMs();
+      const graceThresholdMs = resolveAdGracePeriodMs();
+      let workingState = gameState;
+      let activePlayChanged = false;
+      let justUnlockedAds = false;
+      if (!isAdsUnlockedForPlayer(workingState, graceThresholdMs) && get().adWatchingPlacement === null) {
+        if (activePlayAnchorMonoMs !== null) {
+          const rawMonoDelta = monoMs - activePlayAnchorMonoMs;
+          if (Number.isFinite(rawMonoDelta) && rawMonoDelta > 0) {
+            pendingActivePlayDeltaMs += Math.min(
+              rawMonoDelta,
+              AD_MONETIZATION_CONFIG.MAX_ACTIVE_PLAY_TICK_DELTA_MS,
+            );
+          }
+        }
+        activePlayAnchorMonoMs = monoMs;
+        const currentAccum = workingState.adMonetization?.activePlayMs ?? 0;
+        if (
+          pendingActivePlayDeltaMs >= AD_MONETIZATION_CONFIG.ACTIVE_PLAYTIME_PERSIST_BATCH_MS ||
+          currentAccum + pendingActivePlayDeltaMs >= graceThresholdMs
+        ) {
+          const batchDelta = pendingActivePlayDeltaMs;
+          pendingActivePlayDeltaMs = 0;
+          const acc = accumulateActivePlaytime(
+            workingState,
+            batchDelta,
+            nowMs,
+            graceThresholdMs,
+            graceThresholdMs,
+          );
+          if (acc.state !== workingState) {
+            workingState = acc.state;
+            activePlayChanged = true;
+            justUnlockedAds = acc.justUnlocked;
+          }
+        }
+      } else {
+        activePlayAnchorMonoMs = null;
+        pendingActivePlayDeltaMs = 0;
+      }
+
+      const settled = settleTimeElapsed(workingState, nowMs);
       const { state: syncedNext, unlockedIds } = syncDailyAndAchievements(
         gameState,
         settled.state,
@@ -2292,7 +2366,54 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         set({
           gameState: syncedNext,
-          isDirty: isDirty || syncedNext !== gameState,
+          isDirty: isDirty || activePlayChanged || syncedNext !== gameState,
+        });
+        if (justUnlockedAds) {
+          void get().flushSave(true);
+        }
+      }
+    },
+
+    flushActivePlaytime: () => {
+      const { isHydrated, gameState, isDirty } = get();
+      if (!isHydrated) {
+        activePlayAnchorMonoMs = null;
+        pendingActivePlayDeltaMs = 0;
+        return;
+      }
+      const monoMs = sessionClock.monotonicNowMs();
+      const graceThresholdMs = resolveAdGracePeriodMs();
+      if (isAdsUnlockedForPlayer(gameState, graceThresholdMs)) {
+        activePlayAnchorMonoMs = null;
+        pendingActivePlayDeltaMs = 0;
+        return;
+      }
+      if (activePlayAnchorMonoMs !== null) {
+        const rawDelta = monoMs - activePlayAnchorMonoMs;
+        if (Number.isFinite(rawDelta) && rawDelta > 0) {
+          pendingActivePlayDeltaMs += Math.min(
+            rawDelta,
+            AD_MONETIZATION_CONFIG.MAX_ACTIVE_PLAY_TICK_DELTA_MS,
+          );
+        }
+      }
+      activePlayAnchorMonoMs = null;
+      if (pendingActivePlayDeltaMs <= 0) {
+        return;
+      }
+      const batchDelta = pendingActivePlayDeltaMs;
+      pendingActivePlayDeltaMs = 0;
+      const acc = accumulateActivePlaytime(
+        gameState,
+        batchDelta,
+        sessionClock.nowMs(),
+        graceThresholdMs,
+        graceThresholdMs,
+      );
+      if (acc.state !== gameState) {
+        set({
+          gameState: acc.state,
+          isDirty: isDirty || true,
         });
       }
     },
@@ -2316,6 +2437,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
       const nowMs = sessionClock.syncOnResume();
+      activePlayAnchorMonoMs = sessionClock.monotonicNowMs();
+      pendingActivePlayDeltaMs = 0;
       const settled = settleTimeElapsed(gameState, nowMs);
       const nextWithDigests = applyStudioOfflineDigests(settled.state, settled.summary);
       const { state: nextState } = syncDailyAndAchievements(gameState, nextWithDigests, nowMs);

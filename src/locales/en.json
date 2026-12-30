@@ -40,6 +40,12 @@
     "tapZoneAria": "Tap here to earn money",
     "tapBoostDesc": "per tap for 30 sec.",
     "tapBoostActive": "{{seconds}}s active (6x)",
+    "boostActiveLabel": "Active",
+    "freeLabel": "Free",
+    "dailyFreeBoostDesc": "Daily free boost • 6x for 30s",
+    "claimFreeBtn": "Claim",
+    "watchAdBoostDesc": "Watch ad • 6x for 30s",
+    "watchAdBoostClaimedNote": "Free boost claimed • Watch ad for 6x (30s)",
     "tapLevelLabel": "Level {{level}}"
   },
   "cards": {
@@ -77,7 +83,7 @@
       "ai": "{{models}} models",
       "airline": "{{routes}} routes • {{planes}} jets"
     },
-    "raiseIncomeAd": "Raise income (+40% for 4 h.)",
+    "raiseIncomeAd": "Watch ad: +40% income (4 h)",
     "incomeBoostActive": "+40% active • {{duration}}",
     "emptyCompanies": "You don't own any businesses.",
     "emptyFiltered": "No companies match this filter.",
@@ -1950,6 +1956,7 @@
     "offline_income": "Offline Earnings",
     "passive_settlement": "Passive Settlement",
     "ad_reward": "Rewarded Bonus",
+    "daily_reward": "Daily Free Boost",
     "investment_trade": "Market Trade",
     "luxury_purchase": "Luxury Purchase",
     "crisis_decision": "Executive Decision",

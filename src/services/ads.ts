@@ -63,6 +63,7 @@ export interface NativeGoogleMobileAdsModule {
     setRequestConfiguration?: (cfg: Record<string, unknown>) => Promise<void>;
   };
   BannerAd?: React.ComponentType<{
+    ref?: React.Ref<{ load?: () => void }>;
     unitId: string;
     size: string;
     onAdFailedToLoad?: (error?: unknown) => void;

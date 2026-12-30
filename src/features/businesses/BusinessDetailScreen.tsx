@@ -14,6 +14,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { PageHeader } from '@/components/PageHeader';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { resolveAdGracePeriodMs } from '@/config/ads';
 import {
   BUSINESS_CATEGORIES,
   MERGER_BLUEPRINTS,
@@ -29,6 +30,7 @@ import {
   getNextUpgradeProfitGrowth,
   gtMoney,
   gteMoney,
+  isAdsUnlockedForPlayer,
   isNegative,
   toDecimal,
   type SectorId,
@@ -62,7 +64,9 @@ export function BusinessDetailScreen() {
   const economy = useGameStore((s) => s.gameState.economy);
   const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
   const adBoosts = useGameStore((s) => s.gameState.adBoosts);
+  const adMonetization = useGameStore((s) => s.gameState.adMonetization);
   const adWatchingPlacement = useGameStore((s) => s.adWatchingPlacement);
+  const adsUnlocked = isAdsUnlockedForPlayer({ adMonetization }, resolveAdGracePeriodMs());
 
   const startBusinessUpgrade = useGameStore((s) => s.startBusinessUpgrade);
   const watchAdForUpgradeSpeedup = useGameStore((s) => s.watchAdForUpgradeSpeedup);
@@ -274,20 +278,22 @@ export function BusinessDetailScreen() {
             <View style={upgradeStyles.track}>
               <View style={[upgradeStyles.fill, { width: `${pendingProgressPct}%` }]} />
             </View>
-            <Pressable
-              onPress={() => {
-                void watchAdForUpgradeSpeedup(business.id);
-              }}
-              disabled={adWatchingPlacement !== null}
-              style={({ pressed }) => [upgradeStyles.adBtn, pressed && styles.pressed]}
-            >
-              <PlaySquare size={17} color="#FFFFFF" />
-              <Text style={upgradeStyles.adBtnText}>
-                {adWatchingPlacement === 'upgrade_speedup'
-                  ? t('ads.loadingAd')
-                  : t('businesses.detail.speedUpAdBtn')}
-              </Text>
-            </Pressable>
+            {adsUnlocked ? (
+              <Pressable
+                onPress={() => {
+                  void watchAdForUpgradeSpeedup(business.id);
+                }}
+                disabled={adWatchingPlacement !== null}
+                style={({ pressed }) => [upgradeStyles.adBtn, pressed && styles.pressed]}
+              >
+                <PlaySquare size={17} color="#FFFFFF" />
+                <Text style={upgradeStyles.adBtnText}>
+                  {adWatchingPlacement === 'upgrade_speedup'
+                    ? t('ads.loadingAd')
+                    : t('businesses.detail.speedUpAdBtn')}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : nextUpgradeDurationSec !== null ? (
           <View style={upgradeStyles.waitHintRow}>

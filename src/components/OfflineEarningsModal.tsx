@@ -2,6 +2,8 @@ import { Clock, Coins, PlaySquare } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { resolveAdGracePeriodMs } from '@/config/ads';
+import { isAdsUnlockedForPlayer } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { borderWidths, colors, fontFamilies, radii, shadows, spacing, typography } from '@/theme';
 import { formatDuration, formatMoney } from '@/utils/format';
@@ -9,7 +11,9 @@ import { formatDuration, formatMoney } from '@/utils/format';
 export function OfflineEarningsModal() {
   const { t, i18n } = useTranslation();
   const pendingOfflineModal = useGameStore((s) => s.pendingOfflineModal);
+  const adMonetization = useGameStore((s) => s.gameState.adMonetization);
   const adWatchingPlacement = useGameStore((s) => s.adWatchingPlacement);
+  const adsUnlocked = isAdsUnlockedForPlayer({ adMonetization }, resolveAdGracePeriodMs());
   const dismissOfflineModal = useGameStore((s) => s.dismissOfflineModal);
   const watchAdForOfflineDouble = useGameStore((s) => s.watchAdForOfflineDouble);
 
@@ -70,23 +74,25 @@ export function OfflineEarningsModal() {
             ) : null}
 
             <View style={styles.actionsCol}>
-              <Pressable
-                onPress={() => {
-                  void watchAdForOfflineDouble();
-                }}
-                disabled={adWatchingPlacement !== null}
-                style={({ pressed }) => [styles.adDoubleButton, pressed && styles.claimButtonPressed]}
-              >
-                <PlaySquare size={18} color={colors.textOnPrimary} />
-                <Text
-                  style={styles.claimButtonText}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.78}
+              {adsUnlocked ? (
+                <Pressable
+                  onPress={() => {
+                    void watchAdForOfflineDouble();
+                  }}
+                  disabled={adWatchingPlacement !== null}
+                  style={({ pressed }) => [styles.adDoubleButton, pressed && styles.claimButtonPressed]}
                 >
-                  {isWatchingAd ? t('ads.loadingAd') : t('offlineModal.doubleAdCta')}
-                </Text>
-              </Pressable>
+                  <PlaySquare size={18} color={colors.textOnPrimary} />
+                  <Text
+                    style={styles.claimButtonText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.78}
+                  >
+                    {isWatchingAd ? t('ads.loadingAd') : t('offlineModal.doubleAdCta')}
+                  </Text>
+                </Pressable>
+              ) : null}
 
               <Pressable
                 onPress={dismissOfflineModal}

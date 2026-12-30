@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { CircleDollarSign, Hand, Lock, PlaySquare, Sparkles } from '@/components/icons';
+import { CircleDollarSign, Gift, Hand, Lock, PlaySquare, Sparkles } from '@/components/icons';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,12 +16,21 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { AD_BOOST_CONFIG } from '@/config/ads';
+import { AD_BOOST_CONFIG, resolveAdGracePeriodMs } from '@/config/ads';
 import { BankCardVisual } from '@/components/BankCardVisual';
 import { DailyContractsSummaryCard } from '@/components/DailyContractsSummaryCard';
 import { findBankCardSpec } from '@/config/cards';
 import { ECONOMY_CONFIG } from '@/config/economy';
-import { getTapReward, getTapUpgradeCost, gteMoney, toDecimal, toMoneyString } from '@/engine';
+import {
+  getTapReward,
+  getTapUpgradeCost,
+  gteMoney,
+  hasClaimedDailyFreeBoostToday,
+  isAdsUnlockedForPlayer,
+  isDailyFreeBoostAvailable,
+  toDecimal,
+  toMoneyString,
+} from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import {
   borderWidths,
@@ -112,11 +121,14 @@ export function EarningsScreen() {
   const tapLevel = useGameStore((s) => s.gameState.profile.tapLevel);
   const selectedCardId = useGameStore((s) => s.gameState.selectedCardId);
   const adBoosts = useGameStore((s) => s.gameState.adBoosts);
+  const adMonetization = useGameStore((s) => s.gameState.adMonetization);
+  const claimedRewardIds = useGameStore((s) => s.gameState.profile.claimedRewardIds);
   const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
   const adWatchingPlacement = useGameStore((s) => s.adWatchingPlacement);
   const tapBatch = useGameStore((s) => s.tapBatch);
   const upgradeTap = useGameStore((s) => s.upgradeTap);
   const watchAdForTapBoost = useGameStore((s) => s.watchAdForTapBoost);
+  const claimDailyFreeTapBoost = useGameStore((s) => s.claimDailyFreeTapBoost);
 
   const [particles, setParticles] = useState<readonly FloatingCoinParticle[]>([]);
   const nextParticleIdRef = useRef(1);
@@ -130,6 +142,14 @@ export function EarningsScreen() {
   const tapBoostInCooldown = Boolean(
     !tapBoostActive && adBoosts && lastTickAtMs < (adBoosts.tapBoostCooldownEndsAtMs ?? 0),
   );
+  const adsUnlocked = isAdsUnlockedForPlayer({ adMonetization }, resolveAdGracePeriodMs());
+  const boostSlice = {
+    adMonetization,
+    adBoosts,
+    profile: { claimedRewardIds },
+  } as const;
+  const dailyFreeAvailable = isDailyFreeBoostAvailable(boostSlice, lastTickAtMs);
+  const dailyFreeClaimedToday = hasClaimedDailyFreeBoostToday(boostSlice, lastTickAtMs);
   const tapBoostSec =
     tapBoostActive && adBoosts
       ? Math.max(1, Math.ceil((adBoosts.tapBoostEndsAtMs - lastTickAtMs) / 1000))
@@ -344,40 +364,83 @@ export function EarningsScreen() {
         </View>
       </LinearGradient>
 
-      {/* Rewarded Ad 30s Tap Boost Bar (non-stackable; hides during post-boost cooldown) */}
-      {!tapBoostInCooldown ? (
-        <Pressable
-          onPress={() => {
-            void watchAdForTapBoost();
-          }}
-          disabled={adWatchingPlacement !== null || tapBoostActive}
-          style={({ pressed }) => [
-            styles.adBoostPill,
-            tapBoostActive && styles.adBoostPillActive,
-            pressed && !tapBoostActive && styles.cardPressed,
-          ]}
-        >
+      {/* Daily Free Boost (available during grace period) OR Voluntary Rewarded Ad Boost (after grace period) */}
+      {tapBoostActive ? (
+        <View style={[styles.adBoostPill, styles.adBoostPillActive]}>
           <View style={styles.adBoostLeft}>
-            <PlaySquare size={16} color={tapBoostActive ? colors.successAccent : colors.textSecondary} />
-            <Text style={[styles.adBoostBadge, tapBoostActive && styles.adBoostBadgeActive]}>
-              {t('ads.adLabel')}
+            <Sparkles size={16} color={colors.successAccent} />
+            <Text style={[styles.adBoostBadge, styles.adBoostBadgeActive]}>
+              {t('earnings.boostActiveLabel')}
             </Text>
           </View>
           <View style={styles.adBoostDivider} />
-          <CircleDollarSign size={18} color={tapBoostActive ? colors.successAccent : colors.textSecondary} />
+          <CircleDollarSign size={18} color={colors.successAccent} />
           <View style={styles.adBoostMeta}>
             <Text style={styles.adBoostAmount} numberOfLines={1}>
               {formatMoney(boostedPreview, i18n.language, { compact: true })}
             </Text>
-            <Text
-              style={[styles.adBoostCaption, tapBoostActive && styles.adBoostCaptionActive]}
-              numberOfLines={1}
-            >
+            <Text style={[styles.adBoostCaption, styles.adBoostCaptionActive]} numberOfLines={1}>
+              {t('earnings.tapBoostActive', { seconds: tapBoostSec })}
+            </Text>
+          </View>
+        </View>
+      ) : dailyFreeAvailable ? (
+        <Pressable
+          onPress={() => {
+            claimDailyFreeTapBoost();
+          }}
+          style={({ pressed }) => [
+            styles.adBoostPill,
+            styles.freeBoostPill,
+            pressed && styles.cardPressed,
+          ]}
+        >
+          <View style={styles.adBoostLeft}>
+            <Gift size={16} color={colors.primaryAccent} />
+            <Text style={[styles.adBoostBadge, styles.freeBoostBadge]}>
+              {t('earnings.freeLabel')}
+            </Text>
+          </View>
+          <View style={styles.adBoostDivider} />
+          <CircleDollarSign size={18} color={colors.primaryAccent} />
+          <View style={styles.adBoostMeta}>
+            <Text style={styles.adBoostAmount} numberOfLines={1}>
+              {formatMoney(boostedPreview, i18n.language, { compact: true })}
+            </Text>
+            <Text style={styles.freeBoostCaption} numberOfLines={1}>
+              {t('earnings.dailyFreeBoostDesc')}
+            </Text>
+          </View>
+          <View style={styles.freeClaimChip}>
+            <Text style={styles.freeClaimChipText} numberOfLines={1}>
+              {t('earnings.claimFreeBtn')}
+            </Text>
+          </View>
+        </Pressable>
+      ) : adsUnlocked && !tapBoostInCooldown ? (
+        <Pressable
+          onPress={() => {
+            void watchAdForTapBoost();
+          }}
+          disabled={adWatchingPlacement !== null}
+          style={({ pressed }) => [styles.adBoostPill, pressed && styles.cardPressed]}
+        >
+          <View style={styles.adBoostLeft}>
+            <PlaySquare size={16} color={colors.textSecondary} />
+            <Text style={styles.adBoostBadge}>{t('ads.adLabel')}</Text>
+          </View>
+          <View style={styles.adBoostDivider} />
+          <CircleDollarSign size={18} color={colors.textSecondary} />
+          <View style={styles.adBoostMeta}>
+            <Text style={styles.adBoostAmount} numberOfLines={1}>
+              {formatMoney(boostedPreview, i18n.language, { compact: true })}
+            </Text>
+            <Text style={styles.adBoostCaption} numberOfLines={1}>
               {adWatchingPlacement === 'tap_boost_30s'
                 ? t('ads.loadingAd')
-                : tapBoostActive
-                  ? t('earnings.tapBoostActive', { seconds: tapBoostSec })
-                  : t('earnings.tapBoostDesc')}
+                : dailyFreeClaimedToday
+                  ? t('earnings.watchAdBoostClaimedNote')
+                  : t('earnings.watchAdBoostDesc')}
             </Text>
           </View>
         </Pressable>
@@ -620,6 +683,28 @@ const styles = StyleSheet.create({
   adBoostPillActive: {
     backgroundColor: colors.successSubtle,
     borderColor: colors.successBorder,
+  },
+  freeBoostPill: {
+    backgroundColor: colors.primarySubtle,
+    borderColor: colors.primaryBorder,
+  },
+  freeBoostBadge: {
+    color: colors.primaryAccent,
+  },
+  freeBoostCaption: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  freeClaimChip: {
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 7,
+    flexShrink: 0,
+  },
+  freeClaimChipText: {
+    ...typography.caption,
+    color: colors.textOnPrimary,
   },
   adBoostLeft: {
     alignItems: 'center',

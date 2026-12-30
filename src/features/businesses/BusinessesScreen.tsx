@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExecutiveCrisisModal } from '@/components/ExecutiveCrisisModal';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { resolveAdGracePeriodMs } from '@/config/ads';
 import { getAuctionBayCapacity } from '@/config/auctionHouse';
 import {
   BUSINESS_CATEGORIES,
@@ -33,6 +34,7 @@ import {
   getBusinessStageProgress,
   getSaasMetrics,
   getTotalFleetCount,
+  isAdsUnlockedForPlayer,
   hasAffordableNewBusiness,
   isNegative,
   toDecimal,
@@ -383,19 +385,25 @@ const StartBusinessActionBtn = memo(function StartBusinessActionBtn({
 const IncomeBoostBar = memo(function IncomeBoostBar() {
   const { t, i18n } = useTranslation();
   const adBoosts = useGameStore((s) => s.gameState.adBoosts);
+  const adMonetization = useGameStore((s) => s.gameState.adMonetization);
   const lastTickAtMs = useGameStore((s) => s.gameState.lastTickAtMs);
   const adWatchingPlacement = useGameStore((s) => s.adWatchingPlacement);
   const watchAdForBusinessIncomeBoost = useGameStore((s) => s.watchAdForBusinessIncomeBoost);
 
   const active = Boolean(adBoosts && lastTickAtMs < adBoosts.incomeBoostEndsAtMs);
+  const adsUnlocked = isAdsUnlockedForPlayer({ adMonetization }, resolveAdGracePeriodMs());
   const remainingMs = active && adBoosts ? Math.max(0, adBoosts.incomeBoostEndsAtMs - lastTickAtMs) : 0;
+
+  if (!adsUnlocked && !active) {
+    return null;
+  }
 
   return (
     <Pressable
       onPress={() => {
         void watchAdForBusinessIncomeBoost();
       }}
-      disabled={adWatchingPlacement !== null}
+      disabled={adWatchingPlacement !== null || !adsUnlocked}
       style={({ pressed }) => [
         styles.incomeAdBar,
         active && styles.incomeAdBarActive,

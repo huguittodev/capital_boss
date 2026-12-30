@@ -12,6 +12,7 @@ import { useGameStore } from '@/stores/useGameStore';
 export function useGameLoop(): void {
   const bootstrap = useGameStore((s) => s.bootstrap);
   const tickForeground = useGameStore((s) => s.tickForeground);
+  const flushActivePlaytime = useGameStore((s) => s.flushActivePlaytime);
   const flushSave = useGameStore((s) => s.flushSave);
   const handleResume = useGameStore((s) => s.handleResume);
 
@@ -43,6 +44,7 @@ export function useGameLoop(): void {
       appStateRef.current = nextState;
 
       if (prevState === 'active' && (nextState === 'background' || nextState === 'inactive')) {
+        flushActivePlaytime();
         tickForeground();
         void flushSave(true);
       } else if (
@@ -58,5 +60,5 @@ export function useGameLoop(): void {
       clearInterval(autosaveTimer);
       subscription.remove();
     };
-  }, [flushSave, handleResume, tickForeground]);
+  }, [flushActivePlaytime, flushSave, handleResume, tickForeground]);
 }

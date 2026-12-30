@@ -10,10 +10,15 @@ import {
 import { getBusinessUpgradeDurationSeconds } from '@/config/upgradeTimers';
 
 import { createInitialAchievementsState, isAchievementUnlocked } from './achievements';
+import {
+  createInitialAdMonetizationState,
+  getDailyFreeTapBoostRewardId,
+  hasClaimedDailyFreeBoostToday,
+} from './adMonetization';
 import { createInitialPlayGamesSyncMetadata } from './playGamesSync';
 import { createInitialClockMeta } from './clockGuard';
 import { detachBusinessFromCorporateStructures } from './corporateGroup';
-import { createInitialDailyContractsState } from './dailyContracts';
+import { createInitialDailyContractsState, toUtcDayKey } from './dailyContracts';
 import { createInitialResidenceState } from './livingEconomy';
 import { createInitialMarketState } from './markets';
 import { appendUniqueSectorHistory } from './ownershipHistory';
@@ -121,6 +126,7 @@ export function createInitialGameState(
     lastEventSpawnAtMs: nowMs,
     lastCrisisAtMs: nowMs,
     residence: createInitialResidenceState(),
+    adMonetization: createInitialAdMonetizationState(),
     dailyContracts: createInitialDailyContractsState(nowMs, rngStreams.gameplay.seed),
     achievements: createInitialAchievementsState(),
     playGamesSync: createInitialPlayGamesSyncMetadata(),
@@ -553,6 +559,73 @@ export function activateTapAdBoost(
         tapBoostMultiplier: AD_BOOST_CONFIG.TAP_BOOST_MULTIPLIER,
         incomeBoostEndsAtMs: prevBoost?.incomeBoostEndsAtMs ?? 0,
         incomeBoostBonusRatio: prevBoost?.incomeBoostBonusRatio ?? AD_BOOST_CONFIG.INCOME_BOOST_BONUS_RATIO,
+      },
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+    },
+  };
+}
+
+/**
+ * Claims the once-per-UTC-day free tap boost using the existing tap boost engine fields.
+ * Strictly separated from rewarded ads (uses transaction type `daily_reward` and its own rewardId prefix).
+ */
+export function claimDailyFreeTapBoost(
+  state: GameState,
+  nowMs: TimestampMs,
+): EngineResult<{ readonly transaction: TransactionRecord; readonly utcDayKey: string }> {
+  if (hasClaimedDailyFreeBoostToday(state, nowMs)) {
+    return { ok: false, reason: 'already_owned', state };
+  }
+
+  const prevBoost = state.adBoosts;
+  // Respect existing non-stackable tap boost & cooldown rules.
+  if (
+    prevBoost &&
+    (nowMs < prevBoost.tapBoostEndsAtMs || nowMs < (prevBoost.tapBoostCooldownEndsAtMs ?? 0))
+  ) {
+    return { ok: false, reason: 'project_already_active', state };
+  }
+
+  const utcDayKey = toUtcDayKey(nowMs);
+  const rewardId = getDailyFreeTapBoostRewardId(utcDayKey);
+  const endsAtMs = nowMs + AD_BOOST_CONFIG.TAP_BOOST_DURATION_MS;
+  const cooldownEndsAtMs = endsAtMs + AD_BOOST_CONFIG.TAP_BOOST_COOLDOWN_MS;
+  const currentAdMeta = state.adMonetization ?? createInitialAdMonetizationState();
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
+    'daily_reward',
+    ZERO_MONEY,
+    state.profile.balance,
+    nowMs,
+    `daily-free-tap-boost-${utcDayKey}`,
+  );
+
+  return {
+    ok: true,
+    utcDayKey,
+    transaction,
+    state: {
+      ...state,
+      profile: {
+        ...state.profile,
+        claimedRewardIds: appendClaimedRewardId(state.profile.claimedRewardIds, rewardId),
+        nextTxSeq,
+      },
+      adBoosts: {
+        tapBoostEndsAtMs: endsAtMs,
+        tapBoostCooldownEndsAtMs: cooldownEndsAtMs,
+        tapBoostMultiplier: AD_BOOST_CONFIG.TAP_BOOST_MULTIPLIER,
+        incomeBoostEndsAtMs: prevBoost?.incomeBoostEndsAtMs ?? 0,
+        incomeBoostBonusRatio:
+          prevBoost?.incomeBoostBonusRatio ?? AD_BOOST_CONFIG.INCOME_BOOST_BONUS_RATIO,
+      },
+      adMonetization: {
+        ...currentAdMeta,
+        dailyFreeBoost: {
+          lastClaimedUtcDayKey: utcDayKey,
+          lastClaimedAtMs: Math.floor(nowMs),
+          totalFreeClaims: currentAdMeta.dailyFreeBoost.totalFreeClaims + 1,
+        },
       },
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },

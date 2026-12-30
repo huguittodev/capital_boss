@@ -20,6 +20,10 @@ jest.mock('@/components/icons', () => ({
   Tv: () => null,
 }));
 
+jest.mock('@/stores/useGameStore', () => ({
+  useGameStore: jest.fn(() => undefined),
+}));
+
 jest.mock('@/services/ads', () => ({
   bootstrapAdsAndConsent: jest.fn(async () => undefined),
   getAdsLifecycleSnapshot: jest.fn(() => ({
@@ -101,5 +105,12 @@ describe('AdBannerSlot compact banner layout (Phase 1.6.3.0.1)', () => {
     expect(src).toContain('!lifecycle.isMisconfiguredProduction');
     expect(src).toContain('onAdFailedToLoad');
     expect(src).toContain('return null;');
+
+    // Review 2 refresh coordination & stale-callback protection (no independent setInterval loop).
+    expect(src).not.toContain('setInterval');
+    expect(src).toContain('isMountedRef');
+    expect(src).toContain('activeInstanceKeyRef');
+    expect(src).toContain("dispatchBanner({ type: 'MOUNTED' })");
+    expect(src).toContain('useLayoutEffect');
   });
 });

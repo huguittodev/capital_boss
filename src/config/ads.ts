@@ -34,6 +34,45 @@ export const AD_BOOST_CONFIG = {
   OFFLINE_DOUBLE_BONUS_RATIO: 1.0,
 } as const;
 
+export const AD_MONETIZATION_CONFIG = {
+  /** One-time onboarding grace period (15 minutes of accumulated active foreground play). */
+  NEW_PLAYER_GRACE_PERIOD_MS: 15 * 60_000,
+  /** Flush accumulated active play into GameState periodically without per-frame writes. */
+  ACTIVE_PLAYTIME_PERSIST_BATCH_MS: 15_000,
+  /** Clamp single foreground tick delta so stalls/clock jumps cannot skip the grace period. */
+  MAX_ACTIVE_PLAY_TICK_DELTA_MS: 5_000,
+  /** Reuse existing 6x 30s tap boost for the daily free claim (economically minimal). */
+  DAILY_FREE_BOOST_KIND: 'tap_boost_30s',
+} as const;
+
+/**
+ * Resolves the effective new-player ad-free grace period duration in milliseconds.
+ * In production (or non-dev runtimes), ALWAYS returns 15 minutes (`900_000 ms`).
+ * In non-production `__DEV__` builds only, `EXPO_PUBLIC_ADMOB_GRACE_PERIOD_SECONDS` (1..3600)
+ * may override the threshold to accelerate manual QA.
+ */
+export function resolveAdGracePeriodMs(
+  env: { readonly appEnv?: string; readonly gracePeriodSeconds?: string } = {
+    appEnv: process.env.EXPO_PUBLIC_APP_ENV,
+    gracePeriodSeconds: process.env.EXPO_PUBLIC_ADMOB_GRACE_PERIOD_SECONDS,
+  },
+  isDev: boolean = typeof __DEV__ !== 'undefined' && __DEV__,
+): number {
+  const appEnv = parseAppEnvironment(env.appEnv);
+  if (!isDev || appEnv === 'production') {
+    return AD_MONETIZATION_CONFIG.NEW_PLAYER_GRACE_PERIOD_MS;
+  }
+  const raw = env.gracePeriodSeconds?.trim();
+  if (!raw || !/^\d+$/.test(raw)) {
+    return AD_MONETIZATION_CONFIG.NEW_PLAYER_GRACE_PERIOD_MS;
+  }
+  const seconds = Number(raw);
+  if (!Number.isFinite(seconds) || seconds < 1 || seconds > 3600) {
+    return AD_MONETIZATION_CONFIG.NEW_PLAYER_GRACE_PERIOD_MS;
+  }
+  return seconds * 1000;
+}
+
 export type AppEnvironment = 'development' | 'preview' | 'production';
 export type AdPlatform = 'android' | 'ios';
 export type UmpDebugGeographyName = 'DISABLED' | 'EEA' | 'REGULATED_US_STATE' | 'OTHER';

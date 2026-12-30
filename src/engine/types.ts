@@ -672,6 +672,19 @@ export interface ActiveAdBoostsState {
   readonly incomeBoostBonusRatio: number;
 }
 
+export interface DailyFreeBoostState {
+  readonly lastClaimedUtcDayKey: string | null;
+  readonly lastClaimedAtMs: TimestampMs | null;
+  readonly totalFreeClaims: number;
+}
+
+export interface AdMonetizationState {
+  readonly activePlayMs: number;
+  readonly adsUnlocked: boolean;
+  readonly adsUnlockedAtMs: TimestampMs | null;
+  readonly dailyFreeBoost: DailyFreeBoostState;
+}
+
 export interface BusinessEntity {
   readonly id: string;
   readonly name: string;
@@ -922,7 +935,8 @@ export type TransactionType =
   | 'vault_sell'
   | 'vault_expand'
   | 'daily_contract_reward'
-  | 'daily_streak_reward';
+  | 'daily_streak_reward'
+  | 'daily_reward';
 
 export interface NewsFeedItem {
   readonly id: string;
@@ -1150,6 +1164,7 @@ export interface GameState {
   readonly lastCrisisAtMs: TimestampMs;
   readonly residence: ResidenceState;
   readonly adBoosts?: ActiveAdBoostsState;
+  readonly adMonetization?: AdMonetizationState;
   readonly dailyContracts?: DailyContractsState;
   readonly achievements?: AchievementsState;
   readonly playGamesSync?: PlayGamesSyncMetadata;
