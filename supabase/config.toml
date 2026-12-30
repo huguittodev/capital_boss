@@ -1,0 +1,26 @@
+# Local Supabase configuration for Capital Boss Phase 2.1 development ONLY.
+# NEVER link or push this config to production without explicit authorization.
+project_id = "capital-boss-local"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public"]
+max_rows = 100
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+enabled = true
+enable_signup = true
+enable_anonymous_sign_ins = false
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+
+[auth.external.google]
+enabled = false
+client_id = ""
+secret = "env(SUPABASE_AUTH_GOOGLE_SECRET)"
