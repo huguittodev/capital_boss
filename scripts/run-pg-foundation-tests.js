@@ -26,7 +26,7 @@ const { assertLocalDisposableTarget } = require('./lib/localPgGuard');
 const ROOT = path.resolve(__dirname, '..');
 const MIGRATIONS_DIR = path.join(ROOT, 'supabase', 'migrations');
 const SEED_SQL = path.join(ROOT, 'supabase', 'seed.sql');
-const EVIDENCE_DIR = '/home/huguitto/capital-boss-research/phase-2.1';
+const EVIDENCE_DIR = process.env.PG_EVIDENCE_DIR || '/home/huguitto/capital-boss-research/phase-2.1.1-2.2/database-migrations/foundation-run';
 const PG_DATA_DIR = '/tmp/cb-pg-21-local-data';
 const PG_PORT = 54339;
 const PG_DB = 'cb_mp_local_test';
@@ -245,14 +245,14 @@ async function main() {
     };
 
     // Helper: create a local synthetic test company (superuser fixture ONLY)
-    async function createFixtureCompany(creatorUid, initialCash, baseRev = '120.00', baseOpex = '40.00', settledAt = '2026-12-30T00:00:00Z', mktBps = 0, mktEnds = null) {
+    async function createFixtureCompany(creatorUid, initialCash, baseRev = '120.00', baseOpex = '40.00', settledAt = '2026-12-30T00:00:00Z', mktBps = 0, mktEnds = null, visibility = 'private', status = 'active') {
       const compId = uuid();
       const opAccId = uuid();
       const resAccId = uuid();
       await db.query(
         `INSERT INTO public.companies (id, name, normalized_name, sector_id, visibility, status, max_members, member_count, config_version, created_by)
-         VALUES ($1, $2, lower($2), 'artisan_roastery', 'private', 'active', 4, 1, 1, $3)`,
-        [compId, `Co ${compId.slice(0, 6)}`, creatorUid],
+         VALUES ($1, $2, lower($2), 'artisan_roastery', $4, $5, 4, 1, 1, $3)`,
+        [compId, `Co ${compId.slice(0, 6)}`, creatorUid, visibility, status],
       );
       await db.query(
         `INSERT INTO public.company_members (company_id, user_id, ownership_bps, status) VALUES ($1, $2, 10000, 'active')`,
@@ -419,12 +419,12 @@ async function main() {
       status: c05TxIds.size === 1 && c05Bal === '3500.00' ? 'PASS' : 'FAIL',
     };
 
-    // C06: Conflicting payloads concurrent race on same operation_id
+    // C06: Conflicting payloads concurrent race on same operation_id (server derives canonical SHA-256 from action_code!)
     const c06Op = uuid();
     const b06 = createBarrier(2);
     const c06Res = await Promise.allSettled([
-      (async () => { await b06(); return asAuth(pool[0].client, U.A, (c) => c.query(`SELECT public.rpc_execute_company_spend($1, 'test_spend_1500', $2, 'hash_alpha')`, [c05Co.compId, c06Op])); })(),
-      (async () => { await b06(); return asAuth(pool[1].client, U.A, (c) => c.query(`SELECT public.rpc_execute_company_spend($1, 'test_spend_1500', $2, 'hash_beta')`, [c05Co.compId, c06Op])); })(),
+      (async () => { await b06(); return asAuth(pool[0].client, U.A, (c) => c.query(`SELECT public.rpc_execute_company_spend($1, 'test_spend_1500', $2, 'same_client_hash')`, [c05Co.compId, c06Op])); })(),
+      (async () => { await b06(); return asAuth(pool[1].client, U.A, (c) => c.query(`SELECT public.rpc_execute_company_spend($1, 'test_spend_2000', $2, 'same_client_hash')`, [c05Co.compId, c06Op])); })(),
     ]);
     report.concurrency.scenarios.C06_conflicting_payload_idempotency = {
       fulfilled: c06Res.filter((x) => x.status === 'fulfilled').length,
@@ -512,8 +512,8 @@ async function main() {
       status: c11Res.filter((x) => x.status === 'fulfilled').length === 1 ? 'PASS' : 'FAIL',
     };
 
-    // C12 & C13: Final company slot race (max 4, start with 3 -> E & OUTSIDER? No, B, C already in -> D & E race for slot 4!)
-    const c12Co = await createFixtureCompany(U.A, '1000.00');
+    // C12 & C13: Final company slot race on a public recruiting company (max 4 -> D & E race for slot 4!)
+    const c12Co = await createFixtureCompany(U.A, '1000.00', '120.00', '40.00', '2026-12-30T00:00:00Z', 0, null, 'public', 'recruiting');
     await asAuth(db, U.B, (c) => c.query(`SELECT public.rpc_join_company_slot($1, $2)`, [c12Co.compId, uuid()]));
     await asAuth(db, U.C, (c) => c.query(`SELECT public.rpc_join_company_slot($1, $2)`, [c12Co.compId, uuid()]));
     const b12 = createBarrier(2);
@@ -681,10 +681,12 @@ async function main() {
     };
     // Measure at 10k and 100k (disable only the per-row deferred trigger check? NO — keep fast bulk batch of 10k so deferred trigger checks cleanly, or disable trigger strictly for storage sizing probe? Better: measure 10k with trigger ON and 100k with trigger temporarily bypassed on disposable probe? Wait — keep honest: 10k with trigger ON + measure exact bytes/tx and project 100k cleanly!)
     await db.query(`ALTER TABLE public.financial_ledger_entries DISABLE TRIGGER trg_enforce_balanced_tx`);
+    await db.query(`ALTER TABLE public.financial_transactions DISABLE TRIGGER trg_enforce_tx_has_balanced_entries`);
     await addSyntheticTx(10000);
     const m10k = await measureTables();
     await addSyntheticTx(90000);
     const m100k = await measureTables();
+    await db.query(`ALTER TABLE public.financial_transactions ENABLE TRIGGER trg_enforce_tx_has_balanced_entries`);
     await db.query(`ALTER TABLE public.financial_ledger_entries ENABLE TRIGGER trg_enforce_balanced_tx`);
     const total100kBytes = m100k.reduce((s, r) => s + Number(r.total_bytes), 0);
     const txCount100k = m100k[0].tx_count;

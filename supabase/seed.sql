@@ -5,10 +5,15 @@ VALUES (
   1,
   true,
   '{
-    "settlement_cap_hours": 24,
+    "settlement_cap_hours": 72,
     "routine_spend_cap_ratio": 0.40,
     "starter_funding_locked": "5000.00",
+    "company_creation_fee": "0.00",
     "max_company_members": 4,
+    "max_active_companies_per_player": 3,
+    "invitation_expiry_hours": 72,
+    "invite_code_expiry_hours": 72,
+    "matchmaking_expiry_hours": 48,
     "sectors": {
       "tech_studio": { "base_rev": "140.00", "base_opex": "45.00" },
       "artisan_roastery": { "base_rev": "120.00", "base_opex": "40.00" },
