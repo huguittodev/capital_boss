@@ -12,12 +12,31 @@ OUT_DIR="/home/huguitto/capital-boss-research/phase-2.3.1/artifacts"
 BUILD_LOG_DIR="/home/huguitto/capital-boss-research/phase-2.3.1/android-build"
 mkdir -p "$OUT_DIR" "$BUILD_LOG_DIR"
 
-# Load optional local-only Google OAuth Web Client ID
+# Extract ONLY public Google Web Client ID (prefer .env.multiplayer.local, fallback .env).
+# NEVER load or expose SUPABASE_AUTH_GOOGLE_SECRET into the Android build process!
+ENV_FILE=""
 if [ -f "$REPO_ROOT/.env.multiplayer.local" ]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "$REPO_ROOT/.env.multiplayer.local"
-  set +a
+  ENV_FILE="$REPO_ROOT/.env.multiplayer.local"
+elif [ -f "$REPO_ROOT/.env" ]; then
+  ENV_FILE="$REPO_ROOT/.env"
+fi
+
+if [ -z "${EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID:-}" ] && [ -n "$ENV_FILE" ]; then
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="$(grep -E '^EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=' "$ENV_FILE" | tail -n1 | cut -d= -f2- | tr -d '\r' | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")"
+fi
+
+# Capture secret hash fingerprint ONLY in memory for post-build zero-leak verification (never exported!)
+SECRET_FOR_LEAK_CHECK=""
+if [ -n "$ENV_FILE" ]; then
+  SECRET_FOR_LEAK_CHECK="$(grep -E '^SUPABASE_AUTH_GOOGLE_SECRET=' "$ENV_FILE" | tail -n1 | cut -d= -f2- | tr -d '\r' | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//")"
+fi
+
+# Explicitly scrub server-side OAuth variables from build env
+unset SUPABASE_AUTH_GOOGLE_SECRET SUPABASE_AUTH_GOOGLE_CLIENT_ID || true
+
+if [ -z "${EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID:-}" ]; then
+  echo "ERROR: EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID is required in .env.multiplayer.local or .env (fail-closed)."
+  exit 1
 fi
 
 # Determine LAN IP for two-device local testing (override via LOCAL_LAN_IP)
@@ -47,6 +66,8 @@ if echo "$EXPO_PUBLIC_SUPABASE_URL" | grep -qiE "supabase\.co|hflwlsbqehbvjwfzze
   exit 1
 fi
 
+ANDROID_ARCHS="${ANDROID_ARCHS:-arm64-v8a}"
+
 export EXPO_PUBLIC_APP_ENV="development"
 export EXPO_PUBLIC_ADMOB_TEST_MODE="true"
 export EXPO_PUBLIC_MULTIPLAYER_ENABLED="true"
@@ -56,17 +77,23 @@ export EXPO_PUBLIC_LOCAL_CLEARTEXT_HOST="$LOCAL_LAN_IP"
 export EXPO_PUBLIC_SUPABASE_URL
 export EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 export EXPO_PUBLIC_PLAY_GAMES_APP_ID="${EXPO_PUBLIC_PLAY_GAMES_APP_ID:-145149838632}"
-export EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="${EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID:-}"
+export EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID
 
 echo "=== Build Configuration ==="
 echo "  Package:     $EXPO_PUBLIC_ANDROID_DEV_PACKAGE (side-by-side)"
+echo "  ABIs:        $ANDROID_ARCHS"
 echo "  Backend URL: $EXPO_PUBLIC_SUPABASE_URL"
 echo "  Cleartext:   $EXPO_PUBLIC_ALLOW_LOCAL_CLEARTEXT (host=$EXPO_PUBLIC_LOCAL_CLEARTEXT_HOST)"
 echo "  AdMob Test:  $EXPO_PUBLIC_ADMOB_TEST_MODE"
-echo "  Google CID:  $( [ -n "$EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID" ] && echo "CONFIGURED" || echo "NOT_SET" )"
+echo "  Google CID:  CONFIGURED (len=${#EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID})"
+echo "  Server Sec:  UNSET (never passed to Expo/Gradle)"
 
 cd "$REPO_ROOT"
-npx expo prebuild --platform android --clean --no-install
+if [ "${CLEAN_PREBUILD:-0}" = "1" ] || [ ! -d "$REPO_ROOT/android" ]; then
+  npx expo prebuild --platform android --clean --no-install
+else
+  npx expo prebuild --platform android --no-install
+fi
 
 # Ensure local debug keystore exists and capture its SHA-1 / SHA-256
 DEBUG_KS="$REPO_ROOT/android/app/debug.keystore"
@@ -75,15 +102,19 @@ if [ -f "$DEBUG_KS" ]; then
   keytool -list -v -keystore "$DEBUG_KS" -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:|Owner:|Valid" | tee "$BUILD_LOG_DIR/debug-keystore-fingerprints.txt"
 fi
 
+# Force Expo/Metro JS bundle regeneration so updated env vars are always embedded!
+rm -rf "$REPO_ROOT/android/app/build/generated/assets/createBundleReleaseJsAndAssets" \
+       "$REPO_ROOT/android/app/build/intermediates/assets/release"
+
 # Compile standalone local APK (release bundle with embedded Hermes JS, signed with debug keystore — NEVER production key)
 T0=$(date +%s)
 cd "$REPO_ROOT/android"
-./gradlew assembleRelease --no-daemon 2>&1 | tee "$BUILD_LOG_DIR/gradle-assembleRelease.log"
+./gradlew assembleRelease -PreactNativeArchitectures="$ANDROID_ARCHS" --no-daemon 2>&1 | tee "$BUILD_LOG_DIR/gradle-assembleRelease-2.3.1.1.log"
 T1=$(date +%s)
 DURATION=$((T1 - T0))
 
 APK_SRC="$REPO_ROOT/android/app/build/outputs/apk/release/app-release.apk"
-APK_DST="$OUT_DIR/capital-boss-dev-multiplayer-2.3.1.apk"
+APK_DST="$OUT_DIR/capital-boss-dev-multiplayer-2.3.1.1.apk"
 if [ ! -f "$APK_SRC" ]; then
   echo "ERROR: APK not found at $APK_SRC"
   exit 1
@@ -92,13 +123,41 @@ fi
 cp -f "$APK_SRC" "$APK_DST"
 sha256sum "$APK_DST" > "${APK_DST}.sha256"
 
-# Inspect APK with build-tools
+# Inspect APK with build-tools (write to temp file first to avoid SIGPIPE under pipefail)
 BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n1)"
-"$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs "$APK_DST" | tee "$BUILD_LOG_DIR/apksigner-verify.txt"
-"$BUILD_TOOLS_DIR/aapt2" dump badging "$APK_DST" | head -n 30 | tee "$BUILD_LOG_DIR/aapt2-badging.txt"
+"$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs "$APK_DST" > "$BUILD_LOG_DIR/apksigner-verify-2.3.1.1.txt"
+"$BUILD_TOOLS_DIR/aapt2" dump badging "$APK_DST" > "$BUILD_LOG_DIR/aapt2-badging-2.3.1.1.txt"
+"$BUILD_TOOLS_DIR/aapt2" dump xmltree "$APK_DST" --file AndroidManifest.xml > "$BUILD_LOG_DIR/aapt2-manifest-2.3.1.1.txt"
+
+# Verify embedded Hermes bundle configuration (NEVER print secret values!)
+echo "=== Bundle Verification ==="
+CID_MATCHES="$(unzip -p "$APK_DST" assets/index.android.bundle | grep -aoF "$EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID" | wc -l || true)"
+URL_MATCHES="$(unzip -p "$APK_DST" assets/index.android.bundle | grep -aoF "$EXPO_PUBLIC_SUPABASE_URL" | wc -l || true)"
+SECRET_LEAK=0
+if [ -n "$SECRET_FOR_LEAK_CHECK" ]; then
+  SECRET_LEAK="$(unzip -p "$APK_DST" assets/index.android.bundle | grep -aoF "$SECRET_FOR_LEAK_CHECK" | wc -l || true)"
+fi
+echo "BUNDLE_WEB_CLIENT_ID_EMBEDDED=$CID_MATCHES"
+echo "BUNDLE_SUPABASE_URL_EMBEDDED=$URL_MATCHES"
+echo "BUNDLE_GOOGLE_SECRET_LEAKED=$SECRET_LEAK"
+
+if [ "$CID_MATCHES" -lt 1 ]; then
+  echo "ERROR: EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID was NOT embedded in Hermes bundle!"
+  exit 1
+fi
+if [ "$URL_MATCHES" -lt 1 ]; then
+  echo "ERROR: EXPO_PUBLIC_SUPABASE_URL was NOT embedded in Hermes bundle!"
+  exit 1
+fi
+if [ "$SECRET_LEAK" -ne 0 ]; then
+  echo "CRITICAL: SUPABASE_AUTH_GOOGLE_SECRET leaked into APK bundle!"
+  exit 1
+fi
 
 echo "=== BUILD COMPLETE ==="
-echo "Duration: ${DURATION}s"
-echo "APK:      $APK_DST"
-echo "Size:     $(stat -c%s "$APK_DST") bytes"
+echo "DURATION_SEC=$DURATION"
+echo "APK=$APK_DST"
+echo "APK_BYTES=$(stat -c%s "$APK_DST")"
 cat "${APK_DST}.sha256"
+grep -E "^(package:|minSdkVersion:|targetSdkVersion:|application-label:)" "$BUILD_LOG_DIR/aapt2-badging-2.3.1.1.txt"
+grep -E "Verified using v2|V2 Signer: certificate (DN|SHA-1|SHA-256)" "$BUILD_LOG_DIR/apksigner-verify-2.3.1.1.txt"
