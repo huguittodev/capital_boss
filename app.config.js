@@ -4,6 +4,8 @@ const { resolvePlayGamesPluginConfig } = require('./plugins/withPlayGames');
 module.exports = ({ config }) => {
   const admob = resolveBuildAdMobConfig(process.env);
   const playGames = resolvePlayGamesPluginConfig(process.env);
+  const iosGoogleScheme = (process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME || '').trim();
+  const hasIosGoogleScheme = iosGoogleScheme.startsWith('com.googleusercontent.apps.');
 
   const plugins = (config.plugins || []).map((entry) => {
     if (Array.isArray(entry) && entry[0] === 'react-native-google-mobile-ads') {
@@ -24,6 +26,24 @@ module.exports = ({ config }) => {
 
   if (!plugins.some((entry) => entry === './plugins/withPlayGames' || (Array.isArray(entry) && entry[0] === './plugins/withPlayGames'))) {
     plugins.push('./plugins/withPlayGames');
+  }
+
+  // Phase 2.1.1: SecureStore Android Auto Backup exclusion rules (app.json stays untouched).
+  if (!plugins.some((entry) => entry === 'expo-secure-store' || (Array.isArray(entry) && entry[0] === 'expo-secure-store'))) {
+    plugins.push(['expo-secure-store', { configureAndroidBackup: true }]);
+  }
+
+  // Phase 2.1.1: Google Sign-In without Firebase only requires plugin configuration when iOS reversed URL scheme is supplied.
+  // Android autolinks natively using android.package (`com.capitalboss.app`) and Google Cloud Android OAuth client SHA-1.
+  if (
+    hasIosGoogleScheme &&
+    !plugins.some(
+      (entry) =>
+        entry === '@react-native-google-signin/google-signin' ||
+        (Array.isArray(entry) && entry[0] === '@react-native-google-signin/google-signin'),
+    )
+  ) {
+    plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: iosGoogleScheme }]);
   }
 
   const baseBlocked = Array.isArray(config.android?.blockedPermissions)
@@ -51,6 +71,9 @@ module.exports = ({ config }) => {
       },
       playGames: {
         configured: playGames.enabled,
+      },
+      multiplayer: {
+        googleIosUrlSchemeConfigured: hasIosGoogleScheme,
       },
     },
   };
