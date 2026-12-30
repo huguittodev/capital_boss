@@ -4,7 +4,29 @@ All notable changes to **Capital Boss** (`com.capitalboss.app`) are documented i
 
 ---
 
-## [1.0.4] - Unreleased (Release Candidate Prepared)
+## [1.0.5] - Release Candidate
+
+### Added
+- **Advertisement-Free Introductory Period:** One-time 15-minute ad-free onboarding period based on accumulated active foreground gameplay for new players (existing established saves remain unaffected).
+- **Daily Free Tap Boost:** One free daily 6× tap boost (30 seconds, once per UTC day) with shared 90-second cooldown and non-stackable protection against rewarded tap boosts.
+
+### Improved
+- **Banner Recovery & Lifecycle Coordination:** Added conservative low-frequency prolonged recovery (`PROLONGED_RECOVERY_INTERVAL_MS = 900_000`) after the initial 6-attempt transient failure ramp, while keeping native SDK automatic refresh primary and cancelling obsolete recovery work cleanly.
+- **Voluntary Rewarded Advertisement Interactions:** Clarified rewarded ad UI states, labels, and copy across EN/ES locales without misleading duration promises.
+- **New-Player Onboarding & Retention Experience:** Reduced early-session monetization friction while preserving full progression and economy integrity.
+
+### Fixed
+- **Prolonged Foreground Recovery Lockout:** Prevented transient failures beyond the initial 6-attempt ramp from permanently disabling eligible banner recovery during continuous foreground sessions.
+- **Stale Callback & Instance Protection:** Added `useLayoutEffect` instance binding, `MOUNTED` dispatch tracking, and `isMountedRef` / `activeInstanceKeyRef` guards to prevent stale callbacks from mutating banner state.
+- **Reward & Claim Integrity Edge Cases:** Enforced conservative UTC clock-rollback handling, atomic rejection on duplicate claims, exact expiration boundary checks, and direct offline income equivalence.
+
+### Compatibility
+- Existing player saves remain fully supported; `SAVE_SCHEMA_VERSION = 17` (no schema increment).
+- Previously accepted gameplay systems and E4 global economy configuration (`×0.55` rent / `×1.25` dividends) remain unchanged.
+
+---
+
+## [1.0.4] - 2026-12-28 (Published)
 
 ### Added
 - **Dynamic Multi-Regime Financial Markets (Stocks & Crypto):** Deterministic asset-specific market regimes covering all 18 stocks and 8 cryptocurrencies, with meaningful crashes, progressive recoveries, market news events, bounded price history, transaction fees, continuous dividend accrual, and exact arbitrary-precision accounting.
