@@ -63,7 +63,9 @@
     "lint": "expo lint",
     "verify:ads": "node scripts/verify-admob-config.js",
     "db:test:local": "node scripts/run-pg-foundation-tests.js",
-    "db:test:phase22": "node scripts/run-pg-phase22-suite.js"
+    "db:test:phase22": "node scripts/run-pg-phase22-suite.js",
+    "db:test:phase23": "node scripts/run-pg-phase23-suite.js",
+    "sim:coop": "node scripts/simulate-coop-economy.js"
   },
   "private": true
 }

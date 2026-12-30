@@ -57,6 +57,18 @@ function createMockApi(overrides: Partial<MultiplayerApi> = {}): MultiplayerApi 
     async acceptMatchmakingProposal() { return { ok: true, data: { companyId: 'co-1' } }; },
     async cancelMatchmaking() { return { ok: true, data: { status: 'cancelled' } }; },
     async sendStructuredMessage() { return { ok: true, data: { messageId: 'm-1' } }; },
+    async getCompanyBusinessOverview() { return { ok: false, error: { code: 'company_not_found', retryable: false } }; },
+    async acceptActivationConsent() { return { ok: true, data: { fingerprint: 'a'.repeat(64), acceptedCount: 1, requiredCount: 2, unanimousReady: false } }; },
+    async activateCompany() { return { ok: true, data: { companyId: 'co-1', status: 'active', ownershipFinalized: true, operatingFunded: '2000.00', restrictedFunded: '3000.00', txId: 'tx-1' } }; },
+    async executeExecutiveAction() { return { ok: true, data: { txId: 'tx-2', actionCode: 'ops_expand_capacity', costCharged: '450.00', settledBeforeAction: '0.00', operatingBalance: '1550.00', companyXp: 25, companyLevel: 1 } }; },
+    async setDepartmentBudgets() { return { ok: true, data: { budgetOps: '0.00', budgetMkt: '0.00', budgetCeo: '0.00' } }; },
+    async getCompanyContracts() { return { ok: true, data: { available: [], active: null, completed: [] } }; },
+    async acceptContract() { return { ok: true, data: { contractId: 'ct-1', status: 'accepted' } }; },
+    async claimContractReward() { return { ok: true, data: { contractId: 'ct-1', rewardAmount: '350.00', companyXp: 60, companyLevel: 1 } }; },
+    async cancelContract() { return { ok: true, data: { contractId: 'ct-1', status: 'cancelled' } }; },
+    async createProposal() { return { ok: true, data: { proposalId: 'p-1', status: 'open', requiredBps: 10000, requiredVoters: 2 } }; },
+    async voteProposal() { return { ok: true, data: { proposalId: 'p-1', status: 'approved', yesBps: 10000, yesVoters: 2 } }; },
+    async executeProposal() { return { ok: true, data: { proposalId: 'p-1', proposalType: 'dividend_distribution', status: 'executed', txId: 'tx-3' } }; },
     ...overrides,
   };
 }
@@ -212,5 +224,58 @@ describe('useMultiplayerStore isolation, disabled flag & stale-response protecti
     expect(st.session.status).toBe('signed_out');
     expect(st.social.friends).toHaveLength(0);
     expect(st.myCompanies).toHaveLength(0);
+  });
+
+  it('rejects stale Phase 2.3 business responses after account switch and clears business state on signOut (Scenario G)', async () => {
+    let resolveOverview!: (v: unknown) => void;
+    let resolveExec!: (v: unknown) => void;
+    let resolveClaim!: (v: unknown) => void;
+    let resolveProp!: (v: unknown) => void;
+
+    setMultiplayerApiForTests(createMockApi({
+      async getCompanyBusinessOverview() { return (await new Promise<unknown>((r) => { resolveOverview = r; })) as never; },
+      async executeExecutiveAction() { return (await new Promise<unknown>((r) => { resolveExec = r; })) as never; },
+      async claimContractReward() { return (await new Promise<unknown>((r) => { resolveClaim = r; })) as never; },
+      async executeProposal() { return (await new Promise<unknown>((r) => { resolveProp = r; })) as never; },
+    }));
+
+    useMultiplayerStore.setState({
+      session: { status: 'signed_in', sessionGeneration: 10, userId: 'user-a', errorCode: null },
+    });
+
+    const pOv = useMultiplayerStore.getState().loadBusinessOverview('co-a');
+    const pEx = useMultiplayerStore.getState().executeExecutiveAction('co-a', 'ops_expand_capacity');
+    const pCl = useMultiplayerStore.getState().claimContractReward('co-a', 'ct-a');
+    const pPr = useMultiplayerStore.getState().executeProposal('co-a', 'pr-a');
+
+    // Switch account before responses settle
+    useMultiplayerStore.setState({
+      session: { status: 'signed_in', sessionGeneration: 11, userId: 'user-b', errorCode: null },
+      activeBusinessOverview: null,
+      activeContracts: null,
+    });
+
+    resolveOverview({ ok: true, data: { operatingBalance: '99999.00' } });
+    resolveExec({ ok: true, data: { txId: 'stale-tx', actionCode: 'ops_expand_capacity', costCharged: '450.00', settledBeforeAction: '0.00', operatingBalance: '1.00', companyXp: 25, companyLevel: 1 } });
+    resolveClaim({ ok: true, data: { contractId: 'ct-a', rewardAmount: '500.00', companyXp: 80, companyLevel: 2 } });
+    resolveProp({ ok: true, data: { proposalId: 'pr-a', proposalType: 'dividend_distribution', status: 'executed', txId: 'stale-pr' } });
+
+    const [, exRes, clRes, prRes] = await Promise.all([pOv, pEx, pCl, pPr]);
+    expect(useMultiplayerStore.getState().activeBusinessOverview).toBeNull();
+    expect(useMultiplayerStore.getState().activeContracts).toBeNull();
+    expect(exRes).toBe(false);
+    expect(clRes).toBe(false);
+    expect(prRes).toBe(false);
+
+    // Sign-out clears business overview and contracts
+    useMultiplayerStore.setState({
+      activeContracts: { available: [], active: null, completed: [] },
+    });
+    await useMultiplayerStore.getState().signOut({
+      getGoogleIdToken: async () => ({ ok: false, errorCode: 'user_cancelled' }),
+      signOutNative: async () => {},
+    });
+    expect(useMultiplayerStore.getState().activeBusinessOverview).toBeNull();
+    expect(useMultiplayerStore.getState().activeContracts).toBeNull();
   });
 });

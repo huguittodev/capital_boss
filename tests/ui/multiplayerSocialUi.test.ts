@@ -41,6 +41,30 @@ describe('Phase 2.2 multiplayer UI, localization & no-free-text guards', () => {
     expect(combined).not.toContain('idempotenc');
     expect(combined).not.toContain('transaction lock');
     expect(combined).not.toContain('ledger account');
+    expect(combined).not.toMatch(/\b(bps|sql|rpc|uuid|security definer|fingerprint)\b/i);
+
+    // All 12 message codes and all 12 executive action codes exist in EN and ES
+    const expectedMsgs = [
+      'ready_to_start', 'lets_expand', 'need_more_capital', 'focus_production',
+      'focus_sales', 'review_finances', 'good_work', 'away_temporarily',
+      'check_contract', 'review_proposal', 'reinvest_profits', 'increase_capacity',
+    ];
+    for (const m of expectedMsgs) {
+      expect(enKeys[`messages.codes.${m}`]).toBeTruthy();
+      expect(esKeys[`messages.codes.${m}`]).toBeTruthy();
+    }
+    const expectedActions = [
+      'ops_expand_capacity', 'ops_boost_efficiency', 'ops_improve_quality',
+      'mkt_local_campaign', 'mkt_brand_campaign', 'mkt_reputation_pr',
+      'fin_optimize_overhead', 'fin_cost_restructure',
+      'ceo_focus_growth', 'ceo_focus_efficiency', 'ceo_focus_quality', 'ceo_company_expansion',
+    ];
+    for (const a of expectedActions) {
+      expect(enKeys[`executiveActions.${a}.title`]).toBeTruthy();
+      expect(enKeys[`executiveActions.${a}.desc`]).toBeTruthy();
+      expect(esKeys[`executiveActions.${a}.title`]).toBeTruthy();
+      expect(esKeys[`executiveActions.${a}.desc`]).toBeTruthy();
+    }
   });
 
   it('keeps all multiplayer components isolated, free of FINDING-08 camelCase error keys, and free of chat TextInputs', () => {
@@ -56,9 +80,16 @@ describe('Phase 2.2 multiplayer UI, localization & no-free-text guards', () => {
       expect(src).not.toContain('errors.invalidDisplayName');
     }
 
-    const dash = fs.readFileSync(path.join(compDir, 'CoopCompanyDashboard.tsx'), 'utf8');
-    // Structured quick notes ONLY — no free-text chat TextInput!
-    expect(dash).not.toContain('TextInput');
+    for (const noFreeTextFile of [
+      'CoopCompanyDashboard.tsx',
+      'CoopActivationPanel.tsx',
+      'CoopDepartmentsPanel.tsx',
+      'CoopContractsPanel.tsx',
+      'CoopFinanceGovernancePanel.tsx',
+    ]) {
+      const src = fs.readFileSync(path.join(compDir, noFreeTextFile), 'utf8');
+      expect(src).not.toContain('TextInput');
+    }
   });
 
   it('enforces local loopback HTTP endpoint safety guard against remote hosts and 0.0.0.0', () => {
