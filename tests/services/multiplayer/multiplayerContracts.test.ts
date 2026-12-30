@@ -49,6 +49,8 @@ describe('Multiplayer API contract validation', () => {
       displayName: 'Alex',
       avatarId: 'default_01',
       preferredLang: 'es',
+      playStyle: 'balanced',
+      preferredDesk: 'any',
       lifecycleStatus: 'active',
       moderationStatus: 'clear',
     });

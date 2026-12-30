@@ -1,5 +1,15 @@
-import fs from 'node:fs';
-import path from 'node:path';
+interface FsModule {
+  readFileSync: (filePath: string, encoding: 'utf8') => string;
+}
+interface PathModule {
+  resolve: (...segments: string[]) => string;
+  join: (...segments: string[]) => string;
+}
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const fs = require('fs') as FsModule;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const path = require('path') as PathModule;
+declare const __dirname: string;
 
 describe('Native multiplayer Expo configuration (app.config.js)', () => {
   const ROOT = path.resolve(__dirname, '..', '..');

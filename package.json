@@ -62,7 +62,8 @@
     "test": "jest",
     "lint": "expo lint",
     "verify:ads": "node scripts/verify-admob-config.js",
-    "db:test:local": "node scripts/run-pg-foundation-tests.js"
+    "db:test:local": "node scripts/run-pg-foundation-tests.js",
+    "db:test:phase22": "node scripts/run-pg-phase22-suite.js"
   },
   "private": true
 }

@@ -1,0 +1,76 @@
+interface FsModule {
+  readFileSync: (filePath: string, encoding: 'utf8') => string;
+  readdirSync: (dirPath: string) => string[];
+}
+interface PathModule {
+  resolve: (...segments: string[]) => string;
+  join: (...segments: string[]) => string;
+}
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const fs = require('fs') as FsModule;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const path = require('path') as PathModule;
+declare const __dirname: string;
+const ROOT = path.resolve(__dirname, '..', '..');
+
+function flattenKeys(obj: Record<string, unknown>, prefix = ''): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    const nk = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      Object.assign(out, flattenKeys(v as Record<string, unknown>, nk));
+    } else if (typeof v === 'string') {
+      out[nk] = v;
+    }
+  }
+  return out;
+}
+
+describe('Phase 2.2 multiplayer UI, localization & no-free-text guards', () => {
+  it('keeps 100% key parity across en.json and es.json multiplayer namespace', () => {
+    const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/locales/en.json'), 'utf8')) as { multiplayer: Record<string, unknown> };
+    const es = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/locales/es.json'), 'utf8')) as { multiplayer: Record<string, unknown> };
+    const enKeys = flattenKeys(en.multiplayer);
+    const esKeys = flattenKeys(es.multiplayer);
+    expect(Object.keys(enKeys).sort()).toEqual(Object.keys(esKeys).sort());
+
+    // Zero database jargon in player-facing copy
+    const combined = [...Object.values(enKeys), ...Object.values(esKeys)].join('\n').toLowerCase();
+    expect(combined).not.toContain('basis point');
+    expect(combined).not.toContain('punto básico');
+    expect(combined).not.toContain('idempotenc');
+    expect(combined).not.toContain('transaction lock');
+    expect(combined).not.toContain('ledger account');
+  });
+
+  it('keeps all multiplayer components isolated, free of FINDING-08 camelCase error keys, and free of chat TextInputs', () => {
+    const compDir = path.join(ROOT, 'src/features/multiplayer/components');
+    const files = fs.readdirSync(compDir).filter((f) => f.endsWith('.tsx') || f.endsWith('.ts'));
+    for (const f of files) {
+      const src = fs.readFileSync(path.join(compDir, f), 'utf8');
+      expect(src).not.toContain('useGameStore');
+      expect(src).not.toContain('saveRepository');
+      expect(src).not.toContain('usePlayGamesAuthStore');
+      expect(src).not.toContain('errors.reservedHandle');
+      expect(src).not.toContain('errors.invalidHandle');
+      expect(src).not.toContain('errors.invalidDisplayName');
+    }
+
+    const dash = fs.readFileSync(path.join(compDir, 'CoopCompanyDashboard.tsx'), 'utf8');
+    // Structured quick notes ONLY — no free-text chat TextInput!
+    expect(dash).not.toContain('TextInput');
+  });
+
+  it('enforces local loopback HTTP endpoint safety guard against remote hosts and 0.0.0.0', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { assertLocalHttpEndpoint } = require('../../scripts/lib/localPgGuard') as {
+      assertLocalHttpEndpoint: (url: string, label?: string) => { origin: string };
+    };
+    expect(assertLocalHttpEndpoint('http://127.0.0.1:54321/rest/v1').origin).toBe('http://127.0.0.1:54321');
+    expect(assertLocalHttpEndpoint('http://[::1]:54321/auth/v1').origin).toBe('http://[::1]:54321');
+    expect(() => assertLocalHttpEndpoint('https://hflwlsbqehbvjwfzzesu.supabase.co')).toThrow(/Refusing remote Supabase target/);
+    expect(() => assertLocalHttpEndpoint('http://0.0.0.0:54321')).toThrow(/not an explicit loopback/);
+    expect(() => assertLocalHttpEndpoint('http://user:pass@127.0.0.1:54321')).toThrow(/Embedded credentials/);
+    expect(() => assertLocalHttpEndpoint('not-a-valid-url')).toThrow(/Malformed URL/);
+  });
+});

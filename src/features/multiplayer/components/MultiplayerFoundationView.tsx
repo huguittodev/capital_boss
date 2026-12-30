@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
@@ -29,7 +29,7 @@ type CoopTab = 'home' | 'friends' | 'match';
 export function MultiplayerFoundationView() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language.startsWith('es') ? 'es' : 'en';
-  const config = resolveMultiplayerConfig();
+  const config = useMemo(() => resolveMultiplayerConfig(), []);
 
   const session = useMultiplayerStore((s) => s.session);
   const profile = useMultiplayerStore((s) => s.profile);
@@ -64,7 +64,7 @@ export function MultiplayerFoundationView() {
     if (config.enabled && session.status === 'uninitialized') {
       void initialize(config);
     }
-  }, [config.enabled, config.isConfigured, config.supabaseUrl, initialize, session.status]);
+  }, [config, initialize, session.status]);
 
   useEffect(() => {
     if (session.status === 'signed_in' && profile?.lifecycleStatus === 'active') {
