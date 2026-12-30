@@ -19,7 +19,7 @@ export type MultiplayerAuthErrorCode =
   | 'unexpected';
 
 export type GoogleIdTokenResult =
-  | { readonly ok: true; readonly idToken: string }
+  | { readonly ok: true; readonly idToken: string; readonly nonce?: string }
   | { readonly ok: false; readonly errorCode: MultiplayerAuthErrorCode };
 
 export interface MultiplayerAuthProvider {

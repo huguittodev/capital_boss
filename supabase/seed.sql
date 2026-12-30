@@ -3,7 +3,7 @@
 INSERT INTO public.game_config_versions (version_id, is_active, params)
 VALUES (
   1,
-  true,
+  NOT EXISTS (SELECT 1 FROM public.game_config_versions WHERE is_active = TRUE),
   '{
     "settlement_cap_hours": 72,
     "routine_spend_cap_ratio": 0.40,

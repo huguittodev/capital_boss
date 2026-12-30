@@ -28,7 +28,7 @@ const MIGRATIONS_DIR = path.join(ROOT, 'supabase', 'migrations');
 const SEED_SQL = path.join(ROOT, 'supabase', 'seed.sql');
 const EVIDENCE_DIR = process.env.PG_EVIDENCE_DIR || '/home/huguitto/capital-boss-research/phase-2.1.1-2.2/database-migrations/foundation-run';
 const PG_DATA_DIR = '/tmp/cb-pg-21-local-data';
-const PG_PORT = 54339;
+const PG_PORT = Number(process.env.PG_TEST_PORT || 54343);
 const PG_DB = 'cb_mp_local_test';
 const PG_USER = 'postgres';
 const PG_PASS = 'local_disposable_only';
@@ -121,7 +121,7 @@ async function main() {
     port: PG_PORT,
     persistent: false,
     onLog: () => {},
-    onError: () => {},
+    onError: (m) => { if (process.env.PG_DEBUG) console.error('PG_STDERR:', m); },
   });
 
   await pg.initialise();
