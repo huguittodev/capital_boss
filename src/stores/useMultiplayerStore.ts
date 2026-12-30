@@ -13,6 +13,8 @@ import {
   type MultiplayerSessionState,
 } from '@/services/multiplayer/auth/sessionLifecycle';
 import type {
+  CompanyBusinessOverview,
+  CompanyContractsOverview,
   CompanyDashboard,
   CompanySummary,
   CooperativeDesk,
@@ -20,6 +22,7 @@ import type {
   CreateCompanyInput,
   CreatedInviteCode,
   DiscoverableCompany,
+  ExecutiveActionCode,
   MatchmakingPreferences,
   MatchmakingState,
   MultiplayerConnectionStatus,
@@ -28,6 +31,7 @@ import type {
   MultiplayerWalletSnapshot,
   MyInvitationsOverview,
   PlayStyle,
+  ProposalType,
   PublicPlayerSummary,
   ReportReasonCode,
   SocialOverview,
@@ -63,6 +67,8 @@ export interface MultiplayerStoreState {
   readonly myCompanies: readonly CompanySummary[];
   readonly discoverableCompanies: readonly DiscoverableCompany[];
   readonly activeDashboard: CompanyDashboard | null;
+  readonly activeBusinessOverview: CompanyBusinessOverview | null;
+  readonly activeContracts: CompanyContractsOverview | null;
   readonly myInvitations: MyInvitationsOverview;
   readonly matchmaking: MatchmakingState;
   readonly lastCreatedInviteCode: CreatedInviteCode | null;
@@ -117,6 +123,21 @@ export interface MultiplayerStoreState {
   // Structured communication
   readonly sendStructuredMessage: (companyId: string, code: StructuredMessageCode) => Promise<boolean>;
 
+  // Phase 2.3 Cooperative Business Engine actions
+  readonly loadBusinessOverview: (companyId: string) => Promise<void>;
+  readonly loadCompanyContracts: (companyId: string) => Promise<void>;
+  readonly refreshActiveBusiness: (companyId: string) => Promise<void>;
+  readonly acceptActivationConsent: (companyId: string) => Promise<boolean>;
+  readonly activateCompany: (companyId: string, operationId?: string) => Promise<boolean>;
+  readonly executeExecutiveAction: (companyId: string, actionCode: ExecutiveActionCode, operationId?: string) => Promise<boolean>;
+  readonly setDepartmentBudgets: (companyId: string, ops: string, mkt: string, ceo: string, operationId?: string) => Promise<boolean>;
+  readonly acceptContract: (companyId: string, contractId: string, operationId?: string) => Promise<boolean>;
+  readonly claimContractReward: (companyId: string, contractId: string, operationId?: string) => Promise<boolean>;
+  readonly cancelContract: (companyId: string, contractId: string) => Promise<boolean>;
+  readonly createProposal: (companyId: string, proposalType: ProposalType, payload: Record<string, unknown>, operationId?: string) => Promise<boolean>;
+  readonly voteProposal: (companyId: string, proposalId: string, approve: boolean) => Promise<boolean>;
+  readonly executeProposal: (companyId: string, proposalId: string, operationId?: string) => Promise<boolean>;
+
   readonly resetForTests: () => void;
 }
 
@@ -142,6 +163,8 @@ function clearedDomainData() {
     myCompanies: [] as readonly CompanySummary[],
     discoverableCompanies: [] as readonly DiscoverableCompany[],
     activeDashboard: null,
+    activeBusinessOverview: null,
+    activeContracts: null,
     myInvitations: EMPTY_INVITES,
     matchmaking: { active: false, proposal: null } as MatchmakingState,
     lastCreatedInviteCode: null,
@@ -285,6 +308,7 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       const { data, error } = await client.auth.signInWithIdToken({
         provider: 'google',
         token: tokenRes.idToken,
+        ...(tokenRes.nonce ? { nonce: tokenRes.nonce } : {}),
       });
       if (!isResponseGenerationCurrent(get().session, gen)) return;
       if (error || !data.user?.id) {
@@ -598,13 +622,22 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
     async loadCompanyDashboard(companyId) {
       const ctx = captureContext();
       if (!ctx) return;
+      const switching = get().activeDashboard?.company.id !== companyId;
+      if (switching) {
+        set({ activeBusinessOverview: null, activeContracts: null });
+      }
       const res = await ctx.api.getCompanyDashboard(companyId);
       if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
       if (!res.ok) {
         set({ error: res.error });
         return;
       }
-      set({ activeDashboard: res.data, connectionStatus: 'online', error: null });
+      set({
+        activeDashboard: res.data,
+        ...(switching ? { activeBusinessOverview: null, activeContracts: null } : {}),
+        connectionStatus: 'online',
+        error: null,
+      });
     },
 
     async assignCompanyDesks(companyId, targetUserId, desks) {
@@ -642,7 +675,7 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         set({ error: res.error });
         return false;
       }
-      set({ activeDashboard: null });
+      set({ activeDashboard: null, activeBusinessOverview: null, activeContracts: null });
       await get().refreshCooperativeHub();
       return true;
     },
@@ -786,6 +819,218 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         return false;
       }
       await get().loadCompanyDashboard(companyId);
+      return true;
+    },
+
+    async loadBusinessOverview(companyId) {
+      const ctx = captureContext();
+      if (!ctx) return;
+      const res = await ctx.api.getCompanyBusinessOverview(companyId);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (!res.ok) {
+        set({ error: res.error });
+        return;
+      }
+      set({ activeBusinessOverview: res.data, connectionStatus: 'online', error: null });
+    },
+
+    async loadCompanyContracts(companyId) {
+      const ctx = captureContext();
+      if (!ctx) return;
+      const res = await ctx.api.getCompanyContracts(companyId);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (!res.ok) {
+        set({ error: res.error });
+        return;
+      }
+      set({ activeContracts: res.data, connectionStatus: 'online', error: null });
+    },
+
+    async refreshActiveBusiness(companyId) {
+      await Promise.all([
+        get().loadCompanyDashboard(companyId),
+        get().loadBusinessOverview(companyId),
+        get().loadCompanyContracts(companyId),
+      ]);
+    },
+
+    async acceptActivationConsent(companyId) {
+      const ctx = captureContext();
+      if (!ctx) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.acceptActivationConsent(companyId);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await get().refreshActiveBusiness(companyId);
+      return true;
+    },
+
+    async activateCompany(companyId, operationId) {
+      const ctx = captureContext();
+      if (!ctx) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.activateCompany(companyId, operationId ?? createOperationId());
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await Promise.all([get().refreshCooperativeHub(), get().refreshActiveBusiness(companyId)]);
+      return true;
+    },
+
+    async executeExecutiveAction(companyId, actionCode, operationId) {
+      const ctx = captureContext();
+      if (!ctx) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.executeExecutiveAction(
+        companyId,
+        actionCode,
+        operationId ?? createOperationId(),
+      );
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await get().refreshActiveBusiness(companyId);
+      return true;
+    },
+
+    async setDepartmentBudgets(companyId, ops, mkt, ceo, operationId) {
+      const ctx = captureContext();
+      if (!ctx) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.setDepartmentBudgets(
+        companyId,
+        ops,
+        mkt,
+        ceo,
+        operationId ?? createOperationId(),
+      );
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await get().loadBusinessOverview(companyId);
+      return true;
+    },
+
+    async acceptContract(companyId, contractId, operationId) {
+      const ctx = captureContext();
+      if (!ctx) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.acceptContract(
+        companyId,
+        contractId,
+        operationId ?? createOperationId(),
+      );
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await get().refreshActiveBusiness(companyId);
+      return true;
+    },
+
+    async claimContractReward(companyId, contractId, operationId) {
+      const ctx = captureContext();
+      if (!ctx) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.claimContractReward(
+        companyId,
+        contractId,
+        operationId ?? createOperationId(),
+      );
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await get().refreshActiveBusiness(companyId);
+      return true;
+    },
+
+    async cancelContract(companyId, contractId) {
+      const ctx = captureContext();
+      if (!ctx) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.cancelContract(companyId, contractId);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await get().loadCompanyContracts(companyId);
+      return true;
+    },
+
+    async createProposal(companyId, proposalType, payload, operationId) {
+      const ctx = captureContext();
+      if (!ctx) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.createProposal(
+        companyId,
+        proposalType,
+        payload,
+        operationId ?? createOperationId(),
+      );
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await get().loadBusinessOverview(companyId);
+      return true;
+    },
+
+    async voteProposal(companyId, proposalId, approve) {
+      const ctx = captureContext();
+      if (!ctx) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.voteProposal(proposalId, approve);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await get().loadBusinessOverview(companyId);
+      return true;
+    },
+
+    async executeProposal(companyId, proposalId, operationId) {
+      const ctx = captureContext();
+      if (!ctx) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.executeProposal(
+        proposalId,
+        operationId ?? createOperationId(),
+      );
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await Promise.all([
+        get().refreshActiveBusiness(companyId),
+        get().refreshAccount(),
+        get().refreshCooperativeHub(),
+      ]);
       return true;
     },
 

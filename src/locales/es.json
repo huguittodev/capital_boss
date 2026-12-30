@@ -2780,6 +2780,35 @@
       "departure_requires_governance": "Las empresas activas requieren un proceso formal de salida.",
       "idempotency_payload_mismatch": "Esta solicitud entra en conflicto con un envío anterior.",
       "invalid_message_code": "Ese mensaje no está disponible.",
+      "company_not_ready": "Deben llenarse todas las plazas antes de iniciar.",
+      "company_not_active": "Esta empresa aún no está operando.",
+      "invalid_operation_id": "Vuelve a intentar esa acción.",
+      "ownership_invariant_violation": "La participación debe sumar 100% antes de lanzar.",
+      "activation_consent_incomplete": "Todos los socios deben confirmar antes de iniciar.",
+      "unknown_action_code": "Esa acción no está disponible.",
+      "level_too_low": "Sube de nivel la empresa para desbloquear esto.",
+      "max_level_reached": "Esta mejora ya alcanzó su nivel máximo.",
+      "campaign_already_active": "Ya hay una campaña de marketing activa.",
+      "action_on_cooldown": "Esta opción está en pausa. Inténtalo más tarde.",
+      "department_budget_exceeded": "Esto supera el límite de gasto del departamento.",
+      "insufficient_funds": "Saldo operativo insuficiente.",
+      "invalid_amount": "Introduce un importe positivo válido.",
+      "contract_cooldown_active": "Espera un poco antes de aceptar otro contrato.",
+      "contract_already_active": "Termina o cancela el contrato actual primero.",
+      "contract_not_found": "Contrato no encontrado.",
+      "contract_not_available": "Ese contrato ya no está disponible.",
+      "contract_not_active": "Ese contrato no está activo actualmente.",
+      "contract_expired": "Ese contrato caducó antes de completarse.",
+      "contract_daily_cap_reached": "Se alcanzó el límite diario de recompensas.",
+      "contract_requirements_not_met": "Completa todos los objetivos antes de reclamar.",
+      "invalid_proposal_type": "Ese tipo de votación no está disponible.",
+      "proposal_not_found": "Propuesta no encontrada.",
+      "proposal_not_open": "La votación ya cerró para esta propuesta.",
+      "proposal_not_executable": "Esta propuesta aún no puede ejecutarse.",
+      "proposal_expired": "Esta propuesta ha caducado.",
+      "already_voted": "Ya votaste en esta propuesta.",
+      "insufficient_distributable_earnings": "No hay suficientes beneficios por encima de la reserva.",
+      "member_not_found": "Socio no encontrado en esta empresa.",
       "already_processed": "Esta acción ya se completó anteriormente.",
       "invalid_response": "Respuesta inesperada del servidor.",
       "timeout": "Tiempo de espera agotado. Inténtalo de nuevo.",
@@ -2912,7 +2941,11 @@
         "focus_sales": "Priorizar ventas.",
         "review_finances": "Revisar finanzas.",
         "good_work": "¡Buen trabajo!",
-        "away_temporarily": "Estaré ausente un rato."
+        "away_temporarily": "Estaré ausente un rato.",
+        "check_contract": "Revisad el contrato activo.",
+        "review_proposal": "Revisad la votación abierta.",
+        "reinvest_profits": "Reinvirtamos los beneficios.",
+        "increase_capacity": "Conviene ampliar capacidad."
       }
     },
     "activity": {
@@ -2927,8 +2960,170 @@
         "matchmaking_joined": "Se unió por emparejamiento",
         "desks_updated": "Actualizó los roles",
         "recruiting_updated": "Actualizó ajustes de reclutamiento",
-        "company_closed": "Cerró la empresa en reclutamiento",
-        "structured_message": "Publicó una nota rápida"
+        "company_closed": "Cerró la empresa",
+        "structured_message": "Publicó una nota rápida",
+        "activation_consent": "Confirmó el lanzamiento",
+        "company_activated": "Inició operaciones",
+        "executive_action": "Ejecutó una acción de área",
+        "budget_updated": "Actualizó límites del área",
+        "contract_accepted": "Aceptó un contrato comercial",
+        "contract_completed": "Completó un contrato",
+        "contract_cancelled": "Canceló un contrato",
+        "proposal_created": "Creó una propuesta del equipo",
+        "proposal_voted": "Votó en una propuesta",
+        "proposal_executed": "Ejecutó una propuesta aprobada",
+        "dividend_paid": "Repartió dividendos a socios",
+        "distress_entered": "Entró en modo de caja ajustada",
+        "distress_recovered": "Restableció operación normal"
+      }
+    },
+    "business": {
+      "levelBadge": "Nv. {{level}}",
+      "hourlyNet": "Neto {{amount}}/h",
+      "utilization": "Uso {{pct}}%",
+      "tabs": {
+        "overview": "Resumen",
+        "departments": "Áreas",
+        "contracts": "Contratos",
+        "finance": "Finanzas"
+      }
+    },
+    "advisor": {
+      "distress": "La caja está ajustada. Pide a Finanzas reestructurar costes para reactivar campañas.",
+      "demand_bottleneck": "La demanda está por debajo de la capacidad. Una campaña de Marketing puede impulsar ventas.",
+      "capacity_bottleneck": "La demanda supera la capacidad. Amplía Operaciones para atender más pedidos.",
+      "contract_near_completion": "El contrato activo está casi listo. Mantén el ritmo para reclamar el bono.",
+      "expansion_ready": "Hay buenas reservas. Dirección puede planear la próxima expansión.",
+      "healthy_growth": "La operación está equilibrada y generando beneficios. Sigue reinvirtiendo o reparte dividendos."
+    },
+    "activation": {
+      "title": "Lista de lanzamiento",
+      "subtitle": "Cada socio debe revisar su participación y confirmar antes de empezar.",
+      "progress": "{{accepted}}/{{total}} socios confirmados",
+      "agreed": "Confirmado",
+      "waiting": "Pendiente",
+      "lockNotice": "Al lanzar, las participaciones se fijan permanentemente y el capital inicial se otorga una sola vez por fundador elegible.",
+      "agreeCta": "Confirmar lanzamiento",
+      "launchCta": "Iniciar empresa"
+    },
+    "departments": {
+      "budgetUsage": "Gasto del área: {{spent}} / {{limit}}",
+      "deskViewOnly": "Solo el responsable de {{desk}} puede ejecutar acciones aquí.",
+      "maxReached": "Nivel máximo alcanzado",
+      "requiresLevel": "Se desbloquea en Nv. {{level}}",
+      "levelLabel": "Nv. {{current}}/{{max}}",
+      "activeNow": "Activa ahora",
+      "readyLabel": "Lista",
+      "runAction": "Ejecutar"
+    },
+    "executiveActions": {
+      "ops_expand_capacity": {
+        "title": "Ampliar capacidad",
+        "desc": "Añade plazas permanentes de producción para atender más pedidos."
+      },
+      "ops_boost_efficiency": {
+        "title": "Mejorar eficiencia",
+        "desc": "Reduce el coste variable de cada unidad producida."
+      },
+      "ops_improve_quality": {
+        "title": "Subir calidad",
+        "desc": "Eleva la calidad del producto para obtener mayores ingresos por unidad."
+      },
+      "mkt_local_campaign": {
+        "title": "Campaña local",
+        "desc": "Aumenta la demanda durante 6 horas y mejora la reputación."
+      },
+      "mkt_brand_campaign": {
+        "title": "Campaña de marca",
+        "desc": "Fuerte impulso de demanda de 12 horas con mayor reputación."
+      },
+      "mkt_reputation_pr": {
+        "title": "Relaciones públicas",
+        "desc": "Fortalece la reputación duradera para atraer demanda constante."
+      },
+      "fin_optimize_overhead": {
+        "title": "Optimizar gastos",
+        "desc": "Reduce permanentemente los costes fijos por hora."
+      },
+      "fin_cost_restructure": {
+        "title": "Reestructurar costes",
+        "desc": "Estabiliza la operación y sale del modo de caja ajustada."
+      },
+      "ceo_focus_growth": {
+        "title": "Enfoque crecimiento",
+        "desc": "Prioriza mayor demanda durante 12 horas."
+      },
+      "ceo_focus_efficiency": {
+        "title": "Enfoque eficiencia",
+        "desc": "Prioriza menores costes por unidad durante 12 horas."
+      },
+      "ceo_focus_quality": {
+        "title": "Enfoque calidad",
+        "desc": "Prioriza mejor precio por unidad durante 12 horas."
+      },
+      "ceo_company_expansion": {
+        "title": "Expansión corporativa",
+        "desc": "Avanza de nivel y desbloquea mayor crecimiento."
+      }
+    },
+    "contracts": {
+      "activeBadge": "Activo",
+      "rewardLine": "Recompensa: {{reward}} · +{{xp}} XP",
+      "unitsProgress": "Unidades: {{current}}/{{target}}",
+      "minCapacity": "Capacidad: {{current}}/{{target}}",
+      "minQuality": "Calidad: {{current}}/{{target}}",
+      "completionPct": "Progreso: {{pct}}%",
+      "claimCta": "Reclamar recompensa",
+      "cancelTitle": "¿Cancelar contrato?",
+      "cancelBody": "Se perderá el progreso y habrá una breve espera antes de aceptar otro.",
+      "cancelConfirm": "Cancelar contrato",
+      "noneActive": "Sin contrato activo. Acepta una oferta abajo para ganar efectivo y XP.",
+      "availableTitle": "Contratos disponibles",
+      "offerMeta": "Límite {{hours}}h · +{{xp}} XP",
+      "acceptCta": "Aceptar",
+      "completedTitle": "Completados ({{count}})",
+      "archetypes": {
+        "order_fulfillment": "Entrega de pedidos",
+        "capacity_milestone": "Meta de capacidad",
+        "quality_standard": "Estándar de calidad"
+      }
+    },
+    "finance": {
+      "treasuryTitle": "Resumen de tesorería",
+      "operatingLabel": "Saldo operativo",
+      "restrictedLabel": "Fondo de crecimiento (bloqueado)",
+      "reserveLabel": "Reserva de seguridad",
+      "distributableLabel": "Disponible para dividendos",
+      "hourlyNetLabel": "Beneficio neto por hora",
+      "starterCapitalProtected": "Solo los beneficios ganados sobre la reserva pueden repartirse como dividendos.",
+      "budgetsTitle": "Límites por área",
+      "budgetsCurrent": "Ops {{ops}} · Mkt {{mkt}} · CEO {{ceo}}",
+      "budgetNoCap": "Sin límites",
+      "budgetStandard": "Límites base"
+    },
+    "governance": {
+      "proposeDividendTitle": "Repartir beneficios",
+      "proposeDividendHint": "Inicia una votación para repartir parte de las ganancias.",
+      "dividendPreset": "Proponer {{pct}}%",
+      "proposalsTitle": "Propuestas ({{count}})",
+      "noProposals": "Aún no hay propuestas. Aquí se votan dividendos y decisiones clave.",
+      "votesProgress": "A favor: {{yesPct}} / {{reqPct}} · {{voters}}/{{reqVoters}} socios",
+      "voteYes": "Aprobar",
+      "voteNo": "Rechazar",
+      "executeCta": "Ejecutar aprobada",
+      "types": {
+        "dividend_distribution": "Pago de dividendos",
+        "major_expansion": "Gran expansión",
+        "reassign_desks": "Reasignar roles",
+        "company_closure": "Cerrar empresa"
+      },
+      "status": {
+        "open": "Abierta",
+        "approved": "Aprobada",
+        "rejected": "Rechazada",
+        "expired": "Caducada",
+        "executed": "Ejecutada",
+        "cancelled": "Cancelada"
       }
     }
   }

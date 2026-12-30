@@ -2780,6 +2780,35 @@
       "departure_requires_governance": "Active companies require a formal exit process.",
       "idempotency_payload_mismatch": "This request conflicts with an earlier submission.",
       "invalid_message_code": "That message is not available.",
+      "company_not_ready": "All partner seats must be filled before starting.",
+      "company_not_active": "This company is not operating yet.",
+      "invalid_operation_id": "Please try that action again.",
+      "ownership_invariant_violation": "Partner shares must total 100% before launch.",
+      "activation_consent_incomplete": "Every partner must agree before launching.",
+      "unknown_action_code": "That action is not available.",
+      "level_too_low": "Level up your company to unlock this option.",
+      "max_level_reached": "This upgrade is already at its maximum level.",
+      "campaign_already_active": "A marketing campaign is already running.",
+      "action_on_cooldown": "This option is cooling down. Try again later.",
+      "department_budget_exceeded": "This exceeds the department spending limit.",
+      "insufficient_funds": "Not enough cash in the operating balance.",
+      "invalid_amount": "Please enter a valid positive amount.",
+      "contract_cooldown_active": "Wait before accepting a new contract.",
+      "contract_already_active": "Finish or cancel your current contract first.",
+      "contract_not_found": "Contract not found.",
+      "contract_not_available": "That contract is no longer available.",
+      "contract_not_active": "That contract is not currently active.",
+      "contract_expired": "That contract expired before completion.",
+      "contract_daily_cap_reached": "Daily contract reward limit reached.",
+      "contract_requirements_not_met": "Complete all contract targets before claiming.",
+      "invalid_proposal_type": "That vote type is not supported.",
+      "proposal_not_found": "Proposal not found.",
+      "proposal_not_open": "Voting is closed for this proposal.",
+      "proposal_not_executable": "This proposal is not ready to run.",
+      "proposal_expired": "This proposal has expired.",
+      "already_voted": "You already voted on this proposal.",
+      "insufficient_distributable_earnings": "Not enough earned profit available above reserve.",
+      "member_not_found": "Partner not found in this company.",
       "already_processed": "This action was already completed.",
       "invalid_response": "Unexpected server response.",
       "timeout": "Request timed out. Please try again.",
@@ -2912,7 +2941,11 @@
         "focus_sales": "Focus on sales.",
         "review_finances": "Review company finances.",
         "good_work": "Great work!",
-        "away_temporarily": "I'll be away briefly."
+        "away_temporarily": "I'll be away briefly.",
+        "check_contract": "Check our active contract.",
+        "review_proposal": "Please review the open vote.",
+        "reinvest_profits": "Let's reinvest our profits.",
+        "increase_capacity": "We should expand capacity."
       }
     },
     "activity": {
@@ -2927,8 +2960,170 @@
         "matchmaking_joined": "Joined via partner match",
         "desks_updated": "Updated team roles",
         "recruiting_updated": "Updated recruiting settings",
-        "company_closed": "Closed the recruiting company",
-        "structured_message": "Posted a team note"
+        "company_closed": "Closed the company",
+        "structured_message": "Posted a team note",
+        "activation_consent": "Confirmed company launch",
+        "company_activated": "Launched operations",
+        "executive_action": "Executed a department action",
+        "budget_updated": "Updated department limits",
+        "contract_accepted": "Accepted a commercial contract",
+        "contract_completed": "Completed a contract",
+        "contract_cancelled": "Cancelled a contract",
+        "proposal_created": "Created a team proposal",
+        "proposal_voted": "Voted on a proposal",
+        "proposal_executed": "Executed an approved proposal",
+        "dividend_paid": "Distributed partner dividends",
+        "distress_entered": "Entered tight cash mode",
+        "distress_recovered": "Restored normal operations"
+      }
+    },
+    "business": {
+      "levelBadge": "Lv. {{level}}",
+      "hourlyNet": "Net {{amount}}/h",
+      "utilization": "Utilization {{pct}}%",
+      "tabs": {
+        "overview": "Overview",
+        "departments": "Departments",
+        "contracts": "Contracts",
+        "finance": "Finance"
+      }
+    },
+    "advisor": {
+      "distress": "Cash is tight. Have Finance run a cost restructure to restore normal campaigns.",
+      "demand_bottleneck": "Demand is below capacity. A Marketing campaign can lift sales quickly.",
+      "capacity_bottleneck": "Customer demand exceeds capacity. Expand Operations to capture more orders.",
+      "contract_near_completion": "Your active contract is almost done. Stay focused to claim the bonus.",
+      "expansion_ready": "Cash reserves look strong. CEO can plan the next company expansion.",
+      "healthy_growth": "Operations are balanced and earning steadily. Keep reinvesting or share profits."
+    },
+    "activation": {
+      "title": "Launch checklist",
+      "subtitle": "Every partner must review shares and confirm before operations begin.",
+      "progress": "{{accepted}}/{{total}} partners confirmed",
+      "agreed": "Confirmed",
+      "waiting": "Waiting",
+      "lockNotice": "After launch, ownership shares lock permanently and starter funds are added once per eligible founder.",
+      "agreeCta": "Confirm launch",
+      "launchCta": "Start company"
+    },
+    "departments": {
+      "budgetUsage": "Department spending: {{spent}} / {{limit}}",
+      "deskViewOnly": "Only the {{desk}} lead can execute actions here.",
+      "maxReached": "Max level reached",
+      "requiresLevel": "Unlocks at Lv. {{level}}",
+      "levelLabel": "Lv. {{current}}/{{max}}",
+      "activeNow": "Active now",
+      "readyLabel": "Ready",
+      "runAction": "Run"
+    },
+    "executiveActions": {
+      "ops_expand_capacity": {
+        "title": "Expand capacity",
+        "desc": "Add permanent production slots to handle larger order volumes."
+      },
+      "ops_boost_efficiency": {
+        "title": "Boost efficiency",
+        "desc": "Lower variable production cost per unit fulfilled."
+      },
+      "ops_improve_quality": {
+        "title": "Improve quality",
+        "desc": "Raise product quality to unlock higher revenue per unit."
+      },
+      "mkt_local_campaign": {
+        "title": "Local campaign",
+        "desc": "Boost customer demand for 6 hours and lift reputation."
+      },
+      "mkt_brand_campaign": {
+        "title": "Brand campaign",
+        "desc": "Major 12-hour demand surge with stronger reputation gain."
+      },
+      "mkt_reputation_pr": {
+        "title": "Public relations",
+        "desc": "Grow lasting brand reputation for steady organic demand."
+      },
+      "fin_optimize_overhead": {
+        "title": "Trim overhead",
+        "desc": "Permanently reduce hourly fixed operating expenses."
+      },
+      "fin_cost_restructure": {
+        "title": "Cost restructure",
+        "desc": "Stabilize operations and exit tight cash mode."
+      },
+      "ceo_focus_growth": {
+        "title": "Growth focus",
+        "desc": "Prioritize higher demand for 12 hours."
+      },
+      "ceo_focus_efficiency": {
+        "title": "Efficiency focus",
+        "desc": "Prioritize lower unit costs for 12 hours."
+      },
+      "ceo_focus_quality": {
+        "title": "Quality focus",
+        "desc": "Prioritize higher pricing power for 12 hours."
+      },
+      "ceo_company_expansion": {
+        "title": "Company expansion",
+        "desc": "Advance to the next tier and unlock stronger growth."
+      }
+    },
+    "contracts": {
+      "activeBadge": "Active",
+      "rewardLine": "Reward: {{reward}} · +{{xp}} XP",
+      "unitsProgress": "Units: {{current}}/{{target}}",
+      "minCapacity": "Capacity: {{current}}/{{target}}",
+      "minQuality": "Quality: {{current}}/{{target}}",
+      "completionPct": "Progress: {{pct}}%",
+      "claimCta": "Claim reward",
+      "cancelTitle": "Cancel contract?",
+      "cancelBody": "Progress will be lost and a short cooldown applies before accepting another.",
+      "cancelConfirm": "Cancel contract",
+      "noneActive": "No active contract. Accept an offer below for shared cash and XP.",
+      "availableTitle": "Available contracts",
+      "offerMeta": "{{hours}}h limit · +{{xp}} XP",
+      "acceptCta": "Accept",
+      "completedTitle": "Completed ({{count}})",
+      "archetypes": {
+        "order_fulfillment": "Order fulfillment",
+        "capacity_milestone": "Capacity milestone",
+        "quality_standard": "Quality standard"
+      }
+    },
+    "finance": {
+      "treasuryTitle": "Treasury snapshot",
+      "operatingLabel": "Operating cash",
+      "restrictedLabel": "Growth reserve (locked)",
+      "reserveLabel": "Safety reserve",
+      "distributableLabel": "Available for dividends",
+      "hourlyNetLabel": "Hourly net profit",
+      "starterCapitalProtected": "Only earned profits above the safety reserve can be paid out as dividends.",
+      "budgetsTitle": "Department limits",
+      "budgetsCurrent": "Ops {{ops}} · Mkt {{mkt}} · CEO {{ceo}}",
+      "budgetNoCap": "No limits",
+      "budgetStandard": "Standard caps"
+    },
+    "governance": {
+      "proposeDividendTitle": "Share profits",
+      "proposeDividendHint": "Start a partner vote to pay out part of earned profits.",
+      "dividendPreset": "Propose {{pct}}%",
+      "proposalsTitle": "Proposals ({{count}})",
+      "noProposals": "No proposals yet. Dividends and major decisions are voted on here.",
+      "votesProgress": "Yes: {{yesPct}} / {{reqPct}} · {{voters}}/{{reqVoters}} partners",
+      "voteYes": "Approve",
+      "voteNo": "Reject",
+      "executeCta": "Execute approved",
+      "types": {
+        "dividend_distribution": "Dividend payout",
+        "major_expansion": "Major expansion",
+        "reassign_desks": "Reassign roles",
+        "company_closure": "Close company"
+      },
+      "status": {
+        "open": "Open",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "expired": "Expired",
+        "executed": "Executed",
+        "cancelled": "Cancelled"
       }
     }
   }

@@ -1,6 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type {
+  ActivateCompanyResult,
+  ActivationConsentResult,
+  CompanyBusinessOverview,
+  CompanyContractsOverview,
   CompanyDashboard,
   CompanySummary,
   CooperativeDesk,
@@ -8,6 +12,8 @@ import type {
   CreateCompanyInput,
   CreatedInviteCode,
   DiscoverableCompany,
+  ExecutiveActionCode,
+  ExecutiveActionResult,
   MatchmakingPreferences,
   MatchmakingState,
   MultiplayerError,
@@ -17,13 +23,16 @@ import type {
   MultiplayerWalletSnapshot,
   MyInvitationsOverview,
   PlayStyle,
+  ProposalType,
   PublicPlayerSummary,
   ReportReasonCode,
   SocialOverview,
   StructuredMessageCode,
 } from '../contracts/types';
 import {
+  parseBusinessOverviewResponse,
   parseCompanyDashboardResponse,
+  parseContractsResponse,
   parseDiscoverCompaniesResponse,
   parseMatchmakingResponse,
   parseMyCompaniesResponse,
@@ -91,6 +100,37 @@ export function mapRpcError(err: unknown): MultiplayerError {
     return { code: 'idempotency_payload_mismatch', retryable: false };
   }
   if (msg.includes('invalid_message_code')) return { code: 'invalid_message_code', retryable: false };
+  if (msg.includes('company_not_ready')) return { code: 'company_not_ready', retryable: false };
+  if (msg.includes('company_not_active')) return { code: 'company_not_active', retryable: false };
+  if (msg.includes('invalid_operation_id')) return { code: 'invalid_operation_id', retryable: false };
+  if (msg.includes('ownership_invariant_violation')) return { code: 'ownership_invariant_violation', retryable: false };
+  if (msg.includes('activation_consent_incomplete')) return { code: 'activation_consent_incomplete', retryable: false };
+  if (msg.includes('unknown_action_code')) return { code: 'unknown_action_code', retryable: false };
+  if (msg.includes('level_too_low')) return { code: 'level_too_low', retryable: false };
+  if (msg.includes('max_level_reached')) return { code: 'max_level_reached', retryable: false };
+  if (msg.includes('campaign_already_active')) return { code: 'campaign_already_active', retryable: false };
+  if (msg.includes('action_on_cooldown')) return { code: 'action_on_cooldown', retryable: false };
+  if (msg.includes('department_budget_exceeded')) return { code: 'department_budget_exceeded', retryable: false };
+  if (msg.includes('insufficient_distributable_earnings')) {
+    return { code: 'insufficient_distributable_earnings', retryable: false };
+  }
+  if (msg.includes('insufficient_funds')) return { code: 'insufficient_funds', retryable: false };
+  if (msg.includes('invalid_amount')) return { code: 'invalid_amount', retryable: false };
+  if (msg.includes('contract_cooldown_active')) return { code: 'contract_cooldown_active', retryable: false };
+  if (msg.includes('contract_already_active')) return { code: 'contract_already_active', retryable: false };
+  if (msg.includes('contract_not_found')) return { code: 'contract_not_found', retryable: false };
+  if (msg.includes('contract_not_available')) return { code: 'contract_not_available', retryable: false };
+  if (msg.includes('contract_not_active')) return { code: 'contract_not_active', retryable: false };
+  if (msg.includes('contract_expired')) return { code: 'contract_expired', retryable: false };
+  if (msg.includes('contract_daily_cap_reached')) return { code: 'contract_daily_cap_reached', retryable: false };
+  if (msg.includes('contract_requirements_not_met')) return { code: 'contract_requirements_not_met', retryable: false };
+  if (msg.includes('invalid_proposal_type')) return { code: 'invalid_proposal_type', retryable: false };
+  if (msg.includes('proposal_not_found')) return { code: 'proposal_not_found', retryable: false };
+  if (msg.includes('proposal_not_open')) return { code: 'proposal_not_open', retryable: false };
+  if (msg.includes('proposal_not_executable')) return { code: 'proposal_not_executable', retryable: false };
+  if (msg.includes('proposal_expired')) return { code: 'proposal_expired', retryable: false };
+  if (msg.includes('already_voted')) return { code: 'already_voted', retryable: false };
+  if (msg.includes('member_not_found')) return { code: 'member_not_found', retryable: false };
   if (msg.includes('forbidden')) return { code: 'forbidden', retryable: false };
   if (msg.includes('timeout') || msg.includes('abort')) return { code: 'timeout', retryable: true };
   if (msg.includes('network') || msg.includes('fetch')) {
@@ -159,6 +199,20 @@ export interface MultiplayerApi {
 
   // Structured communication
   sendStructuredMessage(companyId: string, messageCode: StructuredMessageCode): Promise<MultiplayerResult<{ messageId: string }>>;
+
+  // Phase 2.3 Cooperative Business Engine
+  getCompanyBusinessOverview(companyId: string): Promise<MultiplayerResult<CompanyBusinessOverview>>;
+  acceptActivationConsent(companyId: string): Promise<MultiplayerResult<ActivationConsentResult>>;
+  activateCompany(companyId: string, operationId: string): Promise<MultiplayerResult<ActivateCompanyResult>>;
+  executeExecutiveAction(companyId: string, actionCode: ExecutiveActionCode, operationId: string): Promise<MultiplayerResult<ExecutiveActionResult>>;
+  setDepartmentBudgets(companyId: string, opsBudget: string, mktBudget: string, ceoBudget: string, operationId: string): Promise<MultiplayerResult<{ budgetOps: string; budgetMkt: string; budgetCeo: string }>>;
+  getCompanyContracts(companyId: string): Promise<MultiplayerResult<CompanyContractsOverview>>;
+  acceptContract(companyId: string, contractId: string, operationId: string): Promise<MultiplayerResult<{ contractId: string; status: string }>>;
+  claimContractReward(companyId: string, contractId: string, operationId: string): Promise<MultiplayerResult<{ contractId: string; rewardAmount: string; companyXp: number; companyLevel: number }>>;
+  cancelContract(companyId: string, contractId: string): Promise<MultiplayerResult<{ contractId: string; status: string }>>;
+  createProposal(companyId: string, proposalType: ProposalType, payload: Record<string, unknown>, operationId: string): Promise<MultiplayerResult<{ proposalId: string; status: string; requiredBps: number; requiredVoters: number }>>;
+  voteProposal(proposalId: string, approve: boolean): Promise<MultiplayerResult<{ proposalId: string; status: string; yesBps: number; yesVoters: number }>>;
+  executeProposal(proposalId: string, operationId: string): Promise<MultiplayerResult<{ proposalId: string; proposalType: string; status: string; txId: string | null }>>;
 }
 
 export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
@@ -748,6 +802,299 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
           return { ok: false, error: { code: 'invalid_response', retryable: false } };
         }
         return { ok: true, data: { messageId: raw.message_id } };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async getCompanyBusinessOverview(companyId) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_get_company_business_overview', { p_company_id: companyId }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const parsed = parseBusinessOverviewResponse(res.data);
+        return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async acceptActivationConsent(companyId) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_accept_activation_consent', { p_company_id: companyId }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.fingerprint !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            fingerprint: raw.fingerprint,
+            acceptedCount: typeof raw.accepted_count === 'number' ? raw.accepted_count : 0,
+            requiredCount: typeof raw.required_count === 'number' ? raw.required_count : 0,
+            unanimousReady: Boolean(raw.unanimous_ready),
+          },
+        };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async activateCompany(companyId, operationId) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_activate_company', {
+            p_company_id: companyId,
+            p_operation_id: operationId,
+          }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.company_id !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            companyId: raw.company_id,
+            status: raw.status === 'active' ? 'active' : 'ready',
+            ownershipFinalized: Boolean(raw.ownership_finalized),
+            operatingFunded: typeof raw.operating_funded === 'string' ? raw.operating_funded : '0.00',
+            restrictedFunded: typeof raw.restricted_funded === 'string' ? raw.restricted_funded : '0.00',
+            txId: typeof raw.tx_id === 'string' ? raw.tx_id : null,
+          },
+        };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async executeExecutiveAction(companyId, actionCode, operationId) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_execute_executive_action', {
+            p_company_id: companyId,
+            p_action_code: actionCode,
+            p_operation_id: operationId,
+          }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.action_code !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            txId: typeof raw.tx_id === 'string' ? raw.tx_id : null,
+            actionCode: raw.action_code as ExecutiveActionCode,
+            costCharged: typeof raw.cost_charged === 'string' ? raw.cost_charged : '0.00',
+            settledBeforeAction: typeof raw.settled_before_action === 'string' ? raw.settled_before_action : '0.00',
+            operatingBalance: typeof raw.operating_balance === 'string' ? raw.operating_balance : '0.00',
+            companyXp: typeof raw.company_xp === 'number' ? raw.company_xp : 0,
+            companyLevel: typeof raw.company_level === 'number' ? raw.company_level : 1,
+          },
+        };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async setDepartmentBudgets(companyId, opsBudget, mktBudget, ceoBudget, operationId) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_set_department_budgets', {
+            p_company_id: companyId,
+            p_ops_budget: opsBudget,
+            p_mkt_budget: mktBudget,
+            p_ceo_budget: ceoBudget,
+            p_operation_id: operationId,
+          }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw) return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        return {
+          ok: true,
+          data: {
+            budgetOps: typeof raw.budget_ops === 'string' ? raw.budget_ops : '0.00',
+            budgetMkt: typeof raw.budget_mkt === 'string' ? raw.budget_mkt : '0.00',
+            budgetCeo: typeof raw.budget_ceo === 'string' ? raw.budget_ceo : '0.00',
+          },
+        };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async getCompanyContracts(companyId) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_get_company_contracts', { p_company_id: companyId }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const parsed = parseContractsResponse(res.data);
+        return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async acceptContract(companyId, contractId, operationId) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_accept_contract', {
+            p_company_id: companyId,
+            p_contract_id: contractId,
+            p_operation_id: operationId,
+          }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.contract_id !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: { contractId: raw.contract_id, status: typeof raw.status === 'string' ? raw.status : 'accepted' },
+        };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async claimContractReward(companyId, contractId, operationId) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_claim_contract_reward', {
+            p_company_id: companyId,
+            p_contract_id: contractId,
+            p_operation_id: operationId,
+          }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.contract_id !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            contractId: raw.contract_id,
+            rewardAmount: typeof raw.reward_amount === 'string' ? raw.reward_amount : '0.00',
+            companyXp: typeof raw.company_xp === 'number' ? raw.company_xp : 0,
+            companyLevel: typeof raw.company_level === 'number' ? raw.company_level : 1,
+          },
+        };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async cancelContract(companyId, contractId) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_cancel_contract', {
+            p_company_id: companyId,
+            p_contract_id: contractId,
+          }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.contract_id !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: { contractId: raw.contract_id, status: typeof raw.status === 'string' ? raw.status : 'cancelled' },
+        };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async createProposal(companyId, proposalType, payload, operationId) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_create_proposal', {
+            p_company_id: companyId,
+            p_proposal_type: proposalType,
+            p_payload: payload,
+            p_operation_id: operationId,
+          }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.proposal_id !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            proposalId: raw.proposal_id,
+            status: typeof raw.status === 'string' ? raw.status : 'open',
+            requiredBps: typeof raw.required_bps === 'number' ? raw.required_bps : 6000,
+            requiredVoters: typeof raw.required_voters === 'number' ? raw.required_voters : 2,
+          },
+        };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async voteProposal(proposalId, approve) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_vote_proposal', {
+            p_proposal_id: proposalId,
+            p_approve: approve,
+          }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.proposal_id !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            proposalId: raw.proposal_id,
+            status: typeof raw.status === 'string' ? raw.status : 'open',
+            yesBps: typeof raw.yes_bps === 'number' ? raw.yes_bps : 0,
+            yesVoters: typeof raw.yes_voters === 'number' ? raw.yes_voters : 0,
+          },
+        };
+      } catch (err) {
+        return { ok: false, error: mapRpcError(err) };
+      }
+    },
+
+    async executeProposal(proposalId, operationId) {
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_execute_proposal', {
+            p_proposal_id: proposalId,
+            p_operation_id: operationId,
+          }),
+        );
+        if (res.error) return { ok: false, error: mapRpcError(res.error) };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.proposal_id !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            proposalId: raw.proposal_id,
+            proposalType: typeof raw.proposal_type === 'string' ? raw.proposal_type : '',
+            status: typeof raw.status === 'string' ? raw.status : 'executed',
+            txId: typeof raw.tx_id === 'string' ? raw.tx_id : null,
+          },
+        };
       } catch (err) {
         return { ok: false, error: mapRpcError(err) };
       }

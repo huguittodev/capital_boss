@@ -36,7 +36,11 @@ export type StructuredMessageCode =
   | 'focus_sales'
   | 'review_finances'
   | 'good_work'
-  | 'away_temporarily';
+  | 'away_temporarily'
+  | 'check_contract'
+  | 'review_proposal'
+  | 'reinvest_profits'
+  | 'increase_capacity';
 
 export type ActivityEventCode =
   | 'company_created'
@@ -49,7 +53,46 @@ export type ActivityEventCode =
   | 'desks_updated'
   | 'recruiting_updated'
   | 'company_closed'
-  | 'structured_message';
+  | 'structured_message'
+  | 'activation_consent'
+  | 'company_activated'
+  | 'executive_action'
+  | 'budget_updated'
+  | 'contract_accepted'
+  | 'contract_completed'
+  | 'contract_cancelled'
+  | 'proposal_created'
+  | 'proposal_voted'
+  | 'proposal_executed'
+  | 'dividend_paid'
+  | 'distress_entered'
+  | 'distress_recovered';
+
+export type StrategicFocus = 'balanced' | 'growth' | 'efficiency' | 'quality';
+
+export type ExecutiveActionCode =
+  | 'ops_expand_capacity'
+  | 'ops_boost_efficiency'
+  | 'ops_improve_quality'
+  | 'mkt_local_campaign'
+  | 'mkt_brand_campaign'
+  | 'mkt_reputation_pr'
+  | 'fin_optimize_overhead'
+  | 'fin_cost_restructure'
+  | 'ceo_focus_growth'
+  | 'ceo_focus_efficiency'
+  | 'ceo_focus_quality'
+  | 'ceo_company_expansion';
+
+export type ContractArchetype = 'order_fulfillment' | 'capacity_milestone' | 'quality_standard';
+export type ContractStatus = 'available' | 'accepted' | 'completed' | 'expired' | 'cancelled';
+
+export type ProposalType =
+  | 'dividend_distribution'
+  | 'major_expansion'
+  | 'reassign_desks'
+  | 'company_closure';
+export type ProposalStatus = 'open' | 'approved' | 'rejected' | 'expired' | 'executed' | 'cancelled';
 
 export type ReportReasonCode = 'offensive_name' | 'impersonation' | 'spam' | 'other';
 
@@ -99,6 +142,35 @@ export type MultiplayerErrorCode =
   | 'departure_requires_governance'
   | 'idempotency_payload_mismatch'
   | 'invalid_message_code'
+  | 'company_not_ready'
+  | 'company_not_active'
+  | 'invalid_operation_id'
+  | 'ownership_invariant_violation'
+  | 'activation_consent_incomplete'
+  | 'unknown_action_code'
+  | 'level_too_low'
+  | 'max_level_reached'
+  | 'campaign_already_active'
+  | 'action_on_cooldown'
+  | 'department_budget_exceeded'
+  | 'insufficient_funds'
+  | 'invalid_amount'
+  | 'contract_cooldown_active'
+  | 'contract_already_active'
+  | 'contract_not_found'
+  | 'contract_not_available'
+  | 'contract_not_active'
+  | 'contract_expired'
+  | 'contract_daily_cap_reached'
+  | 'contract_requirements_not_met'
+  | 'invalid_proposal_type'
+  | 'proposal_not_found'
+  | 'proposal_not_open'
+  | 'proposal_not_executable'
+  | 'proposal_expired'
+  | 'already_voted'
+  | 'insufficient_distributable_earnings'
+  | 'member_not_found'
   | 'already_processed'
   | 'invalid_response'
   | 'timeout';
@@ -323,6 +395,125 @@ export interface MultiplayerOperationResult {
   readonly txId?: string | null;
   readonly cacheAvailable?: boolean;
   readonly responseJson?: Record<string, unknown> | null;
+}
+
+export interface CompanyProposalItem {
+  readonly id: string;
+  readonly proposalType: ProposalType;
+  readonly payload: Record<string, unknown>;
+  readonly status: ProposalStatus;
+  readonly requiredBps: number;
+  readonly requiredVoters: number;
+  readonly expiresAt: string;
+  readonly executedAt: string | null;
+  readonly yesBps: number;
+  readonly yesVoters: number;
+  readonly myVote: boolean | null;
+}
+
+export interface CompanyBusinessOverview {
+  readonly simVersion: number;
+  readonly companyLevel: number;
+  readonly companyXp: number;
+  readonly expansionTier: number;
+  readonly distressMode: boolean;
+  readonly strategicFocus: StrategicFocus;
+  readonly strategicFocusEndsAt: string | null;
+  readonly activeCampaignCode: string | null;
+  readonly marketingEndsAt: string | null;
+  readonly campaignCooldownUntil: string | null;
+  readonly capacityUnits: number;
+  readonly effectiveDemand: number;
+  readonly fulfilledUnits: number;
+  readonly utilizationBps: number;
+  readonly qualityScore: number;
+  readonly efficiencyScore: number;
+  readonly reputationScore: number;
+  readonly costOptBps: number;
+  readonly hourlyRevenue: CanonicalMoneyString;
+  readonly hourlyVarCost: CanonicalMoneyString;
+  readonly hourlyFixedCost: CanonicalMoneyString;
+  readonly hourlyNet: CanonicalMoneyString;
+  readonly operatingBalance: CanonicalMoneyString;
+  readonly restrictedBalance: CanonicalMoneyString;
+  readonly requiredReserve: CanonicalMoneyString;
+  readonly distributableEarnings: CanonicalMoneyString;
+  readonly cumulativeOperatingProfit: CanonicalMoneyString;
+  readonly cumulativeDividendsPaid: CanonicalMoneyString;
+  readonly contractsCompletedCount: number;
+  readonly levels: {
+    readonly opsCap: number;
+    readonly opsEff: number;
+    readonly opsQual: number;
+    readonly mktPr: number;
+    readonly finOpt: number;
+  };
+  readonly budgets: {
+    readonly ops: CanonicalMoneyString;
+    readonly mkt: CanonicalMoneyString;
+    readonly ceo: CanonicalMoneyString;
+    readonly spentOps: CanonicalMoneyString;
+    readonly spentMkt: CanonicalMoneyString;
+    readonly spentCeo: CanonicalMoneyString;
+  };
+  readonly activation: {
+    readonly fingerprint: string;
+    readonly acceptedUserIds: readonly string[];
+    readonly unanimousReady: boolean;
+  };
+  readonly proposals: readonly CompanyProposalItem[];
+}
+
+export interface CompanyContractItem {
+  readonly id: string;
+  readonly templateCode: string;
+  readonly archetype: ContractArchetype;
+  readonly status: ContractStatus;
+  readonly targetUnits: number;
+  readonly targetRevenue: CanonicalMoneyString;
+  readonly minQuality: number;
+  readonly minCapacity: number;
+  readonly minEfficiency: number;
+  readonly progressUnits: number;
+  readonly progressRevenue: CanonicalMoneyString;
+  readonly rewardAmount: CanonicalMoneyString;
+  readonly xpReward: number;
+  readonly durationHours: number;
+  readonly acceptedAt: string | null;
+  readonly expiresAt: string | null;
+  readonly completedAt: string | null;
+}
+
+export interface CompanyContractsOverview {
+  readonly available: readonly CompanyContractItem[];
+  readonly active: CompanyContractItem | null;
+  readonly completed: readonly CompanyContractItem[];
+}
+
+export interface ActivationConsentResult {
+  readonly fingerprint: string;
+  readonly acceptedCount: number;
+  readonly requiredCount: number;
+  readonly unanimousReady: boolean;
+}
+
+export interface ActivateCompanyResult {
+  readonly companyId: string;
+  readonly status: CompanyStatus;
+  readonly ownershipFinalized: boolean;
+  readonly operatingFunded: CanonicalMoneyString;
+  readonly restrictedFunded: CanonicalMoneyString;
+  readonly txId: string | null;
+}
+
+export interface ExecutiveActionResult {
+  readonly txId: string | null;
+  readonly actionCode: ExecutiveActionCode;
+  readonly costCharged: CanonicalMoneyString;
+  readonly settledBeforeAction: CanonicalMoneyString;
+  readonly operatingBalance: CanonicalMoneyString;
+  readonly companyXp: number;
+  readonly companyLevel: number;
 }
 
 export interface MultiplayerError {

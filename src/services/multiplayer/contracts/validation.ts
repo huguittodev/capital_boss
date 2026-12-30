@@ -1,9 +1,15 @@
 import type {
   ActivityEventCode,
   CanonicalMoneyString,
+  CompanyBusinessOverview,
+  CompanyContractItem,
+  CompanyContractsOverview,
   CompanyDashboard,
+  CompanyProposalItem,
   CompanyStatus,
   CompanySummary,
+  ContractArchetype,
+  ContractStatus,
   CooperativeDesk,
   CooperativeSectorId,
   DiscoverableCompany,
@@ -14,8 +20,11 @@ import type {
   MyInvitationsOverview,
   PendingCompanyInvitation,
   PlayStyle,
+  ProposalStatus,
+  ProposalType,
   PublicPlayerSummary,
   SocialOverview,
+  StrategicFocus,
   StructuredMessageCode,
 } from './types';
 
@@ -64,6 +73,10 @@ const VALID_MSG_CODES = new Set<StructuredMessageCode>([
   'review_finances',
   'good_work',
   'away_temporarily',
+  'check_contract',
+  'review_proposal',
+  'reinvest_profits',
+  'increase_capacity',
 ]);
 const VALID_EVENT_CODES = new Set<ActivityEventCode>([
   'company_created',
@@ -77,6 +90,46 @@ const VALID_EVENT_CODES = new Set<ActivityEventCode>([
   'recruiting_updated',
   'company_closed',
   'structured_message',
+  'activation_consent',
+  'company_activated',
+  'executive_action',
+  'budget_updated',
+  'contract_accepted',
+  'contract_completed',
+  'contract_cancelled',
+  'proposal_created',
+  'proposal_voted',
+  'proposal_executed',
+  'dividend_paid',
+  'distress_entered',
+  'distress_recovered',
+]);
+const VALID_FOCUS = new Set<StrategicFocus>(['balanced', 'growth', 'efficiency', 'quality']);
+const VALID_CONTRACT_ARCHETYPES = new Set<ContractArchetype>([
+  'order_fulfillment',
+  'capacity_milestone',
+  'quality_standard',
+]);
+const VALID_CONTRACT_STATUSES = new Set<ContractStatus>([
+  'available',
+  'accepted',
+  'completed',
+  'expired',
+  'cancelled',
+]);
+const VALID_PROPOSAL_TYPES = new Set<ProposalType>([
+  'dividend_distribution',
+  'major_expansion',
+  'reassign_desks',
+  'company_closure',
+]);
+const VALID_PROPOSAL_STATUSES = new Set<ProposalStatus>([
+  'open',
+  'approved',
+  'rejected',
+  'expired',
+  'executed',
+  'cancelled',
 ]);
 
 /** Generates an RFC-4122 v4 operation identifier using CSPRNG when available. */
@@ -536,4 +589,168 @@ export function parseMatchmakingResponse(raw: unknown): MatchmakingState | null 
     expiresAt: typeof r.expires_at === 'string' ? r.expires_at : undefined,
     proposal: parseProposal(r.proposal),
   };
+}
+
+function asNumber(val: unknown, fallback = 0): number {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val === 'string') {
+    const n = Number(val);
+    if (Number.isFinite(n)) return n;
+  }
+  return fallback;
+}
+
+function asMoney(val: unknown, fallback: CanonicalMoneyString = '0.00'): CanonicalMoneyString {
+  return isCanonicalMoneyString(val) ? val : fallback;
+}
+
+export function parseBusinessOverviewResponse(raw: unknown): CompanyBusinessOverview | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (r.ok !== true) return null;
+  if (
+    !isCanonicalMoneyString(r.operating_balance) ||
+    !isCanonicalMoneyString(r.restricted_balance) ||
+    !isCanonicalMoneyString(r.hourly_net)
+  ) {
+    return null;
+  }
+  const lv = (r.levels && typeof r.levels === 'object' ? r.levels : {}) as Record<string, unknown>;
+  const bd = (r.budgets && typeof r.budgets === 'object' ? r.budgets : {}) as Record<string, unknown>;
+  const act = (r.activation && typeof r.activation === 'object' ? r.activation : {}) as Record<string, unknown>;
+  const rawProposals = Array.isArray(r.proposals) ? r.proposals : [];
+  const proposals: CompanyProposalItem[] = [];
+  for (const item of rawProposals) {
+    if (!item || typeof item !== 'object') continue;
+    const p = item as Record<string, unknown>;
+    if (
+      typeof p.id !== 'string' ||
+      typeof p.proposal_type !== 'string' ||
+      !VALID_PROPOSAL_TYPES.has(p.proposal_type as ProposalType) ||
+      typeof p.status !== 'string' ||
+      !VALID_PROPOSAL_STATUSES.has(p.status as ProposalStatus)
+    ) {
+      continue;
+    }
+    proposals.push({
+      id: p.id,
+      proposalType: p.proposal_type as ProposalType,
+      payload: p.payload && typeof p.payload === 'object' ? (p.payload as Record<string, unknown>) : {},
+      status: p.status as ProposalStatus,
+      requiredBps: asNumber(p.required_bps, 6000),
+      requiredVoters: asNumber(p.required_voters, 2),
+      expiresAt: typeof p.expires_at === 'string' ? p.expires_at : '',
+      executedAt: typeof p.executed_at === 'string' ? p.executed_at : null,
+      yesBps: asNumber(p.yes_bps, 0),
+      yesVoters: asNumber(p.yes_voters, 0),
+      myVote: typeof p.my_vote === 'boolean' ? p.my_vote : null,
+    });
+  }
+
+  const focus =
+    typeof r.strategic_focus === 'string' && VALID_FOCUS.has(r.strategic_focus as StrategicFocus)
+      ? (r.strategic_focus as StrategicFocus)
+      : 'balanced';
+
+  return {
+    simVersion: asNumber(r.sim_version, 1),
+    companyLevel: asNumber(r.company_level, 1),
+    companyXp: asNumber(r.company_xp, 0),
+    expansionTier: asNumber(r.expansion_tier, 1),
+    distressMode: Boolean(r.distress_mode),
+    strategicFocus: focus,
+    strategicFocusEndsAt: typeof r.strategic_focus_ends_at === 'string' ? r.strategic_focus_ends_at : null,
+    activeCampaignCode: typeof r.active_campaign_code === 'string' ? r.active_campaign_code : null,
+    marketingEndsAt: typeof r.marketing_ends_at === 'string' ? r.marketing_ends_at : null,
+    campaignCooldownUntil: typeof r.campaign_cooldown_until === 'string' ? r.campaign_cooldown_until : null,
+    capacityUnits: asNumber(r.capacity_units, 0),
+    effectiveDemand: asNumber(r.effective_demand, 0),
+    fulfilledUnits: asNumber(r.fulfilled_units, 0),
+    utilizationBps: asNumber(r.utilization_bps, 0),
+    qualityScore: asNumber(r.quality_score, 100),
+    efficiencyScore: asNumber(r.efficiency_score, 100),
+    reputationScore: asNumber(r.reputation_score, 100),
+    costOptBps: asNumber(r.cost_opt_bps, 0),
+    hourlyRevenue: asMoney(r.hourly_revenue),
+    hourlyVarCost: asMoney(r.hourly_var_cost),
+    hourlyFixedCost: asMoney(r.hourly_fixed_cost),
+    hourlyNet: r.hourly_net,
+    operatingBalance: r.operating_balance,
+    restrictedBalance: r.restricted_balance,
+    requiredReserve: asMoney(r.required_reserve),
+    distributableEarnings: asMoney(r.distributable_earnings),
+    cumulativeOperatingProfit: asMoney(r.cumulative_operating_profit),
+    cumulativeDividendsPaid: asMoney(r.cumulative_dividends_paid),
+    contractsCompletedCount: asNumber(r.contracts_completed_count, 0),
+    levels: {
+      opsCap: asNumber(lv.ops_cap, 0),
+      opsEff: asNumber(lv.ops_eff, 0),
+      opsQual: asNumber(lv.ops_qual, 0),
+      mktPr: asNumber(lv.mkt_pr, 0),
+      finOpt: asNumber(lv.fin_opt, 0),
+    },
+    budgets: {
+      ops: asMoney(bd.ops),
+      mkt: asMoney(bd.mkt),
+      ceo: asMoney(bd.ceo),
+      spentOps: asMoney(bd.spent_ops),
+      spentMkt: asMoney(bd.spent_mkt),
+      spentCeo: asMoney(bd.spent_ceo),
+    },
+    activation: {
+      fingerprint: typeof act.fingerprint === 'string' ? act.fingerprint : '',
+      acceptedUserIds: Array.isArray(act.accepted_user_ids)
+        ? act.accepted_user_ids.filter((u): u is string => typeof u === 'string')
+        : [],
+      unanimousReady: Boolean(act.unanimous_ready),
+    },
+    proposals,
+  };
+}
+
+function parseContractItem(raw: unknown): CompanyContractItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const c = raw as Record<string, unknown>;
+  if (
+    typeof c.id !== 'string' ||
+    typeof c.archetype !== 'string' ||
+    !VALID_CONTRACT_ARCHETYPES.has(c.archetype as ContractArchetype) ||
+    typeof c.status !== 'string' ||
+    !VALID_CONTRACT_STATUSES.has(c.status as ContractStatus)
+  ) {
+    return null;
+  }
+  return {
+    id: c.id,
+    templateCode: typeof c.template_code === 'string' ? c.template_code : '',
+    archetype: c.archetype as ContractArchetype,
+    status: c.status as ContractStatus,
+    targetUnits: asNumber(c.target_units, 0),
+    targetRevenue: asMoney(c.target_revenue),
+    minQuality: asNumber(c.min_quality, 0),
+    minCapacity: asNumber(c.min_capacity, 0),
+    minEfficiency: asNumber(c.min_efficiency, 0),
+    progressUnits: asNumber(c.progress_units, 0),
+    progressRevenue: asMoney(c.progress_revenue),
+    rewardAmount: asMoney(c.reward_amount),
+    xpReward: asNumber(c.xp_reward, 0),
+    durationHours: asNumber(c.duration_hours, 24),
+    acceptedAt: typeof c.accepted_at === 'string' ? c.accepted_at : null,
+    expiresAt: typeof c.expires_at === 'string' ? c.expires_at : null,
+    completedAt: typeof c.completed_at === 'string' ? c.completed_at : null,
+  };
+}
+
+export function parseContractsResponse(raw: unknown): CompanyContractsOverview | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (r.ok !== true) return null;
+  const available = Array.isArray(r.available)
+    ? r.available.map(parseContractItem).filter((x): x is CompanyContractItem => x !== null)
+    : [];
+  const active = r.active ? parseContractItem(r.active) : null;
+  const completed = Array.isArray(r.completed)
+    ? r.completed.map(parseContractItem).filter((x): x is CompanyContractItem => x !== null)
+    : [];
+  return { available, active, completed };
 }
