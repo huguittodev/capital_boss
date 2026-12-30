@@ -2750,9 +2750,186 @@
       "reserved_handle": "That handle is reserved. Please choose another.",
       "handle_unavailable": "That handle is already taken.",
       "invalid_display_name": "Display name must be 2-32 valid characters.",
+      "invalid_avatar_id": "Please choose a valid avatar.",
+      "invalid_company_name": "Company name must be 3-40 valid characters without symbols like < or >.",
+      "reserved_company_name": "That company name is reserved. Please choose another.",
+      "invalid_sector": "Please choose a valid business sector.",
+      "invalid_capacity": "Company size must be between 2 and 4 players.",
+      "invalid_desk": "Selected role is not available.",
+      "invalid_target": "That action cannot target this player.",
+      "invalid_reason": "Please choose a valid report reason.",
+      "invalid_invite_code": "Enter a valid code (CB-XXXX-XXXX-XXXX).",
+      "invite_code_inactive": "That invite code is no longer active.",
+      "invite_code_expired": "That invite code has expired.",
+      "invite_code_exhausted": "That invite code has reached its limit.",
+      "invitation_expired": "That invitation has expired.",
+      "invitation_not_found": "Invitation not found.",
+      "invitation_already_pending": "An invitation is already pending for this player.",
+      "company_not_found": "Company not found.",
+      "company_full": "This company is already full.",
+      "company_private": "This company is invite-only.",
+      "company_not_joinable": "This company is not accepting new members right now.",
+      "company_limit_reached": "You have reached your active company limit.",
+      "already_member": "You are already a member of this company.",
+      "blocked_user": "Interaction unavailable due to block settings.",
+      "stale_offer": "This offer changed before you accepted. Please refresh.",
+      "forbidden": "You do not have permission for that action.",
+      "rate_limit_exceeded": "Too many requests. Please wait a moment and try again.",
+      "match_expired": "That match proposal expired. Start a new search.",
+      "match_not_available": "That match proposal is no longer available.",
+      "departure_requires_governance": "Active companies require a formal exit process.",
+      "idempotency_payload_mismatch": "This request conflicts with an earlier submission.",
+      "invalid_message_code": "That message is not available.",
+      "already_processed": "This action was already completed.",
       "invalid_response": "Unexpected server response.",
       "timeout": "Request timed out. Please try again.",
       "unexpected": "Something went wrong. Please try again."
+    },
+    "tabs": {
+      "home": "Home",
+      "friends": "Friends",
+      "match": "Discover"
+    },
+    "actions": {
+      "accept": "Accept",
+      "decline": "Decline",
+      "cancel": "Cancel",
+      "remove": "Remove",
+      "block": "Block",
+      "unblock": "Unblock",
+      "report": "Report",
+      "search": "Search",
+      "join": "Join",
+      "back": "Back",
+      "revoke": "Revoke",
+      "dismiss": "Dismiss",
+      "leave": "Leave"
+    },
+    "home": {
+      "myCompanies": "My cooperative companies",
+      "noCompanies": "Create a company, accept an invite, or find compatible partners to start building together."
+    },
+    "sectors": {
+      "any": "Any sector",
+      "tech_studio": "Tech Studio",
+      "artisan_roastery": "Artisan Roastery",
+      "clean_manufacturing": "Clean Manufacturing"
+    },
+    "playStyles": {
+      "casual": "Casual",
+      "balanced": "Balanced",
+      "active": "Active"
+    },
+    "visibility": {
+      "private": "Private (invite only)",
+      "public": "Public (discoverable)"
+    },
+    "status": {
+      "recruiting": "Recruiting",
+      "ready": "Ready",
+      "active": "Active",
+      "expanding": "Expanding",
+      "hibernating": "Paused",
+      "dissolving": "Closing",
+      "closed": "Closed",
+      "archived": "Archived"
+    },
+    "desks": {
+      "ceo": "CEO",
+      "operations": "Operations",
+      "marketing": "Marketing",
+      "finance": "Finance"
+    },
+    "company": {
+      "createCta": "Create company",
+      "createTitle": "New cooperative company",
+      "createSubtitle": "Start a shared business for 2 to 4 partners. You can invite friends or match later.",
+      "nameLabel": "Company name",
+      "namePlaceholder": "e.g. Horizon Ventures",
+      "sectorLabel": "Business sector",
+      "capacityLabel": "Team size",
+      "playersCount": "{{count}} players",
+      "visibilityLabel": "Visibility",
+      "playStyleLabel": "Pace",
+      "creationFeeNotice": "Creation fee (development): $0.00. Single-player cash is never transferred.",
+      "ownershipEqualNotice": "While recruiting, equity splits evenly among active partners.",
+      "createSubmit": "Create company",
+      "walletLabel": "Company operating balance",
+      "recruitingOnlyNotice": "Recruiting stage — shared production begins in the next update.",
+      "membersTitle": "Partners ({{count}}/{{max}})",
+      "leaveAction": "Leave recruiting company",
+      "leaveTitle": "Leave company?",
+      "leaveBody": "Remaining partners will split equity evenly while recruiting. If you are the last partner, the company will close."
+    },
+    "friends": {
+      "title": "Friends",
+      "searchLabel": "Find by handle",
+      "searchPlaceholder": "Enter handle (min 2 chars)",
+      "searchResults": "Players found",
+      "add": "Add",
+      "requestSent": "Request sent!",
+      "incoming": "Incoming requests ({{count}})",
+      "outgoing": "Sent requests ({{count}})",
+      "listTitle": "Your friends ({{count}})",
+      "empty": "Search for a friend by handle to start collaborating.",
+      "blockedTitle": "Blocked players",
+      "removeTitle": "Remove friend?",
+      "removeBody": "Remove @{{handle}} from your friends list?",
+      "blockTitle": "Block player?",
+      "blockBody": "Block @{{handle}}? Future friend requests, invites, and matches will be blocked. Existing shared equity stays safe."
+    },
+    "invitations": {
+      "invite": "Invite",
+      "sent": "Invitation sent!",
+      "incomingTitle": "Company invitations ({{count}})",
+      "offerMeta": "From @{{from}} · Est. share: {{share}}",
+      "redeemTitle": "Enter invite code",
+      "codesTitle": "Private invite codes",
+      "generateCode": "Generate invite code",
+      "codeShownOnce": "Copy this code now — it is only shown once."
+    },
+    "discovery": {
+      "title": "Recruiting companies",
+      "empty": "No matching public companies right now. Try creating your own or using Find Partners."
+    },
+    "matchmaking": {
+      "title": "Discover & Match",
+      "preferencesTitle": "Find partners",
+      "findPartners": "Find compatible company",
+      "searching": "Looking for compatible partners...",
+      "proposalMeta": "{{sector}} · {{members}} · Est. share {{share}} · Match {{score}}%"
+    },
+    "moderation": {
+      "reported": "Report submitted for review."
+    },
+    "messages": {
+      "title": "Quick team notes",
+      "codes": {
+        "ready_to_start": "Ready to start!",
+        "lets_expand": "Let's expand!",
+        "need_more_capital": "We need more capital.",
+        "focus_production": "Focus on production.",
+        "focus_sales": "Focus on sales.",
+        "review_finances": "Review company finances.",
+        "good_work": "Great work!",
+        "away_temporarily": "I'll be away briefly."
+      }
+    },
+    "activity": {
+      "title": "Recent activity",
+      "events": {
+        "company_created": "Created the company",
+        "member_joined": "Joined the company",
+        "member_left": "Left during recruiting",
+        "invitation_sent": "Sent an invitation",
+        "invitation_accepted": "Accepted an invitation",
+        "invite_code_redeemed": "Joined via invite code",
+        "matchmaking_joined": "Joined via partner match",
+        "desks_updated": "Updated team roles",
+        "recruiting_updated": "Updated recruiting settings",
+        "company_closed": "Closed the recruiting company",
+        "structured_message": "Posted a team note"
+      }
     }
   }
 }

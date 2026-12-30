@@ -2750,9 +2750,186 @@
       "reserved_handle": "Ese nombre está reservado. Elige otro.",
       "handle_unavailable": "Ese nombre no está disponible.",
       "invalid_display_name": "El nombre visible debe tener entre 2 y 32 caracteres válidos.",
+      "invalid_avatar_id": "Elige un avatar válido.",
+      "invalid_company_name": "El nombre de la empresa debe tener entre 3 y 40 caracteres válidos sin símbolos como < o >.",
+      "reserved_company_name": "Ese nombre de empresa está reservado. Elige otro.",
+      "invalid_sector": "Elige un sector empresarial válido.",
+      "invalid_capacity": "El tamaño del equipo debe ser de 2 a 4 jugadores.",
+      "invalid_desk": "El rol seleccionado no está disponible.",
+      "invalid_target": "Esa acción no puede dirigirse a este jugador.",
+      "invalid_reason": "Elige un motivo de reporte válido.",
+      "invalid_invite_code": "Introduce un código válido (CB-XXXX-XXXX-XXXX).",
+      "invite_code_inactive": "Ese código de invitación ya no está activo.",
+      "invite_code_expired": "Ese código de invitación ha caducado.",
+      "invite_code_exhausted": "Ese código de invitación ya alcanzó su límite.",
+      "invitation_expired": "Esa invitación ha caducado.",
+      "invitation_not_found": "No se encontró la invitación.",
+      "invitation_already_pending": "Ya existe una invitación pendiente para este jugador.",
+      "company_not_found": "No se encontró la empresa.",
+      "company_full": "Esta empresa ya está completa.",
+      "company_private": "Esta empresa es solo por invitación.",
+      "company_not_joinable": "Esta empresa no acepta nuevos miembros ahora mismo.",
+      "company_limit_reached": "Has alcanzado tu límite de empresas activas.",
+      "already_member": "Ya formas parte de esta empresa.",
+      "blocked_user": "Interacción no disponible debido a la configuración de bloqueo.",
+      "stale_offer": "Esta oferta cambió antes de aceptarla. Actualiza e inténtalo de nuevo.",
+      "forbidden": "No tienes permiso para realizar esa acción.",
+      "rate_limit_exceeded": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+      "match_expired": "La propuesta de equipo caducó. Inicia una nueva búsqueda.",
+      "match_not_available": "La propuesta ya no está disponible.",
+      "departure_requires_governance": "Las empresas activas requieren un proceso formal de salida.",
+      "idempotency_payload_mismatch": "Esta solicitud entra en conflicto con un envío anterior.",
+      "invalid_message_code": "Ese mensaje no está disponible.",
+      "already_processed": "Esta acción ya se completó anteriormente.",
       "invalid_response": "Respuesta inesperada del servidor.",
       "timeout": "Tiempo de espera agotado. Inténtalo de nuevo.",
       "unexpected": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "tabs": {
+      "home": "Inicio",
+      "friends": "Amigos",
+      "match": "Explorar"
+    },
+    "actions": {
+      "accept": "Aceptar",
+      "decline": "Rechazar",
+      "cancel": "Cancelar",
+      "remove": "Eliminar",
+      "block": "Bloquear",
+      "unblock": "Desbloquear",
+      "report": "Reportar",
+      "search": "Buscar",
+      "join": "Unirse",
+      "back": "Volver",
+      "revoke": "Revocar",
+      "dismiss": "Cerrar",
+      "leave": "Salir"
+    },
+    "home": {
+      "myCompanies": "Mis empresas cooperativas",
+      "noCompanies": "Crea una empresa, acepta una invitación o busca socios compatibles para empezar."
+    },
+    "sectors": {
+      "any": "Cualquier sector",
+      "tech_studio": "Estudio Tech",
+      "artisan_roastery": "Tostador Artesanal",
+      "clean_manufacturing": "Manufactura Limpia"
+    },
+    "playStyles": {
+      "casual": "Casual",
+      "balanced": "Equilibrado",
+      "active": "Activo"
+    },
+    "visibility": {
+      "private": "Privada (solo invitación)",
+      "public": "Pública (descubrible)"
+    },
+    "status": {
+      "recruiting": "Reclutando",
+      "ready": "Lista",
+      "active": "Activa",
+      "expanding": "En expansión",
+      "hibernating": "En pausa",
+      "dissolving": "Cerrando",
+      "closed": "Cerrada",
+      "archived": "Archivada"
+    },
+    "desks": {
+      "ceo": "CEO",
+      "operations": "Operaciones",
+      "marketing": "Marketing",
+      "finance": "Finanzas"
+    },
+    "company": {
+      "createCta": "Crear empresa",
+      "createTitle": "Nueva empresa cooperativa",
+      "createSubtitle": "Crea un negocio compartido para 2 a 4 socios. Podrás invitar amigos o buscar equipo después.",
+      "nameLabel": "Nombre de la empresa",
+      "namePlaceholder": "ej. Horizonte Capital",
+      "sectorLabel": "Sector empresarial",
+      "capacityLabel": "Tamaño del equipo",
+      "playersCount": "{{count}} jugadores",
+      "visibilityLabel": "Visibilidad",
+      "playStyleLabel": "Ritmo",
+      "creationFeeNotice": "Coste de creación (desarrollo): $0,00. El saldo individual nunca se transfiere.",
+      "ownershipEqualNotice": "Durante el reclutamiento, la participación se reparte por igual entre los socios activos.",
+      "createSubmit": "Crear empresa",
+      "walletLabel": "Saldo operativo de la empresa",
+      "recruitingOnlyNotice": "Etapa de reclutamiento — la producción compartida llega en la próxima actualización.",
+      "membersTitle": "Socios ({{count}}/{{max}})",
+      "leaveAction": "Salir de empresa en reclutamiento",
+      "leaveTitle": "¿Salir de la empresa?",
+      "leaveBody": "Los socios restantes se repartirán la participación por igual. Si eres el último socio, la empresa se cerrará."
+    },
+    "friends": {
+      "title": "Amigos",
+      "searchLabel": "Buscar por nombre único",
+      "searchPlaceholder": "Introduce al menos 2 caracteres",
+      "searchResults": "Jugadores encontrados",
+      "add": "Añadir",
+      "requestSent": "¡Solicitud enviada!",
+      "incoming": "Solicitudes recibidas ({{count}})",
+      "outgoing": "Solicitudes enviadas ({{count}})",
+      "listTitle": "Tus amigos ({{count}})",
+      "empty": "Busca a un amigo por su nombre único para empezar a colaborar.",
+      "blockedTitle": "Jugadores bloqueados",
+      "removeTitle": "¿Eliminar amigo?",
+      "removeBody": "¿Eliminar a @{{handle}} de tu lista de amigos?",
+      "blockTitle": "¿Bloquear jugador?",
+      "blockBody": "¿Bloquear a @{{handle}}? Se bloquearán futuras solicitudes, invitaciones y emparejamientos. La participación compartida existente permanece protegida."
+    },
+    "invitations": {
+      "invite": "Invitar",
+      "sent": "¡Invitación enviada!",
+      "incomingTitle": "Invitaciones a empresas ({{count}})",
+      "offerMeta": "De @{{from}} · Participación est.: {{share}}",
+      "redeemTitle": "Introducir código",
+      "codesTitle": "Códigos privados de invitación",
+      "generateCode": "Generar código",
+      "codeShownOnce": "Copia este código ahora — solo se muestra una vez."
+    },
+    "discovery": {
+      "title": "Empresas reclutando",
+      "empty": "No hay empresas públicas compatibles ahora mismo. Crea la tuya o usa Buscar socios."
+    },
+    "matchmaking": {
+      "title": "Explorar y Buscar",
+      "preferencesTitle": "Buscar socios",
+      "findPartners": "Buscar empresa compatible",
+      "searching": "Buscando socios compatibles...",
+      "proposalMeta": "{{sector}} · {{members}} · Participación est. {{share}} · Afinidad {{score}}%"
+    },
+    "moderation": {
+      "reported": "Reporte enviado para revisión."
+    },
+    "messages": {
+      "title": "Notas rápidas del equipo",
+      "codes": {
+        "ready_to_start": "¡Listos para empezar!",
+        "lets_expand": "¡Vamos a expandirnos!",
+        "need_more_capital": "Necesitamos más capital.",
+        "focus_production": "Priorizar producción.",
+        "focus_sales": "Priorizar ventas.",
+        "review_finances": "Revisar finanzas.",
+        "good_work": "¡Buen trabajo!",
+        "away_temporarily": "Estaré ausente un rato."
+      }
+    },
+    "activity": {
+      "title": "Actividad reciente",
+      "events": {
+        "company_created": "Creó la empresa",
+        "member_joined": "Se unió a la empresa",
+        "member_left": "Salió durante el reclutamiento",
+        "invitation_sent": "Envió una invitación",
+        "invitation_accepted": "Aceptó una invitación",
+        "invite_code_redeemed": "Se unió con código",
+        "matchmaking_joined": "Se unió por emparejamiento",
+        "desks_updated": "Actualizó los roles",
+        "recruiting_updated": "Actualizó ajustes de reclutamiento",
+        "company_closed": "Cerró la empresa en reclutamiento",
+        "structured_message": "Publicó una nota rápida"
+      }
     }
   }
 }
