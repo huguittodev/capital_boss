@@ -4,6 +4,9 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
+    "@noble/ciphers": "2.5.0",
+    "@react-native-google-signin/google-signin": "17.0.0",
+    "@supabase/supabase-js": "2.121.0",
     "decimal.js": "^10.6.0",
     "expo": "~58.1.2",
     "expo-asset": "~58.0.21",
@@ -19,6 +22,7 @@
     "expo-localization": "~58.0.5",
     "expo-navigation-bar": "~58.0.4",
     "expo-router": "~58.0.35",
+    "expo-secure-store": "58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.6",
@@ -39,11 +43,14 @@
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
+    "@types/pg": "8.23.1",
     "@types/react": "~19.3.0",
+    "embedded-postgres": "17.12.0-beta.19",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "jest": "^30.5.2",
     "jest-expo": "^58.0.16",
+    "pg": "8.23.1",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -54,7 +61,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "lint": "expo lint",
-    "verify:ads": "node scripts/verify-admob-config.js"
+    "verify:ads": "node scripts/verify-admob-config.js",
+    "db:test:local": "node scripts/run-pg-foundation-tests.js"
   },
   "private": true
 }

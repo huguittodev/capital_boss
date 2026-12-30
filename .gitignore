@@ -50,3 +50,7 @@ credentials.json
 *.keystore
 *.p12
 *.key
+
+# Local multiplayer database artifacts
+supabase/.temp/
+.pg-local-data/

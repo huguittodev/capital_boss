@@ -37,5 +37,7 @@ games-ids.xml
 marketing/
 docs/
 tests/
+supabase/
 scripts/*.py
 scripts/simulate-*.ts
+.pg-local-data/
