@@ -2715,5 +2715,44 @@
         "description": "Unlock all 69 other permanent achievements in Capital Boss."
       }
     }
+  },
+  "multiplayer": {
+    "modeSolo": "Solo",
+    "modeCoop": "Co-op",
+    "title": "Multiplayer Co-op",
+    "soloSafeNote": "Sign in with Google to use online cooperative mode. Solo gameplay always remains 100% available offline.",
+    "configUnavailable": "Multiplayer backend is not configured in this environment. Solo gameplay remains fully available.",
+    "signInGoogle": "Sign in with Google",
+    "signOut": "Sign out",
+    "refresh": "Refresh",
+    "onboardingTitle": "Create your public profile",
+    "handlePlaceholder": "Unique handle (e.g. alex_ceo)",
+    "displayNamePlaceholder": "Display name",
+    "createProfile": "Create profile",
+    "publicProfile": "Public profile",
+    "onlineWallet": "Online wallet (server snapshot)",
+    "offlineBanner": "Offline — showing last synced snapshot.",
+    "accountRestricted": "This multiplayer account is restricted or pending deletion.",
+    "foundationNotice": "Technical foundation ready. Cooperative companies will be enabled in the next multiplayer phases.",
+    "errors": {
+      "user_cancelled": "Sign-in was cancelled.",
+      "network_unavailable": "No connection available. Please try again.",
+      "invalid_credentials": "Could not verify your Google account.",
+      "invalid_id_token": "Invalid identity token received.",
+      "provider_not_configured": "Online sign-in is not configured yet.",
+      "play_services_unavailable": "Google Play Services is unavailable on this device.",
+      "session_expired": "Your session expired. Please sign in again.",
+      "secure_storage_failure": "Could not access secure session storage.",
+      "profile_conflict": "This profile already exists.",
+      "account_restricted": "This account is currently restricted.",
+      "backend_unavailable": "Multiplayer service is temporarily unavailable.",
+      "invalid_handle": "Handle must be 3-20 characters (letters, numbers, underscore).",
+      "reserved_handle": "That handle is reserved. Please choose another.",
+      "handle_unavailable": "That handle is already taken.",
+      "invalid_display_name": "Display name must be 2-32 valid characters.",
+      "invalid_response": "Unexpected server response.",
+      "timeout": "Request timed out. Please try again.",
+      "unexpected": "Something went wrong. Please try again."
+    }
   }
 }

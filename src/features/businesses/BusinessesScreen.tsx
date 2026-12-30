@@ -20,6 +20,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExecutiveCrisisModal } from '@/components/ExecutiveCrisisModal';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { resolveAdGracePeriodMs } from '@/config/ads';
+import { resolveMultiplayerConfig } from '@/config/multiplayer';
+import { MultiplayerFoundationView } from '@/features/multiplayer/components/MultiplayerFoundationView';
 import { getAuctionBayCapacity } from '@/config/auctionHouse';
 import {
   BUSINESS_CATEGORIES,
@@ -456,6 +458,8 @@ export function BusinessesScreen() {
   const [crisisModalVisible, setCrisisModalVisible] = useState(false);
   const [filterMode, setFilterMode] = useState<CompanyFilterMode>('all');
   const [sortMode, setSortMode] = useState<CompanySortMode>('profit');
+  const [viewMode, setViewMode] = useState<'solo' | 'coop'>('solo');
+  const multiplayerEnabled = resolveMultiplayerConfig().enabled;
 
   const needsActionableBalance = filterMode === 'actionable' || sortMode === 'actions';
   const actionableBalance = useGameStore((s) =>
@@ -572,6 +576,36 @@ export function BusinessesScreen() {
         </Text>
         <HeaderBalancePill locale={i18n.language} />
       </View>
+
+      {multiplayerEnabled ? (
+        <View style={styles.mpModeRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: viewMode === 'solo' }}
+            onPress={() => setViewMode('solo')}
+            style={[styles.mpModePill, viewMode === 'solo' && styles.mpModePillActive]}
+          >
+            <Text style={[styles.mpModeText, viewMode === 'solo' && styles.mpModeTextActive]}>
+              {t('multiplayer.modeSolo')}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: viewMode === 'coop' }}
+            onPress={() => setViewMode('coop')}
+            style={[styles.mpModePill, viewMode === 'coop' && styles.mpModePillActive]}
+          >
+            <Text style={[styles.mpModeText, viewMode === 'coop' && styles.mpModeTextActive]}>
+              {t('multiplayer.modeCoop')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {multiplayerEnabled && viewMode === 'coop' ? (
+        <MultiplayerFoundationView />
+      ) : (
+        <>
 
       {/* Net Profit Per Hour Obsidian Card with +30% 4h Rewarded Ad Bar */}
       <View style={styles.incomeHeroCard}>
@@ -728,6 +762,8 @@ export function BusinessesScreen() {
         visible={crisisModalVisible}
         onClose={() => setCrisisModalVisible(false)}
       />
+        </>
+      )}
     </ScreenContainer>
   );
 }
@@ -1215,5 +1251,35 @@ const styles = StyleSheet.create({
     color: colors.warning,
     fontFamily: fontFamilies.semibold,
     flexShrink: 0,
+  },
+  mpModeRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    padding: 4,
+  },
+  mpModePill: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mpModePillActive: {
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
+  },
+  mpModeText: {
+    ...typography.caption,
+    color: colors.textMuted,
+    fontFamily: fontFamilies.medium,
+  },
+  mpModeTextActive: {
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.semibold,
   },
 });

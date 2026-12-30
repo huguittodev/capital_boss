@@ -2715,5 +2715,44 @@
         "description": "Desbloquea los otros 69 logros permanentes de Capital Boss."
       }
     }
+  },
+  "multiplayer": {
+    "modeSolo": "Individual",
+    "modeCoop": "Cooperativo",
+    "title": "Multijugador cooperativo",
+    "soloSafeNote": "Inicia sesión con Google para usar el modo cooperativo online. El modo individual sigue siendo 100% offline.",
+    "configUnavailable": "El servidor multijugador no está configurado en este entorno. El juego individual sigue totalmente disponible.",
+    "signInGoogle": "Iniciar sesión con Google",
+    "signOut": "Cerrar sesión",
+    "refresh": "Actualizar",
+    "onboardingTitle": "Crea tu perfil público",
+    "handlePlaceholder": "Nombre único (ej. alex_ceo)",
+    "displayNamePlaceholder": "Nombre visible",
+    "createProfile": "Crear perfil",
+    "publicProfile": "Perfil público",
+    "onlineWallet": "Monedero online (copia del servidor)",
+    "offlineBanner": "Sin conexión — mostrando la última copia sincronizada.",
+    "accountRestricted": "Esta cuenta multijugador está restringida o pendiente de eliminación.",
+    "foundationNotice": "Base técnica lista. Las empresas cooperativas se habilitarán en las próximas fases multijugador.",
+    "errors": {
+      "user_cancelled": "Se canceló el inicio de sesión.",
+      "network_unavailable": "Sin conexión disponible. Inténtalo de nuevo.",
+      "invalid_credentials": "No se pudo verificar tu cuenta de Google.",
+      "invalid_id_token": "Se recibió un token de identidad no válido.",
+      "provider_not_configured": "El inicio de sesión online aún no está configurado.",
+      "play_services_unavailable": "Servicios de Google Play no disponibles en este dispositivo.",
+      "session_expired": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+      "secure_storage_failure": "No se pudo acceder al almacenamiento seguro de sesión.",
+      "profile_conflict": "Este perfil ya existe.",
+      "account_restricted": "Esta cuenta está restringida actualmente.",
+      "backend_unavailable": "El servicio multijugador no está disponible temporalmente.",
+      "invalid_handle": "El nombre debe tener entre 3 y 20 caracteres (letras, números o guion bajo).",
+      "reserved_handle": "Ese nombre está reservado. Elige otro.",
+      "handle_unavailable": "Ese nombre no está disponible.",
+      "invalid_display_name": "El nombre visible debe tener entre 2 y 32 caracteres válidos.",
+      "invalid_response": "Respuesta inesperada del servidor.",
+      "timeout": "Tiempo de espera agotado. Inténtalo de nuevo.",
+      "unexpected": "Algo salió mal. Inténtalo de nuevo."
+    }
   }
 }
