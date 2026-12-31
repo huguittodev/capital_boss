@@ -529,6 +529,41 @@ async function runSecurityScenario(cfg, admin, db, runTag) {
         const allowedCheck = await pA.client.rpc('rpc_get_my_wallet');
         assert(!allowedCheck.error, 'Allowlisted tester remains permitted');
         results.staging_allowlist_permits_authorized = 'PASS';
+
+        // Revoked active company member is immediately blocked from company RPCs & RLS reads (migration 001300)
+        const emailRevoke = `mp_revoke_${runTag}@capitalboss-test.local`;
+        const pwdRevoke = `MpRevoke!${uuid().slice(0, 12)}`;
+        const createdRev = await admin.auth.admin.createUser({ email: emailRevoke, password: pwdRevoke, email_confirm: true });
+        assert(!createdRev.error, 'Failed creating revocable tester');
+        const revUserId = createdRev.data.user.id;
+        await db.query(
+          'INSERT INTO app_private.staging_allowed_identities (email, role_label) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING',
+          [emailRevoke.toLowerCase(), 'tester'],
+        );
+        const revClient = makeClient(cfg.apiUrl, cfg.publishableKey);
+        const revSi = await revClient.auth.signInWithPassword({ email: emailRevoke, password: pwdRevoke });
+        assert(!revSi.error, 'Revocable tester sign-in');
+        const revProv = await revClient.rpc('rpc_provision_profile', { p_handle: `rv_${runTag}`.slice(0, 20), p_display_name: 'Revocable Tester', p_preferred_lang: 'en' });
+        assert(!revProv.error, `Revocable tester provision failed: ${revProv.error?.message}`);
+        const revCo = await revClient.rpc('rpc_create_company', {
+          p_name: `Revoke Co ${runTag}`,
+          p_sector_id: 'tech_studio',
+          p_visibility: 'private',
+          p_max_members: 2,
+          p_preferred_lang: 'en',
+          p_play_style: 'balanced',
+          p_operation_id: uuid(),
+        });
+        assert(!revCo.error && revCo.data?.company_id, `Revocable tester company create failed: ${revCo.error?.message}`);
+        const revCompanyId = revCo.data.company_id;
+        await db.query('DELETE FROM app_private.staging_allowed_identities WHERE email = $1', [emailRevoke.toLowerCase()]);
+        const revokedDash = await revClient.rpc('rpc_get_company_dashboard', { p_company_id: revCompanyId });
+        assert(Boolean(revokedDash.error), 'Revoked company member must be blocked from rpc_get_company_dashboard');
+        const revokedMembers = await revClient.from('company_members').select('user_id').eq('company_id', revCompanyId);
+        assert(Boolean(revokedMembers.error) || (Array.isArray(revokedMembers.data) && revokedMembers.data.length === 0), 'Revoked company member must not read company_members');
+        results.staging_allowlist_blocks_revoked_member = 'PASS';
+        await admin.auth.admin.deleteUser(revUserId).catch(() => {});
+
         await admin.auth.admin.deleteUser(si.data.user.id).catch(() => {});
       } finally {
         await db.query('UPDATE app_private.staging_access_config SET enforce_allowlist = FALSE WHERE id = 1');

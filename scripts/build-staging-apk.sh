@@ -17,8 +17,8 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$HOME/.local/bin:$PATH"
 
-OUT_DIR="/home/huguitto/capital-boss-research/phase-2.3.3/artifacts"
-BUILD_LOG_DIR="/home/huguitto/capital-boss-research/phase-2.3.3/android-build"
+OUT_DIR="${OUT_DIR:-/home/huguitto/capital-boss-research/phase-2.3.4/artifacts}"
+BUILD_LOG_DIR="${BUILD_LOG_DIR:-/home/huguitto/capital-boss-research/phase-2.3.4/android-build}"
 mkdir -p "$OUT_DIR" "$BUILD_LOG_DIR"
 
 EXPECTED_STAGING_REF="hflwlsbqehbvjwfzzesu"
@@ -78,7 +78,7 @@ elif [ "$ANDROID_ARCHS" = "x86_64" ]; then
 else
   ABI_LABEL="$(echo "$ANDROID_ARCHS" | tr ',' '_')"
 fi
-APK_FILENAME="${APK_FILENAME:-capital-boss-staging-multiplayer-2.3.3-${ABI_LABEL}.apk}"
+APK_FILENAME="${APK_FILENAME:-capital-boss-staging-multiplayer-2.3.4-${ABI_LABEL}.apk}"
 
 export EXPO_PUBLIC_APP_ENV="development"
 export EXPO_PUBLIC_ADMOB_TEST_MODE="true"

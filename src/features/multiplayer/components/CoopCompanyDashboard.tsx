@@ -44,6 +44,7 @@ export function CoopCompanyDashboard({
   const [subTab, setSubTab] = useState<DashboardSubTab>('overview');
 
   const dashboard = useMultiplayerStore((s) => s.activeDashboard);
+  const isBusy = useMultiplayerStore((s) => s.isBusy);
   const overview = useMultiplayerStore((s) => s.activeBusinessOverview);
   const contracts = useMultiplayerStore((s) => s.activeContracts);
   const lastCreatedCode = useMultiplayerStore((s) => s.lastCreatedInviteCode);
@@ -106,10 +107,11 @@ export function CoopCompanyDashboard({
         <Text style={[coopStyles.title, { flex: 1 }]}>{company.name}</Text>
         <View style={coopStyles.row}>
           <Pressable
+            testID="coop-dashboard-refresh-btn"
             accessibilityRole="button"
-            disabled={isOffline}
+            disabled={isBusy}
             onPress={() => void refreshActiveBusiness(company.id)}
-            style={coopStyles.secondaryButton}
+            style={[coopStyles.secondaryButton, isBusy && coopStyles.disabled]}
           >
             <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.refresh')}</Text>
           </Pressable>

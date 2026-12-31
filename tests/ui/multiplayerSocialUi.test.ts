@@ -92,6 +92,32 @@ describe('Phase 2.2 multiplayer UI, localization & no-free-text guards', () => {
     }
   });
 
+  it('keeps network recovery refresh/reconnect enabled while disabling unsafe mutations when disconnected', () => {
+    const hubSrc = fs.readFileSync(
+      path.join(ROOT, 'src/features/multiplayer/components/MultiplayerFoundationView.tsx'),
+      'utf8',
+    );
+    const dashSrc = fs.readFileSync(
+      path.join(ROOT, 'src/features/multiplayer/components/CoopCompanyDashboard.tsx'),
+      'utf8',
+    );
+    // Both offline and backend_unavailable must show stale banner + active reconnect button
+    expect(hubSrc).toContain("const isDisconnected = connectionStatus === 'offline' || connectionStatus === 'backend_unavailable'");
+    expect(hubSrc).toContain('testID="coop-stale-banner"');
+    expect(hubSrc).toContain('testID="coop-reconnect-btn"');
+    expect(hubSrc).toContain('testID="coop-refresh-btn"');
+    expect(hubSrc).toContain('staleUnavailableBanner');
+    expect(hubSrc).toContain('offlineBanner');
+    // Recovery controls must NEVER be disabled by isOffline/isDisconnected
+    expect(hubSrc).toMatch(/testID="coop-reconnect-btn"[\s\S]{0,120}disabled=\{isBusy\}/);
+    expect(hubSrc).toMatch(/testID="coop-refresh-btn"[\s\S]{0,120}disabled=\{isBusy\}/);
+    expect(dashSrc).toMatch(/testID="coop-dashboard-refresh-btn"[\s\S]{0,120}disabled=\{isBusy\}/);
+    // Unsafe mutation CTA must stay disabled while disconnected
+    expect(hubSrc).toMatch(/testID="coop-create-company-btn"[\s\S]{0,120}disabled=\{isDisconnected\}/);
+    // Foreground resume refreshes active dashboard business overview
+    expect(hubSrc).toContain('refreshActiveBusiness(currentDashboardId)');
+  });
+
   it('enforces local loopback HTTP endpoint safety guard against remote hosts and 0.0.0.0', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { assertLocalHttpEndpoint } = require('../../scripts/lib/localPgGuard') as {

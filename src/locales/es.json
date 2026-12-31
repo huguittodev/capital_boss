@@ -2727,6 +2727,7 @@
     "retry": "Reintentar",
     "signOut": "Cerrar sesión",
     "refresh": "Actualizar",
+    "reconnect": "Reconectar",
     "onboardingTitle": "Bienvenido al modo cooperativo",
     "onboardingSubtitle": "Elige tu identidad pública para que otros socios te encuentren e inviten. Tu correo permanece privado.",
     "handleLabel": "Nombre de usuario público",
@@ -2763,6 +2764,7 @@
     "publicProfile": "Perfil público",
     "onlineWallet": "Monedero online (copia del servidor)",
     "offlineBanner": "Sin conexión — mostrando la última copia sincronizada.",
+    "staleUnavailableBanner": "Servidor temporalmente no disponible — mostrando la última copia sincronizada.",
     "accountRestricted": "Esta cuenta multijugador está restringida o pendiente de eliminación.",
     "foundationNotice": "Base técnica lista. Las empresas cooperativas se habilitarán en las próximas fases multijugador.",
     "errors": {

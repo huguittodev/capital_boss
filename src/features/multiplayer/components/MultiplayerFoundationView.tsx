@@ -62,6 +62,7 @@ export function MultiplayerFoundationView() {
   const provisionProfile = useMultiplayerStore((s) => s.provisionProfile);
   const refreshAccount = useMultiplayerStore((s) => s.refreshAccount);
   const refreshCooperativeHub = useMultiplayerStore((s) => s.refreshCooperativeHub);
+  const refreshActiveBusiness = useMultiplayerStore((s) => s.refreshActiveBusiness);
   const refreshSocial = useMultiplayerStore((s) => s.refreshSocial);
   const createCompany = useMultiplayerStore((s) => s.createCompany);
   const loadCompanyDashboard = useMultiplayerStore((s) => s.loadCompanyDashboard);
@@ -75,9 +76,18 @@ export function MultiplayerFoundationView() {
   const [avatarId, setAvatarId] = useState<MultiplayerAvatarId>('default_01');
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const isOffline = connectionStatus === 'offline';
+  const isDisconnected = connectionStatus === 'offline' || connectionStatus === 'backend_unavailable';
   const showDevDiag = config.appEnv === 'development' && lastAuthDiag !== null;
   const lastForegroundRefreshRef = useRef<number>(0);
+
+  const handleRecoveryRefresh = () => {
+    if (isBusy) return;
+    void refreshAccount();
+    void refreshCooperativeHub();
+    if (activeDashboard?.company?.id) {
+      void refreshActiveBusiness(activeDashboard.company.id);
+    }
+  };
 
   const renderEnvBadge = () => {
     if (config.multiplayerEnv === 'production') return null;
@@ -100,11 +110,15 @@ export function MultiplayerFoundationView() {
           lastForegroundRefreshRef.current = now;
           void refreshAccount();
           void refreshCooperativeHub();
+          const currentDashboardId = useMultiplayerStore.getState().activeDashboard?.company.id;
+          if (currentDashboardId) {
+            void refreshActiveBusiness(currentDashboardId);
+          }
         }
       }
     });
     return () => sub.remove();
-  }, [authUiPhase, config.enabled, refreshAccount, refreshCooperativeHub, session.status]);
+  }, [authUiPhase, config.enabled, refreshAccount, refreshActiveBusiness, refreshCooperativeHub, session.status]);
 
   useEffect(() => {
     if (config.enabled && session.status === 'uninitialized') {
@@ -411,7 +425,24 @@ export function MultiplayerFoundationView() {
           </Pressable>
         </View>
 
-        {isOffline ? <Text style={coopStyles.warningText}>{t('multiplayer.offlineBanner')}</Text> : null}
+        {isDisconnected ? (
+          <View style={coopStyles.rowBetween} testID="coop-stale-banner">
+            <Text style={[coopStyles.warningText, { flex: 1 }]}>
+              {connectionStatus === 'offline'
+                ? t('multiplayer.offlineBanner')
+                : t('multiplayer.staleUnavailableBanner')}
+            </Text>
+            <Pressable
+              testID="coop-reconnect-btn"
+              accessibilityRole="button"
+              disabled={isBusy}
+              onPress={handleRecoveryRefresh}
+              style={[coopStyles.secondaryButton, isBusy && coopStyles.disabled]}
+            >
+              <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.reconnect')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {error ? (
           <Text style={coopStyles.errorText}>
             {t(`multiplayer.errors.${error.code}`, { defaultValue: t('multiplayer.errors.unexpected') })}
@@ -437,7 +468,7 @@ export function MultiplayerFoundationView() {
 
       {activeDashboard && tab === 'home' ? (
         <CoopCompanyDashboard
-          isOffline={isOffline}
+          isOffline={isDisconnected}
           onBack={() => useMultiplayerStore.setState({ activeDashboard: null })}
         />
       ) : null}
@@ -449,20 +480,18 @@ export function MultiplayerFoundationView() {
             <Pressable
               testID="coop-create-company-btn"
               accessibilityRole="button"
-              disabled={isOffline}
+              disabled={isDisconnected}
               onPress={() => setCreateVisible(true)}
-              style={[coopStyles.primaryButton, isOffline && coopStyles.disabled]}
+              style={[coopStyles.primaryButton, isDisconnected && coopStyles.disabled]}
             >
               <Text style={coopStyles.primaryButtonText}>{t('multiplayer.company.createCta')}</Text>
             </Pressable>
             <Pressable
+              testID="coop-refresh-btn"
               accessibilityRole="button"
-              disabled={isOffline}
-              onPress={() => {
-                void refreshAccount();
-                void refreshCooperativeHub();
-              }}
-              style={coopStyles.secondaryButton}
+              disabled={isBusy}
+              onPress={handleRecoveryRefresh}
+              style={[coopStyles.secondaryButton, isBusy && coopStyles.disabled]}
             >
               <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.refresh')}</Text>
             </Pressable>
@@ -506,7 +535,7 @@ export function MultiplayerFoundationView() {
                   <View style={coopStyles.row}>
                     <Pressable
                       accessibilityRole="button"
-                      disabled={isOffline || isBusy}
+                      disabled={isDisconnected || isBusy}
                       onPress={() => void respondCompanyInvitation(inv.id, true)}
                       style={coopStyles.primaryButton}
                     >
@@ -514,7 +543,7 @@ export function MultiplayerFoundationView() {
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      disabled={isOffline || isBusy}
+                      disabled={isDisconnected || isBusy}
                       onPress={() => void respondCompanyInvitation(inv.id, false)}
                       style={coopStyles.secondaryButton}
                     >
@@ -528,15 +557,15 @@ export function MultiplayerFoundationView() {
         </View>
       ) : null}
 
-      {tab === 'friends' ? <CoopFriendsSection isOffline={isOffline} /> : null}
+      {tab === 'friends' ? <CoopFriendsSection isOffline={isDisconnected} /> : null}
       {tab === 'match' ? (
-        <CoopDiscoveryAndMatchSection isOffline={isOffline} onJoinedCompany={() => setTab('home')} />
+        <CoopDiscoveryAndMatchSection isOffline={isDisconnected} onJoinedCompany={() => setTab('home')} />
       ) : null}
 
       <CoopCreateCompanyModal
         visible={createVisible}
         isBusy={isBusy}
-        isOffline={isOffline}
+        isOffline={isDisconnected}
         onClose={() => setCreateVisible(false)}
         onCreate={createCompany}
       />

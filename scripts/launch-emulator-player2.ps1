@@ -1,7 +1,7 @@
-# Capital Boss — Launch Android Emulator (Player 2 Staging)
+﻿# Capital Boss — Launch Android Emulator (Player 2 Staging)
 # Usage (PowerShell):
 #   .\scripts\launch-emulator-player2.ps1
-#   .\scripts\launch-emulator-player2.ps1 -InstallApk "\\wsl$\Ubuntu\home\huguitto\capital-boss-research\phase-2.3.3\artifacts\capital-boss-staging-multiplayer-2.3.3-x86_64.apk"
+#   .\scripts\launch-emulator-player2.ps1 -InstallApk "\\wsl.localhost\Ubuntu-24.04\home\huguitto\capital-boss-research\phase-2.3.4\artifacts\capital-boss-staging-multiplayer-2.3.4-x86_64.apk"
 
 param(
   [string]$AvdName = "CapitalBoss_Staging_Player2",
@@ -36,7 +36,11 @@ Write-Host "Waiting for Android boot completion..." -ForegroundColor Cyan
 & $Adb wait-for-device
 $Booted = ""
 for ($i = 0; $i -lt 90; $i++) {
-  $Booted = (& $Adb shell getprop sys.boot_completed 2>$null).Trim()
+  $PrevEap = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  $BootOut = & $Adb shell getprop sys.boot_completed 2>$null
+  $ErrorActionPreference = $PrevEap
+  $Booted = ($BootOut | Out-String).Trim()
   if ($Booted -eq "1") { break }
   Start-Sleep -Seconds 2
 }
