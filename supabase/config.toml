@@ -24,4 +24,4 @@ enable_refresh_token_rotation = true
 enabled = true
 client_id = "env(SUPABASE_AUTH_GOOGLE_CLIENT_ID)"
 secret = "env(SUPABASE_AUTH_GOOGLE_SECRET)"
-skip_nonce_check = true
+skip_nonce_check = false

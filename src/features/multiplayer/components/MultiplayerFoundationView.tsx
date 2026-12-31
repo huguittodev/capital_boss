@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
 
 import { resolveMultiplayerConfig } from '@/config/multiplayer';
 import type { MultiplayerAvatarId } from '@/services/multiplayer/contracts/types';
@@ -77,6 +77,34 @@ export function MultiplayerFoundationView() {
 
   const isOffline = connectionStatus === 'offline';
   const showDevDiag = config.appEnv === 'development' && lastAuthDiag !== null;
+  const lastForegroundRefreshRef = useRef<number>(0);
+
+  const renderEnvBadge = () => {
+    if (config.multiplayerEnv === 'production') return null;
+    const key = config.multiplayerEnv === 'staging' ? 'multiplayer.envBadge.staging' : 'multiplayer.envBadge.local';
+    return (
+      <View style={coopStyles.badge} testID="coop-env-badge">
+        <Text style={coopStyles.badgeText}>{t(key)}</Text>
+      </View>
+    );
+  };
+
+  useEffect(() => {
+    if (!config.enabled || session.status !== 'signed_in' || authUiPhase !== 'authenticated_ready') {
+      return;
+    }
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        const now = Date.now();
+        if (now - lastForegroundRefreshRef.current >= 15_000) {
+          lastForegroundRefreshRef.current = now;
+          void refreshAccount();
+          void refreshCooperativeHub();
+        }
+      }
+    });
+    return () => sub.remove();
+  }, [authUiPhase, config.enabled, refreshAccount, refreshCooperativeHub, session.status]);
 
   useEffect(() => {
     if (config.enabled && session.status === 'uninitialized') {
@@ -198,6 +226,7 @@ export function MultiplayerFoundationView() {
         {renderDevDiagNote()}
         <View style={coopStyles.row}>
           <Pressable
+            testID="coop-retry-btn"
             accessibilityRole="button"
             disabled={isBusy}
             style={[coopStyles.primaryButton, isBusy && coopStyles.disabled]}
@@ -206,6 +235,7 @@ export function MultiplayerFoundationView() {
             <Text style={coopStyles.primaryButtonText}>{t('multiplayer.retry')}</Text>
           </Pressable>
           <Pressable
+            testID="coop-signout-btn"
             accessibilityRole="button"
             disabled={isBusy}
             style={[coopStyles.secondaryButton, isBusy && coopStyles.disabled]}
@@ -227,19 +257,23 @@ export function MultiplayerFoundationView() {
     const isErrorState = error !== null;
     const isCancelledNotice = !isErrorState && authNotice === 'user_cancelled';
     return (
-      <View style={coopStyles.card}>
-        <Text style={coopStyles.title}>{t('multiplayer.title')}</Text>
+      <View style={coopStyles.card} testID="coop-root">
+        <View style={coopStyles.rowBetween}>
+          <Text style={coopStyles.title}>{t('multiplayer.title')}</Text>
+          {renderEnvBadge()}
+        </View>
         <Text style={coopStyles.body}>{t('multiplayer.soloSafeNote')}</Text>
         {isCancelledNotice ? (
           <Text style={coopStyles.metaText}>{t('multiplayer.errors.user_cancelled')}</Text>
         ) : null}
         {isErrorState ? (
-          <Text style={coopStyles.errorText}>
+          <Text style={coopStyles.errorText} testID="coop-auth-error">
             {t(`multiplayer.errors.${error.code}`, { defaultValue: t('multiplayer.errors.unexpected') })}
           </Text>
         ) : null}
         {renderDevDiagNote()}
         <Pressable
+          testID="coop-signin-btn"
           accessibilityRole="button"
           accessibilityLabel={isErrorState ? t('multiplayer.retrySignIn') : t('multiplayer.signInGoogle')}
           disabled={isBusy}
@@ -263,12 +297,16 @@ export function MultiplayerFoundationView() {
 
   if (session.status === 'signed_in' && (!profile || authUiPhase === 'profile_setup_required')) {
     return (
-      <View style={coopStyles.card}>
-        <Text style={coopStyles.title}>{t('multiplayer.onboardingTitle')}</Text>
+      <View style={coopStyles.card} testID="coop-onboarding">
+        <View style={coopStyles.rowBetween}>
+          <Text style={coopStyles.title}>{t('multiplayer.onboardingTitle')}</Text>
+          {renderEnvBadge()}
+        </View>
         <Text style={coopStyles.body}>{t('multiplayer.onboardingSubtitle')}</Text>
 
         <Text style={coopStyles.label}>{t('multiplayer.handleLabel')}</Text>
         <TextInput
+          testID="coop-onboarding-handle"
           value={handleInput}
           onChangeText={(val) => {
             setHandleInput(val);
@@ -286,6 +324,7 @@ export function MultiplayerFoundationView() {
 
         <Text style={coopStyles.label}>{t('multiplayer.displayNameLabel')}</Text>
         <TextInput
+          testID="coop-onboarding-displayname"
           value={displayNameInput}
           onChangeText={(val) => {
             setDisplayNameInput(val);
@@ -325,6 +364,7 @@ export function MultiplayerFoundationView() {
         {renderDevDiagNote()}
 
         <Pressable
+          testID="coop-onboarding-submit"
           accessibilityRole="button"
           disabled={isBusy}
           style={[coopStyles.primaryButton, isBusy && coopStyles.disabled]}
@@ -353,17 +393,20 @@ export function MultiplayerFoundationView() {
   }
 
   return (
-    <View>
+    <View testID="coop-root">
       <View style={coopStyles.card}>
         <View style={coopStyles.rowBetween}>
-          <View style={{ flex: 1 }}>
-            <Text style={coopStyles.title}>{profile ? profile.displayName : t('multiplayer.title')}</Text>
+          <View style={{ flex: 1, gap: 4 }}>
+            <View style={coopStyles.row}>
+              <Text style={coopStyles.title}>{profile ? profile.displayName : t('multiplayer.title')}</Text>
+              {renderEnvBadge()}
+            </View>
             <Text style={coopStyles.metaText}>
               {profile ? `@${profile.handle}` : ''}
               {walletSnapshot ? ` · ${formatMoney(walletSnapshot.balance, locale)}` : ''}
             </Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => void signOut()} style={coopStyles.secondaryButton}>
+          <Pressable testID="coop-signout-btn" accessibilityRole="button" onPress={() => void signOut()} style={coopStyles.secondaryButton}>
             <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.signOut')}</Text>
           </Pressable>
         </View>
@@ -379,6 +422,7 @@ export function MultiplayerFoundationView() {
           {(['home', 'friends', 'match'] as const).map((key) => (
             <Pressable
               key={key}
+              testID={`coop-tab-${key}`}
               accessibilityRole="button"
               onPress={() => setTab(key)}
               style={[coopStyles.chip, tab === key && coopStyles.chipActive]}
@@ -403,6 +447,7 @@ export function MultiplayerFoundationView() {
           <Text style={coopStyles.sectionTitle}>{t('multiplayer.home.myCompanies')}</Text>
           <View style={coopStyles.row}>
             <Pressable
+              testID="coop-create-company-btn"
               accessibilityRole="button"
               disabled={isOffline}
               onPress={() => setCreateVisible(true)}

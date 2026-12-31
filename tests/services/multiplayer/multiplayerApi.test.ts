@@ -6,7 +6,7 @@ import {
   validateCompanyNameInput,
   validateInviteCodeInput,
 } from '@/services/multiplayer/contracts/validation';
-import { mapRpcError } from '@/services/multiplayer/api/multiplayerApi';
+import { mapRpcError, withReadRetry } from '@/services/multiplayer/api/multiplayerApi';
 
 describe('Phase 2.2 multiplayer contracts, validation & error taxonomy', () => {
   it('validates company names and invite codes strictly', () => {
@@ -70,6 +70,28 @@ describe('Phase 2.2 multiplayer contracts, validation & error taxonomy', () => {
       retryable: false,
       httpStatus: 403,
     });
+    expect(mapRpcError({ message: 'staging_access_denied' })).toEqual({ code: 'staging_access_denied', retryable: false });
     expect(mapRpcError({ message: 'postgres fatal syntax secret' })).toEqual({ code: 'backend_unavailable', retryable: true });
+  });
+
+  it('retries only transient read failures with bounded backoff and never retries non-retryable errors', async () => {
+    let transientAttempts = 0;
+    const okAfterRetry = await withReadRetry(async () => {
+      transientAttempts += 1;
+      if (transientAttempts < 2) {
+        return { ok: false, error: { code: 'network_unavailable', retryable: true } };
+      }
+      return { ok: true, data: 'recovered' };
+    }, [1, 1]);
+    expect(okAfterRetry).toEqual({ ok: true, data: 'recovered' });
+    expect(transientAttempts).toBe(2);
+
+    let permAttempts = 0;
+    const noRetry = await withReadRetry(async () => {
+      permAttempts += 1;
+      return { ok: false, error: { code: 'forbidden', retryable: false, httpStatus: 403 } };
+    }, [1, 1]);
+    expect(noRetry.ok).toBe(false);
+    expect(permAttempts).toBe(1);
   });
 });

@@ -64,6 +64,70 @@ describe('Multiplayer config & fail-closed feature flag', () => {
     });
     expect(ok.enabled).toBe(true);
     expect(ok.isConfigured).toBe(true);
+    expect(ok.multiplayerEnv).toBe('local');
+    expect(ok.storageNamespace).toMatch(/^local_[a-f0-9]{8}$/);
     expect(ok.reason).toBeNull();
+  });
+
+  it('enforces strict HTTPS, non-local host, project ref, and isolated session namespaces in staging', () => {
+    const badHttp = resolveMultiplayerConfig({
+      appEnv: 'development',
+      multiplayerEnv: 'staging',
+      enabled: 'true',
+      supabaseUrl: 'http://hflwlsbqehbvjwfzzesu.supabase.co',
+      supabasePublishableKey: 'sb_publishable_stg',
+    });
+    expect(badHttp.isConfigured).toBe(false);
+    expect(badHttp.reason).toBe('staging_requires_https');
+
+    const badLan = resolveMultiplayerConfig({
+      appEnv: 'development',
+      multiplayerEnv: 'staging',
+      enabled: 'true',
+      supabaseUrl: 'https://192.168.0.17:54321',
+      supabasePublishableKey: 'sb_publishable_stg',
+    });
+    expect(badLan.isConfigured).toBe(false);
+    expect(badLan.reason).toBe('staging_refuses_local_host');
+
+    const badRef = resolveMultiplayerConfig({
+      appEnv: 'development',
+      multiplayerEnv: 'staging',
+      enabled: 'true',
+      supabaseUrl: 'https://unrelatedproject.supabase.co',
+      expectedStagingProjectRef: 'hflwlsbqehbvjwfzzesu',
+      supabasePublishableKey: 'sb_publishable_stg',
+    });
+    expect(badRef.isConfigured).toBe(false);
+    expect(badRef.reason).toBe('staging_project_ref_mismatch');
+
+    const localRejectsRemote = resolveMultiplayerConfig({
+      appEnv: 'development',
+      multiplayerEnv: 'local',
+      enabled: 'true',
+      supabaseUrl: 'https://hflwlsbqehbvjwfzzesu.supabase.co',
+      supabasePublishableKey: 'sb_publishable_stg',
+    });
+    expect(localRejectsRemote.isConfigured).toBe(false);
+    expect(localRejectsRemote.reason).toBe('local_refuses_remote_supabase');
+
+    const goodStaging = resolveMultiplayerConfig({
+      appEnv: 'development',
+      multiplayerEnv: 'staging',
+      enabled: 'true',
+      supabaseUrl: 'https://hflwlsbqehbvjwfzzesu.supabase.co',
+      expectedStagingProjectRef: 'hflwlsbqehbvjwfzzesu',
+      supabasePublishableKey: 'sb_publishable_stg',
+    });
+    const goodLocal = resolveMultiplayerConfig({
+      appEnv: 'development',
+      multiplayerEnv: 'local',
+      enabled: 'true',
+      supabaseUrl: 'http://192.168.0.17:54321',
+      supabasePublishableKey: 'sb_publishable_local',
+    });
+    expect(goodStaging.isConfigured).toBe(true);
+    expect(goodStaging.storageNamespace).toMatch(/^staging_[a-f0-9]{8}$/);
+    expect(goodStaging.storageNamespace).not.toBe(goodLocal.storageNamespace);
   });
 });

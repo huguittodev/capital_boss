@@ -2738,6 +2738,10 @@
     "createProfile": "Crear perfil",
     "creatingProfile": "Creando perfil...",
     "devDiagnostic": "Diagnóstico dev: {{info}}",
+    "envBadge": {
+      "local": "LOCAL · Dev",
+      "staging": "STAGING · Nube"
+    },
     "authStates": {
       "initializing": "Preparando el modo cooperativo...",
       "restoringSession": "Restaurando tu sesión...",
@@ -2764,6 +2768,8 @@
     "errors": {
       "user_cancelled": "Se canceló el inicio de sesión. Puedes volver a intentarlo cuando quieras.",
       "sign_in_in_progress": "El inicio de sesión de Google ya se está abriendo. Espera un momento.",
+      "no_google_account": "No se encontró ninguna cuenta de Google en este dispositivo. Añade una en Ajustes e inténtalo de nuevo.",
+      "staging_access_denied": "Esta cuenta aún no está autorizada para pruebas en staging.",
       "network_unavailable": "Sin conexión disponible. Inténtalo de nuevo.",
       "invalid_credentials": "No se pudo verificar tu cuenta de Google.",
       "invalid_id_token": "Se recibió un token de identidad no válido.",

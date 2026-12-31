@@ -1,12 +1,24 @@
 /**
  * Native Google Sign-In OIDC identity token adapter for Supabase Auth.
- * IMPORTANT: Never uses Google Play Games playerId as backend authentication proof.
- * Only passes verified Google OIDC `idToken` to `supabase.auth.signInWithIdToken`.
+ *
+ * Security invariants (Phase 2.3.3):
+ *   - Prefers Android Jetpack Credential Manager (`CapitalBossGoogleAuth`) with cryptographic SHA-256 nonce:
+ *       1) Generate 32-byte CSPRNG `rawNonce` (hex).
+ *       2) Compute `hashedNonce = SHA-256(rawNonce)` via `expo-crypto`.
+ *       3) Send `hashedNonce` to Google via `GetSignInWithGoogleOption.Builder.setNonce(...)`.
+ *       4) Pass `idToken` + `rawNonce` to `supabase.auth.signInWithIdToken` so GoTrue verifies replay protection.
+ *   - Never uses Google Play Games playerId as backend authentication proof.
+ *   - Never logs tokens, nonces, emails, or client secrets.
  */
+
+import { bytesToHex } from '@noble/ciphers/utils.js';
+
+import { getRuntimeRandomBytes } from '../storage/secureSessionStorage';
 
 export type MultiplayerAuthErrorCode =
   | 'user_cancelled'
   | 'sign_in_in_progress'
+  | 'no_google_account'
   | 'network_unavailable'
   | 'invalid_credentials'
   | 'invalid_id_token'
@@ -16,6 +28,7 @@ export type MultiplayerAuthErrorCode =
   | 'secure_storage_failure'
   | 'profile_conflict'
   | 'account_restricted'
+  | 'staging_access_denied'
   | 'backend_unavailable'
   | 'timeout'
   | 'unexpected';
@@ -35,6 +48,20 @@ export function resetGoogleSignInConfigCacheForTests(): void {
   configuredWebClientId = null;
 }
 
+export async function generateOidcNoncePair(): Promise<{ readonly rawNonce: string; readonly hashedNonce: string }> {
+  const rawNonce = bytesToHex(getRuntimeRandomBytes(32));
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const ExpoCrypto = require('expo-crypto') as {
+    digestStringAsync: (alg: string, data: string) => Promise<string>;
+    CryptoDigestAlgorithm: { SHA256: string };
+  };
+  const hashedNonce = await ExpoCrypto.digestStringAsync(
+    ExpoCrypto.CryptoDigestAlgorithm.SHA256,
+    rawNonce,
+  );
+  return { rawNonce, hashedNonce };
+}
+
 export function mapNativeGoogleSignInError(err: unknown): MultiplayerAuthErrorCode {
   if (!err || typeof err !== 'object') {
     return 'unexpected';
@@ -43,25 +70,28 @@ export function mapNativeGoogleSignInError(err: unknown): MultiplayerAuthErrorCo
   const code = typeof rec.code === 'string' || typeof rec.code === 'number' ? String(rec.code) : '';
   const msg = typeof rec.message === 'string' ? rec.message.toLowerCase() : '';
 
-  if (code === 'SIGN_IN_CANCELLED' || code === '12501' || msg.includes('cancel')) {
+  if (code === 'SIGN_IN_CANCELLED' || code === '12501' || code === 'user_cancelled' || msg.includes('cancel')) {
     return 'user_cancelled';
+  }
+  if (code === 'no_google_account') {
+    return 'no_google_account';
   }
   if (code === 'IN_PROGRESS' || msg.includes('in progress')) {
     return 'sign_in_in_progress';
   }
-  if (code === 'PLAY_SERVICES_NOT_AVAILABLE' || msg.includes('play services')) {
+  if (code === 'PLAY_SERVICES_NOT_AVAILABLE' || code === 'play_services_unavailable' || msg.includes('play services')) {
     return 'play_services_unavailable';
   }
-  if (code === 'DEVELOPER_ERROR' || code === '10' || msg.includes('developer_error')) {
+  if (code === 'DEVELOPER_ERROR' || code === '10' || code === 'provider_not_configured' || msg.includes('developer_error')) {
     return 'provider_not_configured';
   }
-  if (msg.includes('timeout') || msg.includes('timed out')) {
+  if (code === 'timeout' || msg.includes('timeout') || msg.includes('timed out')) {
     return 'timeout';
   }
-  if (msg.includes('network') || code === '7') {
+  if (code === 'network_unavailable' || msg.includes('network') || code === '7') {
     return 'network_unavailable';
   }
-  if (msg.includes('id token') || msg.includes('token')) {
+  if (code === 'invalid_id_token' || msg.includes('id token') || msg.includes('token')) {
     return 'invalid_id_token';
   }
   return 'unexpected';
@@ -77,6 +107,9 @@ export function mapSupabaseAuthError(err: unknown): { readonly code: Multiplayer
   const code = typeof rec.code === 'string' ? rec.code.toLowerCase() : '';
   const status = typeof rec.status === 'number' ? rec.status : 0;
 
+  if (msg.includes('staging_access_denied')) {
+    return { code: 'staging_access_denied', retryable: false };
+  }
   if (
     msg.includes('securestore') ||
     msg.includes('invalid key') ||
@@ -135,6 +168,27 @@ export function mapSupabaseAuthError(err: unknown): { readonly code: Multiplayer
   return { code: 'backend_unavailable', retryable: true };
 }
 
+function getOptionalCredentialManagerModule() {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('../../../../modules/google-credential-auth') as {
+      getOptionalGoogleCredentialAuthModule: () => {
+        isAvailable: () => boolean;
+        signInAsync: (webClientId: string, hashedNonce: string) => Promise<{
+          ok: boolean;
+          idToken?: string;
+          code?: string;
+        }>;
+        signOutAsync: () => Promise<void>;
+      } | null;
+    };
+    const nativeMod = mod.getOptionalGoogleCredentialAuthModule();
+    return nativeMod && nativeMod.isAvailable() ? nativeMod : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createNativeGoogleAuthProvider(): MultiplayerAuthProvider {
   return {
     async getGoogleIdToken(webClientId: string): Promise<GoogleIdTokenResult> {
@@ -143,8 +197,26 @@ export function createNativeGoogleAuthProvider(): MultiplayerAuthProvider {
         return { ok: false, errorCode: 'provider_not_configured' };
       }
 
+      // Preferred secure path: Android Credential Manager WITH cryptographic SHA-256 nonce
+      const credMod = getOptionalCredentialManagerModule();
+      if (credMod) {
+        try {
+          const { rawNonce, hashedNonce } = await generateOidcNoncePair();
+          const res = await credMod.signInAsync(trimmedClientId, hashedNonce);
+          if (!res.ok) {
+            return { ok: false, errorCode: mapNativeGoogleSignInError({ code: res.code }) };
+          }
+          if (!res.idToken || typeof res.idToken !== 'string' || res.idToken.trim().length === 0) {
+            return { ok: false, errorCode: 'invalid_id_token' };
+          }
+          return { ok: true, idToken: res.idToken, nonce: rawNonce };
+        } catch (err) {
+          return { ok: false, errorCode: mapNativeGoogleSignInError(err) };
+        }
+      }
+
+      // Fallback legacy adapter ONLY when Credential Manager native module is unavailable
       try {
-        // Lazy require so Expo Go / unit tests / solo players never fail importing native binary.
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const mod = require('@react-native-google-signin/google-signin') as {
           GoogleSignin: {
@@ -188,6 +260,14 @@ export function createNativeGoogleAuthProvider(): MultiplayerAuthProvider {
     },
 
     async signOutNative(): Promise<void> {
+      const credMod = getOptionalCredentialManagerModule();
+      if (credMod) {
+        try {
+          await credMod.signOutAsync();
+        } catch {
+          // Ignore best-effort credential state clear errors
+        }
+      }
       try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const mod = require('@react-native-google-signin/google-signin') as {

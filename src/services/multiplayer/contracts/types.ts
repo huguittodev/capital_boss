@@ -172,6 +172,7 @@ export type MultiplayerErrorCode =
   | 'insufficient_distributable_earnings'
   | 'member_not_found'
   | 'already_processed'
+  | 'staging_access_denied'
   | 'invalid_response'
   | 'timeout';
 

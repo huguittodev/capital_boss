@@ -356,14 +356,32 @@ async function main() {
       p_company_id: cid, p_proposal_type: 'dividend_distribution', p_payload: { amount: '100.00' }, p_operation_id: propOp,
     });
     await callRpc('rpc_vote_proposal', userB.client, 'rpc_vote_proposal', { p_proposal_id: prop.proposal_id, p_approve: true });
-    const divExecOp = uuid();
+    const divExecOpA = uuid();
+    const divExecOpB = uuid();
     const concDiv = await Promise.all([
-      userA.client.rpc('rpc_execute_proposal', { p_proposal_id: prop.proposal_id, p_operation_id: divExecOp }),
-      userB.client.rpc('rpc_execute_proposal', { p_proposal_id: prop.proposal_id, p_operation_id: uuid() }),
+      userA.client.rpc('rpc_execute_proposal', { p_proposal_id: prop.proposal_id, p_operation_id: divExecOpA }),
+      userB.client.rpc('rpc_execute_proposal', { p_proposal_id: prop.proposal_id, p_operation_id: divExecOpB }),
     ]);
-    assert(concDiv.filter((r) => !r.error).length === 1, 'HTTP concurrent dividend exec pays exactly once');
-    const dupDiv = await userA.client.rpc('rpc_execute_proposal', { p_proposal_id: prop.proposal_id, p_operation_id: divExecOp });
-    assert(!dupDiv.error && dupDiv.data.status === 'executed', 'HTTP replay of same operationId returns cached result');
+    const winners = concDiv
+      .map((res, idx) => ({ res, client: idx === 0 ? userA.client : userB.client, opId: idx === 0 ? divExecOpA : divExecOpB }))
+      .filter((x) => !x.res.error);
+    const losers = concDiv
+      .map((res, idx) => ({ res, client: idx === 0 ? userA.client : userB.client, opId: idx === 0 ? divExecOpA : divExecOpB }))
+      .filter((x) => Boolean(x.res.error));
+    assert(winners.length === 1 && losers.length === 1, 'HTTP concurrent dividend exec pays exactly once');
+    const winner = winners[0];
+    const loser = losers[0];
+
+    // Winner replaying its own operationId MUST return the identical cached tx_id
+    const dupDiv = await winner.client.rpc('rpc_execute_proposal', { p_proposal_id: prop.proposal_id, p_operation_id: winner.opId });
+    assert(!dupDiv.error && dupDiv.data.status === 'executed' && dupDiv.data.tx_id === winner.res.data.tx_id,
+      'HTTP replay of winning actor operationId returns identical cached result');
+
+    // Loser replaying its own operationId OR trying to impersonate winner's operationId MUST fail cleanly
+    const loserReplay = await loser.client.rpc('rpc_execute_proposal', { p_proposal_id: prop.proposal_id, p_operation_id: loser.opId });
+    assert(Boolean(loserReplay.error), 'HTTP replay of losing actor operationId must fail');
+    const impersonateWinner = await loser.client.rpc('rpc_execute_proposal', { p_proposal_id: prop.proposal_id, p_operation_id: winner.opId });
+    assert(Boolean(impersonateWinner.error), 'HTTP cross-actor replay of winner operationId must fail');
     fin['11_dividend_proposal_and_vote'] = 'PASS';
     fin['12_concurrent_proposal_execution'] = 'PASS';
     fin['13_duplicate_dividend_replay_safe'] = 'PASS';

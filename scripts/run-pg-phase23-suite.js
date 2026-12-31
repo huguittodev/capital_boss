@@ -176,7 +176,7 @@ async function main() {
     const allMigs = fs.readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort();
     const migs1to7 = allMigs.filter((f) => f <= '20261230000700_fix_friend_block_race.sql');
     const migs8to10 = allMigs.filter((f) => f > '20261230000700_fix_friend_block_race.sql');
-    assert(allMigs.length === 10 && migs1to7.length === 7 && migs8to10.length === 3, 'Expected 10 migrations (7 + 3)');
+    assert(migs1to7.length === 7 && migs8to10.length >= 3, 'Expected 7 baseline migrations plus at least 3 post-2.2 migrations');
 
     // ─── 1. UPGRADE VERIFICATION: Phase 2.2 (1-7 + seed + live company) -> Phase 2.3 (8-10) ───
     const upg = makeClient('cb_mp_upgrade_p23');

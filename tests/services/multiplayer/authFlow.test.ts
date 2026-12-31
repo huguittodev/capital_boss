@@ -19,11 +19,13 @@ import { setMultiplayerApiForTests, useMultiplayerStore } from '@/stores/useMult
 
 const DEV_CONFIG: ResolvedMultiplayerConfig = {
   appEnv: 'development',
+  multiplayerEnv: 'local',
   enabled: true,
   isConfigured: true,
   supabaseUrl: 'http://192.168.0.17:54321',
   supabasePublishableKey: 'sb_publishable_test_only',
   googleWebClientId: 'test-web-client-id.apps.googleusercontent.com',
+  storageNamespace: 'local_test1234',
   reason: null,
 };
 

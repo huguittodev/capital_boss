@@ -1,0 +1,6 @@
+{
+  "name": "capital-boss-google-auth",
+  "version": "0.1.0",
+  "main": "index.ts",
+  "private": true
+}

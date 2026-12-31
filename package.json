@@ -68,7 +68,13 @@
     "db:test:phase23": "node scripts/run-pg-phase23-suite.js",
     "sim:coop": "node scripts/simulate-coop-economy.js",
     "sim:coop:review": "node scripts/simulate-coop-economy-review.js",
-    "test:http:local": "node scripts/run-supabase-http-integration.js"
+    "test:http:local": "node scripts/run-supabase-http-integration.js",
+    "test:multiplayer:local": "node scripts/run-multiplayer-scenarios.js --env=local --suite=all",
+    "test:multiplayer:staging": "node scripts/run-multiplayer-scenarios.js --env=staging --suite=all",
+    "test:multiplayer:2players": "node scripts/run-multiplayer-scenarios.js --env=local --suite=2players",
+    "test:multiplayer:3players": "node scripts/run-multiplayer-scenarios.js --env=local --suite=3players",
+    "test:multiplayer:4players": "node scripts/run-multiplayer-scenarios.js --env=local --suite=4players",
+    "test:multiplayer:security": "node scripts/run-multiplayer-scenarios.js --env=local --suite=security"
   },
   "private": true
 }

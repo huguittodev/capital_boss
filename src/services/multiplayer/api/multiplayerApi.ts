@@ -68,6 +68,7 @@ export function mapRpcError(err: unknown, httpStatusHint?: number): MultiplayerE
   if (sqlCode === '42501' || msg.includes('permission denied') || status === 403) {
     return withStatus('forbidden', false);
   }
+  if (msg.includes('staging_access_denied')) return withStatus('staging_access_denied', false);
   if (msg.includes('account_restricted')) return withStatus('account_restricted', false);
   if (msg.includes('reserved_handle')) return withStatus('reserved_handle', false);
   if (msg.includes('handle_unavailable') || msg.includes('duplicate')) {
@@ -150,6 +151,27 @@ export function mapRpcError(err: unknown, httpStatusHint?: number): MultiplayerE
   return withStatus('backend_unavailable', true);
 }
 
+const READ_RETRY_DELAYS_MS = [250, 600] as const;
+
+export async function withReadRetry<T>(
+  fn: () => Promise<MultiplayerResult<T>>,
+  delaysMs: readonly number[] = READ_RETRY_DELAYS_MS,
+): Promise<MultiplayerResult<T>> {
+  let attempt = 0;
+  while (true) {
+    const res = await fn();
+    if (res.ok) return res;
+    const isTransient = res.error.code === 'network_unavailable' || res.error.code === 'timeout';
+    if (!isTransient || attempt >= delaysMs.length) {
+      return res;
+    }
+    const baseDelay = delaysMs[attempt] ?? 500;
+    const jitter = Math.floor(Math.random() * 120);
+    await new Promise((resolve) => setTimeout(resolve, baseDelay + jitter));
+    attempt += 1;
+  }
+}
+
 async function withTimeout<T>(promise: PromiseLike<T>, timeoutMs: number = DEFAULT_TIMEOUT_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   try {
@@ -228,22 +250,24 @@ export interface MultiplayerApi {
 
 export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
   return {
-    async getOwnProfile(userId) {
-      try {
-        const res = await withTimeout(
-          client
-            .from('profiles')
-            .select('id, handle, display_name, avatar_id, preferred_lang, play_style, preferred_desk, lifecycle_status, moderation_status')
-            .eq('id', userId)
-            .maybeSingle(),
-        );
-        if (res.error) return { ok: false, error: mapRpcError(res.error, res.status) };
-        if (!res.data) return { ok: true, data: null };
-        const parsed = parseProfileResponse(res.data);
-        return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
-      } catch (err) {
-        return { ok: false, error: mapRpcError(err) };
-      }
+    getOwnProfile(userId) {
+      return withReadRetry(async () => {
+        try {
+          const res = await withTimeout(
+            client
+              .from('profiles')
+              .select('id, handle, display_name, avatar_id, preferred_lang, play_style, preferred_desk, lifecycle_status, moderation_status')
+              .eq('id', userId)
+              .maybeSingle(),
+          );
+          if (res.error) return { ok: false, error: mapRpcError(res.error, res.status) };
+          if (!res.data) return { ok: true, data: null };
+          const parsed = parseProfileResponse(res.data);
+          return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
+        } catch (err) {
+          return { ok: false, error: mapRpcError(err) };
+        }
+      });
     },
 
     async provisionProfile(handle, displayName, lang) {
@@ -288,15 +312,17 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
       }
     },
 
-    async getOwnWallet() {
-      try {
-        const res = await withTimeout(client.rpc('rpc_get_my_wallet'));
-        if (res.error) return { ok: false, error: mapRpcError(res.error, res.status) };
-        const parsed = parseWalletSnapshotResponse(res.data);
-        return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
-      } catch (err) {
-        return { ok: false, error: mapRpcError(err) };
-      }
+    getOwnWallet() {
+      return withReadRetry(async () => {
+        try {
+          const res = await withTimeout(client.rpc('rpc_get_my_wallet'));
+          if (res.error) return { ok: false, error: mapRpcError(res.error, res.status) };
+          const parsed = parseWalletSnapshotResponse(res.data);
+          return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
+        } catch (err) {
+          return { ok: false, error: mapRpcError(err) };
+        }
+      });
     },
 
     async getOperationResult(operationId) {
@@ -492,15 +518,17 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
       }
     },
 
-    async getMyCompanies() {
-      try {
-        const res = await withTimeout(client.rpc('rpc_get_my_companies'));
-        if (res.error) return { ok: false, error: mapRpcError(res.error, res.status) };
-        const parsed = parseMyCompaniesResponse(res.data);
-        return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
-      } catch (err) {
-        return { ok: false, error: mapRpcError(err) };
-      }
+    getMyCompanies() {
+      return withReadRetry(async () => {
+        try {
+          const res = await withTimeout(client.rpc('rpc_get_my_companies'));
+          if (res.error) return { ok: false, error: mapRpcError(res.error, res.status) };
+          const parsed = parseMyCompaniesResponse(res.data);
+          return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
+        } catch (err) {
+          return { ok: false, error: mapRpcError(err) };
+        }
+      });
     },
 
     async discoverCompanies(sector = 'any', lang = 'any', playStyle = 'any', limit = 15) {
@@ -543,17 +571,19 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
       }
     },
 
-    async getCompanyDashboard(companyId) {
-      try {
-        const res = await withTimeout(
-          client.rpc('rpc_get_company_dashboard', { p_company_id: companyId }),
-        );
-        if (res.error) return { ok: false, error: mapRpcError(res.error, res.status) };
-        const parsed = parseCompanyDashboardResponse(res.data);
-        return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
-      } catch (err) {
-        return { ok: false, error: mapRpcError(err) };
-      }
+    getCompanyDashboard(companyId) {
+      return withReadRetry(async () => {
+        try {
+          const res = await withTimeout(
+            client.rpc('rpc_get_company_dashboard', { p_company_id: companyId }),
+          );
+          if (res.error) return { ok: false, error: mapRpcError(res.error, res.status) };
+          const parsed = parseCompanyDashboardResponse(res.data);
+          return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
+        } catch (err) {
+          return { ok: false, error: mapRpcError(err) };
+        }
+      });
     },
 
     async assignCompanyDesks(companyId, targetUserId, desks) {

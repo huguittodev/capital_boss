@@ -2738,6 +2738,10 @@
     "createProfile": "Create profile",
     "creatingProfile": "Creating profile...",
     "devDiagnostic": "Dev check: {{info}}",
+    "envBadge": {
+      "local": "LOCAL · Dev",
+      "staging": "STAGING · Cloud"
+    },
     "authStates": {
       "initializing": "Preparing cooperative mode...",
       "restoringSession": "Restoring your session...",
@@ -2764,6 +2768,8 @@
     "errors": {
       "user_cancelled": "Sign-in was cancelled. You can try again anytime.",
       "sign_in_in_progress": "Google sign-in is already opening. Please wait a moment.",
+      "no_google_account": "No Google account found on this device. Add one in Settings and try again.",
+      "staging_access_denied": "This account is not yet authorized for staging testing.",
       "network_unavailable": "No connection available. Please try again.",
       "invalid_credentials": "Could not verify your Google account.",
       "invalid_id_token": "Invalid identity token received.",
