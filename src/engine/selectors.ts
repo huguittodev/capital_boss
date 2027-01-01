@@ -734,6 +734,11 @@ export function getBusinessActionableCount(
     case 'fashion_house': {
       const fash = business.fashionState;
       if (!fash) break;
+      const cooldownEndsAt = Math.max(
+        fash.activeDropId !== null ? fash.activeDropEndsAtMs : 0,
+        fash.dropCooldownEndsAtMs ?? 0,
+      );
+      if (nowMs < cooldownEndsAt) break;
       for (const drop of FASHION_HOUSE_CONFIG.DROPS) {
         if (fash.boutiquesLevel >= drop.minLevel && gteMoney(balance, drop.launchCost)) {
           count += 1;

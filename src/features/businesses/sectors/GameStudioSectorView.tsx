@@ -1,9 +1,14 @@
 import { CheckCircle2, Minus, Plus, Sparkles, TrendingUp, X } from '@/components/icons';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { GAME_STUDIO_CONFIG, GAME_STUDIO_G4_CONFIG } from '@/config/businesses';
+import {
+  GAME_STUDIO_CONFIG,
+  GAME_STUDIO_G4_CONFIG,
+  GAME_STUDIO_THEMES,
+  getGameThemeSynergyPreview,
+} from '@/config/businesses';
 import {
   getAudienceInterestPreview,
   getCreativeCompatibilityPreview,
@@ -23,6 +28,7 @@ import {
   type GamePlaytestChoiceId,
   type GamePostLaunchAdviceTier,
   type GameScopeId,
+  type GameThemeId,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
@@ -79,6 +85,7 @@ export function GameStudioSectorView({
   const [tab, setTab] = useState<StudioTab>('live');
   const [gameTitle, setGameTitle] = useState('');
   const [selectedGenre, setSelectedGenre] = useState<GameGenreId>(trendingGenre);
+  const [selectedTheme, setSelectedTheme] = useState<GameThemeId>('classic');
   const [selectedScope, setSelectedScope] = useState<GameScopeId>('indie');
   const [selectedFocus, setSelectedFocus] = useState<GameFocusId>('story');
   const [selectedFranchiseId, setSelectedFranchiseId] = useState<string | null>(null);
@@ -125,6 +132,9 @@ export function GameStudioSectorView({
     ? studio.franchises.find((f) => f.id === selectedFranchiseId) ?? null
     : null;
   const effectiveGenre: GameGenreId = selectedFranchise ? selectedFranchise.genre : selectedGenre;
+  const effectiveTheme: GameThemeId = selectedFranchise
+    ? selectedFranchise.themeId ?? 'classic'
+    : selectedTheme;
   const engineBenefits = getEngineUpgradeBenefits(studio.engineLevel);
 
   const handleLaunchGameDev = () => {
@@ -135,6 +145,7 @@ export function GameStudioSectorView({
       selectedScope,
       selectedFocus,
       selectedFranchise?.id ?? null,
+      effectiveTheme,
     );
     if (ok) {
       setGameTitle('');
@@ -216,37 +227,43 @@ export function GameStudioSectorView({
       >
         <View style={localStyles.confirmBackdrop}>
           <View style={localStyles.confirmCard}>
-            <Text style={styles.cardTitle}>
-              {t('businesses.detail.retireConfirmTitle', {
-                title: retireConfirmGame?.title ?? '',
-              })}
-            </Text>
-            <Text style={styles.mutedText}>{t('businesses.detail.retireConfirmBody')}</Text>
-            <View style={localStyles.confirmBtnRow}>
-              <Pressable
-                onPress={() => setRetireConfirmGame(null)}
-                style={[styles.smallSecondaryBtn, localStyles.flexBtn]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.smallSecondaryText}>
-                  {t('businesses.detail.retireCancelBtn')}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  if (retireConfirmGame) {
-                    retirePublishedGame(business.id, retireConfirmGame.id);
-                    setRetireConfirmGame(null);
-                  }
-                }}
-                style={[localStyles.dangerBtn, localStyles.flexBtn]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.smallActionText}>
-                  {t('businesses.detail.retireConfirmBtn')}
-                </Text>
-              </Pressable>
-            </View>
+            <ScrollView
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={localStyles.confirmScrollContent}
+            >
+              <Text style={styles.cardTitle}>
+                {t('businesses.detail.retireConfirmTitle', {
+                  title: retireConfirmGame?.title ?? '',
+                })}
+              </Text>
+              <Text style={styles.mutedText}>{t('businesses.detail.retireConfirmBody')}</Text>
+              <View style={localStyles.confirmBtnRow}>
+                <Pressable
+                  onPress={() => setRetireConfirmGame(null)}
+                  style={[styles.smallSecondaryBtn, localStyles.flexBtn]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.smallSecondaryText}>
+                    {t('businesses.detail.retireCancelBtn')}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    if (retireConfirmGame) {
+                      retirePublishedGame(business.id, retireConfirmGame.id);
+                      setRetireConfirmGame(null);
+                    }
+                  }}
+                  style={[localStyles.dangerBtn, localStyles.flexBtn]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.smallActionText}>
+                    {t('businesses.detail.retireConfirmBtn')}
+                  </Text>
+                </Pressable>
+              </View>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -391,7 +408,11 @@ export function GameStudioSectorView({
               <>
                 <Text style={styles.listItemTitle}>
                   {active.title} ({t(`businesses.detail.gameScopes.${active.scope}`)} •{' '}
-                  {t(`businesses.detail.gameGenres.${active.genre}`)})
+                  {t(`businesses.detail.gameGenres.${active.genre}`)}
+                  {active.themeId && active.themeId !== 'classic'
+                    ? ` • ${t(`businesses.detail.gameThemes.${active.themeId}.name`)}`
+                    : ''}
+                  )
                 </Text>
                 <View style={localStyles.progressTrack}>
                   <View style={[localStyles.progressFill, { width: `${progressPct}%` }]} />
@@ -698,6 +719,44 @@ export function GameStudioSectorView({
                           </Text>
                         ) : null}
                       </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <Text style={styles.subTitle}>{t('businesses.detail.themeLabel')}</Text>
+              <View style={localStyles.optionGrid}>
+                {GAME_STUDIO_THEMES.map((theme) => {
+                  const isSelected = effectiveTheme === theme.id;
+                  const synergy = getGameThemeSynergyPreview(effectiveGenre, theme.id);
+                  const disabledByFranchise = selectedFranchise !== null;
+                  return (
+                    <Pressable
+                      key={theme.id}
+                      disabled={disabledByFranchise}
+                      onPress={() => setSelectedTheme(theme.id)}
+                      style={[
+                        localStyles.optionCard,
+                        isSelected && localStyles.optionCardActive,
+                        disabledByFranchise && !isSelected && styles.disabledBtn,
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected, disabled: disabledByFranchise }}
+                    >
+                      <Text style={localStyles.optionCardTitle} numberOfLines={2}>
+                        {t(theme.nameKey)}
+                      </Text>
+                      {theme.eraLabel ? (
+                        <Text style={localStyles.fitHintText} numberOfLines={1}>{theme.eraLabel}</Text>
+                      ) : null}
+                      <Text style={localStyles.fitHintText} numberOfLines={2}>{t(theme.tagKey)}</Text>
+                      {synergy.hasSynergy ? (
+                        <View style={localStyles.miniBadgeRow}>
+                          <Text style={localStyles.interestBadge}>
+                            {t('businesses.detail.themeSynergyBadge')}
+                          </Text>
+                        </View>
+                      ) : null}
                     </Pressable>
                   );
                 })}
@@ -1115,6 +1174,11 @@ function LiveGameSpotlightCard({
         <Text style={styles.listItemTitle} numberOfLines={2}>
           {game.title}
         </Text>
+        {game.themeId && game.themeId !== 'classic' ? (
+          <Text style={styles.emeraldCaption} numberOfLines={1}>
+            {t(`businesses.detail.gameThemes.${game.themeId}.name`)}
+          </Text>
+        ) : null}
         <Text style={styles.mutedText} numberOfLines={2}>
           {t('businesses.detail.copiesSold', {
             copies: formatInteger(game.copiesSold, locale),
@@ -1417,7 +1481,9 @@ const localStyles = StyleSheet.create({
     gap: spacing.xs,
   },
   optionCard: {
-    minWidth: '47%',
+    flexBasis: '47%',
+    minWidth: 132,
+    maxWidth: '100%',
     flexGrow: 1,
     minHeight: 54,
     backgroundColor: colors.surfaceElevated,
@@ -1525,10 +1591,14 @@ const localStyles = StyleSheet.create({
     padding: spacing.lg,
   },
   confirmCard: {
+    maxHeight: '85%',
     backgroundColor: colors.surface,
     borderRadius: radii.xl,
     borderWidth: 1,
     borderColor: colors.borderStrong,
+    overflow: 'hidden',
+  },
+  confirmScrollContent: {
     padding: spacing.lg,
     gap: spacing.md,
   },

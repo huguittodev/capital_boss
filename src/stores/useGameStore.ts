@@ -187,6 +187,7 @@ import {
   type GamePlaytestChoiceId,
   type GameScopeId,
   type GameState,
+  type GameThemeId,
   type HoldingFocusId,
   type MoneyString,
   type NeobankCreditTierId,
@@ -344,6 +345,7 @@ interface GameStoreState {
     scope: GameScopeId,
     focus: GameFocusId,
     franchiseId?: string | null,
+    themeId?: GameThemeId,
   ) => boolean;
   chooseGamePlaytest: (businessId: string, choice: GamePlaytestChoiceId) => boolean;
   releaseGameProject: (businessId: string) => boolean;
@@ -1410,7 +1412,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         null,
       ),
 
-    startGameProject: (businessId, title, genre, scope, focus, franchiseId) =>
+    startGameProject: (businessId, title, genre, scope, focus, franchiseId, themeId) =>
       commitEngineAction(
         engineStartGameProject(
           get().gameState,
@@ -1420,7 +1422,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           scope,
           focus,
           sessionClock.nowMs(),
-          { franchiseId },
+          { franchiseId, themeId },
         ),
         'project_started',
         { metric: 'sector_projects_launched', metricDelta: 1, counter: 'projectsCompletedOrLaunched', counterDelta: 1 },

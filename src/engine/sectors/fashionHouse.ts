@@ -29,10 +29,17 @@ import type { SectorEngineAdapter } from './types';
 export interface FashionHouseMetrics {
   readonly hypeBonusPct: number;
   readonly isHypeActive: boolean;
+  readonly isDropCooldownActive: boolean;
+  readonly dropCooldownRemainingMs: number;
   readonly hourlyRevenue: MoneyString;
   readonly hourlyExpense: MoneyString;
   readonly hourlyNetProfit: MoneyString;
   readonly nextBoutiqueCost: MoneyString | null;
+}
+
+export function getFashionDropCooldownEndsAtMs(fashion: FashionHouseState): TimestampMs {
+  const activeEndsAt = fashion.activeDropId !== null ? fashion.activeDropEndsAtMs : 0;
+  return Math.max(activeEndsAt, fashion.dropCooldownEndsAtMs ?? 0);
 }
 
 export function getFashionHouseMetrics(
@@ -49,6 +56,10 @@ export function getFashionHouseMetrics(
     ? findFashionDropSpec(fashion.activeDropId)
     : null;
   const hypeBonusRatio = activeDropSpec ? activeDropSpec.hypeBonusRatio : 0;
+
+  const cooldownEndsAt = getFashionDropCooldownEndsAtMs(fashion);
+  const dropCooldownRemainingMs = atMs > 0 ? Math.max(0, cooldownEndsAt - atMs) : 0;
+  const isDropCooldownActive = dropCooldownRemainingMs > 0;
 
   const revDec = toDecimal(FASHION_HOUSE_CONFIG.BASE_HOURLY_REVENUE)
     .times(toDecimal(FASHION_HOUSE_CONFIG.LEVEL_REVENUE_RATE).pow(lvStep))
@@ -72,6 +83,8 @@ export function getFashionHouseMetrics(
   return {
     hypeBonusPct: Math.round(hypeBonusRatio * 100),
     isHypeActive,
+    isDropCooldownActive,
+    dropCooldownRemainingMs,
     hourlyRevenue: toMoneyString(revDec),
     hourlyExpense: toMoneyString(expDec),
     hourlyNetProfit: toMoneyString(revDec.minus(expDec)),
@@ -104,6 +117,7 @@ export const fashionHouseSectorAdapter: SectorEngineAdapter = {
       collectionsLaunched: 0,
       activeDropId: null,
       activeDropEndsAtMs: 0,
+      dropCooldownEndsAtMs: 0,
     };
     const metrics = getFashionHouseMetrics(initial, nowMs);
     return {
@@ -204,12 +218,20 @@ export function launchFashionCollection(
   dropId: FashionDropId,
   nowMs: TimestampMs,
 ): EngineResult<{ readonly transaction: TransactionRecord }> {
+  if (!Number.isFinite(nowMs)) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
   const current = state.businesses.find((b) => b.id === businessId);
   if (!current || current.sectorId !== 'fashion_house' || !current.fashionState) {
     return { ok: false, reason: 'business_not_found', state };
   }
 
   const fashion = current.fashionState;
+  const cooldownEndsAt = getFashionDropCooldownEndsAtMs(fashion);
+  if (nowMs < cooldownEndsAt) {
+    return { ok: false, reason: 'project_already_active', state };
+  }
+
   const spec = findFashionDropSpec(dropId);
   if (fashion.boutiquesLevel < spec.minLevel) {
     return { ok: false, reason: 'requirement_not_met', state };
@@ -232,6 +254,8 @@ export function launchFashionCollection(
   );
 
   const nextPrestige = Math.min(100, fashion.prestige + spec.prestigeGain);
+  const hypeDurationMs = spec.durationSeconds * 1000;
+  const cooldownDurationMs = Math.max(spec.durationSeconds, spec.cooldownSeconds) * 1000;
   const updated: BusinessEntity = {
     ...current,
     reputation: nextPrestige,
@@ -240,7 +264,8 @@ export function launchFashionCollection(
       prestige: nextPrestige,
       collectionsLaunched: fashion.collectionsLaunched + 1,
       activeDropId: dropId,
-      activeDropEndsAtMs: nowMs + spec.durationSeconds * 1000,
+      activeDropEndsAtMs: nowMs + hypeDurationMs,
+      dropCooldownEndsAtMs: nowMs + cooldownDurationMs,
     },
   };
 

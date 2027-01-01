@@ -205,13 +205,23 @@ export function shiftLiveTimelineAnchors(
           },
         };
       }
-      if (biz.fashionState && biz.fashionState.activeDropId !== null) {
+      if (
+        biz.fashionState &&
+        (biz.fashionState.activeDropId !== null || (biz.fashionState.dropCooldownEndsAtMs ?? 0) > 0)
+      ) {
         anyBizChanged = true;
         updated = {
           ...updated,
           fashionState: {
             ...biz.fashionState,
-            activeDropEndsAtMs: biz.fashionState.activeDropEndsAtMs + deltaMs,
+            activeDropEndsAtMs:
+              biz.fashionState.activeDropId !== null && biz.fashionState.activeDropEndsAtMs > 0
+                ? biz.fashionState.activeDropEndsAtMs + deltaMs
+                : biz.fashionState.activeDropEndsAtMs,
+            dropCooldownEndsAtMs:
+              (biz.fashionState.dropCooldownEndsAtMs ?? 0) > 0
+                ? (biz.fashionState.dropCooldownEndsAtMs ?? 0) + deltaMs
+                : 0,
           },
         };
       }

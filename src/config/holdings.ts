@@ -361,6 +361,66 @@ export const ECOSYSTEM_LINK_BLUEPRINTS: readonly EcosystemLinkBlueprintSpec[] = 
       },
     },
   },
+  {
+    id: 'ai_neobank_risk',
+    nameKey: 'businesses.ecosystem.links.ai_neobank_risk.name',
+    descriptionKey: 'businesses.ecosystem.links.ai_neobank_risk.description',
+    accentColor: '#4F46E5',
+    sourceSector: 'ai_lab',
+    targetSector: 'neobank',
+    sourceMinLevel: 1,
+    targetMinLevel: 2,
+    activationCost: '500000.00',
+    effectsSummary: [
+      {
+        sectorId: 'ai_lab',
+        summaryKey: 'businesses.ecosystem.links.ai_neobank_risk.effectSource',
+      },
+      {
+        sectorId: 'neobank',
+        summaryKey: 'businesses.ecosystem.links.ai_neobank_risk.effectTarget',
+      },
+    ],
+    sectorModifiers: {
+      ai_lab: {
+        revenueBonusRatio: 0.10,
+      },
+      neobank: {
+        expenseReductionRatio: 0.10,
+        revenueBonusRatio: 0.08,
+      },
+    },
+  },
+  {
+    id: 'fashion_airline_dutyfree',
+    nameKey: 'businesses.ecosystem.links.fashion_airline_dutyfree.name',
+    descriptionKey: 'businesses.ecosystem.links.fashion_airline_dutyfree.description',
+    accentColor: '#DB2777',
+    sourceSector: 'fashion_house',
+    targetSector: 'global_airline',
+    sourceMinLevel: 1,
+    targetMinLevel: 2,
+    activationCost: '400000.00',
+    effectsSummary: [
+      {
+        sectorId: 'fashion_house',
+        summaryKey: 'businesses.ecosystem.links.fashion_airline_dutyfree.effectSource',
+      },
+      {
+        sectorId: 'global_airline',
+        summaryKey: 'businesses.ecosystem.links.fashion_airline_dutyfree.effectTarget',
+      },
+    ],
+    sectorModifiers: {
+      fashion_house: {
+        revenueBonusRatio: 0.10,
+      },
+      global_airline: {
+        expenseReductionRatio: 0.08,
+        revenueBonusRatio: 0.08,
+      },
+    },
+  },
 ] as const;
 
 export function findNonDestructiveHoldingBlueprint(

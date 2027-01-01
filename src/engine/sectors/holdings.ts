@@ -4,6 +4,7 @@ import {
   type MergedBusinessSectorId,
 } from '@/config/businesses';
 
+import { detachBusinessFromCorporateStructures } from '../corporateGroup';
 import {
   ZERO_MONEY,
   addMoney,
@@ -183,6 +184,18 @@ export function executeBusinessMerger(
     .filter((b) => consumedIds.has(b.id))
     .map((b) => b.sectorId);
 
+  let nextHoldings = state.holdings;
+  let nextEcosystemLinks = state.ecosystemLinks;
+  for (const consumedId of consumedIds) {
+    const detached = detachBusinessFromCorporateStructures(
+      nextHoldings,
+      nextEcosystemLinks,
+      consumedId,
+    );
+    nextHoldings = detached.holdings;
+    nextEcosystemLinks = detached.ecosystemLinks;
+  }
+
   return {
     ok: true,
     business: mergedBusiness,
@@ -191,6 +204,8 @@ export function executeBusinessMerger(
       ...state,
       profile: { ...state.profile, balance: nextBalance, nextTxSeq },
       businesses: [...remainingBusinesses, mergedBusiness],
+      holdings: nextHoldings,
+      ecosystemLinks: nextEcosystemLinks,
       ownedSectorHistory: appendUniqueSectorHistory(
         state.ownedSectorHistory,
         ...consumedSectorIds,

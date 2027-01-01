@@ -103,6 +103,7 @@ export function toGameHistorySummary(game: PublishedGame): GameHistorySummaryRec
     id: game.id,
     title: game.title,
     genre: game.genre,
+    ...(game.themeId && game.themeId !== 'classic' ? { themeId: game.themeId } : {}),
     scope: game.scope,
     releasedAtMs: game.releasedAtMs,
     score: game.originalScore ?? game.score,

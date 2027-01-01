@@ -11,6 +11,7 @@ import { NEOBANK_CONFIG } from '@/config/neobank';
 import {
   GAME_STUDIO_CONFIG,
   GAME_STUDIO_G4_CONFIG,
+  GAME_STUDIO_THEMES,
   SAAS_STARTUP_CONFIG,
   isSupportedBusinessSectorId,
 } from '@/config/businesses';
@@ -312,10 +313,16 @@ function normalizePublishedGame(
       ? rawGame.modelVersion
       : 'legacy';
 
+  const validThemeId =
+    typeof rawGame.themeId === 'string' && GAME_STUDIO_THEMES.some((t) => t.id === rawGame.themeId)
+      ? rawGame.themeId
+      : undefined;
+
   const draft: PublishedGame = {
     id: rawGame.id,
     title: rawGame.title,
     genre: rawGame.genre ?? 'rpg',
+    ...(validThemeId && validThemeId !== 'classic' ? { themeId: validThemeId } : {}),
     scope: rawGame.scope ?? 'indie',
     focus: rawGame.focus ?? 'gameplay',
     score:
@@ -439,10 +446,15 @@ function normalizeActiveGameProject(rawActive: unknown): GameStudioState['active
   }
   const modelVersion =
     p.modelVersion === 'g4' || p.modelVersion === 'legacy' ? p.modelVersion : 'legacy';
+  const validThemeId =
+    typeof p.themeId === 'string' && GAME_STUDIO_THEMES.some((t) => t.id === p.themeId)
+      ? p.themeId
+      : undefined;
   return {
     ...(typeof p.id === 'string' ? { id: p.id } : {}),
     title: p.title,
     genre: p.genre ?? 'rpg',
+    ...(validThemeId && validThemeId !== 'classic' ? { themeId: validThemeId } : {}),
     scope: p.scope ?? 'indie',
     focus: p.focus ?? 'gameplay',
     ...(typeof p.franchiseId === 'string'
@@ -844,6 +856,19 @@ function migrateFashionHouseState(raw: FashionHouseState): FashionHouseState {
     typeof raw.boutiquesLevel === 'number' && Number.isFinite(raw.boutiquesLevel)
       ? Math.max(1, Math.min(FASHION_HOUSE_CONFIG.MAX_LEVEL, Math.floor(raw.boutiquesLevel)))
       : 1;
+  const activeDropId = raw.activeDropId ?? null;
+  const activeDropEndsAtMs =
+    typeof raw.activeDropEndsAtMs === 'number' && Number.isFinite(raw.activeDropEndsAtMs)
+      ? Math.max(0, raw.activeDropEndsAtMs)
+      : 0;
+  const rawCooldown =
+    typeof raw.dropCooldownEndsAtMs === 'number' && Number.isFinite(raw.dropCooldownEndsAtMs)
+      ? Math.max(0, raw.dropCooldownEndsAtMs)
+      : 0;
+  const dropCooldownEndsAtMs =
+    activeDropId !== null && activeDropEndsAtMs > 0
+      ? Math.max(rawCooldown, activeDropEndsAtMs)
+      : rawCooldown;
   return {
     boutiquesLevel,
     positioning: raw.positioning ?? 'pret_a_porter',
@@ -855,11 +880,9 @@ function migrateFashionHouseState(raw: FashionHouseState): FashionHouseState {
       typeof raw.collectionsLaunched === 'number' && Number.isFinite(raw.collectionsLaunched)
         ? Math.max(0, Math.floor(raw.collectionsLaunched))
         : 0,
-    activeDropId: raw.activeDropId ?? null,
-    activeDropEndsAtMs:
-      typeof raw.activeDropEndsAtMs === 'number' && Number.isFinite(raw.activeDropEndsAtMs)
-        ? raw.activeDropEndsAtMs
-        : 0,
+    activeDropId,
+    activeDropEndsAtMs,
+    dropCooldownEndsAtMs,
   };
 }
 

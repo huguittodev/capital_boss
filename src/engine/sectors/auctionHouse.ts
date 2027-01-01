@@ -35,6 +35,7 @@ import type {
   AuctionOwnedLot,
   AuctionPartKey,
   AuctionPartState,
+  AuctionRarityId,
   BusinessEntity,
   EcosystemLinkInstance,
   EngineResult,
@@ -1573,5 +1574,196 @@ export function stepAuctionHouseAtBoundary(
     totalEarnedLifetime,
     nextTxSeq,
     changed: true,
+  };
+}
+
+export interface AuctionLevelBenefitsNext {
+  readonly level: number;
+  readonly bayCapacity: number;
+  readonly bayGain: number;
+  readonly unlockedCategories: readonly AuctionCategoryId[];
+  readonly passiveRevenueBonusPct: number;
+}
+
+export interface AuctionLevelBenefits {
+  readonly level: number;
+  readonly maxLevel: number;
+  readonly bayCapacity: number;
+  readonly unlockedCategories: readonly AuctionCategoryId[];
+  readonly newlyUnlockedCategories: readonly AuctionCategoryId[];
+  readonly availableRarities: readonly AuctionRarityId[];
+  readonly unlockedTemplateCount: number;
+  readonly totalTemplateCount: number;
+  readonly baseValueMin: MoneyString;
+  readonly baseValueMax: MoneyString;
+  readonly topCategoryId: AuctionCategoryId;
+  readonly topCategoryBaseValueMin: MoneyString;
+  readonly topCategoryBaseValueMax: MoneyString;
+  readonly estimatedPurchaseMin: MoneyString;
+  readonly estimatedPurchaseMax: MoneyString;
+  readonly estimatedResaleMin: MoneyString;
+  readonly estimatedResaleMax: MoneyString;
+  readonly restoreCostRateMinPct: number;
+  readonly restoreCostRateMaxPct: number;
+  readonly commissionRatePct: number;
+  readonly nextLevel: AuctionLevelBenefitsNext | null;
+}
+
+const AUCTION_RARITY_ORDER: readonly AuctionRarityId[] = [
+  'common',
+  'uncommon',
+  'rare',
+  'legendary',
+];
+
+/**
+ * Pure config-driven summary of Auction & Restoration House level benefits,
+ * real unlocked rarities, purchase/resale ranges, restoration cost rates, and next level perks.
+ */
+export function getAuctionLevelBenefits(
+  showroomLevel: number,
+  reputation: number,
+  auctionSaleMult: number = 1,
+): AuctionLevelBenefits {
+  const level = Math.max(
+    1,
+    Math.min(AUCTION_HOUSE_CONFIG.MAX_SHOWROOM_LEVEL, Math.floor(showroomLevel)),
+  );
+  const maxLevel = AUCTION_HOUSE_CONFIG.MAX_SHOWROOM_LEVEL;
+  const bayCapacity = getAuctionBayCapacity(level);
+
+  const unlockedCatSpecs = AUCTION_HOUSE_CONFIG.CATEGORIES.filter(
+    (c) => level >= c.unlockLevel,
+  );
+  const unlockedCatSet = new Set(unlockedCatSpecs.map((c) => c.id));
+  const newlyUnlockedCategories = unlockedCatSpecs
+    .filter((c) => c.unlockLevel === level)
+    .map((c) => c.id);
+
+  const unlockedTemplates = AUCTION_HOUSE_CONFIG.TEMPLATES.filter((tpl) =>
+    unlockedCatSet.has(tpl.category),
+  );
+  const pool =
+    unlockedTemplates.length > 0 ? unlockedTemplates : AUCTION_HOUSE_CONFIG.TEMPLATES.slice(0, 1);
+
+  const raritySet = new Set(pool.map((tpl) => tpl.rarity));
+  const availableRarities = AUCTION_RARITY_ORDER.filter((r) => raritySet.has(r));
+
+  let baseMinDec = toDecimal(pool[0]!.minBaseValue);
+  let baseMaxDec = toDecimal(pool[0]!.maxBaseValue);
+  for (const tpl of pool) {
+    const tMin = toDecimal(tpl.minBaseValue);
+    const tMax = toDecimal(tpl.maxBaseValue);
+    if (tMin.lessThan(baseMinDec)) baseMinDec = tMin;
+    if (tMax.greaterThan(baseMaxDec)) baseMaxDec = tMax;
+  }
+
+  const topCatSpec =
+    unlockedCatSpecs[unlockedCatSpecs.length - 1] ?? AUCTION_HOUSE_CONFIG.CATEGORIES[0]!;
+  const topCatTemplates = pool.filter((tpl) => tpl.category === topCatSpec.id);
+  let topMinDec = toDecimal((topCatTemplates[0] ?? pool[0]!).minBaseValue);
+  let topMaxDec = toDecimal((topCatTemplates[0] ?? pool[0]!).maxBaseValue);
+  for (const tpl of topCatTemplates) {
+    const tMin = toDecimal(tpl.minBaseValue);
+    const tMax = toDecimal(tpl.maxBaseValue);
+    if (tMin.lessThan(topMinDec)) topMinDec = tMin;
+    if (tMax.greaterThan(topMaxDec)) topMaxDec = tMax;
+  }
+
+  // Real archetype & demand bounds matching generateAuctionMarketLots
+  const minAskRatio = Math.min(
+    ...AUCTION_HOUSE_CONFIG.OPPORTUNITY_ARCHETYPES.map((a) => a.askRatioMin),
+  );
+  const maxAskRatio = Math.max(
+    ...AUCTION_HOUSE_CONFIG.OPPORTUNITY_ARCHETYPES.map((a) => a.askRatioMax),
+  );
+  const minDemandMult = Math.min(...Object.values(AUCTION_HOUSE_CONFIG.DEMAND_MULTIPLIERS));
+  const maxDemandMult = Math.max(...Object.values(AUCTION_HOUSE_CONFIG.DEMAND_MULTIPLIERS));
+
+  // Unrestored lots spawn with part condition roughly down to 35% (structural/cosmetic/provenance)
+  const lowConditionParts: readonly AuctionPartState[] = AUCTION_HOUSE_CONFIG.PART_SPECS.map(
+    (s) => ({ key: s.key, condition: 35, impactWeight: s.impactWeight, restored: false }),
+  );
+  const mintParts: readonly AuctionPartState[] = AUCTION_HOUSE_CONFIG.PART_SPECS.map((s) => ({
+    key: s.key,
+    condition: 100,
+    impactWeight: s.impactWeight,
+    restored: true,
+  }));
+
+  const minPurchaseValDec = toDecimal(
+    computeLotMarketValue(
+      { trueBaseValue: toMoneyString(baseMinDec), parts: lowConditionParts, demandLevel: 'low' },
+      50,
+      1,
+    ),
+  ).times(toDecimal(minAskRatio));
+  const maxPurchaseValDec = toDecimal(
+    computeLotMarketValue(
+      { trueBaseValue: toMoneyString(baseMaxDec), parts: mintParts, demandLevel: 'hot' },
+      50,
+      1,
+    ),
+  ).times(toDecimal(maxAskRatio));
+
+  const lowListed = getLotAuctionListBreakdown(
+    { trueBaseValue: toMoneyString(baseMinDec), parts: mintParts, demandLevel: 'low' },
+    reputation,
+    auctionSaleMult,
+  );
+  const highListed = getLotAuctionListBreakdown(
+    { trueBaseValue: toMoneyString(baseMaxDec), parts: mintParts, demandLevel: 'hot' },
+    reputation,
+    auctionSaleMult,
+  );
+
+  const restoreRates = unlockedCatSpecs.map((c) => Math.round(c.restoreCostRate * 100));
+  const restoreCostRateMinPct = Math.min(...restoreRates);
+  const restoreCostRateMaxPct = Math.max(...restoreRates);
+
+  const commissionRatePct = Math.round(
+    Number(AUCTION_HOUSE_CONFIG.LISTED_SALE_COMMISSION_RATE) * 100,
+  );
+
+  const nextLevel: AuctionLevelBenefitsNext | null =
+    level >= maxLevel
+      ? null
+      : {
+          level: level + 1,
+          bayCapacity: getAuctionBayCapacity(level + 1),
+          bayGain: Math.max(0, getAuctionBayCapacity(level + 1) - bayCapacity),
+          unlockedCategories: AUCTION_HOUSE_CONFIG.CATEGORIES.filter(
+            (c) => c.unlockLevel === level + 1,
+          ).map((c) => c.id),
+          passiveRevenueBonusPct: Math.round(
+            (Number(AUCTION_HOUSE_CONFIG.LEVEL_REVENUE_RATE) - 1) * 100,
+          ),
+        };
+
+  void minDemandMult;
+  void maxDemandMult;
+
+  return {
+    level,
+    maxLevel,
+    bayCapacity,
+    unlockedCategories: unlockedCatSpecs.map((c) => c.id),
+    newlyUnlockedCategories,
+    availableRarities,
+    unlockedTemplateCount: pool.length,
+    totalTemplateCount: AUCTION_HOUSE_CONFIG.TEMPLATES.length,
+    baseValueMin: toMoneyString(baseMinDec),
+    baseValueMax: toMoneyString(baseMaxDec),
+    topCategoryId: topCatSpec.id,
+    topCategoryBaseValueMin: toMoneyString(topMinDec),
+    topCategoryBaseValueMax: toMoneyString(topMaxDec),
+    estimatedPurchaseMin: toMoneyString(minPurchaseValDec),
+    estimatedPurchaseMax: toMoneyString(maxPurchaseValDec),
+    estimatedResaleMin: lowListed.netProceeds,
+    estimatedResaleMax: highListed.netProceeds,
+    restoreCostRateMinPct,
+    restoreCostRateMaxPct,
+    commissionRatePct,
+    nextLevel,
   };
 }

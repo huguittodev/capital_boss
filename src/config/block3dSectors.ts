@@ -88,6 +88,7 @@ export interface FashionDropSpec {
   readonly instantPayout: MoneyString;
   readonly hypeBonusRatio: number;
   readonly durationSeconds: number;
+  readonly cooldownSeconds: number;
   readonly prestigeGain: number;
 }
 
@@ -129,9 +130,10 @@ export const FASHION_HOUSE_CONFIG = {
       nameKey: 'businesses.detail.fashionDrops.capsule_drop',
       minLevel: 1,
       launchCost: '12000000.00',
-      instantPayout: '18000000.00',
+      instantPayout: '13800000.00',
       hypeBonusRatio: 0.3,
       durationSeconds: 240,
+      cooldownSeconds: 600,
       prestigeGain: 4,
     },
     {
@@ -139,9 +141,10 @@ export const FASHION_HOUSE_CONFIG = {
       nameKey: 'businesses.detail.fashionDrops.seasonal_runway',
       minLevel: 3,
       launchCost: '85000000.00',
-      instantPayout: '130000000.00',
+      instantPayout: '98000000.00',
       hypeBonusRatio: 0.55,
       durationSeconds: 360,
+      cooldownSeconds: 900,
       prestigeGain: 7,
     },
     {
@@ -149,9 +152,10 @@ export const FASHION_HOUSE_CONFIG = {
       nameKey: 'businesses.detail.fashionDrops.met_gala_couture',
       minLevel: 5,
       launchCost: '550000000.00',
-      instantPayout: '850000000.00',
+      instantPayout: '635000000.00',
       hypeBonusRatio: 0.85,
       durationSeconds: 480,
+      cooldownSeconds: 1200,
       prestigeGain: 10,
     },
   ] as readonly FashionDropSpec[],

@@ -16,6 +16,7 @@ import type {
   GameFocusId,
   GameGenreId,
   GameScopeId,
+  GameThemeId,
   SaasB2bContractId,
   SaasCeoStrategyId,
   SaasExecutiveRole,
@@ -306,6 +307,110 @@ export interface GameFocusCompatibilitySpec {
   readonly fanMult: number;
   readonly varianceUpside: number;
   readonly fatigueFactor: number;
+}
+
+export interface GameThemeSpec {
+  readonly id: GameThemeId;
+  readonly nameKey: string;
+  readonly eraLabel: string;
+  readonly nativeScript: string;
+  readonly tagKey: string;
+  readonly affinityGenres: readonly GameGenreId[];
+  readonly qualityBonus: number;
+  readonly fanMult: number;
+}
+
+export const GAME_STUDIO_THEMES: readonly GameThemeSpec[] = [
+  {
+    id: 'classic',
+    nameKey: 'businesses.detail.gameThemes.classic.name',
+    eraLabel: '',
+    nativeScript: '',
+    tagKey: 'businesses.detail.gameThemes.classic.tag',
+    affinityGenres: [],
+    qualityBonus: 0,
+    fanMult: 1.0,
+  },
+  {
+    id: 'three_kingdoms',
+    nameKey: 'businesses.detail.gameThemes.three_kingdoms.name',
+    eraLabel: '220–280',
+    nativeScript: '三国',
+    tagKey: 'businesses.detail.gameThemes.three_kingdoms.tag',
+    affinityGenres: ['rpg', 'survival'],
+    qualityBonus: 0.15,
+    fanMult: 1.05,
+  },
+  {
+    id: 'han_dynasty',
+    nameKey: 'businesses.detail.gameThemes.han_dynasty.name',
+    eraLabel: '206 BC–220 AD',
+    nativeScript: '汉朝',
+    tagKey: 'businesses.detail.gameThemes.han_dynasty.tag',
+    affinityGenres: ['city_builder', 'rpg'],
+    qualityBonus: 0.15,
+    fanMult: 1.05,
+  },
+  {
+    id: 'tang_dynasty',
+    nameKey: 'businesses.detail.gameThemes.tang_dynasty.name',
+    eraLabel: '618–907',
+    nativeScript: '唐朝',
+    tagKey: 'businesses.detail.gameThemes.tang_dynasty.tag',
+    affinityGenres: ['rpg', 'racing'],
+    qualityBonus: 0.15,
+    fanMult: 1.05,
+  },
+  {
+    id: 'song_dynasty',
+    nameKey: 'businesses.detail.gameThemes.song_dynasty.name',
+    eraLabel: '960–1279',
+    nativeScript: '宋朝',
+    tagKey: 'businesses.detail.gameThemes.song_dynasty.tag',
+    affinityGenres: ['city_builder', 'survival'],
+    qualityBonus: 0.15,
+    fanMult: 1.05,
+  },
+  {
+    id: 'ming_dynasty',
+    nameKey: 'businesses.detail.gameThemes.ming_dynasty.name',
+    eraLabel: '1368–1644',
+    nativeScript: '明朝',
+    tagKey: 'businesses.detail.gameThemes.ming_dynasty.tag',
+    affinityGenres: ['survival', 'city_builder'],
+    qualityBonus: 0.15,
+    fanMult: 1.05,
+  },
+  {
+    id: 'qing_dynasty',
+    nameKey: 'businesses.detail.gameThemes.qing_dynasty.name',
+    eraLabel: '1644–1912',
+    nativeScript: '清朝',
+    tagKey: 'businesses.detail.gameThemes.qing_dynasty.tag',
+    affinityGenres: ['city_builder', 'rpg'],
+    qualityBonus: 0.15,
+    fanMult: 1.05,
+  },
+] as const;
+
+export function findGameThemeSpec(themeId?: GameThemeId): GameThemeSpec {
+  if (!themeId) return GAME_STUDIO_THEMES[0]!;
+  return GAME_STUDIO_THEMES.find((t) => t.id === themeId) ?? GAME_STUDIO_THEMES[0]!;
+}
+
+export function getGameThemeSynergyPreview(
+  genre: GameGenreId,
+  themeId?: GameThemeId,
+): { readonly hasSynergy: boolean; readonly qualityBonus: number; readonly fanMult: number } {
+  const spec = findGameThemeSpec(themeId);
+  if (spec.id === 'classic' || !spec.affinityGenres.includes(genre)) {
+    return { hasSynergy: false, qualityBonus: 0, fanMult: 1.0 };
+  }
+  return {
+    hasSynergy: true,
+    qualityBonus: spec.qualityBonus,
+    fanMult: spec.fanMult,
+  };
 }
 
 /**
