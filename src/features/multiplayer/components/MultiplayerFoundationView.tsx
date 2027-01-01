@@ -1,15 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
 
 import { resolveMultiplayerConfig } from '@/config/multiplayer';
+import { formatRpcErrorDiagnostic } from '@/services/multiplayer/api/multiplayerApi';
 import type { MultiplayerAvatarId } from '@/services/multiplayer/contracts/types';
 import {
   formatOwnershipPercent,
   validateDisplayNameInput,
   validateHandleInput,
 } from '@/services/multiplayer/contracts/validation';
-import { useMultiplayerStore } from '@/stores/useMultiplayerStore';
+import {
+  getMultiplayerSyncCoordinator,
+  useMultiplayerStore,
+} from '@/stores/useMultiplayerStore';
 import { colors } from '@/theme';
 import { formatMoney } from '@/utils/format';
 
@@ -51,6 +55,7 @@ export function MultiplayerFoundationView() {
   const profile = useMultiplayerStore((s) => s.profile);
   const walletSnapshot = useMultiplayerStore((s) => s.walletSnapshot);
   const connectionStatus = useMultiplayerStore((s) => s.connectionStatus);
+  const syncStatus = useMultiplayerStore((s) => s.syncStatus);
   const isBusy = useMultiplayerStore((s) => s.isBusy);
   const error = useMultiplayerStore((s) => s.error);
   const myCompanies = useMultiplayerStore((s) => s.myCompanies);
@@ -75,18 +80,20 @@ export function MultiplayerFoundationView() {
   const [displayNameInput, setDisplayNameInput] = useState('');
   const [avatarId, setAvatarId] = useState<MultiplayerAvatarId>('default_01');
   const [localError, setLocalError] = useState<string | null>(null);
+  const [isForeground, setIsForeground] = useState<boolean>(AppState.currentState === 'active' || AppState.currentState == null);
 
   const isDisconnected = connectionStatus === 'offline' || connectionStatus === 'backend_unavailable';
   const showDevDiag = config.appEnv === 'development' && lastAuthDiag !== null;
-  const lastForegroundRefreshRef = useRef<number>(0);
+  const activeCompanyId = activeDashboard?.company.id ?? null;
 
   const handleRecoveryRefresh = () => {
     if (isBusy) return;
     void refreshAccount();
     void refreshCooperativeHub();
-    if (activeDashboard?.company?.id) {
-      void refreshActiveBusiness(activeDashboard.company.id);
+    if (activeCompanyId) {
+      void refreshActiveBusiness(activeCompanyId);
     }
+    getMultiplayerSyncCoordinator().forceResync();
   };
 
   const renderEnvBadge = () => {
@@ -99,26 +106,81 @@ export function MultiplayerFoundationView() {
     );
   };
 
+  const renderSyncBadge = () => {
+    if (isDisconnected) return null;
+    if (syncStatus === 'idle' || syncStatus === 'connecting') return null;
+    const labelKey =
+      syncStatus === 'live'
+        ? 'multiplayer.sync.live'
+        : syncStatus === 'syncing'
+          ? 'multiplayer.sync.syncing'
+          : syncStatus === 'reconnecting'
+            ? 'multiplayer.sync.reconnecting'
+            : syncStatus === 'offline'
+              ? 'multiplayer.sync.offline'
+              : 'multiplayer.sync.fallback';
+    const textStyle =
+      syncStatus === 'live'
+        ? coopStyles.successText
+        : syncStatus === 'reconnecting' || syncStatus === 'offline'
+          ? coopStyles.warningText
+          : coopStyles.metaText;
+    return (
+      <View style={coopStyles.badge} testID="coop-sync-badge">
+        <Text style={[coopStyles.badgeText, textStyle]}>{t(labelKey)}</Text>
+      </View>
+    );
+  };
+
+  const renderRpcErrorDiag = () => {
+    if (config.appEnv !== 'development' || !error) return null;
+    if (!error.operation && !error.sqlState && !error.httpStatus && !error.correlationId) return null;
+    return (
+      <Text style={coopStyles.label} testID="coop-rpc-diag">
+        {t('multiplayer.rpcDiagnostic', { info: formatRpcErrorDiagnostic(error) })}
+      </Text>
+    );
+  };
+
   useEffect(() => {
-    if (!config.enabled || session.status !== 'signed_in' || authUiPhase !== 'authenticated_ready') {
-      return;
-    }
     const sub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active') {
-        const now = Date.now();
-        if (now - lastForegroundRefreshRef.current >= 15_000) {
-          lastForegroundRefreshRef.current = now;
-          void refreshAccount();
-          void refreshCooperativeHub();
-          const currentDashboardId = useMultiplayerStore.getState().activeDashboard?.company.id;
-          if (currentDashboardId) {
-            void refreshActiveBusiness(currentDashboardId);
-          }
-        }
-      }
+      setIsForeground(nextState === 'active');
     });
     return () => sub.remove();
-  }, [authUiPhase, config.enabled, refreshAccount, refreshActiveBusiness, refreshCooperativeHub, session.status]);
+  }, []);
+
+  useEffect(() => {
+    const coordinator = getMultiplayerSyncCoordinator();
+    const shouldSync =
+      config.enabled &&
+      session.status === 'signed_in' &&
+      authUiPhase === 'authenticated_ready' &&
+      profile?.lifecycleStatus === 'active';
+    coordinator.configure({
+      enabled: shouldSync,
+      userId: shouldSync ? session.userId : null,
+      sessionGeneration: session.sessionGeneration,
+      activeCompanyId: tab === 'home' ? activeCompanyId : null,
+      activeTab: tab,
+      isForeground,
+    });
+  }, [
+    activeCompanyId,
+    authUiPhase,
+    config.enabled,
+    isForeground,
+    profile?.lifecycleStatus,
+    session.sessionGeneration,
+    session.status,
+    session.userId,
+    tab,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      getMultiplayerSyncCoordinator().stop();
+    };
+  }, []);
 
   useEffect(() => {
     if (config.enabled && session.status === 'uninitialized') {
@@ -371,9 +433,12 @@ export function MultiplayerFoundationView() {
 
         {localError ? <Text style={coopStyles.errorText}>{localError}</Text> : null}
         {error ? (
-          <Text style={coopStyles.errorText}>
-            {t(`multiplayer.errors.${error.code}`, { defaultValue: t('multiplayer.errors.unexpected') })}
-          </Text>
+          <View>
+            <Text style={coopStyles.errorText} testID="coop-error-text">
+              {t(`multiplayer.errors.${error.code}`, { defaultValue: t('multiplayer.errors.unexpected') })}
+            </Text>
+            {renderRpcErrorDiag()}
+          </View>
         ) : null}
         {renderDevDiagNote()}
 
@@ -414,6 +479,7 @@ export function MultiplayerFoundationView() {
             <View style={coopStyles.row}>
               <Text style={coopStyles.title}>{profile ? profile.displayName : t('multiplayer.title')}</Text>
               {renderEnvBadge()}
+              {renderSyncBadge()}
             </View>
             <Text style={coopStyles.metaText}>
               {profile ? `@${profile.handle}` : ''}
@@ -444,9 +510,12 @@ export function MultiplayerFoundationView() {
           </View>
         ) : null}
         {error ? (
-          <Text style={coopStyles.errorText}>
-            {t(`multiplayer.errors.${error.code}`, { defaultValue: t('multiplayer.errors.unexpected') })}
-          </Text>
+          <View>
+            <Text style={coopStyles.errorText} testID="coop-error-text">
+              {t(`multiplayer.errors.${error.code}`, { defaultValue: t('multiplayer.errors.unexpected') })}
+            </Text>
+            {renderRpcErrorDiag()}
+          </View>
         ) : null}
 
         <View style={coopStyles.row}>

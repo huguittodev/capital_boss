@@ -110,7 +110,8 @@ async function expectSqlError(db, role, claimsUid, sql, expectedCode, expectedSu
 async function main() {
   const silent = () => {};
   const migs = fs.readdirSync(MIG_DIR).filter((f) => f.endsWith('.sql')).sort();
-  assert(migs.length === 14, `Expected 14 migrations, found ${migs.length}`);
+  assert(migs.length >= 16, `Expected at least 16 migrations, found ${migs.length}`);
+  const expectedCount = migs.length;
 
   const dbs = [
     'cb_mp_local_test_pg_empty',
@@ -224,7 +225,7 @@ async function main() {
       errorLogger: silent,
       runCliFn: realCliRunner,
     });
-    assert(depRes.ok && depRes.mode === 'deployed' && depRes.migrationsApplied === 14 && depRes.allowlistedCount === 1,
+    assert(depRes.ok && depRes.mode === 'deployed' && depRes.migrationsApplied === expectedCount && depRes.allowlistedCount === 1,
       `Deploy result invalid: ${JSON.stringify(depRes)}`);
     assert(depRes.privileges.pub === false && depRes.privileges.anon === true && depRes.privileges.auth === true && depRes.privileges.svc === true,
       `Deploy privileges invalid: ${JSON.stringify(depRes.privileges)}`);
@@ -261,7 +262,7 @@ async function main() {
       errorLogger: silent,
       runCliFn: realCliRunner,
     });
-    assert(r1.ok && r1.migrationsApplied === 14, 'Pre-revoked DB deploy failed');
+    assert(r1.ok && r1.migrationsApplied === expectedCount, 'Pre-revoked DB deploy failed');
     await c1.end();
     console.log('TEST_07_ALREADY_REVOKED_DB_DEPLOY=PASS');
 
@@ -276,7 +277,7 @@ async function main() {
     `);
     await runDeployment({ dbUrl: dbUrlFor(dbs[2]), allowLocalTestTarget: true, allowedEmailsRaw: 'tester_ok@example.com', confirmDeploy: true, logger: silent, warnLogger: silent, errorLogger: silent, runCliFn: realCliRunner });
     const r2b = await runDeployment({ dbUrl: dbUrlFor(dbs[2]), allowLocalTestTarget: true, allowedEmailsRaw: 'tester_ok@example.com', confirmDeploy: true, logger: silent, warnLogger: silent, errorLogger: silent, runCliFn: realCliRunner });
-    assert(r2b.enforceAllowlist === true && r2b.allowlistedCount === 1 && r2b.migrationsApplied === 14, 'Repeat deploy not idempotent');
+    assert(r2b.enforceAllowlist === true && r2b.allowlistedCount === 1 && r2b.migrationsApplied === expectedCount, 'Repeat deploy not idempotent');
     await c2.end();
     console.log('TEST_08_PARTIAL_CONFIG_AND_IDEMPOTENT_RETRY=PASS');
 
@@ -360,9 +361,38 @@ async function main() {
       errorLogger: silent,
       runCliFn: realCliRunner,
     });
-    assert(retryRes.ok && retryRes.migrationsApplied === 14 && retryRes.enforceAllowlist === true, 'Retry after partial failure failed');
+    assert(retryRes.ok && retryRes.migrationsApplied === expectedCount && retryRes.enforceAllowlist === true, 'Retry after partial failure failed');
     await c4.end();
     console.log('TEST_12_SAFE_RETRY_AFTER_PARTIAL_FAILURE=PASS');
+
+    // TEST_12B: Missing system financial account fails closed BEFORE restoring public schema USAGE
+    const cSys = await createFresh(dbs[5]);
+    await runDeployment({
+      dbUrl: dbUrlFor(dbs[5]),
+      allowLocalTestTarget: true,
+      confirmDeploy: true,
+      logger: silent,
+      warnLogger: silent,
+      errorLogger: silent,
+      runCliFn: realCliRunner,
+    });
+    await cSys.query("DELETE FROM public.financial_accounts WHERE id = '00000000-0000-4000-a000-000000000001'");
+    let sysFailErr = null;
+    try {
+      await runDeployment({
+        dbUrl: dbUrlFor(dbs[5]),
+        allowLocalTestTarget: true,
+        confirmDeploy: true,
+        logger: silent,
+        warnLogger: silent,
+        errorLogger: silent,
+        runCliFn: () => ({ status: 0, stdout: 'noop', stderr: '' }),
+      });
+    } catch (e) { sysFailErr = e; }
+    assert(Boolean(sysFailErr && String(sysFailErr.message).includes('system financial accounts')), `Expected missing system account invariant error, got: ${sysFailErr && sysFailErr.message}`);
+    assert(Boolean(sysFailErr.containment && sysFailErr.containment.verified === true), 'Missing system account failure not contained');
+    await cSys.end();
+    console.log('TEST_12B_MISSING_SYSTEM_ACCOUNT_FAILS_CLOSED=PASS');
 
     // TEST_13: Unreachable DB containment check reports verified=false (never false positive)
     const badTarget = validateTargetUrl('postgresql://postgres:postgres@127.0.0.1:59999/cb_mp_local_test_unreach', { allowLocalTestTarget: true });

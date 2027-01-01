@@ -114,8 +114,9 @@ describe('Phase 2.2 multiplayer UI, localization & no-free-text guards', () => {
     expect(dashSrc).toMatch(/testID="coop-dashboard-refresh-btn"[\s\S]{0,120}disabled=\{isBusy\}/);
     // Unsafe mutation CTA must stay disabled while disconnected
     expect(hubSrc).toMatch(/testID="coop-create-company-btn"[\s\S]{0,120}disabled=\{isDisconnected\}/);
-    // Foreground resume refreshes active dashboard business overview
-    expect(hubSrc).toContain('refreshActiveBusiness(currentDashboardId)');
+    // Foreground resume drives centralized sync coordinator
+    expect(hubSrc).toContain('getMultiplayerSyncCoordinator()');
+    expect(hubSrc).toContain('isForeground');
   });
 
   it('enforces local loopback HTTP endpoint safety guard against remote hosts and 0.0.0.0', () => {

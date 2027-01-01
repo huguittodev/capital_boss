@@ -69,6 +69,7 @@ describe('Phase 2.2 multiplayer contracts, validation & error taxonomy', () => {
       code: 'forbidden',
       retryable: false,
       httpStatus: 403,
+      sqlState: '42501',
     });
     expect(mapRpcError({ message: 'staging_access_denied' })).toEqual({ code: 'staging_access_denied', retryable: false });
     expect(mapRpcError({ message: 'postgres fatal syntax secret' })).toEqual({ code: 'backend_unavailable', retryable: true });

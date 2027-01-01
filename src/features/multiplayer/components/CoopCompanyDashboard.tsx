@@ -8,7 +8,7 @@ import type {
   StructuredMessageCode,
 } from '@/services/multiplayer/contracts/types';
 import { formatOwnershipPercent } from '@/services/multiplayer/contracts/validation';
-import { useMultiplayerStore } from '@/stores/useMultiplayerStore';
+import { getMultiplayerSyncCoordinator, useMultiplayerStore } from '@/stores/useMultiplayerStore';
 import { formatMoney } from '@/utils/format';
 
 import { CoopActivationPanel } from './CoopActivationPanel';
@@ -110,7 +110,10 @@ export function CoopCompanyDashboard({
             testID="coop-dashboard-refresh-btn"
             accessibilityRole="button"
             disabled={isBusy}
-            onPress={() => void refreshActiveBusiness(company.id)}
+            onPress={() => {
+              void refreshActiveBusiness(company.id);
+              getMultiplayerSyncCoordinator().forceResync();
+            }}
             style={[coopStyles.secondaryButton, isBusy && coopStyles.disabled]}
           >
             <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.refresh')}</Text>

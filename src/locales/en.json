@@ -2739,6 +2739,16 @@
     "createProfile": "Create profile",
     "creatingProfile": "Creating profile...",
     "devDiagnostic": "Dev check: {{info}}",
+    "rpcDiagnostic": "Request check: {{info}}",
+    "sync": {
+      "live": "Live",
+      "syncing": "Syncing...",
+      "reconnecting": "Reconnecting...",
+      "fallback": "Auto-sync",
+      "offline": "Offline",
+      "connecting": "Connecting...",
+      "stale": "Showing last synced data"
+    },
     "envBadge": {
       "local": "LOCAL · Dev",
       "staging": "STAGING · Cloud"
@@ -2847,6 +2857,8 @@
       "member_not_found": "Partner not found in this company.",
       "already_processed": "This action was already completed.",
       "invalid_response": "Unexpected server response.",
+      "concurrent_conflict": "Another partner updated this at the same time. Please retry.",
+      "internal_error": "The server could not complete this action due to an internal error.",
       "timeout": "Request timed out. Please try again.",
       "unexpected": "Something went wrong. Please try again."
     },

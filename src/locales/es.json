@@ -2739,6 +2739,16 @@
     "createProfile": "Crear perfil",
     "creatingProfile": "Creando perfil...",
     "devDiagnostic": "Diagnóstico dev: {{info}}",
+    "rpcDiagnostic": "Diagnóstico de solicitud: {{info}}",
+    "sync": {
+      "live": "En vivo",
+      "syncing": "Sincronizando...",
+      "reconnecting": "Reconectando...",
+      "fallback": "Auto-sinc.",
+      "offline": "Sin conexión",
+      "connecting": "Conectando...",
+      "stale": "Mostrando los últimos datos sincronizados"
+    },
     "envBadge": {
       "local": "LOCAL · Dev",
       "staging": "STAGING · Nube"
@@ -2847,6 +2857,8 @@
       "member_not_found": "Socio no encontrado en esta empresa.",
       "already_processed": "Esta acción ya se completó anteriormente.",
       "invalid_response": "Respuesta inesperada del servidor.",
+      "concurrent_conflict": "Otro socio actualizó esto al mismo tiempo. Inténtalo de nuevo.",
+      "internal_error": "El servidor no pudo completar esta acción por un error interno.",
       "timeout": "Tiempo de espera agotado. Inténtalo de nuevo.",
       "unexpected": "Algo salió mal. Inténtalo de nuevo."
     },

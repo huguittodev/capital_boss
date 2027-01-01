@@ -36,6 +36,7 @@ import type {
   MultiplayerConnectionStatus,
   MultiplayerError,
   MultiplayerProfile,
+  MultiplayerSyncStatus,
   MultiplayerWalletSnapshot,
   MyInvitationsOverview,
   PlayStyle,
@@ -47,6 +48,11 @@ import type {
 } from '@/services/multiplayer/contracts/types';
 import { createOperationId } from '@/services/multiplayer/contracts/validation';
 import { getMultiplayerSupabaseClient } from '@/services/multiplayer/supabaseClient';
+import {
+  MultiplayerSyncCoordinator,
+  type RealtimeClientLike,
+  type SyncScope,
+} from '@/services/multiplayer/sync/multiplayerSyncCoordinator';
 
 const EMPTY_SOCIAL: SocialOverview = {
   friends: [],
@@ -92,6 +98,10 @@ async function withAuthTimeout<T>(promise: PromiseLike<T>, timeoutMs: number): P
   }
 }
 
+export interface RefreshOptions {
+  readonly silent?: boolean;
+}
+
 export interface MultiplayerStoreState {
   readonly session: MultiplayerSessionState;
   readonly authUiPhase: AuthUiPhase;
@@ -100,6 +110,8 @@ export interface MultiplayerStoreState {
   readonly profile: MultiplayerProfile | null;
   readonly walletSnapshot: MultiplayerWalletSnapshot | null;
   readonly connectionStatus: MultiplayerConnectionStatus;
+  readonly syncStatus: MultiplayerSyncStatus;
+  readonly isSyncing: boolean;
   readonly lastSyncedAtMs: number | null;
   readonly isBusy: boolean;
   readonly error: MultiplayerError | null;
@@ -128,13 +140,14 @@ export interface MultiplayerStoreState {
     lang: 'en' | 'es',
     avatarId?: string,
   ) => Promise<boolean>;
-  readonly refreshAccount: () => Promise<void>;
+  readonly refreshAccount: (opts?: RefreshOptions) => Promise<void>;
   readonly signOut: (provider?: MultiplayerAuthProvider) => Promise<void>;
   readonly setConnectionStatus: (status: MultiplayerConnectionStatus) => void;
+  readonly setSyncStatus: (status: MultiplayerSyncStatus) => void;
   readonly clearError: () => void;
 
   // Social actions
-  readonly refreshSocial: () => Promise<void>;
+  readonly refreshSocial: (opts?: RefreshOptions) => Promise<void>;
   readonly searchPlayers: (query: string) => Promise<void>;
   readonly sendFriendRequest: (targetUserId: string) => Promise<boolean>;
   readonly respondFriendRequest: (requestId: string, accept: boolean) => Promise<boolean>;
@@ -145,11 +158,11 @@ export interface MultiplayerStoreState {
   readonly reportContent: (targetKind: 'profile' | 'company', targetId: string, reasonCode: ReportReasonCode) => Promise<boolean>;
 
   // Company actions
-  readonly refreshCooperativeHub: () => Promise<void>;
+  readonly refreshCooperativeHub: (opts?: RefreshOptions) => Promise<void>;
   readonly createCompany: (input: Omit<CreateCompanyInput, 'operationId'>, operationId?: string) => Promise<string | null>;
   readonly refreshDiscoverCompanies: (sector?: CooperativeSectorId | 'any', lang?: 'en' | 'es' | 'any', playStyle?: PlayStyle | 'any') => Promise<void>;
   readonly joinPublicCompany: (companyId: string, operationId?: string) => Promise<boolean>;
-  readonly loadCompanyDashboard: (companyId: string) => Promise<void>;
+  readonly loadCompanyDashboard: (companyId: string, opts?: RefreshOptions) => Promise<void>;
   readonly assignCompanyDesks: (companyId: string, targetUserId: string, desks: readonly CooperativeDesk[]) => Promise<boolean>;
   readonly updateCompanyRecruiting: (companyId: string, visibility: 'private' | 'public', lang: 'en' | 'es', playStyle: PlayStyle) => Promise<boolean>;
   readonly leaveRecruitingCompany: (companyId: string) => Promise<boolean>;
@@ -172,9 +185,9 @@ export interface MultiplayerStoreState {
   readonly sendStructuredMessage: (companyId: string, code: StructuredMessageCode) => Promise<boolean>;
 
   // Phase 2.3 Cooperative Business Engine actions
-  readonly loadBusinessOverview: (companyId: string) => Promise<void>;
-  readonly loadCompanyContracts: (companyId: string) => Promise<void>;
-  readonly refreshActiveBusiness: (companyId: string) => Promise<void>;
+  readonly loadBusinessOverview: (companyId: string, opts?: RefreshOptions) => Promise<void>;
+  readonly loadCompanyContracts: (companyId: string, opts?: RefreshOptions) => Promise<void>;
+  readonly refreshActiveBusiness: (companyId: string, opts?: RefreshOptions) => Promise<void>;
   readonly acceptActivationConsent: (companyId: string) => Promise<boolean>;
   readonly activateCompany: (companyId: string, operationId?: string) => Promise<boolean>;
   readonly executeExecutiveAction: (companyId: string, actionCode: ExecutiveActionCode, operationId?: string) => Promise<boolean>;
@@ -193,6 +206,60 @@ let activeApiOverride: MultiplayerApi | null = null;
 let subscribedClientRef: object | null = null;
 let authStateUnsubscribe: (() => void) | null = null;
 let signInInFlight = false;
+const scopeSeq: Record<SyncScope, number> = {
+  account: 0,
+  social: 0,
+  hub: 0,
+  company: 0,
+  business: 0,
+  contracts: 0,
+};
+
+function nextScopeSeq(scope: SyncScope): number {
+  scopeSeq[scope] += 1;
+  return scopeSeq[scope];
+}
+
+function isScopeSeqCurrent(scope: SyncScope, seq: number): boolean {
+  return scopeSeq[scope] === seq;
+}
+
+function resetScopeSeqs(): void {
+  scopeSeq.account = 0;
+  scopeSeq.social = 0;
+  scopeSeq.hub = 0;
+  scopeSeq.company = 0;
+  scopeSeq.business = 0;
+  scopeSeq.contracts = 0;
+}
+
+let syncCoordinatorSingleton: MultiplayerSyncCoordinator | null = null;
+
+export function getMultiplayerSyncCoordinator(): MultiplayerSyncCoordinator {
+  if (!syncCoordinatorSingleton) {
+    syncCoordinatorSingleton = new MultiplayerSyncCoordinator({
+      getClient: () => getMultiplayerSupabaseClient(resolveMultiplayerConfig()) as unknown as RealtimeClientLike | null,
+      isOnline: () => useMultiplayerStore.getState().connectionStatus !== 'offline',
+      onStatusChange: (status) => {
+        useMultiplayerStore.getState().setSyncStatus(status);
+      },
+      onRefreshScopes: async (scopes, activeCompanyId) => {
+        const store = useMultiplayerStore.getState();
+        const jobs: Promise<void>[] = [];
+        for (const s of scopes) {
+          if (s === 'account') jobs.push(store.refreshAccount({ silent: true }));
+          else if (s === 'social') jobs.push(store.refreshSocial({ silent: true }));
+          else if (s === 'hub') jobs.push(store.refreshCooperativeHub({ silent: true }));
+          else if (s === 'company' && activeCompanyId) jobs.push(store.loadCompanyDashboard(activeCompanyId, { silent: true }));
+          else if (s === 'business' && activeCompanyId) jobs.push(store.loadBusinessOverview(activeCompanyId, { silent: true }));
+          else if (s === 'contracts' && activeCompanyId) jobs.push(store.loadCompanyContracts(activeCompanyId, { silent: true }));
+        }
+        await Promise.allSettled(jobs);
+      },
+    });
+  }
+  return syncCoordinatorSingleton;
+}
 
 export function setMultiplayerApiForTests(api: MultiplayerApi | null): void {
   activeApiOverride = api;
@@ -284,17 +351,22 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         // Preserve active profile/dashboard/companies on silent token refresh.
         if (nextSession?.user?.id && get().session.userId === nextSession.user.id) {
           set({ connectionStatus: 'online' });
+          void getMultiplayerSyncCoordinator().updateAccessToken(nextSession.access_token);
         }
         return;
       }
       if (event === 'SIGNED_OUT') {
         const cur = get().session.status;
         if (cur !== 'signed_out' && cur !== 'signing_out') {
+          getMultiplayerSyncCoordinator().stop();
+          resetScopeSeqs();
           set({
             session: reduceMultiplayerSession(get().session, { type: 'SIGNED_OUT' }),
             authUiPhase: 'signed_out',
             authNotice: null,
             ...clearedDomainData(),
+            syncStatus: 'idle',
+            isSyncing: false,
             isBusy: false,
             error: null,
           });
@@ -308,6 +380,8 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         }
         const cur = get();
         if (cur.session.userId !== nextSession.user.id) {
+          getMultiplayerSyncCoordinator().stop();
+          resetScopeSeqs();
           set({
             session: reduceMultiplayerSession(cur.session, {
               type: 'AUTHENTICATED',
@@ -315,6 +389,8 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
             }),
             ...clearedDomainData(),
             authNotice: null,
+            syncStatus: 'idle',
+            isSyncing: false,
             error: null,
           });
           void get().refreshAccount();
@@ -332,11 +408,17 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
     lastAuthDiag: null,
     ...clearedDomainData(),
     connectionStatus: 'online',
+    syncStatus: 'idle',
+    isSyncing: false,
     isBusy: false,
     error: null,
 
     setConnectionStatus(status) {
       set({ connectionStatus: status });
+    },
+
+    setSyncStatus(status) {
+      set({ syncStatus: status, isSyncing: status === 'syncing' });
     },
 
     clearError() {
@@ -672,21 +754,34 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       return true;
     },
 
-    async refreshAccount() {
+    async refreshAccount(opts) {
       const ctx = captureContext();
       if (!ctx) return;
+      const silent = Boolean(opts?.silent);
+      const seq = nextScopeSeq('account');
       const config = resolveMultiplayerConfig();
-      set({ authUiPhase: 'loading_profile', isBusy: true, error: null });
-      diag(config, 'PROFILE_FETCH_STARTED', undefined, {
-        operation: 'getOwnProfile',
-        method: 'GET',
-        path: '/rest/v1/profiles',
-      });
+      if (!silent) {
+        set({ authUiPhase: 'loading_profile', isBusy: true, error: null });
+        diag(config, 'PROFILE_FETCH_STARTED', undefined, {
+          operation: 'getOwnProfile',
+          method: 'GET',
+          path: '/rest/v1/profiles',
+        });
+      } else {
+        set({ isSyncing: true });
+      }
       const profileRes = await ctx.api.getOwnProfile(ctx.userId);
-      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId) || !isScopeSeqCurrent('account', seq)) return;
       if (!profileRes.ok) {
         const offline =
           profileRes.error.code === 'network_unavailable' || profileRes.error.code === 'timeout';
+        if (silent) {
+          set({
+            isSyncing: false,
+            connectionStatus: offline ? 'offline' : 'backend_unavailable',
+          });
+          return;
+        }
         diag(config, 'AUTH_STAGE_FAILED', profileRes.error.code, {
           operation: 'getOwnProfile',
           method: 'GET',
@@ -712,6 +807,7 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
           ...clearedDomainData(),
           authUiPhase: 'profile_setup_required',
           connectionStatus: 'online',
+          isSyncing: false,
           isBusy: false,
           error: null,
         });
@@ -726,6 +822,7 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
           authUiPhase: 'restricted',
           ...clearedDomainData(),
           profile: profileRes.data,
+          isSyncing: false,
           isBusy: false,
           error: { code: 'account_restricted', retryable: false },
         });
@@ -733,10 +830,17 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       }
 
       const walletRes = await ctx.api.getOwnWallet();
-      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId) || !isScopeSeqCurrent('account', seq)) return;
       if (!walletRes.ok) {
         const offline =
           walletRes.error.code === 'network_unavailable' || walletRes.error.code === 'timeout';
+        if (silent) {
+          set({
+            isSyncing: false,
+            connectionStatus: offline ? 'offline' : 'backend_unavailable',
+          });
+          return;
+        }
         diag(config, 'AUTH_STAGE_FAILED', walletRes.error.code, {
           operation: 'getOwnWallet',
           method: 'POST',
@@ -760,19 +864,23 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         authUiPhase: 'authenticated_ready',
         connectionStatus: 'online',
         lastSyncedAtMs: walletRes.data.syncedAtMs,
-        isBusy: false,
-        error: null,
+        isSyncing: false,
+        ...(silent ? {} : { isBusy: false, error: null }),
       });
     },
 
     async signOut(provider) {
       const authProvider = provider ?? createNativeGoogleAuthProvider();
       signInInFlight = false;
+      getMultiplayerSyncCoordinator().stop();
+      resetScopeSeqs();
       set({
         session: reduceMultiplayerSession(get().session, { type: 'SIGN_OUT_STARTED' }),
         authUiPhase: 'signing_out',
         authNotice: null,
         ...clearedDomainData(),
+        syncStatus: 'idle',
+        isSyncing: false,
         isBusy: true,
         error: null,
       });
@@ -787,21 +895,30 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         authUiPhase: 'signed_out',
         authNotice: null,
         ...clearedDomainData(),
+        syncStatus: 'idle',
+        isSyncing: false,
         isBusy: false,
         error: null,
       });
     },
 
-    async refreshSocial() {
+    async refreshSocial(opts) {
       const ctx = captureContext();
       if (!ctx) return;
+      const silent = Boolean(opts?.silent);
+      const seq = nextScopeSeq('social');
       const res = await ctx.api.getSocialOverview();
-      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId) || !isScopeSeqCurrent('social', seq)) return;
       if (!res.ok) {
+        if (silent) {
+          const offline = res.error.code === 'network_unavailable' || res.error.code === 'timeout';
+          set({ connectionStatus: offline ? 'offline' : 'backend_unavailable' });
+          return;
+        }
         applyConnError(res.error);
         return;
       }
-      set({ social: res.data, connectionStatus: 'online', error: null });
+      set({ social: res.data, connectionStatus: 'online', lastSyncedAtMs: Date.now(), ...(silent ? {} : { error: null }) });
     },
 
     async searchPlayers(query) {
@@ -914,18 +1031,29 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       return true;
     },
 
-    async refreshCooperativeHub() {
+    async refreshCooperativeHub(opts) {
       const ctx = captureContext();
       if (!ctx) return;
-      set({ isBusy: true, error: null });
+      const silent = Boolean(opts?.silent);
+      const seq = nextScopeSeq('hub');
+      if (!silent) {
+        set({ isBusy: true, error: null });
+      } else {
+        set({ isSyncing: true });
+      }
       const [compRes, invRes, mmRes] = await Promise.all([
         ctx.api.getMyCompanies(),
         ctx.api.getMyInvitations(),
         ctx.api.getMatchmakingStatus(),
       ]);
-      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId) || !isScopeSeqCurrent('hub', seq)) return;
       const firstErr = !compRes.ok ? compRes.error : !invRes.ok ? invRes.error : !mmRes.ok ? mmRes.error : null;
       if (firstErr) {
+        if (silent) {
+          const offline = firstErr.code === 'network_unavailable' || firstErr.code === 'timeout';
+          set({ isSyncing: false, connectionStatus: offline ? 'offline' : 'backend_unavailable' });
+          return;
+        }
         applyConnError(firstErr);
         return;
       }
@@ -934,8 +1062,9 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         myInvitations: invRes.ok ? invRes.data : get().myInvitations,
         matchmaking: mmRes.ok ? mmRes.data : get().matchmaking,
         connectionStatus: 'online',
-        isBusy: false,
-        error: null,
+        lastSyncedAtMs: Date.now(),
+        isSyncing: false,
+        ...(silent ? {} : { isBusy: false, error: null }),
       });
     },
 
@@ -985,24 +1114,32 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       return true;
     },
 
-    async loadCompanyDashboard(companyId) {
+    async loadCompanyDashboard(companyId, opts) {
       const ctx = captureContext();
       if (!ctx) return;
+      const silent = Boolean(opts?.silent);
+      const seq = nextScopeSeq('company');
       const switching = get().activeDashboard?.company.id !== companyId;
-      if (switching) {
+      if (switching && !silent) {
         set({ activeBusinessOverview: null, activeContracts: null });
       }
       const res = await ctx.api.getCompanyDashboard(companyId);
-      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId) || !isScopeSeqCurrent('company', seq)) return;
       if (!res.ok) {
+        if (silent) {
+          const offline = res.error.code === 'network_unavailable' || res.error.code === 'timeout';
+          set({ connectionStatus: offline ? 'offline' : 'backend_unavailable' });
+          return;
+        }
         set({ error: res.error });
         return;
       }
       set({
         activeDashboard: res.data,
-        ...(switching ? { activeBusinessOverview: null, activeContracts: null } : {}),
+        ...(switching && !silent ? { activeBusinessOverview: null, activeContracts: null } : {}),
         connectionStatus: 'online',
-        error: null,
+        lastSyncedAtMs: Date.now(),
+        ...(silent ? {} : { error: null }),
       });
     },
 
@@ -1188,35 +1325,49 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       return true;
     },
 
-    async loadBusinessOverview(companyId) {
+    async loadBusinessOverview(companyId, opts) {
       const ctx = captureContext();
       if (!ctx) return;
+      const silent = Boolean(opts?.silent);
+      const seq = nextScopeSeq('business');
       const res = await ctx.api.getCompanyBusinessOverview(companyId);
-      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId) || !isScopeSeqCurrent('business', seq)) return;
       if (!res.ok) {
+        if (silent) {
+          const offline = res.error.code === 'network_unavailable' || res.error.code === 'timeout';
+          set({ connectionStatus: offline ? 'offline' : 'backend_unavailable' });
+          return;
+        }
         set({ error: res.error });
         return;
       }
-      set({ activeBusinessOverview: res.data, connectionStatus: 'online', error: null });
+      set({ activeBusinessOverview: res.data, connectionStatus: 'online', lastSyncedAtMs: Date.now(), ...(silent ? {} : { error: null }) });
     },
 
-    async loadCompanyContracts(companyId) {
+    async loadCompanyContracts(companyId, opts) {
       const ctx = captureContext();
       if (!ctx) return;
+      const silent = Boolean(opts?.silent);
+      const seq = nextScopeSeq('contracts');
       const res = await ctx.api.getCompanyContracts(companyId);
-      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId) || !isScopeSeqCurrent('contracts', seq)) return;
       if (!res.ok) {
+        if (silent) {
+          const offline = res.error.code === 'network_unavailable' || res.error.code === 'timeout';
+          set({ connectionStatus: offline ? 'offline' : 'backend_unavailable' });
+          return;
+        }
         set({ error: res.error });
         return;
       }
-      set({ activeContracts: res.data, connectionStatus: 'online', error: null });
+      set({ activeContracts: res.data, connectionStatus: 'online', lastSyncedAtMs: Date.now(), ...(silent ? {} : { error: null }) });
     },
 
-    async refreshActiveBusiness(companyId) {
+    async refreshActiveBusiness(companyId, opts) {
       await Promise.all([
-        get().loadCompanyDashboard(companyId),
-        get().loadBusinessOverview(companyId),
-        get().loadCompanyContracts(companyId),
+        get().loadCompanyDashboard(companyId, opts),
+        get().loadBusinessOverview(companyId, opts),
+        get().loadCompanyContracts(companyId, opts),
       ]);
     },
 
@@ -1402,6 +1553,11 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
 
     resetForTests() {
       detachAuthListener();
+      if (syncCoordinatorSingleton) {
+        syncCoordinatorSingleton.stop();
+        syncCoordinatorSingleton = null;
+      }
+      resetScopeSeqs();
       signInInFlight = false;
       activeApiOverride = null;
       clearAuthDiagnostics();
@@ -1412,6 +1568,8 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         lastAuthDiag: null,
         ...clearedDomainData(),
         connectionStatus: 'online',
+        syncStatus: 'idle',
+        isSyncing: false,
         isBusy: false,
         error: null,
       });

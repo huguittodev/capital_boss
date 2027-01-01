@@ -449,6 +449,22 @@ async function runDeployment(config = {}) {
       throw new Error(`POST_PUSH_INVARIANT_FAILED: SECURITY DEFINER executable by PUBLIC/anon: ${secDefLeakRes.rows.map((r) => r.proname).join(', ')}`);
     }
 
+    const sysAccRes = await client.query(`
+      SELECT count(*)::int AS valid_count
+      FROM public.financial_accounts fa
+      WHERE fa.owner_user_id IS NULL
+        AND fa.company_id IS NULL
+        AND (
+          (fa.id = '00000000-0000-4000-a000-000000000001' AND fa.account_kind = 'system_funding')
+          OR (fa.id = '00000000-0000-4000-a000-000000000002' AND fa.account_kind = 'system_revenue')
+          OR (fa.id = '00000000-0000-4000-a000-000000000003' AND fa.account_kind = 'system_expense')
+        )
+    `);
+    const validSystemAccounts = sysAccRes.rows[0] ? sysAccRes.rows[0].valid_count : 0;
+    if (validSystemAccounts !== 3) {
+      throw new Error(`POST_PUSH_INVARIANT_FAILED: expected 3 system financial accounts, found ${validSystemAccounts}`);
+    }
+
     const stillLocked = await querySchemaPrivileges(client);
     if (stillLocked.pub || stillLocked.anon || stillLocked.auth) {
       throw new Error(`POST_PUSH_INVARIANT_FAILED: public schema unlocked prematurely (${JSON.stringify(stillLocked)})`);
@@ -459,7 +475,7 @@ async function runDeployment(config = {}) {
     }
 
     log(
-      `POST_PUSH_INVARIANTS=PASS (migrations=${appliedSet.size}, enforce_allowlist=true, allowlisted_count=${cfg.allowlisted_count}, tables_without_rls=0, secdef_public_leaks=0)`,
+      `POST_PUSH_INVARIANTS=PASS (migrations=${appliedSet.size}, enforce_allowlist=true, allowlisted_count=${cfg.allowlisted_count}, system_accounts=3, tables_without_rls=0, secdef_public_leaks=0)`,
     );
 
     // Stage 6: Atomic Restore of explicit anon/authenticated USAGE (NEVER PUBLIC!)

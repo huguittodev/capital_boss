@@ -14,6 +14,15 @@ export type MultiplayerModerationStatus = 'clear' | 'flagged' | 'restricted';
 
 export type MultiplayerConnectionStatus = 'online' | 'offline' | 'backend_unavailable';
 
+export type MultiplayerSyncStatus =
+  | 'idle'
+  | 'connecting'
+  | 'live'
+  | 'syncing'
+  | 'reconnecting'
+  | 'offline'
+  | 'fallback';
+
 export type CooperativeSectorId = 'tech_studio' | 'artisan_roastery' | 'clean_manufacturing';
 export type CooperativeDesk = 'ceo' | 'operations' | 'marketing' | 'finance';
 export type PlayStyle = 'casual' | 'balanced' | 'active';
@@ -173,6 +182,8 @@ export type MultiplayerErrorCode =
   | 'member_not_found'
   | 'already_processed'
   | 'staging_access_denied'
+  | 'concurrent_conflict'
+  | 'internal_error'
   | 'invalid_response'
   | 'timeout';
 
@@ -521,6 +532,10 @@ export interface MultiplayerError {
   readonly code: MultiplayerErrorCode;
   readonly retryable: boolean;
   readonly httpStatus?: number;
+  readonly operation?: string;
+  readonly sqlState?: string;
+  readonly durationMs?: number;
+  readonly correlationId?: string;
 }
 
 export type MultiplayerResult<T> =
