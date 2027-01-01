@@ -1,6 +1,8 @@
 import {
   GAME_STUDIO_CONFIG,
   GAME_STUDIO_G4_CONFIG,
+  GAME_STUDIO_THEMES,
+  getGameThemeSynergyPreview,
   type GameStudioStaffRole,
 } from '@/config/businesses';
 
@@ -41,6 +43,7 @@ import type {
   GameState,
   GameStudioLifetimeStats,
   GameStudioState,
+  GameThemeId,
   PublishedGame,
   TimestampMs,
   TransactionRecord,
@@ -75,6 +78,7 @@ export {
   getGamePostLaunchCosts,
   getGameScopeSpec,
   getGameStudioMetrics,
+  getGameThemeSynergyPreview,
   getLegacyGameScopeSpec,
   getMaxActiveGameTitles,
   getNextGameStudioBoundaryMs,
@@ -88,6 +92,7 @@ export {
 };
 
 const VALID_GENRES = new Set<string>(GAME_STUDIO_CONFIG.GENRES);
+const VALID_THEMES = new Set<string>(GAME_STUDIO_THEMES.map((t) => t.id));
 const VALID_FOCUSES = new Set<string>(GAME_STUDIO_CONFIG.FOCUSES);
 const VALID_ROLES = new Set<string>(['developer', 'artist']);
 const VALID_PLAYTEST_CHOICES = new Set<string>([
@@ -99,6 +104,10 @@ const MULBERRY32_INCREMENT = 0x6d2b79f5;
 
 function isValidGenre(value: unknown): value is GameGenreId {
   return typeof value === 'string' && VALID_GENRES.has(value);
+}
+
+function isValidTheme(value: unknown): value is GameThemeId {
+  return typeof value === 'string' && VALID_THEMES.has(value);
 }
 
 function isValidFocus(value: unknown): value is GameFocusId {
@@ -673,9 +682,12 @@ export function startGameProject(
   scope: GameScopeId,
   focus: GameFocusId,
   nowMs: TimestampMs,
-  options?: { readonly franchiseId?: string | null },
+  options?: { readonly franchiseId?: string | null; readonly themeId?: GameThemeId },
 ): EngineResult<{ readonly transaction: TransactionRecord }> {
   if (!Number.isFinite(nowMs) || !isValidGenre(genre) || !isValidFocus(focus)) {
+    return { ok: false, reason: 'invalid_input', state };
+  }
+  if (options?.themeId !== undefined && !isValidTheme(options.themeId)) {
     return { ok: false, reason: 'invalid_input', state };
   }
   const scopeSpec = GAME_STUDIO_G4_CONFIG.SCOPES.find((s) => s.id === scope);
@@ -740,10 +752,12 @@ export function startGameProject(
   const playtestWindowStartMs =
     nowMs + Math.round(durationMs * GAME_STUDIO_G4_CONFIG.PLAYTEST_WINDOW_START_RATIO);
 
+  const resolvedThemeId: GameThemeId = options?.themeId ?? matchedFranchise?.themeId ?? 'classic';
   const activeProject: ActiveGameDev = {
     id: `proj-${businessId}-${nextOrdinal}`,
     title: cleanTitle,
     genre: matchedFranchise ? matchedFranchise.genre : genre,
+    ...(resolvedThemeId !== 'classic' ? { themeId: resolvedThemeId } : {}),
     scope,
     focus,
     franchiseId: matchedFranchise?.id ?? null,
@@ -1064,6 +1078,7 @@ function releaseLegacyGameProject(
         id: franchiseId,
         name: active.title,
         genre: active.genre,
+        ...(active.themeId && active.themeId !== 'classic' ? { themeId: active.themeId } : {}),
         installments: 1,
         reputationLevel: 1,
         totalCopiesSold: copiesSold,
@@ -1078,6 +1093,7 @@ function releaseLegacyGameProject(
     id: gameId,
     title: active.title,
     genre: active.genre,
+    ...(active.themeId && active.themeId !== 'classic' ? { themeId: active.themeId } : {}),
     scope: active.scope,
     focus: active.focus,
     score,
@@ -1266,6 +1282,7 @@ export function releaseGameProject(
   const rawNoise = varianceCenter * GAME_STUDIO_G4_CONFIG.NOISE_SPREAD;
   const floorLiftNoise = Math.max(rawNoise, -0.55 + mastery.floorLift);
 
+  const themeSynergy = getGameThemeSynergyPreview(active.genre, active.themeId);
   const baseQuality =
     GAME_STUDIO_G4_CONFIG.BASE_QUALITY_SCORE +
     fit.qualityBonus +
@@ -1274,7 +1291,8 @@ export function releaseGameProject(
     mastery.qualityBonus +
     franchiseCraftBonus +
     playtestQuality +
-    ecoMods.gameScoreBonus -
+    ecoMods.gameScoreBonus +
+    themeSynergy.qualityBonus -
     franchiseExpectation -
     sequelRushedPenalty -
     audience.fatiguePenalty +
@@ -1436,6 +1454,7 @@ export function releaseGameProject(
         fit.fanMult *
         trendFanMult *
         teaserFanMult *
+        themeSynergy.fanMult *
         ecoMods.gameFanMult,
     ),
   );
@@ -1475,6 +1494,7 @@ export function releaseGameProject(
         id: franchiseId,
         name: active.title,
         genre: active.genre,
+        ...(active.themeId && active.themeId !== 'classic' ? { themeId: active.themeId } : {}),
         installments: 1,
         reputationLevel: 1,
         totalCopiesSold: copiesSold,
@@ -1489,6 +1509,7 @@ export function releaseGameProject(
     id: gameId,
     title: active.title,
     genre: active.genre,
+    ...(active.themeId && active.themeId !== 'classic' ? { themeId: active.themeId } : {}),
     scope: active.scope,
     focus: active.focus,
     score,

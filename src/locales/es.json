@@ -292,6 +292,38 @@
         "city_builder": "Constructor",
         "racing": "Carreras"
       },
+      "themeLabel": "Ambientación Histórica / Temática",
+      "themeSynergyBadge": "Sinergia de género",
+      "gameThemes": {
+        "classic": {
+          "name": "Clásica / Original",
+          "tag": "Ambientación libre o moderna"
+        },
+        "three_kingdoms": {
+          "name": "Tres Reinos · 三国",
+          "tag": "Estrategia, guerra y conquista"
+        },
+        "han_dynasty": {
+          "name": "Dinastía Han · 汉朝",
+          "tag": "Expansión imperial y comercio"
+        },
+        "tang_dynasty": {
+          "name": "Dinastía Tang · 唐朝",
+          "tag": "Cultura, Ruta de la Seda y aventura"
+        },
+        "song_dynasty": {
+          "name": "Dinastía Song · 宋朝",
+          "tag": "Comercio, tecnología y economía"
+        },
+        "ming_dynasty": {
+          "name": "Dinastía Ming · 明朝",
+          "tag": "Exploración marítima y expansión"
+        },
+        "qing_dynasty": {
+          "name": "Dinastía Qing · 清朝",
+          "tag": "Diplomacia y gestión imperial"
+        }
+      },
       "gameScopes": {
         "indie": "Indie",
         "aa": "Estudio AA",
@@ -910,10 +942,13 @@
       },
       "fashionPositioningHint": "Equilibra costes contenidos o márgenes exclusivos de alta costura.",
       "fashionDropsTitle": "Lanzamientos y Pasarela",
-      "fashionDropsDesc": "Lanza colecciones con venta directa y un impulso temporal de demanda.",
+      "fashionDropsDesc": "Lanza colecciones con ventas equilibradas y demanda temporal. Solo puede ejecutarse un lanzamiento por tiempo de espera.",
       "fashionRequiresLv": "Boutique Nv {{level}}",
-      "fashionDropMeta": "Caja {{payout}} • +{{hype}}% demanda",
+      "fashionDropMeta": "Caja {{payout}} (+{{profit}} neto) • +{{hype}}% demanda {{hypeDuration}} • espera {{cooldown}}",
       "fashionLaunchBtn": "Lanzar Colección • {{cost}}",
+      "fashionCooldownBtn": "Espera • {{cooldown}}",
+      "fashionDropActiveAndCooldown": "Demanda activa ({{hype}}) • Próxima colección en {{cooldown}}",
+      "fashionDropCooldownBanner": "Enfriamiento activo • Próximo lanzamiento en {{cooldown}}",
       "fashionDrops": {
         "capsule_drop": "Cápsula Urbana",
         "seasonal_runway": "Desfile de Temporada",
@@ -1140,7 +1175,19 @@
         "lastSaleProceeds": "Cobro Neto",
         "lastSaleNetProfit": "Beneficio Neto",
         "negotiationFailedNotice": "No se pudo procesar la oferta. Revisa tu saldo, las bahías libres o el importe.",
-        "historyMetaWithFee": "Coste {{cost}} • Comisión {{fee}} • Neto {{sale}}"
+        "historyMetaWithFee": "Coste {{cost}} • Comisión {{fee}} • Neto {{sale}}",
+        "levelBenefitsTitle": "Ventajas del Nivel {{level}}",
+        "benefitsRaritiesLabel": "Rarezas disponibles",
+        "benefitsItemsUnlockedLabel": "Catálogo desbloqueado",
+        "benefitsBaysLabel": "Bahías de taller",
+        "benefitsTopCategoryLabel": "Categoría máxima ({{category}})",
+        "benefitsPurchaseRangeLabel": "Rango de compra (desbloqueado)",
+        "benefitsResaleRangeLabel": "Reventa restaurada (neto -{{fee}}% comisión)",
+        "benefitsRestoreHint": "La restauración cuesta entre {{min}}%–{{max}}% del valor base por daño ponderado (por encima del 85% tiene recargo de acabado museo).",
+        "benefitsNextLevelTitle": "Siguiente: Nivel {{level}}",
+        "benefitsNextLevelWithCategory": "Desbloquea {{categories}} • {{bays}} bahías de taller • +{{bonus}}% ingresos de sala.",
+        "benefitsNextLevelStandard": "{{bays}} bahías de taller • +{{bonus}}% ingresos pasivos de sala.",
+        "benefitsMaxLevelReached": "Nivel máximo alcanzado: todas las categorías están desbloqueadas."
       },
       "openStand": "Abrir Nuevo Puesto • {{cost}}",
       "clerksTitle": "Personal de Atención",
@@ -1308,8 +1355,29 @@
           "description": "Recibe a coleccionistas de alto nivel en una cafetería boutique antes de cada puja.",
           "effectSource": "Casa de Subastas: +8% prima de venta y +10% comisión de sala",
           "effectTarget": "Cafetería: +14% ingresos de especialidad"
+        },
+        "ai_neobank_risk": {
+          "name": "Motor IA de Riesgo y Fraude",
+          "description": "Conecta los modelos de tu Laboratorio IA para automatizar riesgo crediticio y antifraude en tu Neobanco.",
+          "effectSource": "Laboratorio IA: +10% ingresos API",
+          "effectTarget": "Neobanco: -10% costes operativos y +8% ingresos"
+        },
+        "fashion_airline_dutyfree": {
+          "name": "Boutiques Duty-Free de Aeropuerto",
+          "description": "Abre boutiques exclusivas en los lounges y hubs internacionales de tu Aerolínea Global.",
+          "effectSource": "Casa de Moda: +10% ingresos de boutique",
+          "effectTarget": "Aerolínea Global: -8% costes operativos y +8% ingresos de ruta"
         }
-      }
+      },
+      "tabLabel": "Ecosistema",
+      "mergersTabLabel": "Fusiones",
+      "holdingsTabLabel": "Holdings",
+      "milestonesHint": "Hitos activos: Red de Sinergias ({{current}}/2) • Todo Conectado ({{current}}/5). Vender o fusionar una empresa vinculada desactiva el vínculo.",
+      "activationCostLabel": "Coste de activación",
+      "bonusesLabel": "Bonificaciones",
+      "severConfirmTitle": "¿Romper vínculo de ecosistema?",
+      "severConfirmBody": "Ambas empresas perderán al instante las bonificaciones de {{name}}. No se reembolsa el coste.",
+      "mergedNotice": "Nota: Los vínculos requieren empresas base activas (sin fusionar)."
     },
     "preview": {
       "readyBadge": "Disponible",

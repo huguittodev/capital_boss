@@ -1,6 +1,8 @@
 import {
   Award,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Crown,
   Flame,
@@ -38,6 +40,7 @@ import {
   computeLotConditionScore,
   computeLotMarketValue,
   getAuctionHouseMetrics,
+  getAuctionLevelBenefits,
   getBusinessEcosystemModifiers,
   getInspectedOfferVerdict,
   getLotAuctionListBreakdown,
@@ -90,6 +93,7 @@ export function AuctionHouseSectorView({
 
   const [tab, setTab] = useState<AuctionTab>('market');
   const [showGalleryInfo, setShowGalleryInfo] = useState(false);
+  const [showLevelBenefits, setShowLevelBenefits] = useState(true);
   const [negotiatingOfferId, setNegotiatingOfferId] = useState<string | null>(null);
   const [customBidInput, setCustomBidInput] = useState('');
   const [negotiationOutcome, setNegotiationOutcome] = useState<
@@ -119,6 +123,11 @@ export function AuctionHouseSectorView({
   const metrics = getAuctionHouseMetrics(auction, nowMs);
   const ecoMods = getBusinessEcosystemModifiers(business.id, business.sectorId, ecosystemLinks);
   const ecoSaleMult = ecoMods.auctionHouseSaleMult;
+  const levelBenefits = getAuctionLevelBenefits(
+    auction.showroomLevel,
+    auction.reputation,
+    ecoSaleMult,
+  );
   const baysFull = metrics.freeBays <= 0;
 
   const activeOffer: AuctionLotOffer | null = negotiatingOfferId
@@ -1074,6 +1083,148 @@ export function AuctionHouseSectorView({
           />
 
           <View style={styles.elevatedCard}>
+            <Pressable
+              onPress={() => setShowLevelBenefits((prev) => !prev)}
+              style={styles.rowBetween}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: showLevelBenefits }}
+            >
+              <View style={[styles.headerTitleRow, styles.flexTitle]}>
+                <Info size={18} color={accentColor} />
+                <Text style={[styles.cardTitle, styles.flexTitle]} numberOfLines={2}>
+                  {t('businesses.detail.auction.levelBenefitsTitle', {
+                    level: levelBenefits.level,
+                  })}
+                </Text>
+              </View>
+              {showLevelBenefits ? (
+                <ChevronUp size={18} color={colors.textSecondary} />
+              ) : (
+                <ChevronDown size={18} color={colors.textSecondary} />
+              )}
+            </Pressable>
+
+            {showLevelBenefits ? (
+              <View style={localStyles.benefitsBody}>
+                <View style={localStyles.benefitsSection}>
+                  <Text style={localStyles.benefitsLabel}>
+                    {t('businesses.detail.auction.benefitsRaritiesLabel')}
+                  </Text>
+                  <View style={styles.actionWrapRow}>
+                    {levelBenefits.availableRarities.map((rarity) => (
+                      <View key={rarity} style={localStyles.benefitsPill}>
+                        <Text style={localStyles.benefitsPillText}>
+                          {t(`businesses.detail.auctionRarities.${rarity}`)}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+
+                <View style={localStyles.benefitsRow}>
+                  <Text style={[styles.mutedText, localStyles.benefitsRowLabel]}>
+                    {t('businesses.detail.auction.benefitsItemsUnlockedLabel')}
+                  </Text>
+                  <Text style={[localStyles.benefitsVal, styles.noShrink]}>
+                    {levelBenefits.unlockedTemplateCount} / {levelBenefits.totalTemplateCount}
+                  </Text>
+                </View>
+
+                <View style={localStyles.benefitsRow}>
+                  <Text style={[styles.mutedText, localStyles.benefitsRowLabel]}>
+                    {t('businesses.detail.auction.benefitsBaysLabel')}
+                  </Text>
+                  <Text style={[localStyles.benefitsVal, styles.noShrink]}>{levelBenefits.bayCapacity}</Text>
+                </View>
+
+                <View style={localStyles.benefitsRow}>
+                  <Text style={[styles.mutedText, localStyles.benefitsRowLabel]}>
+                    {t('businesses.detail.auction.benefitsTopCategoryLabel', {
+                      category: t(findAuctionCategorySpec(levelBenefits.topCategoryId).nameKey),
+                    })}
+                  </Text>
+                  <Text style={[localStyles.benefitsVal, styles.noShrink]}>
+                    {formatMoney(levelBenefits.topCategoryBaseValueMin, i18n.language, {
+                      compact: true,
+                    })}{' '}
+                    –{' '}
+                    {formatMoney(levelBenefits.topCategoryBaseValueMax, i18n.language, {
+                      compact: true,
+                    })}
+                  </Text>
+                </View>
+
+                <View style={localStyles.benefitsRow}>
+                  <Text style={[styles.mutedText, localStyles.benefitsRowLabel]}>
+                    {t('businesses.detail.auction.benefitsPurchaseRangeLabel')}
+                  </Text>
+                  <Text style={[localStyles.benefitsVal, styles.noShrink]}>
+                    {formatMoney(levelBenefits.estimatedPurchaseMin, i18n.language, {
+                      compact: true,
+                    })}{' '}
+                    –{' '}
+                    {formatMoney(levelBenefits.estimatedPurchaseMax, i18n.language, {
+                      compact: true,
+                    })}
+                  </Text>
+                </View>
+
+                <View style={localStyles.benefitsRow}>
+                  <Text style={[styles.mutedText, localStyles.benefitsRowLabel]}>
+                    {t('businesses.detail.auction.benefitsResaleRangeLabel', {
+                      fee: levelBenefits.commissionRatePct,
+                    })}
+                  </Text>
+                  <Text style={[localStyles.benefitsVal, styles.emeraldText, styles.noShrink]}>
+                    {formatMoney(levelBenefits.estimatedResaleMin, i18n.language, {
+                      compact: true,
+                    })}{' '}
+                    –{' '}
+                    {formatMoney(levelBenefits.estimatedResaleMax, i18n.language, {
+                      compact: true,
+                    })}
+                  </Text>
+                </View>
+
+                <Text style={localStyles.benefitsHint}>
+                  {t('businesses.detail.auction.benefitsRestoreHint', {
+                    min: levelBenefits.restoreCostRateMinPct,
+                    max: levelBenefits.restoreCostRateMaxPct,
+                  })}
+                </Text>
+
+                {levelBenefits.nextLevel ? (
+                  <View style={localStyles.nextLevelBox}>
+                    <Text style={localStyles.nextLevelTitle}>
+                      {t('businesses.detail.auction.benefitsNextLevelTitle', {
+                        level: levelBenefits.nextLevel.level,
+                      })}
+                    </Text>
+                    <Text style={localStyles.nextLevelBody}>
+                      {levelBenefits.nextLevel.unlockedCategories.length > 0
+                        ? t('businesses.detail.auction.benefitsNextLevelWithCategory', {
+                            categories: levelBenefits.nextLevel.unlockedCategories
+                              .map((cId) => t(findAuctionCategorySpec(cId).nameKey))
+                              .join(', '),
+                            bays: levelBenefits.nextLevel.bayCapacity,
+                            bonus: levelBenefits.nextLevel.passiveRevenueBonusPct,
+                          })
+                        : t('businesses.detail.auction.benefitsNextLevelStandard', {
+                            bays: levelBenefits.nextLevel.bayCapacity,
+                            bonus: levelBenefits.nextLevel.passiveRevenueBonusPct,
+                          })}
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={styles.emeraldCaption}>
+                    {t('businesses.detail.auction.benefitsMaxLevelReached')}
+                  </Text>
+                )}
+              </View>
+            ) : null}
+          </View>
+
+          <View style={styles.elevatedCard}>
             <Text style={styles.cardTitle}>{t('businesses.detail.auction.categoriesTitle')}</Text>
             <View style={styles.actionWrapRow}>
               {AUCTION_HOUSE_CONFIG.CATEGORIES.map((cat) => {
@@ -1808,5 +1959,74 @@ const localStyles = StyleSheet.create({
     ...typography.body,
     fontFamily: fontFamilies.bold,
     fontVariant: ['tabular-nums'],
+  },
+  benefitsBody: {
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+  benefitsSection: {
+    gap: 6,
+    marginBottom: 4,
+  },
+  benefitsLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontFamily: fontFamilies.semibold,
+  },
+  benefitsPill: {
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+  },
+  benefitsPillText: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.semibold,
+  },
+  benefitsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    flexWrap: 'wrap',
+  },
+  benefitsRowLabel: {
+    flex: 1,
+    minWidth: 120,
+    flexShrink: 1,
+  },
+  benefitsVal: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.bold,
+    fontVariant: ['tabular-nums'],
+  },
+  benefitsHint: {
+    ...typography.caption,
+    color: colors.textMuted,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  nextLevelBox: {
+    marginTop: spacing.xs,
+    backgroundColor: colors.primarySubtle,
+    borderWidth: 1,
+    borderColor: colors.primaryBorder,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+    gap: 2,
+  },
+  nextLevelTitle: {
+    ...typography.caption,
+    color: colors.primaryAccent,
+    fontFamily: fontFamilies.bold,
+  },
+  nextLevelBody: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    lineHeight: 16,
   },
 });

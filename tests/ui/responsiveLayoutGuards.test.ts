@@ -79,4 +79,22 @@ describe('Phase 1.6.3.3.1 — Responsive Layout & Formatting Structural Guards',
     expect(fmtSrc).toContain('formatPercent(');
     expect(fmtSrc).not.toContain('pct.toFixed(');
   });
+
+  it('guards Phase 2.4 Mergers/Ecosystem hub, Auction benefits, Fashion House, and Game Studio themes against narrow-width clipping', () => {
+    const mergers = readRepoFile('src/features/businesses/MergersScreen.tsx');
+    expect(mergers).toMatch(/hubTabPill:\s*\{[\s\S]*?minHeight:\s*40/);
+    expect(mergers).toContain('statusBadgeRow');
+    expect(mergers).toMatch(/activePairBox:\s*\{[\s\S]*?flexWrap:\s*'wrap'/);
+    expect(mergers).toMatch(/selectChip:\s*\{[\s\S]*?maxWidth:\s*'100%'/);
+
+    const auction = readRepoFile('src/features/businesses/sectors/AuctionHouseSectorView.tsx');
+    expect(auction).toMatch(/benefitsRowLabel:\s*\{[\s\S]*?minWidth:\s*120/);
+
+    const fashion = readRepoFile('src/features/businesses/sectors/FashionHouseSectorView.tsx');
+    expect(fashion).toContain('minimumFontScale={0.74}');
+
+    const studio = readRepoFile('src/features/businesses/sectors/GameStudioSectorView.tsx');
+    expect(studio).toMatch(/optionCard:\s*\{[\s\S]*?flexBasis:\s*'47%'[\s\S]*?minWidth:\s*132/);
+    expect(studio).toContain('confirmScrollContent');
+  });
 });

@@ -197,8 +197,11 @@ function GamePublicationModalContent({
                 {data.game.title}
               </Text>
               <Text style={styles.gameMeta}>
-                {t(`businesses.detail.gameGenres.${data.game.genre}`)} •{' '}
-                {t(`businesses.detail.gameScopes.${data.game.scope}`)} •{' '}
+                {t(`businesses.detail.gameGenres.${data.game.genre}`)}
+                {data.game.themeId && data.game.themeId !== 'classic'
+                  ? ` • ${t(`businesses.detail.gameThemes.${data.game.themeId}.name`)}`
+                  : ''}{' '}
+                • {t(`businesses.detail.gameScopes.${data.game.scope}`)} •{' '}
                 {t(`businesses.detail.gameFocuses.${data.game.focus}`)}
               </Text>
             </View>

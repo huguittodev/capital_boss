@@ -665,6 +665,7 @@ export function activateBusinessIncomeAdBoost(
       },
       adBoosts: {
         tapBoostEndsAtMs: prevBoost?.tapBoostEndsAtMs ?? 0,
+        tapBoostCooldownEndsAtMs: prevBoost?.tapBoostCooldownEndsAtMs ?? 0,
         tapBoostMultiplier: prevBoost?.tapBoostMultiplier ?? AD_BOOST_CONFIG.TAP_BOOST_MULTIPLIER,
         incomeBoostEndsAtMs: incomeBaseMs + AD_BOOST_CONFIG.INCOME_BOOST_DURATION_MS,
         incomeBoostBonusRatio: AD_BOOST_CONFIG.INCOME_BOOST_BONUS_RATIO,

@@ -1,12 +1,12 @@
-import { Lock, Shirt, Sparkles } from '@/components/icons';
+import { Clock, Lock, Shirt, Sparkles } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FASHION_HOUSE_CONFIG } from '@/config/block3dSectors';
-import { getFashionHouseMetrics, gteMoney } from '@/engine';
+import { getFashionHouseMetrics, gteMoney, subMoney } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
 import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
-import { formatMoney } from '@/utils/format';
+import { formatDuration, formatMoney } from '@/utils/format';
 
 import { PrimaryExpansionCard } from '../components/PrimaryExpansionCard';
 import { businessDetailStyles as styles } from '../components/businessDetailStyles';
@@ -43,6 +43,8 @@ export function FashionHouseSectorView({
   const hypeRemainingMs = metrics.isHypeActive
     ? Math.max(0, fashion.activeDropEndsAtMs - nowMs)
     : 0;
+  const cooldownRemainingMs = metrics.dropCooldownRemainingMs;
+  const isDropLocked = metrics.isDropCooldownActive;
 
   if (activeTab === 'overview') {
     return (
@@ -151,10 +153,27 @@ export function FashionHouseSectorView({
           {t('businesses.detail.fashionDropsDesc')}
         </Text>
 
+        {isDropLocked ? (
+          <View style={localStyles.cooldownBanner}>
+            <Clock size={14} color={colors.warning} />
+            <Text style={[localStyles.cooldownBannerText, styles.flexTitle]} numberOfLines={2}>
+              {metrics.isHypeActive
+                ? t('businesses.detail.fashionDropActiveAndCooldown', {
+                    hype: formatCountdown(hypeRemainingMs),
+                    cooldown: formatCountdown(cooldownRemainingMs),
+                  })
+                : t('businesses.detail.fashionDropCooldownBanner', {
+                    cooldown: formatCountdown(cooldownRemainingMs),
+                  })}
+            </Text>
+          </View>
+        ) : null}
+
         {FASHION_HOUSE_CONFIG.DROPS.map((drop) => {
           const unlocked = fashion.boutiquesLevel >= drop.minLevel;
-          const canLaunch = unlocked && gteMoney(balance, drop.launchCost);
+          const canLaunch = unlocked && !isDropLocked && gteMoney(balance, drop.launchCost);
           const hypePct = Math.round(drop.hypeBonusRatio * 100);
+          const netProfit = subMoney(drop.instantPayout, drop.launchCost);
 
           return (
             <View key={drop.id} style={styles.stackedListItem}>
@@ -179,7 +198,10 @@ export function FashionHouseSectorView({
               <Text style={styles.emeraldCaption}>
                 {t('businesses.detail.fashionDropMeta', {
                   payout: formatMoney(drop.instantPayout, i18n.language),
+                  profit: formatMoney(netProfit, i18n.language),
                   hype: hypePct,
+                  hypeDuration: formatDuration(drop.durationSeconds * 1000, i18n.language),
+                  cooldown: formatDuration(drop.cooldownSeconds * 1000, i18n.language),
                 })}
               </Text>
 
@@ -192,10 +214,19 @@ export function FashionHouseSectorView({
                     canLaunch ? { backgroundColor: accentColor } : styles.disabledBtn,
                   ]}
                 >
-                  <Text style={styles.primaryBtnText}>
-                    {t('businesses.detail.fashionLaunchBtn', {
-                      cost: formatMoney(drop.launchCost, i18n.language),
-                    })}
+                  <Text
+                    style={styles.primaryBtnText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.74}
+                  >
+                    {isDropLocked
+                      ? t('businesses.detail.fashionCooldownBtn', {
+                          cooldown: formatCountdown(cooldownRemainingMs),
+                        })
+                      : t('businesses.detail.fashionLaunchBtn', {
+                          cost: formatMoney(drop.launchCost, i18n.language),
+                        })}
                   </Text>
                 </Pressable>
               ) : null}
@@ -227,6 +258,23 @@ const localStyles = StyleSheet.create({
     ...typography.caption,
     color: colors.emeraldDark,
     fontFamily: fontFamilies.bold,
+    fontVariant: ['tabular-nums'],
+  },
+  cooldownBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.warning,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  cooldownBannerText: {
+    ...typography.caption,
+    color: colors.warning,
+    fontFamily: fontFamilies.semibold,
     fontVariant: ['tabular-nums'],
   },
   equalRow: {

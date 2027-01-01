@@ -314,13 +314,32 @@ function measureAchievementSpec(
         ? 1
         : 0;
       break;
-    case 'holding_architect':
-      raw = Math.min(1, state.holdings.length);
+    case 'holding_architect': {
+      const hasNonDestructive = state.holdings.length > 0;
+      const hasMergedHoldingBusiness = state.businesses.some(
+        (b) =>
+          Boolean(b.mergerId) ||
+          b.sectorId === 'entertainment_holding' ||
+          b.sectorId === 'tech_holding' ||
+          b.sectorId === 'mobility_holding',
+      );
+      const hasMergedHoldingHistory = (state.ownedSectorHistory ?? []).some(
+        (s) =>
+          s === 'entertainment_holding' ||
+          s === 'tech_holding' ||
+          s === 'mobility_holding',
+      );
+      raw = hasNonDestructive || hasMergedHoldingBusiness || hasMergedHoldingHistory ? 1 : 0;
       break;
+    }
     case 'ecosystem_builder':
-    case 'everything_connected':
-      raw = state.ecosystemLinks.length;
+    case 'everything_connected': {
+      const validBusinessIds = new Set(state.businesses.map((b) => b.id));
+      raw = state.ecosystemLinks.filter(
+        (l) => validBusinessIds.has(l.sourceBusinessId) && validBusinessIds.has(l.targetBusinessId),
+      ).length;
       break;
+    }
 
     // Markets & Investing
     case 'first_investor':

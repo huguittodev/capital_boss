@@ -96,6 +96,14 @@ export interface CoffeeChainState {
 }
 
 export type GameGenreId = 'rpg' | 'survival' | 'shooter' | 'city_builder' | 'racing';
+export type GameThemeId =
+  | 'classic'
+  | 'three_kingdoms'
+  | 'han_dynasty'
+  | 'tang_dynasty'
+  | 'song_dynasty'
+  | 'ming_dynasty'
+  | 'qing_dynasty';
 export type GameScopeId = 'indie' | 'aa' | 'aaa' | 'mega';
 export type GameFocusId = 'gameplay' | 'graphics' | 'story';
 export type GameLifecyclePhase = 'peak' | 'maturity' | 'catalog' | 'legacy_archived';
@@ -158,6 +166,7 @@ export interface ActiveGameDev {
   readonly id?: string;
   readonly title: string;
   readonly genre: GameGenreId;
+  readonly themeId?: GameThemeId;
   readonly scope: GameScopeId;
   readonly focus: GameFocusId;
   readonly franchiseId?: string | null;
@@ -177,6 +186,7 @@ export interface PublishedGame {
   readonly id: string;
   readonly title: string;
   readonly genre: GameGenreId;
+  readonly themeId?: GameThemeId;
   readonly scope: GameScopeId;
   readonly focus: GameFocusId;
   readonly score: number;
@@ -217,6 +227,7 @@ export interface GameHistorySummaryRecord {
   readonly id: string;
   readonly title: string;
   readonly genre: GameGenreId;
+  readonly themeId?: GameThemeId;
   readonly scope: GameScopeId;
   readonly releasedAtMs: TimestampMs;
   readonly score: number;
@@ -233,6 +244,7 @@ export interface FranchiseRecord {
   readonly id: string;
   readonly name: string;
   readonly genre: GameGenreId;
+  readonly themeId?: GameThemeId;
   readonly installments: number;
   readonly reputationLevel: number; // 1..5
   readonly totalCopiesSold: number;
@@ -635,6 +647,7 @@ export interface FashionHouseState {
   readonly collectionsLaunched: number;
   readonly activeDropId: FashionDropId | null;
   readonly activeDropEndsAtMs: TimestampMs;
+  readonly dropCooldownEndsAtMs?: TimestampMs;
 }
 
 export type AiComputeModeId = 'api_focus' | 'balanced' | 'research_focus';

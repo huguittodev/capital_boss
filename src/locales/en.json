@@ -292,6 +292,38 @@
         "city_builder": "City Builder",
         "racing": "Racing"
       },
+      "themeLabel": "Historical Setting / Theme",
+      "themeSynergyBadge": "Genre Synergy",
+      "gameThemes": {
+        "classic": {
+          "name": "Classic / Original",
+          "tag": "Modern or open setting"
+        },
+        "three_kingdoms": {
+          "name": "Three Kingdoms · 三国",
+          "tag": "Strategy, warfare & conquest"
+        },
+        "han_dynasty": {
+          "name": "Han Dynasty · 汉朝",
+          "tag": "Imperial expansion & trade"
+        },
+        "tang_dynasty": {
+          "name": "Tang Dynasty · 唐朝",
+          "tag": "Culture, Silk Road & adventure"
+        },
+        "song_dynasty": {
+          "name": "Song Dynasty · 宋朝",
+          "tag": "Commerce, invention & economy"
+        },
+        "ming_dynasty": {
+          "name": "Ming Dynasty · 明朝",
+          "tag": "Maritime voyages & expansion"
+        },
+        "qing_dynasty": {
+          "name": "Qing Dynasty · 清朝",
+          "tag": "Diplomacy & imperial governance"
+        }
+      },
       "gameScopes": {
         "indie": "Indie",
         "aa": "AA Studio",
@@ -910,10 +942,13 @@
       },
       "fashionPositioningHint": "Balance lower boutique costs against premium haute couture pricing.",
       "fashionDropsTitle": "Runway Collections",
-      "fashionDropsDesc": "Launch flagship drops for instant sales plus a temporary boutique hype surge.",
+      "fashionDropsDesc": "Launch flagship drops for balanced runway sales and a temporary hype surge. Only one collection can run per cooldown.",
       "fashionRequiresLv": "Boutique Lv {{level}}",
-      "fashionDropMeta": "Instant {{payout}} • +{{hype}}% hype",
+      "fashionDropMeta": "Payout {{payout}} (+{{profit}} net) • +{{hype}}% hype {{hypeDuration}} • {{cooldown}} cooldown",
       "fashionLaunchBtn": "Launch Drop • {{cost}}",
+      "fashionCooldownBtn": "Cooldown • {{cooldown}}",
+      "fashionDropActiveAndCooldown": "Runway hype active ({{hype}}) • Next collection in {{cooldown}}",
+      "fashionDropCooldownBanner": "Collection cooldown • Next drop ready in {{cooldown}}",
       "fashionDrops": {
         "capsule_drop": "Urban Capsule Drop",
         "seasonal_runway": "Seasonal Runway Show",
@@ -1140,7 +1175,19 @@
         "lastSaleProceeds": "Net Proceeds",
         "lastSaleNetProfit": "Realized Net Profit",
         "negotiationFailedNotice": "Offer could not be processed. Check your cash balance, workshop bays, or bid amount.",
-        "historyMetaWithFee": "Cost {{cost}} • Fee {{fee}} • Net {{sale}}"
+        "historyMetaWithFee": "Cost {{cost}} • Fee {{fee}} • Net {{sale}}",
+        "levelBenefitsTitle": "Level {{level}} Benefits",
+        "benefitsRaritiesLabel": "Available item rarities",
+        "benefitsItemsUnlockedLabel": "Unlocked item pool",
+        "benefitsBaysLabel": "Workshop bays",
+        "benefitsTopCategoryLabel": "Top category ({{category}})",
+        "benefitsPurchaseRangeLabel": "Purchase range (all unlocked)",
+        "benefitsResaleRangeLabel": "Restored resale (net after {{fee}}% fee)",
+        "benefitsRestoreHint": "Restoration cost averages {{min}}%–{{max}}% of base value per damaged weight (above 85% incurs a museum polish premium).",
+        "benefitsNextLevelTitle": "Next: Level {{level}} Unlocks",
+        "benefitsNextLevelWithCategory": "Unlocks {{categories}} • {{bays}} workshop bays • +{{bonus}}% showroom revenue.",
+        "benefitsNextLevelStandard": "{{bays}} workshop bays • +{{bonus}}% passive showroom revenue.",
+        "benefitsMaxLevelReached": "Maximum showroom level reached — all categories unlocked."
       },
       "openStand": "Open New Stand • {{cost}}",
       "clerksTitle": "Counter Staff",
@@ -1308,8 +1355,29 @@
           "description": "Hosts high-net-worth collectors in a specialty coffee lounge before live bidding.",
           "effectSource": "Auction House: +8% lot sale bonus & +10% showroom commission",
           "effectTarget": "Coffee Roastery: +14% specialty revenue"
+        },
+        "ai_neobank_risk": {
+          "name": "AI Risk & Fraud Engine",
+          "description": "Connects your AI Lab models to automate credit underwriting and fraud prevention for your Neobank.",
+          "effectSource": "AI Research Lab: +10% API revenue",
+          "effectTarget": "Neobank: -10% operating costs & +8% revenue"
+        },
+        "fashion_airline_dutyfree": {
+          "name": "Airport Duty-Free Flagships",
+          "description": "Opens luxury runway boutiques inside your Global Airline lounges and international hubs.",
+          "effectSource": "Fashion House: +10% boutique revenue",
+          "effectTarget": "Global Airline: -8% operating costs & +8% route revenue"
         }
-      }
+      },
+      "tabLabel": "Ecosystem",
+      "mergersTabLabel": "Mergers",
+      "holdingsTabLabel": "Holdings",
+      "milestonesHint": "Active milestones: Synergy Network ({{current}}/2) • Everything Is Connected ({{current}}/5). Selling or merging a linked company disconnects it.",
+      "activationCostLabel": "Activation cost",
+      "bonusesLabel": "Bonuses",
+      "severConfirmTitle": "Sever Ecosystem Link?",
+      "severConfirmBody": "Both companies will lose the bonuses from {{name}} immediately. No refund is issued.",
+      "mergedNotice": "Note: Ecosystem links require active base companies (unmerged)."
     },
     "preview": {
       "readyBadge": "Ready",

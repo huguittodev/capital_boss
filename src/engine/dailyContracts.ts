@@ -217,11 +217,13 @@ function hasAvailableSectorProject(state: GameState, effectiveNowMs: TimestampMs
           !b.aiLabState?.activeTraining &&
           (b.aiLabState?.unlockedModels.length ?? 0) < 4
         );
-      case 'fashion_house':
-        return !(
-          b.fashionState?.activeDropId &&
-          b.fashionState.activeDropEndsAtMs > effectiveNowMs
+      case 'fashion_house': {
+        const cooldownEndsAt = Math.max(
+          b.fashionState?.activeDropId ? b.fashionState.activeDropEndsAtMs : 0,
+          b.fashionState?.dropCooldownEndsAtMs ?? 0,
         );
+        return cooldownEndsAt <= effectiveNowMs;
+      }
       case 'saas_startup':
         return (b.saasState?.unlockedModules.length ?? 0) < 6;
       case 'ev_automaker':
