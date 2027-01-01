@@ -224,6 +224,9 @@ async function main() {
     await initAuthShim(db);
     for (const f of allMigs) await db.query(fs.readFileSync(path.join(MIGRATIONS_DIR, f), 'utf8'));
     await db.query(fs.readFileSync(SEED_SQL, 'utf8'));
+    // Pin v2 active for legacy Phase 2.3 regression verification on the 18-migration schema
+    await db.query(`UPDATE public.game_config_versions SET is_active = FALSE WHERE is_active = TRUE;`);
+    await db.query(`UPDATE public.game_config_versions SET is_active = TRUE WHERE version_id = 2;`);
 
     const pidSet = new Set();
     for (let i = 0; i < 10; i++) {

@@ -1,16 +1,19 @@
 import * as Haptics from 'expo-haptics';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Award, Briefcase, CheckCircle2, Clock } from '@/components/icons';
+import { ArrowRight, Award, Briefcase, CheckCircle2, Clock, Lock } from '@/components/icons';
 import { ProgressBar } from '@/components/ui';
 import { toDecimal } from '@/engine/money';
 import { getContractProgressRatio } from '@/features/multiplayer/businessAdvisor';
+import { formatCountdownCompact } from '@/features/multiplayer/liveEarningsProjection';
 import type {
   CompanyBusinessOverview,
   CompanyContractItem,
   CompanyContractsOverview,
   CompanyDashboard,
+  CooperativeDesk,
 } from '@/services/multiplayer/contracts/types';
 import { useMultiplayerStore } from '@/stores/useMultiplayerStore';
 import {
@@ -26,46 +29,81 @@ import { formatMoney } from '@/utils/format';
 
 import { coopStyles } from './coopStyles';
 
-function isContractReady(
-  contract: CompanyContractItem,
-  overview: CompanyBusinessOverview,
-): boolean {
-  if (contract.status !== 'accepted') return false;
-  if (contract.progressUnits < contract.targetUnits) return false;
-  if (toDecimal(contract.progressRevenue).lt(toDecimal(contract.targetRevenue))) return false;
-  if (overview.qualityScore < contract.minQuality) return false;
-  if (overview.capacityUnits < contract.minCapacity) return false;
-  if (overview.efficiencyScore < contract.minEfficiency) return false;
-  return true;
+function resolveContractTitleKey(ct: CompanyContractItem): string {
+  const code = ct.templateCode;
+  if (code === 'cafe_starter_office_3') return 'multiplayer.contracts.offers.cafe_starter_office_3';
+  if (code.startsWith('cafe_steady_')) return 'multiplayer.contracts.offers.cafe_steady_office';
+  if (code.startsWith('cafe_rush_')) return 'multiplayer.contracts.offers.cafe_rush_catering';
+  if (code.startsWith('cafe_artisan_')) return 'multiplayer.contracts.offers.cafe_artisan_blend';
+  if (code === 'tech_starter_gym_booking') return 'multiplayer.contracts.offers.tech_starter_gym_booking';
+  if (code.startsWith('tech_quick_')) return 'multiplayer.contracts.offers.tech_quick_restaurant';
+  if (code.startsWith('tech_premium_')) return 'multiplayer.contracts.offers.tech_premium_store';
+  if (code.startsWith('tech_enterprise_')) return 'multiplayer.contracts.offers.tech_enterprise_saas';
+  return `multiplayer.contracts.archetypes.${ct.archetype}`;
 }
 
 export function CoopContractsPanel({
   dashboard,
   overview,
   contracts,
+  liveProgressUnits,
+  liveProgressRevenue,
+  contractExpiresInMs,
   isOffline,
+  onJumpToDesk,
 }: {
   dashboard: CompanyDashboard;
   overview: CompanyBusinessOverview;
   contracts: CompanyContractsOverview | null;
+  liveProgressUnits?: number;
+  liveProgressRevenue?: string;
+  contractExpiresInMs?: number | null;
   isOffline: boolean;
+  onJumpToDesk?: (desk: CooperativeDesk) => void;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language.startsWith('es') ? 'es' : 'en';
+  const [pendingContractId, setPendingContractId] = useState<string | null>(null);
 
   const isBusy = useMultiplayerStore((s) => s.isBusy);
   const acceptContract = useMultiplayerStore((s) => s.acceptContract);
   const claimContractReward = useMultiplayerStore((s) => s.claimContractReward);
   const cancelContract = useMultiplayerStore((s) => s.cancelContract);
 
+  const isTech = dashboard.company.sectorId === 'tech_studio';
+  const isCafe = dashboard.company.sectorId === 'artisan_roastery';
+  const staffWord = isTech
+    ? 'developers'
+    : isCafe
+      ? 'baristas'
+      : 'staff';
+
   const active = contracts?.active ?? null;
   const available = contracts?.available ?? [];
   const completed = contracts?.completed ?? [];
+  const dailyDone = contracts?.dailyCompletedCount ?? 0;
+  const dailyCap = contracts?.dailyCap ?? 5;
+  const permCap = overview.permanentCapacityUnits ?? overview.capacityUnits;
+  const currentStaff = overview.staffCount ?? 1 + overview.levels.opsCap;
+  const capAction = overview.actionStates?.find((a) => a.code === 'ops_expand_capacity');
+  const qualAction = overview.actionStates?.find((a) => a.code === 'ops_improve_quality');
+  const effAction = overview.actionStates?.find((a) => a.code === 'ops_boost_efficiency');
+
+  const displayActive: CompanyContractItem | null = active
+    ? {
+        ...active,
+        progressUnits: liveProgressUnits ?? active.progressUnits,
+        progressRevenue: liveProgressRevenue ?? active.progressRevenue,
+      }
+    : null;
+
+  // Claim CTA is strictly unlocked by server `isClaimable === true` (never client estimates!)
+  const serverClaimReady = Boolean(active?.isClaimable);
 
   const confirmCancel = (contractId: string) => {
     Alert.alert(
       t('multiplayer.contracts.cancelTitle'),
-      t('multiplayer.contracts.cancelBody'),
+      `${t('multiplayer.contracts.cancelBody')}\n\n${t('multiplayer.contracts.cancelWarning')}`,
       [
         { text: t('multiplayer.actions.cancel'), style: 'cancel' },
         {
@@ -77,15 +115,95 @@ export function CoopContractsPanel({
     );
   };
 
+  const formatBlockedReason = (reason: string, ct: CompanyContractItem): string => {
+    const req = ct.requirements;
+    const reqStaff = req?.requiredStaff ?? currentStaff;
+    const curStaff = req?.currentStaff ?? currentStaff;
+    const missingStaff = Math.max(1, reqStaff - curStaff);
+    switch (reason) {
+      case 'active_contract_exists':
+        return t('multiplayer.contracts.busyExplain');
+      case 'contract_cooldown_active':
+        return t('multiplayer.contracts.lockedReasons.cooldown');
+      case 'daily_cap_reached':
+        return t('multiplayer.contracts.lockedReasons.dailyCap', { done: dailyDone, cap: dailyCap });
+      case 'level_too_low':
+        return t('multiplayer.contracts.lockedReasons.level', {
+          current: req?.currentCompanyLevel ?? overview.companyLevel,
+          required: req?.minCompanyLevel ?? 1,
+        });
+      case 'missing_capacity':
+        return t(`multiplayer.contracts.lockedReasons.missingStaff.${staffWord}`, {
+          count: missingStaff,
+          current: curStaff,
+          required: reqStaff,
+        });
+      case 'missing_quality':
+        return t('multiplayer.contracts.lockedReasons.quality', {
+          current: Math.floor(req?.currentQuality ?? overview.qualityScore),
+          required: Math.ceil(req?.requiredQuality ?? ct.minQuality),
+        });
+      case 'missing_efficiency':
+        return t('multiplayer.contracts.lockedReasons.efficiency', {
+          current: Math.floor(req?.currentEfficiency ?? overview.efficiencyScore),
+          required: Math.ceil(req?.requiredEfficiency ?? ct.minEfficiency),
+        });
+      default:
+        return reason;
+    }
+  };
+
+  const getUnlockShortcut = (
+    reasons: readonly string[],
+  ): { label: string; desk: CooperativeDesk } | null => {
+    if (!onJumpToDesk) return null;
+    if (reasons.includes('missing_capacity')) {
+      return {
+        label: t(`multiplayer.contracts.unlockCta.hire.${staffWord}`, {
+          cost: formatMoney(capAction?.cost ?? '260.00', locale, { compact: true }),
+        }),
+        desk: 'operations',
+      };
+    }
+    if (reasons.includes('missing_quality')) {
+      return {
+        label: t('multiplayer.contracts.unlockCta.quality', {
+          cost: formatMoney(qualAction?.cost ?? '280.00', locale, { compact: true }),
+        }),
+        desk: 'operations',
+      };
+    }
+    if (reasons.includes('missing_efficiency')) {
+      return {
+        label: t('multiplayer.contracts.unlockCta.efficiency', {
+          cost: formatMoney(effAction?.cost ?? '240.00', locale, { compact: true }),
+        }),
+        desk: 'operations',
+      };
+    }
+    return null;
+  };
+
   return (
     <View style={{ gap: spacing.sm }}>
-      {active ? (
+      <View style={coopStyles.rowBetween}>
+        <Text style={styles.sectionHeader}>
+          {isTech
+            ? t('multiplayer.contracts.currentClientProjectTitle')
+            : t('multiplayer.contracts.currentProjectTitle')}
+        </Text>
+        <Text style={coopStyles.metaText}>
+          {t('multiplayer.contracts.dailyLimitLine', { done: dailyDone, cap: dailyCap })}
+        </Text>
+      </View>
+
+      {displayActive ? (
         <View style={styles.activeCard}>
           <View style={coopStyles.rowBetween}>
-            <View style={coopStyles.row}>
+            <View style={[coopStyles.row, { flex: 1 }]}>
               <Briefcase size={17} color={colors.primaryAccent} />
-              <Text style={coopStyles.sectionTitle}>
-                {t(`multiplayer.contracts.archetypes.${active.archetype}`)}
+              <Text style={[coopStyles.sectionTitle, { flex: 1 }]} numberOfLines={2}>
+                {t(resolveContractTitleKey(displayActive))}
               </Text>
             </View>
             <View style={coopStyles.badge}>
@@ -95,80 +213,150 @@ export function CoopContractsPanel({
 
           <Text style={styles.rewardText}>
             {t('multiplayer.contracts.rewardLine', {
-              reward: formatMoney(active.rewardAmount, locale),
-              xp: active.xpReward,
+              reward: formatMoney(displayActive.rewardAmount, locale),
+              xp: displayActive.xpReward,
             })}
           </Text>
 
+          {isTech &&
+          typeof displayActive.meta?.retainer_hourly === 'string' &&
+          toDecimal(displayActive.meta.retainer_hourly).gt(0) ? (
+            <Text style={coopStyles.successText}>
+              {t('multiplayer.contracts.retainerBonusLine', {
+                amount: formatMoney(displayActive.meta.retainer_hourly, locale, { compact: false }),
+              })}
+            </Text>
+          ) : null}
+
+          {displayActive.completedBeforeExpiry && serverClaimReady ? (
+            <Text style={coopStyles.successText}>
+              {t('multiplayer.contracts.completedOfflineReady')}
+            </Text>
+          ) : null}
+
           <ProgressBar
-            ratio={getContractProgressRatio(active)}
-            tone={isContractReady(active, overview) ? 'success' : 'primary'}
+            ratio={getContractProgressRatio(displayActive)}
+            tone={serverClaimReady ? 'success' : 'primary'}
             height={8}
           />
 
           <View style={coopStyles.rowBetween}>
             <Text style={coopStyles.metaText}>
               {t('multiplayer.contracts.completionPct', {
-                pct: Math.round(getContractProgressRatio(active) * 100),
+                pct: Math.round(getContractProgressRatio(displayActive) * 100),
               })}
             </Text>
             <View style={coopStyles.row}>
               <Clock size={12} color={colors.textMuted} />
-              <Text style={coopStyles.metaText}>{`${active.durationHours}h`}</Text>
+              <Text style={coopStyles.metaText}>
+                {contractExpiresInMs !== undefined && contractExpiresInMs !== null
+                  ? t('multiplayer.contracts.timeLeft', { time: formatCountdownCompact(contractExpiresInMs) })
+                  : `${displayActive.durationHours}h`}
+              </Text>
             </View>
           </View>
 
-          {active.targetUnits > 0 ? (
+          {displayActive.targetUnits > 0 ? (
             <Text style={coopStyles.metaText}>
               {t('multiplayer.contracts.unitsProgress', {
-                current: Math.floor(active.progressUnits),
-                target: Math.ceil(active.targetUnits),
+                current: Math.floor(displayActive.progressUnits),
+                target: Math.ceil(displayActive.targetUnits),
               })}
             </Text>
           ) : null}
-          {active.minCapacity > 0 ? (
+
+          {toDecimal(displayActive.targetRevenue).gt(0) ? (
             <Text style={coopStyles.metaText}>
-              {t('multiplayer.contracts.minCapacity', {
-                current: Math.floor(overview.capacityUnits),
-                target: Math.ceil(active.minCapacity),
+              {t('multiplayer.contracts.billedRevenueProgress', {
+                current: formatMoney(displayActive.progressRevenue, locale, { compact: false }),
+                target: formatMoney(displayActive.targetRevenue, locale, { compact: false }),
               })}
             </Text>
           ) : null}
-          {active.minQuality > 0 ? (
-            <Text style={coopStyles.metaText}>
-              {t('multiplayer.contracts.minQuality', {
-                current: Math.floor(overview.qualityScore),
-                target: Math.ceil(active.minQuality),
-              })}
+
+          {displayActive.minCapacity > 0 ? (
+            <Text style={permCap >= displayActive.minCapacity ? coopStyles.successText : coopStyles.warningText}>
+              {permCap >= displayActive.minCapacity
+                ? t('multiplayer.contracts.capacityReqDone', {
+                    current: Math.floor(permCap),
+                    target: Math.ceil(displayActive.minCapacity),
+                  })
+                : t('multiplayer.contracts.capacityReqMissing', {
+                    current: Math.floor(permCap),
+                    target: Math.ceil(displayActive.minCapacity),
+                  })}
             </Text>
+          ) : null}
+
+          {displayActive.minQuality > 0 ? (
+            <View style={coopStyles.rowBetween}>
+              <Text style={overview.qualityScore >= displayActive.minQuality ? coopStyles.successText : coopStyles.warningText}>
+                {overview.qualityScore >= displayActive.minQuality
+                  ? t('multiplayer.contracts.qualityReqDone', {
+                      current: Math.floor(overview.qualityScore),
+                      target: Math.ceil(displayActive.minQuality),
+                    })
+                  : t('multiplayer.contracts.qualityReqMissing', {
+                      current: Math.floor(overview.qualityScore),
+                      target: Math.ceil(displayActive.minQuality),
+                    })}
+              </Text>
+              {overview.qualityScore < displayActive.minQuality && onJumpToDesk ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => onJumpToDesk('operations')}
+                  style={styles.upgradeLink}
+                >
+                  <Text style={styles.upgradeLinkText}>
+                    {t('multiplayer.contracts.unlockCta.quality', {
+                      cost: formatMoney(qualAction?.cost ?? '280.00', locale, { compact: true }),
+                    })}
+                  </Text>
+                  <ArrowRight size={13} color={colors.primaryAccent} />
+                </Pressable>
+              ) : null}
+            </View>
           ) : null}
 
           <View style={coopStyles.row}>
             <Pressable
+              testID="coop-contract-claim-btn"
               accessibilityRole="button"
-              disabled={isOffline || isBusy || !isContractReady(active, overview)}
+              accessibilityState={{ disabled: isOffline || isBusy || !serverClaimReady }}
+              disabled={isOffline || isBusy || !serverClaimReady}
               onPress={async () => {
-                const ok = await claimContractReward(dashboard.company.id, active.id);
-                if (ok) {
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                setPendingContractId(displayActive.id);
+                try {
+                  const ok = await claimContractReward(dashboard.company.id, displayActive.id);
+                  if (ok) {
+                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                  }
+                } finally {
+                  setPendingContractId(null);
                 }
               }}
               style={[
                 styles.claimBtn,
                 { flex: 1 },
-                (isOffline || isBusy || !isContractReady(active, overview)) && coopStyles.disabled,
+                (isOffline || isBusy || !serverClaimReady) && coopStyles.disabled,
               ]}
             >
-              <CheckCircle2 size={16} color={colors.textOnPrimary} />
-              <Text style={coopStyles.primaryButtonText}>
-                {t('multiplayer.contracts.claimCta')}
-              </Text>
+              {pendingContractId === displayActive.id ? (
+                <ActivityIndicator size="small" color={colors.textOnPrimary} />
+              ) : (
+                <>
+                  <CheckCircle2 size={16} color={colors.textOnPrimary} />
+                  <Text style={coopStyles.primaryButtonText}>
+                    {t('multiplayer.contracts.claimCta')}
+                  </Text>
+                </>
+              )}
             </Pressable>
             {dashboard.company.canManage ? (
               <Pressable
                 accessibilityRole="button"
                 disabled={isOffline || isBusy}
-                onPress={() => confirmCancel(active.id)}
+                onPress={() => confirmCancel(displayActive.id)}
                 style={coopStyles.dangerButton}
               >
                 <Text style={coopStyles.dangerButtonText}>
@@ -180,50 +368,217 @@ export function CoopContractsPanel({
         </View>
       ) : (
         <View style={coopStyles.card}>
-          <Text style={coopStyles.metaText}>{t('multiplayer.contracts.noneActive')}</Text>
+          <Text style={coopStyles.metaText}>
+            {isTech
+              ? t('multiplayer.contracts.noneActiveTech')
+              : t('multiplayer.contracts.noneActive')}
+          </Text>
         </View>
       )}
 
-      <Text style={styles.sectionHeader}>{t('multiplayer.contracts.availableTitle')}</Text>
-      {available.map((ct) => (
-        <View key={ct.id} style={coopStyles.card}>
-          <View style={coopStyles.rowBetween}>
-            <View style={[coopStyles.row, { flex: 1 }]}>
-              <Briefcase size={16} color={colors.textSecondary} />
-              <Text style={[coopStyles.sectionTitle, { flex: 1 }]} numberOfLines={1}>
-                {t(`multiplayer.contracts.archetypes.${ct.archetype}`)}
-              </Text>
+      <Text style={styles.sectionHeader}>
+        {isTech
+          ? t('multiplayer.contracts.availableTechTitle')
+          : t('multiplayer.contracts.nextOpportunitiesTitle')}
+      </Text>
+      {displayActive ? (
+        <Text style={coopStyles.metaText}>{t('multiplayer.contracts.busyExplain')}</Text>
+      ) : null}
+
+      {available.map((ct) => {
+        const isStarter = Boolean(ct.meta?.starter);
+        const req = ct.requirements;
+        const retainerStr =
+          req?.retainerHourly ??
+          (typeof ct.meta?.retainer_hourly === 'string' ? ct.meta.retainer_hourly : '0.00');
+        const hasRetainer = isTech && toDecimal(retainerStr).gt(0);
+
+        // Compute fallback blocked reasons strictly for display if server didn't send them (legacy v2/v3)
+        const reasons: string[] = ct.blockedReasons
+          ? [...ct.blockedReasons]
+          : (() => {
+              const out: string[] = [];
+              if (displayActive) out.push('active_contract_exists');
+              if (dailyDone >= dailyCap) out.push('daily_cap_reached');
+              if (ct.minCapacity > permCap) out.push('missing_capacity');
+              if (ct.minQuality > overview.qualityScore) out.push('missing_quality');
+              if (ct.minEfficiency > overview.efficiencyScore) out.push('missing_efficiency');
+              return out;
+            })();
+
+        const canAcceptNow = ct.canAccept !== undefined ? ct.canAccept : reasons.length === 0;
+        const disabled = isOffline || isBusy || !canAcceptNow;
+        const unlockAction = !canAcceptNow && !displayActive ? getUnlockShortcut(reasons) : null;
+
+        return (
+          <View key={ct.id} style={[coopStyles.card, !canAcceptNow && styles.lockedCard]}>
+            <View style={coopStyles.rowBetween}>
+              <View style={[coopStyles.row, { flex: 1 }]}>
+                {canAcceptNow ? (
+                  <Briefcase size={16} color={colors.textSecondary} />
+                ) : (
+                  <Lock size={15} color={colors.warning} />
+                )}
+                <Text style={[coopStyles.sectionTitle, { flex: 1 }]} numberOfLines={2}>
+                  {t(resolveContractTitleKey(ct))}
+                </Text>
+              </View>
+              <View style={styles.rewardPill}>
+                <Text style={styles.rewardPillText}>{formatMoney(ct.rewardAmount, locale)}</Text>
+              </View>
             </View>
-            <View style={styles.rewardPill}>
-              <Text style={styles.rewardPillText}>{formatMoney(ct.rewardAmount, locale)}</Text>
+
+            <View style={styles.badgesRow}>
+              {isStarter ? (
+                <View style={coopStyles.badge}>
+                  <Text style={coopStyles.badgeText}>{t('multiplayer.contracts.starterBadge')}</Text>
+                </View>
+              ) : null}
+              <View style={styles.metaPill}>
+                <Text style={coopStyles.metaText}>
+                  {t(`multiplayer.contracts.archetypes.${ct.archetype}`)}
+                </Text>
+              </View>
+              {hasRetainer ? (
+                <View style={styles.retainerPill}>
+                  <Text style={styles.retainerPillText}>
+                    {t('multiplayer.contracts.retainerPill', {
+                      amount: formatMoney(retainerStr, locale, { compact: true }),
+                    })}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+
+            <Text style={coopStyles.metaText}>
+              {t('multiplayer.contracts.offerMeta', {
+                hours: ct.durationHours,
+                xp: ct.xpReward,
+              })}
+            </Text>
+
+            {/* Explicit Requirements Summary */}
+            <View style={styles.reqBox}>
+              {req && req.requiredStaff > req.currentStaff ? (
+                <Text style={coopStyles.warningText}>
+                  {t(`multiplayer.contracts.reqStaff.${staffWord}`, {
+                    current: req.currentStaff,
+                    required: req.requiredStaff,
+                  })}
+                </Text>
+              ) : ct.minCapacity > 0 ? (
+                <Text style={permCap >= ct.minCapacity ? coopStyles.successText : coopStyles.warningText}>
+                  {t(`multiplayer.contracts.reqStaff.${staffWord}`, {
+                    current: currentStaff,
+                    required: req?.requiredStaff ?? currentStaff,
+                  })}
+                </Text>
+              ) : null}
+
+              {ct.minQuality > 0 ? (
+                <Text style={overview.qualityScore >= ct.minQuality ? coopStyles.successText : coopStyles.warningText}>
+                  {overview.qualityScore >= ct.minQuality
+                    ? t('multiplayer.contracts.qualityReqDone', {
+                        current: Math.floor(overview.qualityScore),
+                        target: Math.ceil(ct.minQuality),
+                      })
+                    : t('multiplayer.contracts.qualityReqMissing', {
+                        current: Math.floor(overview.qualityScore),
+                        target: Math.ceil(ct.minQuality),
+                      })}
+                </Text>
+              ) : null}
+
+              {ct.minEfficiency > 0 ? (
+                <Text style={overview.efficiencyScore >= ct.minEfficiency ? coopStyles.successText : coopStyles.warningText}>
+                  {t('multiplayer.contracts.efficiencyReq', {
+                    current: Math.floor(overview.efficiencyScore),
+                    target: Math.ceil(ct.minEfficiency),
+                  })}
+                </Text>
+              ) : null}
+
+              {req && req.minCompanyLevel > 1 ? (
+                <Text style={overview.companyLevel >= req.minCompanyLevel ? coopStyles.successText : coopStyles.warningText}>
+                  {t('multiplayer.contracts.levelReq', {
+                    current: overview.companyLevel,
+                    target: req.minCompanyLevel,
+                  })}
+                </Text>
+              ) : null}
+
+              {ct.targetUnits > 0 ? (
+                <Text style={coopStyles.metaText}>
+                  {t('multiplayer.contracts.targetUnitsLabel', { target: Math.ceil(ct.targetUnits) })}
+                </Text>
+              ) : null}
+              {toDecimal(ct.targetRevenue).gt(0) ? (
+                <Text style={coopStyles.metaText}>
+                  {t('multiplayer.contracts.targetRevenueLabel', {
+                    target: formatMoney(ct.targetRevenue, locale, { compact: false }),
+                  })}
+                </Text>
+              ) : null}
+            </View>
+
+            {/* Locked Reason & One-Tap Unlock Shortcut */}
+            {!canAcceptNow && reasons.length > 0 ? (
+              <View style={styles.lockedBanner}>
+                <Lock size={13} color={colors.warning} />
+                <Text style={[coopStyles.warningText, { flex: 1 }]}>
+                  {reasons.map((r) => formatBlockedReason(r, ct)).join(' · ')}
+                </Text>
+              </View>
+            ) : null}
+
+            <View style={coopStyles.row}>
+              <Pressable
+                testID={`coop-contract-accept-${ct.templateCode}`}
+                accessibilityRole="button"
+                accessibilityState={{ disabled }}
+                disabled={disabled}
+                onPress={async () => {
+                  setPendingContractId(ct.id);
+                  try {
+                    const ok = await acceptContract(dashboard.company.id, ct.id);
+                    if (ok) {
+                      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                    }
+                  } finally {
+                    setPendingContractId(null);
+                  }
+                }}
+                style={[
+                  coopStyles.secondaryButton,
+                  { flex: 1 },
+                  disabled && coopStyles.disabled,
+                ]}
+              >
+                {pendingContractId === ct.id ? (
+                  <ActivityIndicator size="small" color={colors.textPrimary} />
+                ) : (
+                  <Text style={coopStyles.secondaryButtonText}>
+                    {canAcceptNow
+                      ? t('multiplayer.contracts.acceptCta')
+                      : t('multiplayer.contracts.lockedCta')}
+                  </Text>
+                )}
+              </Pressable>
+
+              {unlockAction ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => onJumpToDesk?.(unlockAction.desk)}
+                  style={styles.unlockBtn}
+                >
+                  <Text style={styles.unlockBtnText}>{unlockAction.label}</Text>
+                  <ArrowRight size={13} color={colors.primaryAccent} />
+                </Pressable>
+              ) : null}
             </View>
           </View>
-          <Text style={coopStyles.metaText}>
-            {t('multiplayer.contracts.offerMeta', {
-              hours: ct.durationHours,
-              xp: ct.xpReward,
-            })}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            disabled={isOffline || isBusy || Boolean(active)}
-            onPress={async () => {
-              const ok = await acceptContract(dashboard.company.id, ct.id);
-              if (ok) {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-              }
-            }}
-            style={[
-              coopStyles.secondaryButton,
-              (isOffline || isBusy || Boolean(active)) && coopStyles.disabled,
-            ]}
-          >
-            <Text style={coopStyles.secondaryButtonText}>
-              {t('multiplayer.contracts.acceptCta')}
-            </Text>
-          </Pressable>
-        </View>
-      ))}
+        );
+      })}
 
       {completed.length > 0 ? (
         <View style={coopStyles.card}>
@@ -235,8 +590,8 @@ export function CoopContractsPanel({
           </View>
           {completed.slice(0, 5).map((ct) => (
             <View key={ct.id} style={coopStyles.rowBetween}>
-              <Text style={coopStyles.metaText}>
-                {t(`multiplayer.contracts.archetypes.${ct.archetype}`)}
+              <Text style={[coopStyles.metaText, { flex: 1 }]} numberOfLines={1}>
+                {t(resolveContractTitleKey(ct))}
               </Text>
               <Text style={coopStyles.successText}>
                 {`+${formatMoney(ct.rewardAmount, locale)}`}
@@ -257,6 +612,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
     padding: spacing.lg,
     gap: spacing.sm,
+  },
+  lockedCard: {
+    borderColor: colors.borderStrong,
   },
   sectionHeader: {
     ...typography.h3,
@@ -282,6 +640,75 @@ const styles = StyleSheet.create({
     color: colors.successAccent,
     fontFamily: fontFamilies.bold,
     ...financialStyles.tabularValue,
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  metaPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radii.full,
+    backgroundColor: colors.surfaceElevated,
+  },
+  retainerPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radii.full,
+    backgroundColor: colors.primarySoft,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
+  },
+  retainerPillText: {
+    ...typography.micro,
+    color: colors.primaryAccent,
+    fontFamily: fontFamilies.bold,
+  },
+  reqBox: {
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+    gap: 3,
+  },
+  lockedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.surfaceInteractive,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+  },
+  unlockBtn: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.primarySoft,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
+  },
+  unlockBtnText: {
+    ...typography.micro,
+    color: colors.primaryAccent,
+    fontFamily: fontFamilies.bold,
+  },
+  upgradeLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+    backgroundColor: colors.primarySoft,
+  },
+  upgradeLinkText: {
+    ...typography.micro,
+    color: colors.primaryAccent,
+    fontFamily: fontFamilies.bold,
   },
   claimBtn: {
     minHeight: 44,

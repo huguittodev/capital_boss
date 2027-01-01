@@ -2860,7 +2860,13 @@
       "concurrent_conflict": "Otro socio actualizó esto al mismo tiempo. Inténtalo de nuevo.",
       "internal_error": "El servidor no pudo completar esta acción por un error interno.",
       "timeout": "Tiempo de espera agotado. Inténtalo de nuevo.",
-      "unexpected": "Algo salió mal. Inténtalo de nuevo."
+      "unexpected": "Algo salió mal. Inténtalo de nuevo.",
+      "sector_not_available_for_new": "Este sector es solo heredado y no está disponible para nuevas empresas.",
+      "duplicate_sector_not_allowed": "Ya gestionas una empresa en este sector. Elige el otro sector.",
+      "partner_insufficient_funds": "Un socio aún no tiene saldo suficiente en su cartera online para su parte de apertura.",
+      "starter_order_already_claimed": "Ya reclamaste tu pago inicial único.",
+      "starter_order_not_ready": "Tu encargo inicial aún está en curso.",
+      "contract_requirements_impossible": "Este contrato supera tus límites actuales de mejora."
     },
     "tabs": {
       "home": "Inicio",
@@ -2889,7 +2895,7 @@
     "sectors": {
       "any": "Cualquier sector",
       "tech_studio": "Estudio Tech",
-      "artisan_roastery": "Tostador Artesanal",
+      "artisan_roastery": "Café y Tostadero",
       "clean_manufacturing": "Manufactura Limpia"
     },
     "playStyles": {
@@ -2934,7 +2940,27 @@
       "emptyDesc": "Asóciate con 2 a 4 jugadores, reparte la participación y creced juntos en tiempo real.",
       "cardMetaActive": "Nv. {{level}} · {{share}} · {{cash}}",
       "walletSeparationNote": "Cartera online: {{wallet}}. La caja paga mejoras; los dividendos pasan ganancias a tu cartera.",
-      "onlineWalletShort": "Cartera online"
+      "onlineWalletShort": "Cartera online",
+      "walletFirstLabel": "CARTERA CO-OP DISPONIBLE",
+      "expectedPayoutMeta": "Pago estimado: {{amount}}/h",
+      "manualPayoutOnly": "Solo pagos manuales",
+      "nextPayoutMeta": "Próximo pago en {{time}}",
+      "creditedSinceVisit": "+{{amount}} recibidos desde tu última visita",
+      "lastReceiptMeta": "Último pago: {{amount}}",
+      "explainBtn": "Cómo funcionan los pagos",
+      "explainTitle": "Cómo funciona el dinero co-op",
+      "explainWallet": "Tu Cartera Co-op es dinero online disponible. Nunca se mezcla con el modo Solo.",
+      "explainCompany": "La caja de empresa pertenece a la sociedad para mejoras, campañas y reservas.",
+      "explainAuto": "Las nuevas empresas reparten automáticamente el 50% del nuevo beneficio neto elegible cada 15 minutos y retienen el 50%.",
+      "explainEstimate": "El pago/h esperado es una estimación — solo entra en tu cartera cuando se liquida un reparto.",
+      "nextActionClaim": "Listo para cobrar",
+      "nextActionVote": "Voto pendiente",
+      "nextActionLaunch": "Listo para abrir",
+      "nextActionDemand": "Atraer clientes",
+      "nextActionCapacity": "Ampliar capacidad",
+      "nextActionDistress": "Reestructurar costes",
+      "nextActionOk": "Marchando bien",
+      "slotsSubtitle": "Hasta {{max}} empresas co-op (1 de cada sector en nuevas aperturas)"
     },
     "newScreen": {
       "title": "Nuevo negocio co-op",
@@ -2942,14 +2968,17 @@
       "tabJoin": "Unirse y buscar",
       "pickSectorHint": "Elige un sector para tu empresa compartida.",
       "sectorHints": {
-        "tech_studio": "Productos digitales y alto crecimiento",
-        "artisan_roastery": "Demanda estable y clientes fieles",
+        "tech_studio": "Entrega proyectos cliente · Apertura {{cost}} ({{half}} c/u para 2)",
+        "artisan_roastery": "Gestiona el ritmo del día · Apertura {{cost}} ({{half}} c/u para 2)",
         "clean_manufacturing": "Capacidad escalable y grandes contratos"
       },
       "sectorMeta": "2–4 socios · Gratis para crear",
       "costRuleNote": "Crear es gratis. El capital inicial se activa cuando todos los socios aceptan el lanzamiento.",
       "slotUsage": "Plazas activas de empresa: {{used}}/{{max}}",
-      "slotsFullNote": "Ya alcanzaste el límite de {{max}} empresas cooperativas."
+      "slotsFullNote": "Ya alcanzaste el límite de {{max}} empresas cooperativas.",
+      "launchSplitNote": "El coste de apertura se divide según participación al activar (40% capital operativo, 20% reserva, 40% alta). Borradores e invitaciones son gratis.",
+      "twoCompanyRule": "Nuevos jugadores pueden tener 1 Café y Tostadero y 1 Estudio Tech. Las empresas heredadas se conservan intactas.",
+      "threeCompanyRule": "Gestiona hasta {{max}} empresas cooperativas (Café y Tostadero o Estudio Tech, incluso con distintos socios)."
     },
     "detail": {
       "loadingCompany": "Cargando empresa...",
@@ -2970,7 +2999,17 @@
         "departments": "Áreas",
         "contracts": "Contratos",
         "finance": "Finanzas"
-      }
+      },
+      "cafeRushLine": "{{demand}} pedidos/h · Capacidad {{cap}}/h",
+      "techSupportLine": "Soporte recurrente: {{amount}}/h",
+      "managementToggle": "Gestión y herramientas de socios",
+      "beforeAfterBanner": "Actualizado: {{before}} → {{after}} pedidos/h ({{netBefore}} → {{netAfter}}/h)",
+      "milestonesTitle": "Primeros hitos",
+      "milestoneMachine": "Segunda cafetera y barista (+8 capacidad)",
+      "milestoneCounter": "Segundo mostrador (Expansión nivel 2)",
+      "cafeStaffLine": "Baristas y mostrador: {{count}}",
+      "techStaffLine": "Desarrolladores en equipo: {{count}}",
+      "techRetainerLine": "Mantenimiento recurrente: {{current}}/h (tope {{cap}}/h)"
     },
     "company": {
       "createCta": "Crear empresa",
@@ -3077,7 +3116,9 @@
         "proposal_executed": "Ejecutó una propuesta aprobada",
         "dividend_paid": "Repartió dividendos a socios",
         "distress_entered": "Entró en modo de caja ajustada",
-        "distress_recovered": "Restableció operación normal"
+        "distress_recovered": "Restableció operación normal",
+        "auto_dividend_paid": "Reparto automático de dividendos distribuido",
+        "payout_policy_updated": "Política de reparto automático actualizada"
       }
     },
     "business": {
@@ -3097,7 +3138,12 @@
       "capacity_bottleneck": "La demanda supera la capacidad. Amplía Operaciones para atender más pedidos.",
       "contract_near_completion": "El contrato activo está casi listo. Mantén el ritmo para reclamar el bono.",
       "expansion_ready": "Hay buenas reservas. Dirección puede planear la próxima expansión.",
-      "healthy_growth": "La operación está equilibrada y generando beneficios. Sigue reinvirtiendo o reparte dividendos."
+      "healthy_growth": "La operación está equilibrada y generando beneficios. Sigue reinvirtiendo o reparte dividendos.",
+      "campaign_running": "Ya hay una campaña activa. Mejora calidad o espera a que termine.",
+      "requestPartnerCta": "Pedir a @{{handle}}",
+      "zeroGainWarn": "Sin ganancia inmediata mientras la demanda sea menor que la capacidad.",
+      "deltaOrders": "{{delta}} pedidos/h",
+      "deltaNet": "{{delta}}/h neto"
     },
     "activation": {
       "title": "Lista de lanzamiento",
@@ -3107,7 +3153,14 @@
       "waiting": "Pendiente",
       "lockNotice": "Al lanzar, las participaciones se fijan permanentemente y el capital inicial se otorga una sola vez por fundador elegible.",
       "agreeCta": "Confirmar lanzamiento",
-      "launchCta": "Iniciar empresa"
+      "launchCta": "Iniciar empresa",
+      "launchCostRow": "Coste total de apertura",
+      "myShareRow": "Tu parte de apertura ({{pct}})",
+      "capitalSplitRow": "Capital operativo {{wc}} · Reserva {{res}}",
+      "payoutRuleRow": "Política por defecto: {{pct}}% auto cada 15m / {{keep}}% retenido",
+      "fundingReady": "Financiado",
+      "fundingPending": "Falta saldo en cartera",
+      "freeDraftNote": "Crear borradores e invitar es gratis. Solo se cobra una vez al abrir correctamente."
     },
     "departments": {
       "budgetUsage": "Gasto del área: {{spent}} / {{limit}}",
@@ -3119,7 +3172,17 @@
       "readyLabel": "Lista",
       "runAction": "Ejecutar",
       "unassignedLead": "Libre (CEO/Fundador)",
-      "actionCompletedToast": "Completado: {{action}}"
+      "actionCompletedToast": "Completado: {{action}}",
+      "needMore": "Faltan {{amount}}",
+      "activeRemaining": "Activa · quedan {{time}}",
+      "cooldownRemaining": "Espera · quedan {{time}}",
+      "wrongDeskOwner": "Solo @{{handle}} puede actuar aquí",
+      "wrongDeskGeneric": "Asignado a otro escritorio",
+      "budgetExceeded": "Supera el presupuesto (quedan {{remaining}})",
+      "moreBlockers": "+{{count}} más",
+      "zeroGainTag": "+0 ganancia inmediata",
+      "gainPreview": "Impacto est.: {{orders}} pedidos/h · {{net}}/h",
+      "askPartner": "Pedir al socio"
     },
     "executiveActions": {
       "ops_expand_capacity": {
@@ -3171,6 +3234,36 @@
         "desc": "Avanza de nivel y desbloquea mayor crecimiento."
       }
     },
+    "sectorActions": {
+      "artisan_roastery": {
+        "ops_expand_capacity": { "title": "Contratar barista y cafetera", "desc": "Añade +8 cafés/hora de capacidad permanente en barra." },
+        "ops_boost_efficiency": { "title": "Optimizar flujo de espresso", "desc": "Reduce el desperdicio de café y coste por pedido." },
+        "ops_improve_quality": { "title": "Mejorar tueste especial", "desc": "Mejor grano sube el precio y atrae clientes habituales." },
+        "mkt_local_campaign": { "title": "Promo hora punta", "desc": "Atrae clientes del barrio durante 6 horas (+40% demanda)." },
+        "mkt_brand_campaign": { "title": "Festival local de café", "desc": "Gran impulso de 10 horas (+65% demanda) y más reputación." },
+        "mkt_reputation_pr": { "title": "Reseñas de la cafetería", "desc": "Refuerza la reputación local para llenar la barra cada día." },
+        "fin_optimize_overhead": { "title": "Renegociar proveedores", "desc": "Reduce costes fijos de local, luz y tostado." },
+        "fin_cost_restructure": { "title": "Plan de ajuste", "desc": "Estabiliza la caja y sale del modo de liquidez ajustada." },
+        "ceo_focus_growth": { "title": "Impulso en horas punta", "desc": "Prioriza mayor volumen de pedidos durante 12 horas." },
+        "ceo_focus_efficiency": { "title": "Turnos optimizados", "desc": "Prioriza menores costes por taza durante 12 horas." },
+        "ceo_focus_quality": { "title": "Carta reserva", "desc": "Prioriza precios premium por taza durante 12 horas." },
+        "ceo_company_expansion": { "title": "Abrir nueva sucursal", "desc": "Añade +30% de capacidad y +25% de demanda permanentemente." }
+      },
+      "tech_studio": {
+        "ops_expand_capacity": { "title": "Contratar desarrollador", "desc": "Añade +6 capacidad/hora y desbloquea proyectos mayores." },
+        "ops_boost_efficiency": { "title": "CI/CD y automatización", "desc": "Reduce coste de entrega y retrabajo en cada proyecto." },
+        "ops_improve_quality": { "title": "QA senior y revisión", "desc": "Más calidad desbloquea contratos premium y mejores tarifas." },
+        "mkt_local_campaign": { "title": "Prospección de clientes", "desc": "Llena la agenda de proyectos durante 6 horas (+40% demanda)." },
+        "mkt_brand_campaign": { "title": "Presencia en congreso tech", "desc": "Impulso de 10 horas (+65% demanda) y más reputación." },
+        "mkt_reputation_pr": { "title": "Casos de éxito y PR", "desc": "Aumenta el prestigio para captar clientes recurrentes." },
+        "fin_optimize_overhead": { "title": "Optimizar nube y licencias", "desc": "Recorta gastos fijos de servidores y herramientas." },
+        "fin_cost_restructure": { "title": "Ajuste de burn-rate", "desc": "Estabiliza el estudio y sale del modo de liquidez ajustada." },
+        "ceo_focus_growth": { "title": "Sprint de crecimiento", "desc": "Prioriza volumen de entregas y leads durante 12 horas." },
+        "ceo_focus_efficiency": { "title": "Sprint de eficiencia", "desc": "Prioriza menores gastos de entrega durante 12 horas." },
+        "ceo_focus_quality": { "title": "Sprint enterprise", "desc": "Prioriza tarifas premium durante 12 horas." },
+        "ceo_company_expansion": { "title": "Nueva ala de ingeniería", "desc": "Añade +30% de capacidad y +25% de demanda permanentemente." }
+      }
+    },
     "contracts": {
       "activeBadge": "Activo",
       "rewardLine": "Recompensa: {{reward}} · +{{xp}} XP",
@@ -3191,6 +3284,67 @@
         "order_fulfillment": "Entrega de pedidos",
         "capacity_milestone": "Meta de capacidad",
         "quality_standard": "Estándar de calidad"
+      },
+      "currentProjectTitle": "Pedido actual",
+      "currentClientProjectTitle": "Proyecto cliente actual",
+      "nextOpportunitiesTitle": "Pedidos disponibles",
+      "availableTechTitle": "Proyectos disponibles",
+      "noneActiveTech": "Sin proyecto cliente activo. Elige un contrato abajo para ganar efectivo, XP y mantenimiento recurrente.",
+      "lockedCta": "Bloqueado",
+      "retainerPill": "+{{amount}}/h mant.",
+      "retainerBonusLine": "Al entregar: +{{amount}}/h mantenimiento recurrente",
+      "targetUnitsLabel": "Objetivo: {{target}} cafés entregados",
+      "targetRevenueLabel": "Objetivo: {{target}} facturados",
+      "efficiencyReq": "Eficiencia {{current}} / {{target}}",
+      "levelReq": "Nivel de empresa {{current}} / {{target}}",
+      "reqStaff": {
+        "developers": "Desarrolladores: {{current}} / {{required}}",
+        "baristas": "Baristas: {{current}} / {{required}}",
+        "staff": "Personal: {{current}} / {{required}}"
+      },
+      "lockedReasons": {
+        "cooldown": "Espera activa tras cancelación",
+        "dailyCap": "Límite diario alcanzado ({{done}}/{{cap}})",
+        "level": "Requiere Nv. {{required}} (ahora Nv. {{current}})",
+        "quality": "Calidad {{current}}/{{required}}",
+        "efficiency": "Eficiencia {{current}}/{{required}}",
+        "missingStaff": {
+          "developers": "Faltan {{count}} desarrollador(es) ({{current}}/{{required}})",
+          "baristas": "Faltan {{count}} barista(s) ({{current}}/{{required}})",
+          "staff": "Faltan {{count}} personas ({{current}}/{{required}})"
+        }
+      },
+      "unlockCta": {
+        "hire": {
+          "developers": "Contratar dev · {{cost}}",
+          "baristas": "Contratar barista · {{cost}}",
+          "staff": "Ampliar · {{cost}}"
+        },
+        "quality": "Subir calidad · {{cost}}",
+        "efficiency": "Subir eficiencia · {{cost}}"
+      },
+      "billedRevenueProgress": "Facturado: {{current}} / {{target}}",
+      "qualityReqDone": "Calidad {{current}} / {{target}} ✓",
+      "qualityReqMissing": "Calidad {{current}} / {{target}}",
+      "capacityReqDone": "Capacidad {{current}} / {{target}} ✓",
+      "capacityReqMissing": "Capacidad {{current}} / {{target}}",
+      "improveQualityLink": "Mejorar calidad +7 ({{cost}})",
+      "timeLeft": "Quedan {{time}}",
+      "busyExplain": "Termina el proyecto actual para aceptar otro",
+      "goToCurrent": "Ver proyecto actual",
+      "dailyLimitLine": "{{done}}/{{cap}} completados hoy",
+      "cancelWarning": "Cancelar aplica una espera de 2h antes de aceptar otro proyecto.",
+      "completedOfflineReady": "Completado antes del plazo — ¡reclama ahora!",
+      "starterBadge": "Inicial",
+      "offers": {
+        "cafe_starter_office_3": "Entregar 3 cafés a la oficina de enfrente",
+        "cafe_steady_office": "Entrega matinal fija de oficina",
+        "cafe_rush_catering": "Pico de catering (requiere más baristas)",
+        "cafe_artisan_blend": "Cata de mezcla artesanal",
+        "tech_starter_gym_booking": "Crear una web de reservas para un gimnasio",
+        "tech_quick_restaurant": "Lanzar una app de restaurante",
+        "tech_premium_store": "Tienda online (e-commerce)",
+        "tech_enterprise_saas": "Plataforma analítica enterprise"
       }
     },
     "finance": {
@@ -3204,7 +3358,16 @@
       "budgetsTitle": "Límites por área",
       "budgetsCurrent": "Ops {{ops}} · Mkt {{mkt}} · CEO {{ceo}}",
       "budgetNoCap": "Sin límites",
-      "budgetStandard": "Límites base"
+      "budgetStandard": "Límites base",
+      "autoPolicyTitle": "Política de reparto automático",
+      "autoPolicyActive": "{{pct}}% cada {{mins}} min · {{keep}}% retenido",
+      "autoPolicyManual": "Solo repartos manuales (ajuste heredado)",
+      "nextAutoPayout": "Próximo reparto en {{time}}",
+      "lastAutoPayout": "Último reparto: {{amount}}",
+      "pendingAutoPayout": "Lote pendiente: {{amount}}",
+      "proposePolicyCta": "Proponer cambio de política",
+      "policyOptionManual": "Manual",
+      "policyOptionPct": "{{pct}}%"
     },
     "governance": {
       "proposeDividendTitle": "Repartir beneficios",
@@ -3220,7 +3383,8 @@
         "dividend_distribution": "Pago de dividendos",
         "major_expansion": "Gran expansión",
         "reassign_desks": "Reasignar roles",
-        "company_closure": "Cerrar empresa"
+        "company_closure": "Cerrar empresa",
+        "set_payout_policy": "Cambiar política de reparto"
       },
       "status": {
         "open": "Abierta",
@@ -3229,7 +3393,25 @@
         "expired": "Caducada",
         "executed": "Ejecutada",
         "cancelled": "Cancelada"
-      }
+      },
+      "previewTitle": "Vista previa del reparto",
+      "previewTotal": "Total a repartir",
+      "previewMyShare": "Tu parte",
+      "previewRemaining": "Caja restante",
+      "partnerShareRow": "@{{handle}} ({{pct}})",
+      "minDividendNote": "Se requiere al menos $1,00 de beneficio distribuible sobre la reserva.",
+      "proposeSingleCta": "Proponer reparto de {{amount}}",
+      "historyToggle": "Historial resuelto ({{count}})",
+      "needsVoteNote": "Requiere voto del socio y luego ejecución."
+    },
+    "starterOrder": {
+      "title": "Encargo inicial",
+      "subtitle": "Completa un encargo único y rápido para ganar tus primeros $500 y ayudar a abrir un Café y Tostadero ($500 cada uno para 2 socios).",
+      "startCta": "Empezar encargo · +{{amount}}",
+      "inProgress": "En curso · quedan {{time}}",
+      "claimCta": "Reclamar {{amount}}",
+      "earnedNote": "Se gana una sola vez por cuenta — no se duplica con ayudas heredadas.",
+      "readyHint": "¡Listo para cobrar en tu cartera online!"
     }
   }
 }

@@ -73,6 +73,11 @@ describe('Phase 2.3.6 — Cooperative portfolio financial metrics', () => {
     expect(s.totalCompanies).toBe(0);
     expect(s.activeCompanyCount).toBe(0);
     expect(s.maxCompanies).toBe(MAX_COOP_COMPANIES);
+    expect(s.maxCompanies).toBe(3);
+    expect(s.effectiveDisplayCap).toBe(3);
+    expect(s.expectedPersonalHourlyPayout).toBe('0.00');
+    expect(s.hasAutoPayoutCompany).toBe(false);
+    expect(s.nextAutoPayoutAt).toBeNull();
     expect(s.personalWalletBalance).toBe('0.00');
     expect(s.totalCompanyOperatingCash).toBe('0.00');
     expect(s.totalCompanyHourlyNet).toBe('0.00');
@@ -158,5 +163,46 @@ describe('Phase 2.3.6 — Cooperative portfolio financial metrics', () => {
     });
     // distress (1) + unvoted open p1 (1) + approved p2 (1) = 3
     expect(computeCompanyActionableCount(activeComp, ovActive, 'u1')).toBe(3);
+  });
+
+  it('grandfathers 4 existing companies in effectiveDisplayCap and calculates expectedPersonalHourlyPayout', () => {
+    const c1 = makeCompany({ id: 'c1', status: 'active', myOwnershipBps: 5000 });
+    const c2 = makeCompany({ id: 'c2', status: 'active', myOwnershipBps: 5000 });
+    const c3 = makeCompany({ id: 'c3', status: 'active', myOwnershipBps: 3333 });
+    const c4 = makeCompany({ id: 'c4', status: 'active', myOwnershipBps: 5000 });
+    const ovs = {
+      c1: makeOverview({
+        hourlyNet: '100.00',
+        autoPayoutBps: 5000,
+        nextAutoPayoutAt: '2027-01-01T12:15:00.000Z',
+      }),
+      c2: makeOverview({
+        hourlyNet: '200.00',
+        autoPayoutBps: 0, // legacy manual-only: contributes $0.00 expected payout
+        nextAutoPayoutAt: null,
+      }),
+      c3: makeOverview({
+        hourlyNet: '90.00',
+        autoPayoutBps: 2500,
+        nextAutoPayoutAt: '2027-01-01T12:05:00.000Z',
+      }),
+      c4: makeOverview({
+        hourlyNet: '40.00',
+        autoPayoutBps: 0,
+        nextAutoPayoutAt: null,
+      }),
+    };
+
+    const s = computeCoopPortfolioSummary([c1, c2, c3, c4], ovs, '50.00', 'u1');
+    expect(s.maxCompanies).toBe(3);
+    expect(s.effectiveDisplayCap).toBe(4);
+    expect(s.hasAutoPayoutCompany).toBe(true);
+    expect(s.nextAutoPayoutAt).toBe('2027-01-01T12:05:00.000Z');
+    // c1: 100.00 * 0.50 * 0.50 = 25.00
+    // c2: 0.00 (manual-only)
+    // c3: 90.00 * 0.25 * 0.3333 = 7.49925 -> 7.50
+    // c4: 0.00 (manual-only)
+    // Total expected personal hourly payout: 32.50
+    expect(s.expectedPersonalHourlyPayout).toBe('32.50');
   });
 });

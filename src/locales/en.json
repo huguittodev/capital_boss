@@ -2860,7 +2860,13 @@
       "concurrent_conflict": "Another partner updated this at the same time. Please retry.",
       "internal_error": "The server could not complete this action due to an internal error.",
       "timeout": "Request timed out. Please try again.",
-      "unexpected": "Something went wrong. Please try again."
+      "unexpected": "Something went wrong. Please try again.",
+      "sector_not_available_for_new": "This sector is legacy-only and unavailable for new companies.",
+      "duplicate_sector_not_allowed": "You already run a company in this sector. Pick the other sector.",
+      "partner_insufficient_funds": "A partner does not have enough online wallet balance for their launch share yet.",
+      "starter_order_already_claimed": "You already claimed your one-time starter payout.",
+      "starter_order_not_ready": "Your starter work order is still in progress.",
+      "contract_requirements_impossible": "This contract exceeds your current upgrade caps."
     },
     "tabs": {
       "home": "Home",
@@ -2889,7 +2895,7 @@
     "sectors": {
       "any": "Any sector",
       "tech_studio": "Tech Studio",
-      "artisan_roastery": "Artisan Roastery",
+      "artisan_roastery": "Café & Roastery",
       "clean_manufacturing": "Clean Manufacturing"
     },
     "playStyles": {
@@ -2934,7 +2940,27 @@
       "emptyDesc": "Team up with 2 to 4 partners, split ownership, and grow together in real time.",
       "cardMetaActive": "Lv. {{level}} · {{share}} · {{cash}}",
       "walletSeparationNote": "Online wallet: {{wallet}}. Company cash pays upgrades; dividends move profits to your wallet.",
-      "onlineWalletShort": "Online wallet"
+      "onlineWalletShort": "Online wallet",
+      "walletFirstLabel": "SPENDABLE CO-OP WALLET",
+      "expectedPayoutMeta": "Expected payout: {{amount}}/h",
+      "manualPayoutOnly": "Manual payouts only",
+      "nextPayoutMeta": "Next payout in {{time}}",
+      "creditedSinceVisit": "+{{amount}} arrived since last visit",
+      "lastReceiptMeta": "Last payout: {{amount}}",
+      "explainBtn": "How payouts work",
+      "explainTitle": "How co-op money works",
+      "explainWallet": "Your Co-op Wallet is spendable online cash. It never mixes with Solo money.",
+      "explainCompany": "Company cash belongs to the business to pay upgrades, campaigns, and reserves.",
+      "explainAuto": "New companies automatically distribute 50% of eligible new net profit every 15 minutes and retain 50% for growth.",
+      "explainEstimate": "Expected payout/h is an estimate only — money enters your wallet only when settled into a payout.",
+      "nextActionClaim": "Ready to claim",
+      "nextActionVote": "Vote needed",
+      "nextActionLaunch": "Ready to launch",
+      "nextActionDemand": "Attract customers",
+      "nextActionCapacity": "Expand capacity",
+      "nextActionDistress": "Restructure costs",
+      "nextActionOk": "Running smoothly",
+      "slotsSubtitle": "Up to {{max}} co-op companies (1 of each sector for new starts)"
     },
     "newScreen": {
       "title": "Start Co-op Business",
@@ -2942,14 +2968,17 @@
       "tabJoin": "Join & Match",
       "pickSectorHint": "Choose a sector for your shared company.",
       "sectorHints": {
-        "tech_studio": "Digital products and high-margin growth",
-        "artisan_roastery": "Steady craft demand and loyal buyers",
+        "tech_studio": "Deliver client projects · Launch {{cost}} ({{half}} each for 2)",
+        "artisan_roastery": "Manage today's rush · Launch {{cost}} ({{half}} each for 2)",
         "clean_manufacturing": "Scalable capacity and large contracts"
       },
       "sectorMeta": "2–4 partners · Free to start",
       "costRuleNote": "Free to create. Starter capital unlocks once all partners agree and launch the company.",
       "slotUsage": "Active company slots: {{used}}/{{max}}",
-      "slotsFullNote": "You already reached the limit of {{max}} cooperative companies."
+      "slotsFullNote": "You already reached the limit of {{max}} cooperative companies.",
+      "launchSplitNote": "Launch costs are split by ownership at activation (40% working capital, 20% reserve, 40% setup). Drafts & invites are free.",
+      "twoCompanyRule": "New players can operate 1 Café & Roastery and 1 Tech Studio. Existing legacy memberships remain intact.",
+      "threeCompanyRule": "Operate up to {{max}} cooperative companies (Café & Roastery or Tech Studio, including multiple partnerships)."
     },
     "detail": {
       "loadingCompany": "Loading company...",
@@ -2970,7 +2999,17 @@
         "departments": "Desks",
         "contracts": "Contracts",
         "finance": "Finance"
-      }
+      },
+      "cafeRushLine": "{{demand}} orders/h · Capacity {{cap}}/h",
+      "techSupportLine": "Recurring support: {{amount}}/h",
+      "managementToggle": "Management & partner tools",
+      "beforeAfterBanner": "Updated: {{before}} → {{after}} orders/h ({{netBefore}} → {{netAfter}}/h)",
+      "milestonesTitle": "First milestones",
+      "milestoneMachine": "Second espresso machine & barista (+8 capacity)",
+      "milestoneCounter": "Second counter (Expansion tier 2)",
+      "cafeStaffLine": "Baristas & counter team: {{count}}",
+      "techStaffLine": "Developers on team: {{count}}",
+      "techRetainerLine": "Client maintenance retainers: {{current}}/h (cap {{cap}}/h)"
     },
     "company": {
       "createCta": "Create company",
@@ -3077,7 +3116,9 @@
         "proposal_executed": "Executed an approved proposal",
         "dividend_paid": "Distributed partner dividends",
         "distress_entered": "Entered tight cash mode",
-        "distress_recovered": "Restored normal operations"
+        "distress_recovered": "Restored normal operations",
+        "auto_dividend_paid": "Automatic dividend payout distributed",
+        "payout_policy_updated": "Automatic payout policy updated"
       }
     },
     "business": {
@@ -3097,7 +3138,12 @@
       "capacity_bottleneck": "Customer demand exceeds capacity. Expand Operations to capture more orders.",
       "contract_near_completion": "Your active contract is almost done. Stay focused to claim the bonus.",
       "expansion_ready": "Cash reserves look strong. CEO can plan the next company expansion.",
-      "healthy_growth": "Operations are balanced and earning steadily. Keep reinvesting or share profits."
+      "healthy_growth": "Operations are balanced and earning steadily. Keep reinvesting or share profits.",
+      "campaign_running": "A marketing campaign is already running. Improve quality or wait for it to finish.",
+      "requestPartnerCta": "Ask @{{handle}}",
+      "zeroGainWarn": "No immediate gain while demand is below capacity.",
+      "deltaOrders": "{{delta}} orders/h",
+      "deltaNet": "{{delta}}/h net"
     },
     "activation": {
       "title": "Launch checklist",
@@ -3107,7 +3153,14 @@
       "waiting": "Waiting",
       "lockNotice": "After launch, ownership shares lock permanently and starter funds are added once per eligible founder.",
       "agreeCta": "Confirm launch",
-      "launchCta": "Start company"
+      "launchCta": "Start company",
+      "launchCostRow": "Total launch cost",
+      "myShareRow": "Your launch share ({{pct}})",
+      "capitalSplitRow": "Working capital {{wc}} · Reserve {{res}}",
+      "payoutRuleRow": "Default profit policy: {{pct}}% auto every 15m / {{keep}}% kept",
+      "fundingReady": "Funded",
+      "fundingPending": "Needs wallet funds",
+      "freeDraftNote": "Draft creation and invites are free. You are charged once only at successful launch."
     },
     "departments": {
       "budgetUsage": "Department spending: {{spent}} / {{limit}}",
@@ -3119,7 +3172,17 @@
       "readyLabel": "Ready",
       "runAction": "Run",
       "unassignedLead": "Open (CEO/Founder)",
-      "actionCompletedToast": "Completed: {{action}}"
+      "actionCompletedToast": "Completed: {{action}}",
+      "needMore": "Need {{amount}} more",
+      "activeRemaining": "Active · {{time}} left",
+      "cooldownRemaining": "Cooldown · {{time}} left",
+      "wrongDeskOwner": "Only @{{handle}} can act here",
+      "wrongDeskGeneric": "Assigned to another partner desk",
+      "budgetExceeded": "Exceeds desk budget ({{remaining}} left)",
+      "moreBlockers": "+{{count}} more",
+      "zeroGainTag": "+0 immediate gain",
+      "gainPreview": "Est. impact: {{orders}} orders/h · {{net}}/h",
+      "askPartner": "Ask partner"
     },
     "executiveActions": {
       "ops_expand_capacity": {
@@ -3171,6 +3234,36 @@
         "desc": "Advance to the next tier and unlock stronger growth."
       }
     },
+    "sectorActions": {
+      "artisan_roastery": {
+        "ops_expand_capacity": { "title": "Hire barista & add machine", "desc": "Adds +8 coffees/hour of permanent counter capacity." },
+        "ops_boost_efficiency": { "title": "Optimize espresso workflow", "desc": "Cuts bean and prep waste per coffee served." },
+        "ops_improve_quality": { "title": "Upgrade specialty roast", "desc": "Better beans raise menu prices and repeat customers." },
+        "mkt_local_campaign": { "title": "Morning rush promo", "desc": "Attracts neighborhood commuters for 6 hours (+40% demand)." },
+        "mkt_brand_campaign": { "title": "City coffee festival", "desc": "Big 10-hour buzz surge (+65% demand) and stronger reputation." },
+        "mkt_reputation_pr": { "title": "Local café reviews", "desc": "Builds lasting word-of-mouth for steady daily queues." },
+        "fin_optimize_overhead": { "title": "Renegotiate supplier beans", "desc": "Lowers fixed rent, utilities, and roasting overhead." },
+        "fin_cost_restructure": { "title": "Emergency cost plan", "desc": "Stabilizes café cashflow and exits tight cash mode." },
+        "ceo_focus_growth": { "title": "Peak hours push", "desc": "Prioritize higher customer volume for 12 hours." },
+        "ceo_focus_efficiency": { "title": "Lean shift schedule", "desc": "Prioritize lower ingredient & shift costs for 12 hours." },
+        "ceo_focus_quality": { "title": "Reserve menu craft", "desc": "Prioritize premium cup pricing for 12 hours." },
+        "ceo_company_expansion": { "title": "Open new café branch", "desc": "Adds +30% capacity and +25% customer demand permanently." }
+      },
+      "tech_studio": {
+        "ops_expand_capacity": { "title": "Hire developer", "desc": "Adds +6 engineering output/hour and unlocks larger client builds." },
+        "ops_boost_efficiency": { "title": "CI/CD & automation tooling", "desc": "Reduces delivery cost and rework on every project." },
+        "ops_improve_quality": { "title": "Senior QA & code review", "desc": "Higher build quality unlocks premium client contracts and rates." },
+        "mkt_local_campaign": { "title": "Client outreach sprint", "desc": "Fills the project pipeline for 6 hours (+40% demand)." },
+        "mkt_brand_campaign": { "title": "Tech conference showcase", "desc": "10-hour inbound client surge (+65% demand) and reputation." },
+        "mkt_reputation_pr": { "title": "Case studies & PR", "desc": "Strengthens studio reputation for recurring inbound leads." },
+        "fin_optimize_overhead": { "title": "Cloud & license optimization", "desc": "Permanently trims fixed software and hosting overhead." },
+        "fin_cost_restructure": { "title": "Burn-rate reset", "desc": "Stabilizes studio runway and exits tight cash mode." },
+        "ceo_focus_growth": { "title": "Growth sprint", "desc": "Prioritize shipping volume and new leads for 12 hours." },
+        "ceo_focus_efficiency": { "title": "Clean delivery sprint", "desc": "Prioritize lower delivery expenses for 12 hours." },
+        "ceo_focus_quality": { "title": "Enterprise craft sprint", "desc": "Prioritize premium billing rates for 12 hours." },
+        "ceo_company_expansion": { "title": "New engineering wing", "desc": "Adds +30% delivery capacity and +25% client demand permanently." }
+      }
+    },
     "contracts": {
       "activeBadge": "Active",
       "rewardLine": "Reward: {{reward}} · +{{xp}} XP",
@@ -3191,6 +3284,67 @@
         "order_fulfillment": "Order fulfillment",
         "capacity_milestone": "Capacity milestone",
         "quality_standard": "Quality standard"
+      },
+      "currentProjectTitle": "Current order",
+      "currentClientProjectTitle": "Current client project",
+      "nextOpportunitiesTitle": "Available orders",
+      "availableTechTitle": "Available client projects",
+      "noneActiveTech": "No active client project. Choose a contract below to earn cash, XP, and recurring retainers.",
+      "lockedCta": "Locked",
+      "retainerPill": "+{{amount}}/h retainer",
+      "retainerBonusLine": "On delivery: +{{amount}}/h recurring maintenance",
+      "targetUnitsLabel": "Goal: {{target}} coffees delivered",
+      "targetRevenueLabel": "Goal: {{target}} billed",
+      "efficiencyReq": "Efficiency {{current}} / {{target}}",
+      "levelReq": "Company level {{current}} / {{target}}",
+      "reqStaff": {
+        "developers": "Developers: {{current}} / {{required}}",
+        "baristas": "Baristas: {{current}} / {{required}}",
+        "staff": "Staff: {{current}} / {{required}}"
+      },
+      "lockedReasons": {
+        "cooldown": "Cooldown active after cancellation",
+        "dailyCap": "Daily cap reached ({{done}}/{{cap}})",
+        "level": "Requires Lv. {{required}} (now Lv. {{current}})",
+        "quality": "Quality {{current}}/{{required}}",
+        "efficiency": "Efficiency {{current}}/{{required}}",
+        "missingStaff": {
+          "developers": "Missing {{count}} developer(s) ({{current}}/{{required}})",
+          "baristas": "Missing {{count}} barista(s) ({{current}}/{{required}})",
+          "staff": "Missing {{count}} staff ({{current}}/{{required}})"
+        }
+      },
+      "unlockCta": {
+        "hire": {
+          "developers": "Hire dev · {{cost}}",
+          "baristas": "Hire barista · {{cost}}",
+          "staff": "Expand · {{cost}}"
+        },
+        "quality": "Boost quality · {{cost}}",
+        "efficiency": "Boost efficiency · {{cost}}"
+      },
+      "billedRevenueProgress": "Billed revenue: {{current}} / {{target}}",
+      "qualityReqDone": "Quality {{current}} / {{target}} ✓",
+      "qualityReqMissing": "Quality {{current}} / {{target}}",
+      "capacityReqDone": "Capacity {{current}} / {{target}} ✓",
+      "capacityReqMissing": "Capacity {{current}} / {{target}}",
+      "improveQualityLink": "Improve quality +7 ({{cost}})",
+      "timeLeft": "{{time}} left",
+      "busyExplain": "Finish the current project to accept another",
+      "goToCurrent": "View current project",
+      "dailyLimitLine": "{{done}}/{{cap}} completed today",
+      "cancelWarning": "Cancelling triggers a 2h cooldown before accepting another project.",
+      "completedOfflineReady": "Completed before deadline — claim now!",
+      "starterBadge": "Starter",
+      "offers": {
+        "cafe_starter_office_3": "Deliver 3 coffees to the office across the street",
+        "cafe_steady_office": "Steady morning office delivery",
+        "cafe_rush_catering": "Catering rush (extra barista needed)",
+        "cafe_artisan_blend": "Artisan blend tasting order",
+        "tech_starter_gym_booking": "Build a booking page for a gym",
+        "tech_quick_restaurant": "Launch a restaurant app",
+        "tech_premium_store": "E-commerce website",
+        "tech_enterprise_saas": "Enterprise analytics platform"
       }
     },
     "finance": {
@@ -3204,7 +3358,16 @@
       "budgetsTitle": "Department limits",
       "budgetsCurrent": "Ops {{ops}} · Mkt {{mkt}} · CEO {{ceo}}",
       "budgetNoCap": "No limits",
-      "budgetStandard": "Standard caps"
+      "budgetStandard": "Standard caps",
+      "autoPolicyTitle": "Automatic payout policy",
+      "autoPolicyActive": "{{pct}}% every {{mins}} min · {{keep}}% retained",
+      "autoPolicyManual": "Manual payouts only (legacy setting)",
+      "nextAutoPayout": "Next payout in {{time}}",
+      "lastAutoPayout": "Last payout: {{amount}}",
+      "pendingAutoPayout": "Pending batch: {{amount}}",
+      "proposePolicyCta": "Propose policy change",
+      "policyOptionManual": "Manual",
+      "policyOptionPct": "{{pct}}%"
     },
     "governance": {
       "proposeDividendTitle": "Share profits",
@@ -3220,7 +3383,8 @@
         "dividend_distribution": "Dividend payout",
         "major_expansion": "Major expansion",
         "reassign_desks": "Reassign roles",
-        "company_closure": "Close company"
+        "company_closure": "Close company",
+        "set_payout_policy": "Change payout policy"
       },
       "status": {
         "open": "Open",
@@ -3229,7 +3393,25 @@
         "expired": "Expired",
         "executed": "Executed",
         "cancelled": "Cancelled"
-      }
+      },
+      "previewTitle": "Payout preview",
+      "previewTotal": "Total payout",
+      "previewMyShare": "Your share",
+      "previewRemaining": "Cash remaining",
+      "partnerShareRow": "@{{handle}} ({{pct}})",
+      "minDividendNote": "At least $1.00 of distributable profit above the safety reserve is required.",
+      "proposeSingleCta": "Propose {{amount}} payout",
+      "historyToggle": "Resolved history ({{count}})",
+      "needsVoteNote": "Requires partner vote, then execution."
+    },
+    "starterOrder": {
+      "title": "Starter work order",
+      "subtitle": "Complete a quick one-time gig to earn your first $500 and help launch a Café & Roastery ($500 each for 2 founders).",
+      "startCta": "Start gig · +{{amount}}",
+      "inProgress": "In progress · {{time}} left",
+      "claimCta": "Claim {{amount}}",
+      "earnedNote": "Earned once per account — never duplicated with legacy founder grants.",
+      "readyHint": "Ready to collect into your online wallet!"
     }
   }
 }

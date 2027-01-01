@@ -75,7 +75,9 @@ export type ActivityEventCode =
   | 'proposal_executed'
   | 'dividend_paid'
   | 'distress_entered'
-  | 'distress_recovered';
+  | 'distress_recovered'
+  | 'auto_dividend_paid'
+  | 'payout_policy_updated';
 
 export type StrategicFocus = 'balanced' | 'growth' | 'efficiency' | 'quality';
 
@@ -100,7 +102,8 @@ export type ProposalType =
   | 'dividend_distribution'
   | 'major_expansion'
   | 'reassign_desks'
-  | 'company_closure';
+  | 'company_closure'
+  | 'set_payout_policy';
 export type ProposalStatus = 'open' | 'approved' | 'rejected' | 'expired' | 'executed' | 'cancelled';
 
 export type ReportReasonCode = 'offensive_name' | 'impersonation' | 'spam' | 'other';
@@ -183,6 +186,12 @@ export type MultiplayerErrorCode =
   | 'already_processed'
   | 'staging_access_denied'
   | 'concurrent_conflict'
+  | 'sector_not_available_for_new'
+  | 'duplicate_sector_not_allowed'
+  | 'partner_insufficient_funds'
+  | 'starter_order_already_claimed'
+  | 'starter_order_not_ready'
+  | 'contract_requirements_impossible'
   | 'internal_error'
   | 'invalid_response'
   | 'timeout';
@@ -398,6 +407,85 @@ export interface MultiplayerWalletSnapshot {
   readonly balance: CanonicalMoneyString;
   readonly updatedAt: string;
   readonly syncedAtMs: number;
+  readonly serverNow?: string;
+  readonly lastReceiptAmount?: CanonicalMoneyString;
+  readonly lastReceiptAt?: string | null;
+}
+
+export interface SyncMyCoopEarningsResult {
+  readonly serverNow: string;
+  readonly wallet: MultiplayerWalletSnapshot;
+  readonly creditedThisSync: CanonicalMoneyString;
+  readonly lastReceiptAmount: CanonicalMoneyString;
+  readonly lastReceiptAt: string | null;
+  readonly nextAutoPayoutAt: string | null;
+}
+
+export interface StarterWorkOrderState {
+  readonly serverNow: string;
+  readonly eligible: boolean;
+  readonly alreadyClaimedLifetime: boolean;
+  readonly rewardAmount: CanonicalMoneyString;
+  readonly durationSeconds: number;
+  readonly order: {
+    readonly status: 'in_progress' | 'claimed';
+    readonly rewardAmount: CanonicalMoneyString;
+    readonly startedAt: string;
+    readonly completesAt: string;
+    readonly claimedAt: string | null;
+    readonly isReady: boolean;
+  } | null;
+}
+
+export type ActionBlockedReason =
+  | 'max_level_reached'
+  | 'level_too_low'
+  | 'wrong_desk'
+  | 'campaign_already_active'
+  | 'action_on_cooldown'
+  | 'already_active'
+  | 'department_budget_exceeded'
+  | 'insufficient_funds'
+  | 'offline'
+  | 'busy';
+
+export interface ActionAvailabilityState {
+  readonly code: ExecutiveActionCode;
+  readonly desk: CooperativeDesk;
+  readonly cost: CanonicalMoneyString;
+  readonly enabled: boolean;
+  readonly currentLevel: number;
+  readonly maxLevel: number | null;
+  readonly minCompanyLevel: number;
+  readonly shortfall: CanonicalMoneyString;
+  readonly budgetRemaining: CanonicalMoneyString | null;
+  readonly activeUntil: string | null;
+  readonly cooldownUntil: string | null;
+  readonly responsibleHandles: readonly string[];
+  readonly blockedReasons: readonly ActionBlockedReason[];
+  readonly estimatedDeltaOrders: number;
+  readonly estimatedDeltaHourlyNet: CanonicalMoneyString;
+}
+
+export interface DividendAllocationPreview {
+  readonly userId: string;
+  readonly handle: string;
+  readonly displayName: string;
+  readonly ownershipBps: number;
+  readonly amount: CanonicalMoneyString;
+}
+
+export interface DividendPreviewItem {
+  readonly pct: 25 | 50 | 100;
+  readonly totalAmount: CanonicalMoneyString;
+  readonly myAmount: CanonicalMoneyString;
+  readonly remainingCash: CanonicalMoneyString;
+  readonly allocations?: readonly DividendAllocationPreview[];
+}
+
+export interface MemberFundingReadiness {
+  readonly userId: string;
+  readonly ready: boolean;
 }
 
 export interface MultiplayerOperationResult {
@@ -424,16 +512,25 @@ export interface CompanyProposalItem {
 }
 
 export interface CompanyBusinessOverview {
+  readonly serverNow?: string;
+  readonly stateVersion?: number;
+  readonly lastSettledAt?: string;
+  readonly nextRateChangeAt?: string | null;
+  readonly capEndsAt?: string | null;
+  readonly configVersion?: number;
   readonly simVersion: number;
   readonly companyLevel: number;
   readonly companyXp: number;
   readonly expansionTier: number;
+  readonly staffCount?: number;
   readonly distressMode: boolean;
   readonly strategicFocus: StrategicFocus;
   readonly strategicFocusEndsAt: string | null;
   readonly activeCampaignCode: string | null;
   readonly marketingEndsAt: string | null;
   readonly campaignCooldownUntil: string | null;
+  readonly baseCapacityUnits?: number;
+  readonly permanentCapacityUnits?: number;
   readonly capacityUnits: number;
   readonly effectiveDemand: number;
   readonly fulfilledUnits: number;
@@ -446,6 +543,10 @@ export interface CompanyBusinessOverview {
   readonly hourlyVarCost: CanonicalMoneyString;
   readonly hourlyFixedCost: CanonicalMoneyString;
   readonly hourlyNet: CanonicalMoneyString;
+  readonly maintenanceRetainerHourly?: CanonicalMoneyString;
+  readonly maintenanceRetainerCapHourly?: CanonicalMoneyString;
+  readonly settledOperatingBalance?: CanonicalMoneyString;
+  readonly pendingNetCredit?: CanonicalMoneyString;
   readonly operatingBalance: CanonicalMoneyString;
   readonly restrictedBalance: CanonicalMoneyString;
   readonly requiredReserve: CanonicalMoneyString;
@@ -453,6 +554,13 @@ export interface CompanyBusinessOverview {
   readonly cumulativeOperatingProfit: CanonicalMoneyString;
   readonly cumulativeDividendsPaid: CanonicalMoneyString;
   readonly contractsCompletedCount: number;
+  readonly autoPayoutBps?: number;
+  readonly autoPayoutIntervalMinutes?: number;
+  readonly lastAutoPayoutAt?: string | null;
+  readonly lastAutoPayoutAmount?: CanonicalMoneyString;
+  readonly nextAutoPayoutAt?: string | null;
+  readonly pendingAutoPayoutTotal?: CanonicalMoneyString;
+  readonly myExpectedHourlyPayout?: CanonicalMoneyString;
   readonly levels: {
     readonly opsCap: number;
     readonly opsEff: number;
@@ -472,8 +580,30 @@ export interface CompanyBusinessOverview {
     readonly fingerprint: string;
     readonly acceptedUserIds: readonly string[];
     readonly unanimousReady: boolean;
+    readonly launchCostTotal?: CanonicalMoneyString;
+    readonly myLaunchShare?: CanonicalMoneyString;
+    readonly workingCapitalFunded?: CanonicalMoneyString;
+    readonly restrictedReserveFunded?: CanonicalMoneyString;
+    readonly defaultAutoPayoutBps?: number;
+    readonly membersFundingReady?: readonly MemberFundingReadiness[];
   };
+  readonly actionStates?: readonly ActionAvailabilityState[];
+  readonly dividendPreviews?: readonly DividendPreviewItem[];
   readonly proposals: readonly CompanyProposalItem[];
+}
+
+export interface ContractRequirements {
+  readonly requiredCapacity: number;
+  readonly currentCapacity: number;
+  readonly requiredStaff: number;
+  readonly currentStaff: number;
+  readonly requiredQuality: number;
+  readonly currentQuality: number;
+  readonly requiredEfficiency: number;
+  readonly currentEfficiency: number;
+  readonly minCompanyLevel: number;
+  readonly currentCompanyLevel: number;
+  readonly retainerHourly: CanonicalMoneyString;
 }
 
 export interface CompanyContractItem {
@@ -494,9 +624,19 @@ export interface CompanyContractItem {
   readonly acceptedAt: string | null;
   readonly expiresAt: string | null;
   readonly completedAt: string | null;
+  readonly meta?: Record<string, unknown>;
+  readonly isClaimable?: boolean;
+  readonly completedBeforeExpiry?: boolean;
+  readonly canAccept?: boolean;
+  readonly blockedReasons?: readonly string[];
+  readonly requirements?: ContractRequirements;
 }
 
 export interface CompanyContractsOverview {
+  readonly serverNow?: string;
+  readonly dailyCompletedCount?: number;
+  readonly dailyCap?: number;
+  readonly contractCooldownUntil?: string | null;
   readonly available: readonly CompanyContractItem[];
   readonly active: CompanyContractItem | null;
   readonly completed: readonly CompanyContractItem[];
@@ -526,6 +666,10 @@ export interface ExecutiveActionResult {
   readonly operatingBalance: CanonicalMoneyString;
   readonly companyXp: number;
   readonly companyLevel: number;
+  readonly beforeOrders?: number;
+  readonly afterOrders?: number;
+  readonly beforeHourlyNet?: CanonicalMoneyString;
+  readonly afterHourlyNet?: CanonicalMoneyString;
 }
 
 export interface MultiplayerError {

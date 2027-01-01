@@ -1,15 +1,22 @@
 import * as Haptics from 'expo-haptics';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Coins,
   Landmark,
   Scale,
 } from '@/components/icons';
 import { ProgressBar } from '@/components/ui';
 import { toDecimal } from '@/engine/money';
+import {
+  computeDividendPreview,
+  formatCountdownCompact,
+} from '@/features/multiplayer/liveEarningsProjection';
 import type {
   CompanyBusinessOverview,
   CompanyDashboard,
@@ -17,6 +24,7 @@ import type {
 import { formatOwnershipPercent } from '@/services/multiplayer/contracts/validation';
 import { useMultiplayerStore } from '@/stores/useMultiplayerStore';
 import {
+  borderWidths,
   colors,
   financialStyles,
   fontFamilies,
@@ -28,23 +36,30 @@ import { formatMoney } from '@/utils/format';
 
 import { coopStyles } from './coopStyles';
 
-const DIVIDEND_PRESETS: readonly { readonly key: string; readonly pct: string }[] = [
-  { key: '25', pct: '0.25' },
-  { key: '50', pct: '0.50' },
-  { key: '100', pct: '1.00' },
-];
+const DIVIDEND_PCTS: readonly (25 | 50 | 100)[] = [25, 50, 100];
+const POLICY_OPTIONS: readonly number[] = [0, 2500, 5000, 7500];
 
 export function CoopFinanceGovernancePanel({
   dashboard,
   overview,
+  liveOperatingBalance,
+  liveDistributableEarnings,
+  nextAutoPayoutInMs,
   isOffline,
 }: {
   dashboard: CompanyDashboard;
   overview: CompanyBusinessOverview;
+  liveOperatingBalance?: string;
+  liveDistributableEarnings?: string;
+  nextAutoPayoutInMs?: number | null;
   isOffline: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language.startsWith('es') ? 'es' : 'en';
+  const [selectedPct, setSelectedPct] = useState<25 | 50 | 100>(50);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showManagement, setShowManagement] = useState(false);
 
   const isBusy = useMultiplayerStore((s) => s.isBusy);
   const myUserId = useMultiplayerStore((s) => s.session.userId);
@@ -57,17 +72,45 @@ export function CoopFinanceGovernancePanel({
   const canSetBudget = Boolean(
     me && (me.leadDesks.includes('finance') || me.isFounder || me.leadDesks.includes('ceo')),
   );
-  const distributable = toDecimal(overview.distributableEarnings);
-  const canProposeDividend = distributable.gte(1);
 
-  const proposeDividend = async (ratio: string) => {
-    const amount = distributable.mul(toDecimal(ratio)).toDecimalPlaces(2);
-    if (amount.lte(0)) return;
-    const ok = await createProposal(dashboard.company.id, 'dividend_distribution', {
-      amount: amount.toFixed(2),
-    });
-    if (ok) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  const effCash = liveOperatingBalance ?? overview.operatingBalance;
+  const effDist = liveDistributableEarnings ?? overview.distributableEarnings;
+  const distributable = toDecimal(effDist);
+  const autoBps = overview.autoPayoutBps ?? 0;
+  const autoPct = Math.round(autoBps / 100);
+  const intervalMin = overview.autoPayoutIntervalMinutes ?? 15;
+
+  // Prefer server preview when cash hasn't moved since snapshot; else exact decimal.js largest-remainder preview
+  const serverPreview = overview.dividendPreviews?.find((p) => p.pct === selectedPct);
+  const preview =
+    serverPreview && !liveOperatingBalance && !liveDistributableEarnings
+      ? serverPreview
+      : computeDividendPreview(effDist, effCash, selectedPct, dashboard.members, myUserId);
+  const allocRows =
+    preview.allocations && preview.allocations.length > 0
+      ? preview.allocations
+      : computeDividendPreview(effDist, effCash, selectedPct, dashboard.members, myUserId).allocations ?? [];
+  const canProposeDividend = toDecimal(preview.totalAmount).gte(1);
+
+  const activeProposals = overview.proposals.filter(
+    (p) => p.status === 'open' || p.status === 'approved',
+  );
+  const resolvedProposals = overview.proposals.filter(
+    (p) => p.status !== 'open' && p.status !== 'approved',
+  );
+
+  const handleProposeDividend = async () => {
+    if (!canProposeDividend) return;
+    setPendingAction('propose_div');
+    try {
+      const ok = await createProposal(dashboard.company.id, 'dividend_distribution', {
+        amount: preview.totalAmount,
+      });
+      if (ok) {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      }
+    } finally {
+      setPendingAction(null);
     }
   };
 
@@ -82,7 +125,7 @@ export function CoopFinanceGovernancePanel({
         <View style={styles.divider} />
         <View style={coopStyles.rowBetween}>
           <Text style={coopStyles.metaText}>{t('multiplayer.finance.operatingLabel')}</Text>
-          <Text style={coopStyles.value}>{formatMoney(overview.operatingBalance, locale)}</Text>
+          <Text style={coopStyles.value}>{formatMoney(effCash, locale)}</Text>
         </View>
         <View style={coopStyles.rowBetween}>
           <Text style={coopStyles.metaText}>{t('multiplayer.finance.restrictedLabel')}</Text>
@@ -95,75 +138,190 @@ export function CoopFinanceGovernancePanel({
         <View style={styles.divider} />
         <View style={coopStyles.rowBetween}>
           <Text style={coopStyles.metaText}>{t('multiplayer.finance.distributableLabel')}</Text>
-          <Text style={styles.emeraldVal}>
-            {formatMoney(overview.distributableEarnings, locale)}
-          </Text>
-        </View>
-        <View style={coopStyles.rowBetween}>
-          <Text style={coopStyles.metaText}>{t('multiplayer.finance.hourlyNetLabel')}</Text>
-          <Text
-            style={
-              toDecimal(overview.hourlyNet).gte(0) ? styles.emeraldVal : coopStyles.errorText
-            }
-          >
-            {`${formatMoney(overview.hourlyNet, locale)}/h`}
-          </Text>
+          <Text style={styles.emeraldVal}>{formatMoney(effDist, locale)}</Text>
         </View>
         <Text style={coopStyles.metaText}>{t('multiplayer.finance.starterCapitalProtected')}</Text>
       </View>
 
-      {/* Dividend Proposal Presets with Exact Amounts */}
+      {/* Equal-Width Automatic Payout Policy Card */}
       <View style={coopStyles.card}>
-        <View style={coopStyles.row}>
-          <Coins size={17} color={colors.primaryAccent} />
-          <Text style={coopStyles.sectionTitle}>{t('multiplayer.governance.proposeDividendTitle')}</Text>
-        </View>
-        <Text style={coopStyles.metaText}>{t('multiplayer.governance.proposeDividendHint')}</Text>
-        <View style={styles.presetRow}>
-          {DIVIDEND_PRESETS.map((preset) => {
-            const presetAmt = distributable.mul(toDecimal(preset.pct)).toDecimalPlaces(2).toFixed(2);
+        <Text style={coopStyles.sectionTitle}>{t('multiplayer.finance.autoPolicyTitle')}</Text>
+        <Text style={autoBps > 0 ? coopStyles.successText : coopStyles.metaText}>
+          {autoBps > 0
+            ? t('multiplayer.finance.autoPolicyActive', {
+                pct: autoPct,
+                mins: intervalMin,
+                keep: 100 - autoPct,
+              })
+            : t('multiplayer.finance.autoPolicyManual')}
+        </Text>
+        {autoBps > 0 && nextAutoPayoutInMs !== undefined && nextAutoPayoutInMs !== null ? (
+          <Text style={coopStyles.metaText}>
+            {t('multiplayer.finance.nextAutoPayout', { time: formatCountdownCompact(nextAutoPayoutInMs) })}
+          </Text>
+        ) : null}
+        {overview.lastAutoPayoutAmount && toDecimal(overview.lastAutoPayoutAmount).gt(0) ? (
+          <Text style={coopStyles.metaText}>
+            {t('multiplayer.finance.lastAutoPayout', {
+              amount: formatMoney(overview.lastAutoPayoutAmount, locale),
+            })}
+          </Text>
+        ) : null}
+        <View style={styles.policyGrid}>
+          {POLICY_OPTIONS.map((bps) => {
+            const isCurrent = bps === autoBps;
+            const key = `policy_${bps}`;
             return (
               <Pressable
-                key={preset.key}
+                key={bps}
                 accessibilityRole="button"
-                disabled={isOffline || isBusy || !canProposeDividend}
-                onPress={() => void proposeDividend(preset.pct)}
+                accessibilityState={{ selected: isCurrent, disabled: isOffline || isBusy || isCurrent }}
+                disabled={isOffline || isBusy || isCurrent}
+                onPress={async () => {
+                  setPendingAction(key);
+                  try {
+                    const ok = await createProposal(dashboard.company.id, 'set_payout_policy', {
+                      auto_payout_bps: bps,
+                    });
+                    if (ok) {
+                      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                    }
+                  } finally {
+                    setPendingAction(null);
+                  }
+                }}
                 style={[
-                  styles.presetBtn,
-                  (isOffline || isBusy || !canProposeDividend) && coopStyles.disabled,
+                  styles.policyBtn,
+                  isCurrent && styles.policyBtnActive,
+                  (isOffline || isBusy) && !isCurrent && coopStyles.disabled,
                 ]}
               >
-                <Text style={styles.presetPct}>
-                  {t('multiplayer.governance.dividendPreset', { pct: preset.key })}
-                </Text>
-                <Text style={styles.presetAmt} numberOfLines={1}>
-                  {formatMoney(presetAmt, locale, { compact: true })}
-                </Text>
+                {pendingAction === key ? (
+                  <ActivityIndicator size="small" color={colors.primaryAccent} />
+                ) : (
+                  <Text
+                    style={[styles.policyBtnText, isCurrent && styles.policyBtnTextActive]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                  >
+                    {bps === 0
+                      ? t('multiplayer.finance.policyOptionManual')
+                      : t('multiplayer.finance.policyOptionPct', { pct: Math.round(bps / 100) })}
+                  </Text>
+                )}
               </Pressable>
             );
           })}
         </View>
       </View>
 
-      {/* Governance Proposals & Votes */}
+      {/* Clean Centered Share Profits Card with Per-Partner Allocations */}
+      <View style={coopStyles.card}>
+        <View style={styles.centeredHeader}>
+          <Coins size={18} color={colors.primaryAccent} />
+          <Text style={coopStyles.sectionTitle}>{t('multiplayer.governance.proposeDividendTitle')}</Text>
+        </View>
+
+        <View style={styles.presetRow}>
+          {DIVIDEND_PCTS.map((pct) => {
+            const selected = selectedPct === pct;
+            return (
+              <Pressable
+                key={pct}
+                testID={`coop-dividend-pct-${pct}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => setSelectedPct(pct)}
+                style={[styles.presetBtn, selected && styles.presetBtnActive]}
+              >
+                <Text style={[styles.presetPct, selected && styles.presetPctActive]}>
+                  {`${pct}%`}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={styles.previewBox}>
+          <View style={coopStyles.rowBetween}>
+            <Text style={coopStyles.metaText}>{t('multiplayer.governance.previewTotal')}</Text>
+            <Text style={styles.emeraldVal}>{formatMoney(preview.totalAmount, locale)}</Text>
+          </View>
+          <View style={styles.divider} />
+          {allocRows.map((a) => {
+            const isMe = a.userId === myUserId;
+            return (
+              <View key={a.userId} style={coopStyles.rowBetween}>
+                <Text style={[coopStyles.metaText, isMe && styles.meLabel]} numberOfLines={1}>
+                  {t('multiplayer.governance.partnerShareRow', {
+                    handle: a.handle,
+                    pct: formatOwnershipPercent(a.ownershipBps, locale),
+                  })}
+                </Text>
+                <Text style={isMe ? coopStyles.value : coopStyles.metaText}>
+                  {formatMoney(a.amount, locale)}
+                </Text>
+              </View>
+            );
+          })}
+          <View style={styles.divider} />
+          <View style={coopStyles.rowBetween}>
+            <Text style={coopStyles.metaText}>{t('multiplayer.governance.previewRemaining')}</Text>
+            <Text style={coopStyles.metaText}>{formatMoney(preview.remainingCash, locale)}</Text>
+          </View>
+        </View>
+
+        <Text style={styles.centeredNote}>
+          {distributable.lt(1)
+            ? t('multiplayer.governance.minDividendNote')
+            : t('multiplayer.governance.needsVoteNote')}
+        </Text>
+
+        <Pressable
+          testID="coop-propose-dividend-btn"
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isOffline || isBusy || !canProposeDividend || distributable.lt(1) }}
+          disabled={isOffline || isBusy || !canProposeDividend || distributable.lt(1)}
+          onPress={() => void handleProposeDividend()}
+          style={[
+            coopStyles.primaryButton,
+            (isOffline || isBusy || !canProposeDividend || distributable.lt(1)) && coopStyles.disabled,
+          ]}
+        >
+          {pendingAction === 'propose_div' ? (
+            <ActivityIndicator size="small" color={colors.textOnPrimary} />
+          ) : (
+            <Text style={coopStyles.primaryButtonText}>
+              {t('multiplayer.governance.proposeSingleCta', {
+                amount: formatMoney(preview.totalAmount, locale),
+              })}
+            </Text>
+          )}
+        </Pressable>
+      </View>
+
+      {/* Active Proposals & Votes */}
       <View style={coopStyles.row}>
         <Scale size={16} color={colors.textSecondary} />
         <Text style={styles.sectionHeader}>
-          {t('multiplayer.governance.proposalsTitle', { count: overview.proposals.length })}
+          {t('multiplayer.governance.proposalsTitle', { count: activeProposals.length })}
         </Text>
       </View>
 
-      {overview.proposals.length === 0 ? (
+      {activeProposals.length === 0 ? (
         <View style={coopStyles.card}>
           <Text style={coopStyles.metaText}>{t('multiplayer.governance.noProposals')}</Text>
         </View>
       ) : null}
 
-      {overview.proposals.map((prop) => {
+      {activeProposals.map((prop) => {
         const amountStr =
           typeof prop.payload.amount === 'string'
             ? formatMoney(prop.payload.amount, locale)
-            : null;
+            : typeof prop.payload.auto_payout_bps === 'number'
+              ? `${Math.round(prop.payload.auto_payout_bps / 100)}%`
+              : null;
         const voteRatio = prop.requiredBps > 0 ? Math.min(1, prop.yesBps / prop.requiredBps) : 0;
         return (
           <View key={prop.id} style={coopStyles.card}>
@@ -182,7 +340,7 @@ export function CoopFinanceGovernancePanel({
 
             <ProgressBar
               ratio={voteRatio}
-              tone={prop.status === 'approved' || prop.status === 'executed' ? 'success' : 'primary'}
+              tone={prop.status === 'approved' ? 'success' : 'primary'}
               height={7}
             />
 
@@ -201,16 +359,25 @@ export function CoopFinanceGovernancePanel({
                   accessibilityRole="button"
                   disabled={isOffline || isBusy}
                   onPress={async () => {
-                    const ok = await voteProposal(dashboard.company.id, prop.id, true);
-                    if (ok) {
-                      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                    setPendingAction(`yes_${prop.id}`);
+                    try {
+                      const ok = await voteProposal(dashboard.company.id, prop.id, true);
+                      if (ok) {
+                        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+                      }
+                    } finally {
+                      setPendingAction(null);
                     }
                   }}
                   style={[coopStyles.primaryButton, { flex: 1 }, (isOffline || isBusy) && coopStyles.disabled]}
                 >
-                  <Text style={coopStyles.primaryButtonText}>
-                    {t('multiplayer.governance.voteYes')}
-                  </Text>
+                  {pendingAction === `yes_${prop.id}` ? (
+                    <ActivityIndicator size="small" color={colors.textOnPrimary} />
+                  ) : (
+                    <Text style={coopStyles.primaryButtonText}>
+                      {t('multiplayer.governance.voteYes')}
+                    </Text>
+                  )}
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
@@ -230,56 +397,122 @@ export function CoopFinanceGovernancePanel({
                 accessibilityRole="button"
                 disabled={isOffline || isBusy}
                 onPress={async () => {
-                  const ok = await executeProposal(dashboard.company.id, prop.id);
-                  if (ok) {
-                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                  setPendingAction(`exec_${prop.id}`);
+                  try {
+                    const ok = await executeProposal(dashboard.company.id, prop.id);
+                    if (ok) {
+                      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                    }
+                  } finally {
+                    setPendingAction(null);
                   }
                 }}
                 style={[styles.executeBtn, (isOffline || isBusy) && coopStyles.disabled]}
               >
-                <CheckCircle2 size={16} color={colors.textOnPrimary} />
-                <Text style={coopStyles.primaryButtonText}>
-                  {t('multiplayer.governance.executeCta')}
-                </Text>
+                {pendingAction === `exec_${prop.id}` ? (
+                  <ActivityIndicator size="small" color={colors.textOnPrimary} />
+                ) : (
+                  <>
+                    <CheckCircle2 size={16} color={colors.textOnPrimary} />
+                    <Text style={coopStyles.primaryButtonText}>
+                      {t('multiplayer.governance.executeCta')}
+                    </Text>
+                  </>
+                )}
               </Pressable>
             ) : null}
           </View>
         );
       })}
 
-      {/* Department Budgets */}
+      {/* Collapsible Resolved History */}
+      {resolvedProposals.length > 0 ? (
+        <View style={coopStyles.card}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setShowHistory((v) => !v)}
+            style={coopStyles.rowBetween}
+          >
+            <Text style={coopStyles.sectionTitle}>
+              {t('multiplayer.governance.historyToggle', { count: resolvedProposals.length })}
+            </Text>
+            {showHistory ? (
+              <ChevronUp size={18} color={colors.textSecondary} />
+            ) : (
+              <ChevronDown size={18} color={colors.textSecondary} />
+            )}
+          </Pressable>
+          {showHistory
+            ? resolvedProposals.map((prop) => {
+                const amountStr =
+                  typeof prop.payload.amount === 'string'
+                    ? formatMoney(prop.payload.amount, locale)
+                    : null;
+                return (
+                  <View key={prop.id} style={coopStyles.rowBetween}>
+                    <Text style={[coopStyles.metaText, { flex: 1 }]} numberOfLines={1}>
+                      {amountStr
+                        ? `${t(`multiplayer.governance.types.${prop.proposalType}`)} · ${amountStr}`
+                        : t(`multiplayer.governance.types.${prop.proposalType}`)}
+                    </Text>
+                    <Text style={coopStyles.metaText}>
+                      {t(`multiplayer.governance.status.${prop.status}`)}
+                    </Text>
+                  </View>
+                );
+              })
+            : null}
+        </View>
+      ) : null}
+
+      {/* Collapsible Department Budgets (Management) */}
       {canSetBudget ? (
         <View style={coopStyles.card}>
-          <Text style={coopStyles.sectionTitle}>{t('multiplayer.finance.budgetsTitle')}</Text>
-          <Text style={coopStyles.metaText}>
-            {t('multiplayer.finance.budgetsCurrent', {
-              ops: formatMoney(overview.budgets.ops, locale),
-              mkt: formatMoney(overview.budgets.mkt, locale),
-              ceo: formatMoney(overview.budgets.ceo, locale),
-            })}
-          </Text>
-          <View style={coopStyles.row}>
-            <Pressable
-              accessibilityRole="button"
-              disabled={isOffline || isBusy}
-              onPress={() =>
-                void setDepartmentBudgets(dashboard.company.id, '0.00', '0.00', '0.00')
-              }
-              style={[coopStyles.chip, (isOffline || isBusy) && coopStyles.disabled]}
-            >
-              <Text style={coopStyles.chipText}>{t('multiplayer.finance.budgetNoCap')}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={isOffline || isBusy}
-              onPress={() =>
-                void setDepartmentBudgets(dashboard.company.id, '1000.00', '600.00', '800.00')
-              }
-              style={[coopStyles.chip, (isOffline || isBusy) && coopStyles.disabled]}
-            >
-              <Text style={coopStyles.chipText}>{t('multiplayer.finance.budgetStandard')}</Text>
-            </Pressable>
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setShowManagement((v) => !v)}
+            style={coopStyles.rowBetween}
+          >
+            <Text style={coopStyles.sectionTitle}>{t('multiplayer.finance.budgetsTitle')}</Text>
+            {showManagement ? (
+              <ChevronUp size={18} color={colors.textSecondary} />
+            ) : (
+              <ChevronDown size={18} color={colors.textSecondary} />
+            )}
+          </Pressable>
+          {showManagement ? (
+            <>
+              <Text style={coopStyles.metaText}>
+                {t('multiplayer.finance.budgetsCurrent', {
+                  ops: formatMoney(overview.budgets.ops, locale),
+                  mkt: formatMoney(overview.budgets.mkt, locale),
+                  ceo: formatMoney(overview.budgets.ceo, locale),
+                })}
+              </Text>
+              <View style={coopStyles.row}>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isOffline || isBusy}
+                  onPress={() =>
+                    void setDepartmentBudgets(dashboard.company.id, '0.00', '0.00', '0.00')
+                  }
+                  style={[coopStyles.chip, (isOffline || isBusy) && coopStyles.disabled]}
+                >
+                  <Text style={coopStyles.chipText}>{t('multiplayer.finance.budgetNoCap')}</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isOffline || isBusy}
+                  onPress={() =>
+                    void setDepartmentBudgets(dashboard.company.id, '1000.00', '600.00', '800.00')
+                  }
+                  style={[coopStyles.chip, (isOffline || isBusy) && coopStyles.disabled]}
+                >
+                  <Text style={coopStyles.chipText}>{t('multiplayer.finance.budgetStandard')}</Text>
+                </Pressable>
+              </View>
+            </>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -291,11 +524,56 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.borderSubtle,
   },
+  centeredHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+  },
+  centeredNote: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
   emeraldVal: {
     ...typography.bodyMedium,
     color: colors.successAccent,
     fontFamily: fontFamilies.bold,
     ...financialStyles.tabularValue,
+  },
+  meLabel: {
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.medium,
+  },
+  policyGrid: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  policyBtn: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 40,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  policyBtnActive: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryAccent,
+  },
+  policyBtnText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontFamily: fontFamilies.medium,
+    textAlign: 'center',
+  },
+  policyBtnTextActive: {
+    color: colors.primaryAccent,
+    fontFamily: fontFamilies.bold,
   },
   presetRow: {
     flexDirection: 'row',
@@ -303,26 +581,32 @@ const styles = StyleSheet.create({
   },
   presetBtn: {
     flex: 1,
-    minHeight: 54,
+    minHeight: 44,
     backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
+    borderWidth: borderWidths.hairline,
     borderColor: colors.borderStrong,
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.xs,
-    gap: 2,
+  },
+  presetBtnActive: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryAccent,
   },
   presetPct: {
     ...typography.bodyMedium,
-    color: colors.textPrimary,
+    color: colors.textSecondary,
     fontFamily: fontFamilies.bold,
+    textAlign: 'center',
   },
-  presetAmt: {
-    ...typography.micro,
-    color: colors.successAccent,
-    ...financialStyles.tabularValue,
+  presetPctActive: {
+    color: colors.primaryAccent,
+  },
+  previewBox: {
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    gap: 6,
   },
   sectionHeader: {
     ...typography.h3,

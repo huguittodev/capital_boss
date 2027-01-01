@@ -31,6 +31,7 @@ import type {
   CreatedInviteCode,
   DiscoverableCompany,
   ExecutiveActionCode,
+  ExecutiveActionResult,
   MatchmakingPreferences,
   MatchmakingState,
   MultiplayerConnectionStatus,
@@ -44,6 +45,7 @@ import type {
   PublicPlayerSummary,
   ReportReasonCode,
   SocialOverview,
+  StarterWorkOrderState,
   StructuredMessageCode,
 } from '@/services/multiplayer/contracts/types';
 import { createOperationId } from '@/services/multiplayer/contracts/validation';
@@ -121,6 +123,13 @@ export interface MultiplayerStoreState {
   readonly searchResults: readonly PublicPlayerSummary[];
   readonly myCompanies: readonly CompanySummary[];
   readonly companyOverviewsById: Readonly<Record<string, CompanyBusinessOverview>>;
+  readonly snapshotReceivedAtMsByCompanyId: Readonly<Record<string, number>>;
+  readonly starterOrder: StarterWorkOrderState | null;
+  readonly lastSyncCredited: string;
+  readonly lastReceiptAmount: string;
+  readonly lastReceiptAt: string | null;
+  readonly nextPortfolioAutoPayoutAt: string | null;
+  readonly lastActionResult: ExecutiveActionResult | null;
   readonly discoverableCompanies: readonly DiscoverableCompany[];
   readonly activeDashboard: CompanyDashboard | null;
   readonly activeBusinessOverview: CompanyBusinessOverview | null;
@@ -199,6 +208,13 @@ export interface MultiplayerStoreState {
   readonly createProposal: (companyId: string, proposalType: ProposalType, payload: Record<string, unknown>, operationId?: string) => Promise<boolean>;
   readonly voteProposal: (companyId: string, proposalId: string, approve: boolean) => Promise<boolean>;
   readonly executeProposal: (companyId: string, proposalId: string, operationId?: string) => Promise<boolean>;
+
+  // Phase 2.3.7 Live earnings sync & starter work order
+  readonly syncCoopEarnings: (opts?: RefreshOptions) => Promise<void>;
+  readonly loadStarterWorkOrder: () => Promise<void>;
+  readonly startStarterWorkOrder: () => Promise<boolean>;
+  readonly claimStarterWorkOrder: (operationId?: string) => Promise<boolean>;
+  readonly clearLastActionResult: () => void;
 
   readonly resetForTests: () => void;
 }
@@ -293,6 +309,13 @@ function clearedDomainData() {
     searchResults: [] as readonly PublicPlayerSummary[],
     myCompanies: [] as readonly CompanySummary[],
     companyOverviewsById: {} as Readonly<Record<string, CompanyBusinessOverview>>,
+    snapshotReceivedAtMsByCompanyId: {} as Readonly<Record<string, number>>,
+    starterOrder: null as StarterWorkOrderState | null,
+    lastSyncCredited: '0.00',
+    lastReceiptAmount: '0.00',
+    lastReceiptAt: null as string | null,
+    nextPortfolioAutoPayoutAt: null as string | null,
+    lastActionResult: null as ExecutiveActionResult | null,
     discoverableCompanies: [] as readonly DiscoverableCompany[],
     activeDashboard: null,
     activeBusinessOverview: null,
@@ -429,6 +452,10 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
 
     clearLastCreatedInviteCode() {
       set({ lastCreatedInviteCode: null });
+    },
+
+    clearLastActionResult() {
+      set({ lastActionResult: null });
     },
 
     async initialize(overrideConfig) {
@@ -1043,12 +1070,22 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       } else {
         set({ isSyncing: true });
       }
-      const [compRes, invRes, mmRes] = await Promise.all([
+      const [compRes, invRes, mmRes, syncRes] = await Promise.all([
         ctx.api.getMyCompanies(),
         ctx.api.getMyInvitations(),
         ctx.api.getMatchmakingStatus(),
+        ctx.api.syncMyCoopEarnings ? ctx.api.syncMyCoopEarnings() : Promise.resolve(null),
       ]);
       if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId) || !isScopeSeqCurrent('hub', seq)) return;
+      if (syncRes && syncRes.ok) {
+        set({
+          walletSnapshot: syncRes.data.wallet,
+          lastSyncCredited: syncRes.data.creditedThisSync,
+          lastReceiptAmount: syncRes.data.lastReceiptAmount,
+          lastReceiptAt: syncRes.data.lastReceiptAt,
+          nextPortfolioAutoPayoutAt: syncRes.data.nextAutoPayoutAt,
+        });
+      }
       const firstErr = !compRes.ok ? compRes.error : !invRes.ok ? invRes.error : !mmRes.ok ? mmRes.error : null;
       if (firstErr) {
         if (silent) {
@@ -1070,30 +1107,49 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         ...(silent ? {} : { isBusy: false, error: null }),
       });
 
-      // Hydrate authoritative overviews for portfolio cards (up to server cap of 3 companies).
+      if (compRes.ok && compRes.data.length === 0 && ctx.api.getStarterWorkOrder) {
+        void get().loadStarterWorkOrder();
+      }
+
+      // Hydrate authoritative overviews for portfolio cards (up to 3 for grandfathered legacy memberships).
       if (compRes.ok && compRes.data.length > 0) {
         const targets = compRes.data.slice(0, 3);
         const ovResults = await Promise.all(
           targets.map(async (c) => ({
             id: c.id,
+            receivedAtMs: Date.now(),
             res: await ctx.api.getCompanyBusinessOverview(c.id),
           })),
         );
         if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId) || !isScopeSeqCurrent('hub', seq)) return;
         const activeIds = new Set(compRes.data.map((c) => c.id));
         const nextMap: Record<string, CompanyBusinessOverview> = {};
+        const nextTsMap: Record<string, number> = {};
         const prevMap = get().companyOverviewsById;
+        const prevTsMap = get().snapshotReceivedAtMsByCompanyId;
         for (const [k, v] of Object.entries(prevMap)) {
-          if (activeIds.has(k)) nextMap[k] = v;
+          if (activeIds.has(k)) {
+            nextMap[k] = v;
+            if (prevTsMap[k]) nextTsMap[k] = prevTsMap[k];
+          }
         }
         for (const item of ovResults) {
           if (item.res.ok) {
+            const prev = nextMap[item.id];
+            if (
+              prev?.stateVersion !== undefined &&
+              item.res.data.stateVersion !== undefined &&
+              item.res.data.stateVersion < prev.stateVersion
+            ) {
+              continue;
+            }
             nextMap[item.id] = item.res.data;
+            nextTsMap[item.id] = Date.now();
           }
         }
-        set({ companyOverviewsById: nextMap });
+        set({ companyOverviewsById: nextMap, snapshotReceivedAtMsByCompanyId: nextTsMap });
       } else if (compRes.ok && compRes.data.length === 0) {
-        set({ companyOverviewsById: {} });
+        set({ companyOverviewsById: {}, snapshotReceivedAtMsByCompanyId: {} });
       }
     },
 
@@ -1370,13 +1426,28 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         set({ error: res.error });
         return;
       }
-      set((state) => ({
-        activeBusinessOverview: res.data,
-        companyOverviewsById: { ...state.companyOverviewsById, [companyId]: res.data },
-        connectionStatus: 'online',
-        lastSyncedAtMs: Date.now(),
-        ...(silent ? {} : { error: null }),
-      }));
+      set((state) => {
+        const prev = state.companyOverviewsById[companyId];
+        if (
+          prev?.stateVersion !== undefined &&
+          res.data.stateVersion !== undefined &&
+          res.data.stateVersion < prev.stateVersion
+        ) {
+          return state;
+        }
+        const now = Date.now();
+        return {
+          activeBusinessOverview:
+            state.activeDashboard?.company.id === companyId || state.activeBusinessOverview === null
+              ? res.data
+              : state.activeBusinessOverview,
+          companyOverviewsById: { ...state.companyOverviewsById, [companyId]: res.data },
+          snapshotReceivedAtMsByCompanyId: { ...state.snapshotReceivedAtMsByCompanyId, [companyId]: now },
+          connectionStatus: 'online',
+          lastSyncedAtMs: now,
+          ...(silent ? {} : { error: null }),
+        };
+      });
     },
 
     async loadCompanyContracts(companyId, opts) {
@@ -1448,9 +1519,18 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
       if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
       if (!res.ok) {
         set({ isBusy: false, error: res.error });
+        if (
+          res.error.code === 'concurrent_conflict' ||
+          res.error.code === 'insufficient_funds' ||
+          res.error.code === 'campaign_already_active' ||
+          res.error.code === 'action_on_cooldown' ||
+          res.error.code === 'department_budget_exceeded'
+        ) {
+          void get().refreshActiveBusiness(companyId, { silent: true });
+        }
         return false;
       }
-      set({ isBusy: false });
+      set({ isBusy: false, lastActionResult: res.data });
       await get().refreshActiveBusiness(companyId);
       return true;
     },
@@ -1583,6 +1663,67 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         get().refreshAccount(),
         get().refreshCooperativeHub(),
       ]);
+      return true;
+    },
+
+    async syncCoopEarnings(opts) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.syncMyCoopEarnings) return;
+      const silent = Boolean(opts?.silent);
+      const res = await ctx.api.syncMyCoopEarnings();
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (!res.ok) {
+        if (!silent) applyConnError(res.error);
+        return;
+      }
+      set({
+        walletSnapshot: res.data.wallet,
+        lastSyncCredited: res.data.creditedThisSync,
+        lastReceiptAmount: res.data.lastReceiptAmount,
+        lastReceiptAt: res.data.lastReceiptAt,
+        nextPortfolioAutoPayoutAt: res.data.nextAutoPayoutAt,
+        connectionStatus: 'online',
+        lastSyncedAtMs: Date.now(),
+      });
+    },
+
+    async loadStarterWorkOrder() {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.getStarterWorkOrder) return;
+      const res = await ctx.api.getStarterWorkOrder();
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (res.ok) {
+        set({ starterOrder: res.data });
+      }
+    },
+
+    async startStarterWorkOrder() {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.startStarterWorkOrder) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.startStarterWorkOrder();
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await get().loadStarterWorkOrder();
+      return true;
+    },
+
+    async claimStarterWorkOrder(operationId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.claimStarterWorkOrder) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.claimStarterWorkOrder(operationId ?? createOperationId());
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await Promise.all([get().loadStarterWorkOrder(), get().refreshAccount()]);
       return true;
     },
 

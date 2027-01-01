@@ -1,4 +1,6 @@
 import type {
+  ActionAvailabilityState,
+  ActionBlockedReason,
   ActivityEventCode,
   CanonicalMoneyString,
   CompanyBusinessOverview,
@@ -13,8 +15,11 @@ import type {
   CooperativeDesk,
   CooperativeSectorId,
   DiscoverableCompany,
+  DividendPreviewItem,
+  ExecutiveActionCode,
   MatchmakingProposal,
   MatchmakingState,
+  MemberFundingReadiness,
   MultiplayerProfile,
   MultiplayerWalletSnapshot,
   MyInvitationsOverview,
@@ -24,8 +29,10 @@ import type {
   ProposalType,
   PublicPlayerSummary,
   SocialOverview,
+  StarterWorkOrderState,
   StrategicFocus,
   StructuredMessageCode,
+  SyncMyCoopEarningsResult,
 } from './types';
 
 const CANONICAL_MONEY_REGEX = /^-?\d{1,22}\.\d{2}$/;
@@ -103,6 +110,8 @@ const VALID_EVENT_CODES = new Set<ActivityEventCode>([
   'dividend_paid',
   'distress_entered',
   'distress_recovered',
+  'auto_dividend_paid',
+  'payout_policy_updated',
 ]);
 const VALID_FOCUS = new Set<StrategicFocus>(['balanced', 'growth', 'efficiency', 'quality']);
 const VALID_CONTRACT_ARCHETYPES = new Set<ContractArchetype>([
@@ -122,6 +131,7 @@ const VALID_PROPOSAL_TYPES = new Set<ProposalType>([
   'major_expansion',
   'reassign_desks',
   'company_closure',
+  'set_payout_policy',
 ]);
 const VALID_PROPOSAL_STATUSES = new Set<ProposalStatus>([
   'open',
@@ -292,6 +302,56 @@ export function parseWalletSnapshotResponse(
     balance: r.balance,
     updatedAt: typeof r.updated_at === 'string' ? r.updated_at : new Date(syncedAtMs).toISOString(),
     syncedAtMs,
+    ...(typeof r.server_now === 'string' ? { serverNow: r.server_now } : {}),
+    ...(isCanonicalMoneyString(r.last_receipt_amount) ? { lastReceiptAmount: r.last_receipt_amount } : {}),
+    ...(r.last_receipt_at === null || typeof r.last_receipt_at === 'string'
+      ? { lastReceiptAt: r.last_receipt_at as string | null }
+      : {}),
+  };
+}
+
+export function parseSyncEarningsResponse(
+  raw: unknown,
+  syncedAtMs: number = Date.now(),
+): SyncMyCoopEarningsResult | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (r.ok !== true) return null;
+  const wallet = parseWalletSnapshotResponse(r.wallet, syncedAtMs);
+  if (!wallet) return null;
+  return {
+    serverNow: typeof r.server_now === 'string' ? r.server_now : new Date(syncedAtMs).toISOString(),
+    wallet,
+    creditedThisSync: asMoney(r.credited_this_sync),
+    lastReceiptAmount: asMoney(r.last_receipt_amount),
+    lastReceiptAt: typeof r.last_receipt_at === 'string' ? r.last_receipt_at : null,
+    nextAutoPayoutAt: typeof r.next_auto_payout_at === 'string' ? r.next_auto_payout_at : null,
+  };
+}
+
+export function parseStarterOrderResponse(raw: unknown): StarterWorkOrderState | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (r.ok !== true) return null;
+  const ordRaw = r.order && typeof r.order === 'object' ? (r.order as Record<string, unknown>) : null;
+  const order =
+    ordRaw && (ordRaw.status === 'in_progress' || ordRaw.status === 'claimed')
+      ? {
+          status: ordRaw.status as 'in_progress' | 'claimed',
+          rewardAmount: asMoney(ordRaw.reward_amount, '500.00'),
+          startedAt: typeof ordRaw.started_at === 'string' ? ordRaw.started_at : '',
+          completesAt: typeof ordRaw.completes_at === 'string' ? ordRaw.completes_at : '',
+          claimedAt: typeof ordRaw.claimed_at === 'string' ? ordRaw.claimed_at : null,
+          isReady: Boolean(ordRaw.is_ready),
+        }
+      : null;
+  return {
+    serverNow: typeof r.server_now === 'string' ? r.server_now : new Date().toISOString(),
+    eligible: Boolean(r.eligible),
+    alreadyClaimedLifetime: Boolean(r.already_claimed_lifetime),
+    rewardAmount: asMoney(r.reward_amount, '500.00'),
+    durationSeconds: asNumber(r.duration_seconds, 15),
+    order,
   };
 }
 
@@ -671,17 +731,96 @@ export function parseBusinessOverviewResponse(raw: unknown): CompanyBusinessOver
       ? (r.strategic_focus as StrategicFocus)
       : 'balanced';
 
+  const actionStatesRaw = Array.isArray(r.action_states) ? r.action_states : [];
+  const actionStates: ActionAvailabilityState[] = [];
+  for (const item of actionStatesRaw) {
+    if (!item || typeof item !== 'object') continue;
+    const a = item as Record<string, unknown>;
+    if (typeof a.code !== 'string' || typeof a.desk !== 'string' || !VALID_DESKS.has(a.desk as CooperativeDesk)) {
+      continue;
+    }
+    actionStates.push({
+      code: a.code as ExecutiveActionCode,
+      desk: a.desk as CooperativeDesk,
+      cost: asMoney(a.cost),
+      enabled: Boolean(a.enabled),
+      currentLevel: asNumber(a.current_level, 0),
+      maxLevel: typeof a.max_level === 'number' ? a.max_level : null,
+      minCompanyLevel: asNumber(a.min_company_level, 1),
+      shortfall: asMoney(a.shortfall),
+      budgetRemaining: isCanonicalMoneyString(a.budget_remaining) ? a.budget_remaining : null,
+      activeUntil: typeof a.active_until === 'string' ? a.active_until : null,
+      cooldownUntil: typeof a.cooldown_until === 'string' ? a.cooldown_until : null,
+      responsibleHandles: Array.isArray(a.responsible_handles)
+        ? a.responsible_handles.filter((h): h is string => typeof h === 'string')
+        : [],
+      blockedReasons: Array.isArray(a.blocked_reasons)
+        ? a.blocked_reasons.filter((x): x is ActionBlockedReason => typeof x === 'string')
+        : [],
+      estimatedDeltaOrders: asNumber(a.estimated_delta_orders, 0),
+      estimatedDeltaHourlyNet: asMoney(a.estimated_delta_hourly_net),
+    });
+  }
+
+  const previewsRaw = Array.isArray(r.dividend_previews) ? r.dividend_previews : [];
+  const dividendPreviews: DividendPreviewItem[] = [];
+  for (const item of previewsRaw) {
+    if (!item || typeof item !== 'object') continue;
+    const d = item as Record<string, unknown>;
+    const pct = asNumber(d.pct, 0);
+    if (pct !== 25 && pct !== 50 && pct !== 100) continue;
+    const rawAllocs = Array.isArray(d.allocations) ? d.allocations : [];
+    const allocations = rawAllocs
+      .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
+      .filter((x) => typeof x.user_id === 'string' && typeof x.handle === 'string')
+      .map((x) => ({
+        userId: String(x.user_id),
+        handle: String(x.handle),
+        displayName: typeof x.display_name === 'string' ? x.display_name : String(x.handle),
+        ownershipBps: asNumber(x.ownership_bps, 0),
+        amount: asMoney(x.amount),
+      }));
+    dividendPreviews.push({
+      pct,
+      totalAmount: asMoney(d.total_amount),
+      myAmount: asMoney(d.my_amount),
+      remainingCash: asMoney(d.remaining_cash),
+      ...(allocations.length > 0 ? { allocations } : {}),
+    });
+  }
+
+  const fundingReadyRaw = Array.isArray(act.members_funding_ready) ? act.members_funding_ready : [];
+  const membersFundingReady: MemberFundingReadiness[] = fundingReadyRaw
+    .filter((f): f is Record<string, unknown> => Boolean(f) && typeof f === 'object' && typeof (f as Record<string, unknown>).user_id === 'string')
+    .map((f) => ({
+      userId: f.user_id as string,
+      ready: Boolean(f.ready),
+    }));
+
   return {
+    ...(typeof r.server_now === 'string' ? { serverNow: r.server_now } : {}),
+    ...(typeof r.state_version === 'number' ? { stateVersion: r.state_version } : {}),
+    ...(typeof r.last_settled_at === 'string' ? { lastSettledAt: r.last_settled_at } : {}),
+    ...(r.next_rate_change_at === null || typeof r.next_rate_change_at === 'string'
+      ? { nextRateChangeAt: r.next_rate_change_at as string | null }
+      : {}),
+    ...(r.cap_ends_at === null || typeof r.cap_ends_at === 'string'
+      ? { capEndsAt: r.cap_ends_at as string | null }
+      : {}),
+    ...(typeof r.config_version === 'number' ? { configVersion: r.config_version } : {}),
     simVersion: asNumber(r.sim_version, 1),
     companyLevel: asNumber(r.company_level, 1),
     companyXp: asNumber(r.company_xp, 0),
     expansionTier: asNumber(r.expansion_tier, 1),
+    ...(r.staff_count !== undefined ? { staffCount: asNumber(r.staff_count, 1) } : {}),
     distressMode: Boolean(r.distress_mode),
     strategicFocus: focus,
     strategicFocusEndsAt: typeof r.strategic_focus_ends_at === 'string' ? r.strategic_focus_ends_at : null,
     activeCampaignCode: typeof r.active_campaign_code === 'string' ? r.active_campaign_code : null,
     marketingEndsAt: typeof r.marketing_ends_at === 'string' ? r.marketing_ends_at : null,
     campaignCooldownUntil: typeof r.campaign_cooldown_until === 'string' ? r.campaign_cooldown_until : null,
+    ...(r.base_capacity_units !== undefined ? { baseCapacityUnits: asNumber(r.base_capacity_units, 0) } : {}),
+    ...(r.permanent_capacity_units !== undefined ? { permanentCapacityUnits: asNumber(r.permanent_capacity_units, 0) } : {}),
     capacityUnits: asNumber(r.capacity_units, 0),
     effectiveDemand: asNumber(r.effective_demand, 0),
     fulfilledUnits: asNumber(r.fulfilled_units, 0),
@@ -694,6 +833,14 @@ export function parseBusinessOverviewResponse(raw: unknown): CompanyBusinessOver
     hourlyVarCost: asMoney(r.hourly_var_cost),
     hourlyFixedCost: asMoney(r.hourly_fixed_cost),
     hourlyNet: r.hourly_net,
+    ...(isCanonicalMoneyString(r.maintenance_retainer_hourly)
+      ? { maintenanceRetainerHourly: r.maintenance_retainer_hourly }
+      : {}),
+    ...(isCanonicalMoneyString(r.maintenance_retainer_cap_hourly)
+      ? { maintenanceRetainerCapHourly: r.maintenance_retainer_cap_hourly }
+      : {}),
+    ...(isCanonicalMoneyString(r.settled_operating_balance) ? { settledOperatingBalance: r.settled_operating_balance } : {}),
+    ...(isCanonicalMoneyString(r.pending_net_credit) ? { pendingNetCredit: r.pending_net_credit } : {}),
     operatingBalance: r.operating_balance,
     restrictedBalance: r.restricted_balance,
     requiredReserve: asMoney(r.required_reserve),
@@ -701,6 +848,17 @@ export function parseBusinessOverviewResponse(raw: unknown): CompanyBusinessOver
     cumulativeOperatingProfit: asMoney(r.cumulative_operating_profit),
     cumulativeDividendsPaid: asMoney(r.cumulative_dividends_paid),
     contractsCompletedCount: asNumber(r.contracts_completed_count, 0),
+    ...(r.auto_payout_bps !== undefined ? { autoPayoutBps: asNumber(r.auto_payout_bps, 0) } : {}),
+    ...(r.auto_payout_interval_minutes !== undefined ? { autoPayoutIntervalMinutes: asNumber(r.auto_payout_interval_minutes, 15) } : {}),
+    ...(r.last_auto_payout_at === null || typeof r.last_auto_payout_at === 'string'
+      ? { lastAutoPayoutAt: r.last_auto_payout_at as string | null }
+      : {}),
+    ...(isCanonicalMoneyString(r.last_auto_payout_amount) ? { lastAutoPayoutAmount: r.last_auto_payout_amount } : {}),
+    ...(r.next_auto_payout_at === null || typeof r.next_auto_payout_at === 'string'
+      ? { nextAutoPayoutAt: r.next_auto_payout_at as string | null }
+      : {}),
+    ...(isCanonicalMoneyString(r.pending_auto_payout_total) ? { pendingAutoPayoutTotal: r.pending_auto_payout_total } : {}),
+    ...(isCanonicalMoneyString(r.my_expected_hourly_payout) ? { myExpectedHourlyPayout: r.my_expected_hourly_payout } : {}),
     levels: {
       opsCap: asNumber(lv.ops_cap, 0),
       opsEff: asNumber(lv.ops_eff, 0),
@@ -722,7 +880,15 @@ export function parseBusinessOverviewResponse(raw: unknown): CompanyBusinessOver
         ? act.accepted_user_ids.filter((u): u is string => typeof u === 'string')
         : [],
       unanimousReady: Boolean(act.unanimous_ready),
+      ...(isCanonicalMoneyString(act.launch_cost_total) ? { launchCostTotal: act.launch_cost_total } : {}),
+      ...(isCanonicalMoneyString(act.my_launch_share) ? { myLaunchShare: act.my_launch_share } : {}),
+      ...(isCanonicalMoneyString(act.working_capital_funded) ? { workingCapitalFunded: act.working_capital_funded } : {}),
+      ...(isCanonicalMoneyString(act.restricted_reserve_funded) ? { restrictedReserveFunded: act.restricted_reserve_funded } : {}),
+      ...(act.default_auto_payout_bps !== undefined ? { defaultAutoPayoutBps: asNumber(act.default_auto_payout_bps, 0) } : {}),
+      ...(fundingReadyRaw.length > 0 ? { membersFundingReady } : {}),
     },
+    ...(actionStates.length > 0 ? { actionStates } : {}),
+    ...(dividendPreviews.length > 0 ? { dividendPreviews } : {}),
     proposals,
   };
 }
@@ -757,6 +923,33 @@ function parseContractItem(raw: unknown): CompanyContractItem | null {
     acceptedAt: typeof c.accepted_at === 'string' ? c.accepted_at : null,
     expiresAt: typeof c.expires_at === 'string' ? c.expires_at : null,
     completedAt: typeof c.completed_at === 'string' ? c.completed_at : null,
+    ...(c.meta && typeof c.meta === 'object' ? { meta: c.meta as Record<string, unknown> } : {}),
+    ...(typeof c.is_claimable === 'boolean' ? { isClaimable: c.is_claimable } : {}),
+    ...(typeof c.completed_before_expiry === 'boolean' ? { completedBeforeExpiry: c.completed_before_expiry } : {}),
+    ...(typeof c.can_accept === 'boolean' ? { canAccept: c.can_accept } : {}),
+    ...(Array.isArray(c.blocked_reasons)
+      ? { blockedReasons: c.blocked_reasons.filter((x): x is string => typeof x === 'string') }
+      : {}),
+    ...(c.requirements && typeof c.requirements === 'object'
+      ? (() => {
+          const req = c.requirements as Record<string, unknown>;
+          return {
+            requirements: {
+              requiredCapacity: asNumber(req.required_capacity, 0),
+              currentCapacity: asNumber(req.current_capacity, 0),
+              requiredStaff: asNumber(req.required_staff, 1),
+              currentStaff: asNumber(req.current_staff, 1),
+              requiredQuality: asNumber(req.required_quality, 0),
+              currentQuality: asNumber(req.current_quality, 0),
+              requiredEfficiency: asNumber(req.required_efficiency, 0),
+              currentEfficiency: asNumber(req.current_efficiency, 0),
+              minCompanyLevel: asNumber(req.min_company_level, 1),
+              currentCompanyLevel: asNumber(req.current_company_level, 1),
+              retainerHourly: asMoney(req.retainer_hourly),
+            },
+          };
+        })()
+      : {}),
   };
 }
 
@@ -771,5 +964,15 @@ export function parseContractsResponse(raw: unknown): CompanyContractsOverview |
   const completed = Array.isArray(r.completed)
     ? r.completed.map(parseContractItem).filter((x): x is CompanyContractItem => x !== null)
     : [];
-  return { available, active, completed };
+  return {
+    ...(typeof r.server_now === 'string' ? { serverNow: r.server_now } : {}),
+    ...(typeof r.daily_completed_count === 'number' ? { dailyCompletedCount: r.daily_completed_count } : {}),
+    ...(typeof r.daily_cap === 'number' ? { dailyCap: r.daily_cap } : {}),
+    ...(r.contract_cooldown_until === null || typeof r.contract_cooldown_until === 'string'
+      ? { contractCooldownUntil: r.contract_cooldown_until as string | null }
+      : {}),
+    available,
+    active,
+    completed,
+  };
 }

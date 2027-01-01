@@ -48,16 +48,15 @@ interface Props {
 }
 
 const SECTORS: readonly CooperativeSectorId[] = [
-  'tech_studio',
   'artisan_roastery',
-  'clean_manufacturing',
+  'tech_studio',
 ];
 const SIZES: readonly (2 | 3 | 4)[] = [2, 3, 4];
 const STYLES: readonly PlayStyle[] = ['casual', 'balanced', 'active'];
 
 export function CoopCreateCompanyModal({
   visible,
-  initialSectorId = 'tech_studio',
+  initialSectorId = 'artisan_roastery',
   isBusy,
   isOffline,
   onClose,

@@ -16,9 +16,8 @@ import { coopStyles } from './coopStyles';
 
 const SECTORS: readonly (CooperativeSectorId | 'any')[] = [
   'any',
-  'tech_studio',
   'artisan_roastery',
-  'clean_manufacturing',
+  'tech_studio',
 ];
 const STYLES: readonly PlayStyle[] = ['casual', 'balanced', 'active'];
 

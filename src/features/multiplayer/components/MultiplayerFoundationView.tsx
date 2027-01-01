@@ -24,6 +24,10 @@ import {
   computeCoopPortfolioSummary,
   isOperationalCompanyStatus,
 } from '@/features/multiplayer/coopPortfolioMetrics';
+import {
+  formatCountdownCompact,
+  projectLiveCompanySnapshot,
+} from '@/features/multiplayer/liveEarningsProjection';
 import { CoopSectorBadgeIcon } from '@/features/multiplayer/coopVisuals';
 import { toDecimal } from '@/engine/money';
 import { formatRpcErrorDiagnostic } from '@/services/multiplayer/api/multiplayerApi';
@@ -88,6 +92,11 @@ export function MultiplayerFoundationView() {
   const error = useMultiplayerStore((s) => s.error);
   const myCompanies = useMultiplayerStore((s) => s.myCompanies);
   const companyOverviewsById = useMultiplayerStore((s) => s.companyOverviewsById);
+  const snapshotReceivedAtMsByCompanyId = useMultiplayerStore((s) => s.snapshotReceivedAtMsByCompanyId);
+  const starterOrder = useMultiplayerStore((s) => s.starterOrder);
+  const lastSyncCredited = useMultiplayerStore((s) => s.lastSyncCredited);
+  const lastReceiptAmount = useMultiplayerStore((s) => s.lastReceiptAmount);
+  const nextPortfolioAutoPayoutAt = useMultiplayerStore((s) => s.nextPortfolioAutoPayoutAt);
   const myInvitations = useMultiplayerStore((s) => s.myInvitations);
   const social = useMultiplayerStore((s) => s.social);
   const activeDashboard = useMultiplayerStore((s) => s.activeDashboard);
@@ -101,9 +110,14 @@ export function MultiplayerFoundationView() {
   const refreshSocial = useMultiplayerStore((s) => s.refreshSocial);
   const loadCompanyDashboard = useMultiplayerStore((s) => s.loadCompanyDashboard);
   const respondCompanyInvitation = useMultiplayerStore((s) => s.respondCompanyInvitation);
+  const startStarterWorkOrder = useMultiplayerStore((s) => s.startStarterWorkOrder);
+  const claimStarterWorkOrder = useMultiplayerStore((s) => s.claimStarterWorkOrder);
+  const loadStarterWorkOrder = useMultiplayerStore((s) => s.loadStarterWorkOrder);
   const signOut = useMultiplayerStore((s) => s.signOut);
 
   const [partnersSheetVisible, setPartnersSheetVisible] = useState(false);
+  const [payoutInfoVisible, setPayoutInfoVisible] = useState(false);
+  const [tickNowMs, setTickNowMs] = useState(() => Date.now());
   const [handleInput, setHandleInput] = useState('');
   const [displayNameInput, setDisplayNameInput] = useState('');
   const [avatarId, setAvatarId] = useState<MultiplayerAvatarId>('default_01');
@@ -130,6 +144,32 @@ export function MultiplayerFoundationView() {
   const pendingPartnerBadge =
     social.incomingRequests.length + myInvitations.incoming.length;
   const isSlotsFull = myCompanies.length >= MAX_COOP_COMPANIES;
+  const effectiveCap = portfolio.effectiveDisplayCap;
+  const hasCreditedSinceVisit = toDecimal(lastSyncCredited).gt(0);
+  const nextPayoutIso = nextPortfolioAutoPayoutAt ?? portfolio.nextAutoPayoutAt;
+  const nextPayoutInMs = nextPayoutIso ? Math.max(0, Date.parse(nextPayoutIso) - tickNowMs) : null;
+
+  useEffect(() => {
+    if (!isForeground || isDisconnected) return;
+    if (authUiPhase !== 'authenticated_ready') return;
+    const hasTimerTarget =
+      Boolean(nextPayoutIso) ||
+      starterOrder?.order?.status === 'in_progress' ||
+      myCompanies.some((c) => isOperationalCompanyStatus(c.status));
+    if (!hasTimerTarget) return;
+    const id = setInterval(() => {
+      setTickNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(id);
+  }, [authUiPhase, isDisconnected, isForeground, myCompanies, nextPayoutIso, starterOrder?.order?.status]);
+
+  useEffect(() => {
+    if (!starterOrder?.order || starterOrder.order.status !== 'in_progress') return;
+    const completesMs = Date.parse(starterOrder.order.completesAt);
+    if (Number.isFinite(completesMs) && tickNowMs >= completesMs && !starterOrder.order.isReady) {
+      void loadStarterWorkOrder();
+    }
+  }, [loadStarterWorkOrder, starterOrder?.order, tickNowMs]);
 
   const handleRecoveryRefresh = () => {
     if (isBusy) return;
@@ -539,55 +579,76 @@ export function MultiplayerFoundationView() {
 
   return (
     <View style={styles.root} testID="coop-root">
-      {/* Unified Obsidian Co-op Income Hero Card (matches Solo BusinessesScreen) */}
+      {/* Unified Obsidian Co-op Hero Card — Spendable Wallet FIRST (Phase 2.3.7) */}
       <View style={styles.incomeHeroCard}>
         <View style={styles.incomeHeroTop}>
           <View style={styles.heroLabelRow}>
-            <Text
-              style={[
-                styles.incomeHeroSubtitle,
-                shareHourlyNegative ? styles.dangerText : styles.emeraldText,
-              ]}
-              numberOfLines={1}
-            >
-              {t('multiplayer.portfolio.sharePerHourLabel')}
+            <Text style={[styles.incomeHeroSubtitle, styles.emeraldText]} numberOfLines={1}>
+              {t('multiplayer.portfolio.walletFirstLabel')}
             </Text>
             {renderSyncPill()}
           </View>
           <Text
-            style={[
-              styles.incomeHeroAmount,
-              shareHourlyNegative ? styles.dangerText : null,
-            ]}
+            style={styles.incomeHeroAmount}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={0.65}
           >
-            {formatMoney(portfolio.estimatedShareHourlyNet, locale, { compact: false })}
+            {formatMoney(portfolio.personalWalletBalance, locale, { compact: false })}
           </Text>
           <View style={styles.heroMetaRow}>
-            <Text style={styles.heroMetaItem} numberOfLines={1}>
-              {t('multiplayer.portfolio.companiesOutputMeta', {
-                amount: formatMoney(portfolio.totalCompanyHourlyNet, locale, { compact: true }),
-              })}
+            <Text
+              style={[
+                styles.heroMetaItem,
+                shareHourlyNegative ? styles.dangerText : null,
+              ]}
+              numberOfLines={1}
+            >
+              {portfolio.hasAutoPayoutCompany
+                ? t('multiplayer.portfolio.expectedPayoutMeta', {
+                    amount: formatMoney(portfolio.expectedPersonalHourlyPayout, locale, { compact: true }),
+                  })
+                : t('multiplayer.portfolio.manualPayoutOnly')}
             </Text>
-            <Text style={styles.heroMetaDot}>·</Text>
-            <Text style={styles.heroMetaItem} numberOfLines={1}>
-              {t('multiplayer.portfolio.companyCashMeta', {
-                amount: formatMoney(portfolio.totalCompanyOperatingCash, locale, { compact: true }),
-              })}
-            </Text>
+            {nextPayoutInMs !== null && portfolio.hasAutoPayoutCompany ? (
+              <>
+                <Text style={styles.heroMetaDot}>·</Text>
+                <Text style={styles.heroMetaItem} numberOfLines={1}>
+                  {t('multiplayer.portfolio.nextPayoutMeta', {
+                    time: formatCountdownCompact(nextPayoutInMs),
+                  })}
+                </Text>
+              </>
+            ) : null}
           </View>
+          {hasCreditedSinceVisit ? (
+            <Text style={styles.creditedBadge} numberOfLines={1}>
+              {t('multiplayer.portfolio.creditedSinceVisit', {
+                amount: formatMoney(lastSyncCredited, locale, { compact: false }),
+              })}
+            </Text>
+          ) : toDecimal(lastReceiptAmount).gt(0) ? (
+            <Text style={styles.heroMetaItem} numberOfLines={1}>
+              {t('multiplayer.portfolio.lastReceiptMeta', {
+                amount: formatMoney(lastReceiptAmount, locale, { compact: false }),
+              })}
+            </Text>
+          ) : null}
         </View>
 
-        {/* Bottom strip (mirrors Solo incomeAdBar height & tone) */}
+        {/* Bottom strip */}
         <View style={styles.heroBottomBar}>
-          <View style={styles.heroBottomLeft}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPayoutInfoVisible(true)}
+            style={styles.heroBottomLeft}
+          >
             <Text style={styles.handleText} numberOfLines={1}>
               {profile ? `@${profile.handle}` : ''}
             </Text>
+            <Text style={styles.explainLink}>{t('multiplayer.portfolio.explainBtn')}</Text>
             {renderEnvBadge()}
-          </View>
+          </Pressable>
           <View style={styles.heroBottomActions}>
             <Pressable
               testID="coop-refresh-btn"
@@ -716,11 +777,59 @@ export function MultiplayerFoundationView() {
         </Pressable>
       ) : null}
 
-      {/* My Cooperative Companies Header + X/3 Slot Counter */}
+      {/* Pre-Business Starter Paid Work Order ($500 once, available without a company) */}
+      {myCompanies.length === 0 && starterOrder?.eligible ? (
+        <View style={coopStyles.card} testID="coop-starter-order-card">
+          <Text style={coopStyles.sectionTitle}>{t('multiplayer.starterOrder.title')}</Text>
+          <Text style={coopStyles.metaText}>{t('multiplayer.starterOrder.subtitle')}</Text>
+          {starterOrder.order?.status === 'in_progress' ? (
+            (() => {
+              const remMs = Math.max(0, Date.parse(starterOrder.order.completesAt) - tickNowMs);
+              const ready = starterOrder.order.isReady || remMs <= 0;
+              return (
+                <Pressable
+                  testID="coop-starter-claim-btn"
+                  accessibilityRole="button"
+                  disabled={isDisconnected || isBusy || !ready}
+                  onPress={() => void claimStarterWorkOrder()}
+                  style={[coopStyles.primaryButton, (isDisconnected || isBusy || !ready) && coopStyles.disabled]}
+                >
+                  <Text style={coopStyles.primaryButtonText}>
+                    {ready
+                      ? t('multiplayer.starterOrder.claimCta', {
+                          amount: formatMoney(starterOrder.order.rewardAmount, locale, { compact: true }),
+                        })
+                      : t('multiplayer.starterOrder.inProgress', {
+                          time: formatCountdownCompact(remMs),
+                        })}
+                  </Text>
+                </Pressable>
+              );
+            })()
+          ) : (
+            <Pressable
+              testID="coop-starter-start-btn"
+              accessibilityRole="button"
+              disabled={isDisconnected || isBusy}
+              onPress={() => void startStarterWorkOrder()}
+              style={[coopStyles.primaryButton, (isDisconnected || isBusy) && coopStyles.disabled]}
+            >
+              <Text style={coopStyles.primaryButtonText}>
+                {t('multiplayer.starterOrder.startCta', {
+                  amount: formatMoney(starterOrder.rewardAmount, locale, { compact: true }),
+                })}
+              </Text>
+            </Pressable>
+          )}
+          <Text style={coopStyles.metaText}>{t('multiplayer.starterOrder.earnedNote')}</Text>
+        </View>
+      ) : null}
+
+      {/* My Cooperative Companies Header + X/2 Slot Counter (grandfathers legacy 3) */}
       <View style={styles.companiesHeader}>
         <Text style={styles.sectionTitle}>{t('multiplayer.home.myCompanies')}</Text>
         <Text style={styles.slotCounter}>
-          {`${myCompanies.length}/${MAX_COOP_COMPANIES}`}
+          {`${myCompanies.length}/${effectiveCap}`}
         </Text>
       </View>
 
@@ -736,9 +845,34 @@ export function MultiplayerFoundationView() {
           {myCompanies.map((c) => {
             const ov = companyOverviewsById[c.id];
             const isOp = isOperationalCompanyStatus(c.status);
+            const liveProj =
+              isOp && ov
+                ? projectLiveCompanySnapshot(
+                    ov,
+                    null,
+                    snapshotReceivedAtMsByCompanyId[c.id] ?? tickNowMs,
+                    tickNowMs,
+                  )
+                : null;
+            const cardCash = liveProj?.operatingBalance ?? ov?.operatingBalance ?? '0.00';
             const actionableCount = computeCompanyActionableCount(c, ov, session.userId);
             const netNeg = ov ? toDecimal(ov.hourlyNet).isNegative() : false;
             const sharePct = formatOwnershipPercent(c.myOwnershipBps, locale);
+            const nextChip = (() => {
+              if (c.status === 'ready') return t('multiplayer.portfolio.nextActionLaunch');
+              if (!isOp || !ov) return t(`multiplayer.status.${c.status}`);
+              if (ov.distressMode) return t('multiplayer.portfolio.nextActionDistress');
+              if (ov.proposals.some((p) => (p.status === 'open' && p.myVote === null) || p.status === 'approved')) {
+                return t('multiplayer.portfolio.nextActionVote');
+              }
+              if (ov.capacityUnits > 0 && ov.effectiveDemand < ov.capacityUnits * 0.85 && !ov.activeCampaignCode) {
+                return t('multiplayer.portfolio.nextActionDemand');
+              }
+              if (ov.capacityUnits > 0 && ov.effectiveDemand > ov.capacityUnits * 1.15) {
+                return t('multiplayer.portfolio.nextActionCapacity');
+              }
+              return t('multiplayer.portfolio.nextActionOk');
+            })();
 
             return (
               <Pressable
@@ -778,8 +912,9 @@ export function MultiplayerFoundationView() {
                           {t('multiplayer.portfolio.cardMetaActive', {
                             level: ov.companyLevel,
                             share: sharePct,
-                            cash: formatMoney(ov.operatingBalance, locale, { compact: true }),
+                            cash: formatMoney(cardCash, locale, { compact: true }),
                           })}
+                          {` · ${nextChip}`}
                         </Text>
                       </View>
                     ) : (
@@ -882,6 +1017,30 @@ export function MultiplayerFoundationView() {
 
         <CoopFriendsSection isOffline={isDisconnected} />
       </BottomSheet>
+
+      {/* Payout Explanation Bottom Sheet */}
+      <BottomSheet
+        visible={payoutInfoVisible}
+        onRequestClose={() => setPayoutInfoVisible(false)}
+      >
+        <View style={coopStyles.rowBetween}>
+          <Text style={coopStyles.title}>{t('multiplayer.portfolio.explainTitle')}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setPayoutInfoVisible(false)}
+            hitSlop={10}
+            style={styles.sheetCloseBtn}
+          >
+            <X size={18} color={colors.textSecondary} />
+          </Pressable>
+        </View>
+        <View style={{ gap: spacing.sm }}>
+          <Text style={coopStyles.body}>{t('multiplayer.portfolio.explainWallet')}</Text>
+          <Text style={coopStyles.body}>{t('multiplayer.portfolio.explainCompany')}</Text>
+          <Text style={coopStyles.body}>{t('multiplayer.portfolio.explainAuto')}</Text>
+          <Text style={coopStyles.metaText}>{t('multiplayer.portfolio.explainEstimate')}</Text>
+        </View>
+      </BottomSheet>
     </View>
   );
 }
@@ -968,6 +1127,15 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontFamily: fontFamilies.semibold,
     flexShrink: 1,
+  },
+  explainLink: {
+    ...typography.micro,
+    color: colors.primaryAccent,
+  },
+  creditedBadge: {
+    ...typography.micro,
+    color: colors.successAccent,
+    fontFamily: fontFamilies.bold,
   },
   compactEnvBadge: {
     paddingHorizontal: 6,

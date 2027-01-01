@@ -27,7 +27,9 @@ import type {
   PublicPlayerSummary,
   ReportReasonCode,
   SocialOverview,
+  StarterWorkOrderState,
   StructuredMessageCode,
+  SyncMyCoopEarningsResult,
 } from '../contracts/types';
 import {
   parseBusinessOverviewResponse,
@@ -40,6 +42,8 @@ import {
   parsePlayerSearchResponse,
   parseProfileResponse,
   parseSocialOverviewResponse,
+  parseStarterOrderResponse,
+  parseSyncEarningsResponse,
   parseWalletSnapshotResponse,
   validateCompanyNameInput,
   validateDisplayNameInput,
@@ -211,6 +215,12 @@ export function mapRpcError(
   }
   if (msg.includes('member_not_found')) return withStatus('member_not_found', false);
   if (msg.includes('already_processed')) return withStatus('already_processed', false);
+  if (msg.includes('sector_not_available_for_new')) return withStatus('sector_not_available_for_new', false);
+  if (msg.includes('duplicate_sector_not_allowed')) return withStatus('duplicate_sector_not_allowed', false);
+  if (msg.includes('partner_insufficient_funds')) return withStatus('partner_insufficient_funds', false);
+  if (msg.includes('starter_order_already_claimed')) return withStatus('starter_order_already_claimed', false);
+  if (msg.includes('starter_order_not_ready')) return withStatus('starter_order_not_ready', false);
+  if (msg.includes('contract_requirements_impossible')) return withStatus('contract_requirements_impossible', false);
   if (msg.includes('invalid_response')) return withStatus('invalid_response', false);
   if (msg.includes('timeout') || msg.includes('abort')) return withStatus('timeout', true);
   if (
@@ -310,6 +320,10 @@ export interface MultiplayerApi {
   provisionProfile(handle: string, displayName: string, lang: 'en' | 'es'): Promise<MultiplayerResult<MultiplayerProfile>>;
   updateProfile(displayName: string, avatarId: string, lang: 'en' | 'es'): Promise<MultiplayerResult<MultiplayerProfile>>;
   getOwnWallet(): Promise<MultiplayerResult<MultiplayerWalletSnapshot>>;
+  syncMyCoopEarnings?(): Promise<MultiplayerResult<SyncMyCoopEarningsResult>>;
+  getStarterWorkOrder?(): Promise<MultiplayerResult<StarterWorkOrderState>>;
+  startStarterWorkOrder?(): Promise<MultiplayerResult<{ status: string; completesAt: string; rewardAmount: string; isReady: boolean }>>;
+  claimStarterWorkOrder?(operationId: string): Promise<MultiplayerResult<{ rewardAmount: string; walletBalance: string; txId: string | null }>>;
   getOperationResult(operationId: string): Promise<MultiplayerResult<MultiplayerOperationResult>>;
   requestAccountDeletion(): Promise<MultiplayerResult<{ lifecycleStatus: string; pendingCompanyDeparture: boolean }>>;
 
@@ -446,6 +460,75 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
           return failFromRpc('getOwnWallet', err, _startedAtMs);
         }
       });
+    },
+
+    async syncMyCoopEarnings() {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(client.rpc('rpc_sync_my_coop_earnings'));
+        if (res.error) return { ok: false, error: failFromRpc('syncMyCoopEarnings', res.error, _startedAtMs, res.status).error };
+        const parsed = parseSyncEarningsResponse(res.data);
+        return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
+      } catch (err) {
+        return failFromRpc('syncMyCoopEarnings', err, _startedAtMs);
+      }
+    },
+
+    async getStarterWorkOrder() {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(client.rpc('rpc_get_starter_work_order'));
+        if (res.error) return { ok: false, error: failFromRpc('getStarterWorkOrder', res.error, _startedAtMs, res.status).error };
+        const parsed = parseStarterOrderResponse(res.data);
+        return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
+      } catch (err) {
+        return failFromRpc('getStarterWorkOrder', err, _startedAtMs);
+      }
+    },
+
+    async startStarterWorkOrder() {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(client.rpc('rpc_start_starter_work_order'));
+        if (res.error) return { ok: false, error: failFromRpc('startStarterWorkOrder', res.error, _startedAtMs, res.status).error };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.status !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            status: raw.status,
+            completesAt: typeof raw.completes_at === 'string' ? raw.completes_at : '',
+            rewardAmount: typeof raw.reward_amount === 'string' ? raw.reward_amount : '500.00',
+            isReady: Boolean(raw.is_ready),
+          },
+        };
+      } catch (err) {
+        return failFromRpc('startStarterWorkOrder', err, _startedAtMs);
+      }
+    },
+
+    async claimStarterWorkOrder(operationId) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(client.rpc('rpc_claim_starter_work_order', { p_operation_id: operationId }));
+        if (res.error) return { ok: false, error: failFromRpc('claimStarterWorkOrder', res.error, _startedAtMs, res.status, operationId).error };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.wallet_balance !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            rewardAmount: typeof raw.reward_amount === 'string' ? raw.reward_amount : '500.00',
+            walletBalance: raw.wallet_balance,
+            txId: typeof raw.tx_id === 'string' ? raw.tx_id : null,
+          },
+        };
+      } catch (err) {
+        return failFromRpc('claimStarterWorkOrder', err, _startedAtMs, undefined, operationId);
+      }
     },
 
     async getOperationResult(operationId) {
@@ -1096,6 +1179,10 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
             operatingBalance: typeof raw.operating_balance === 'string' ? raw.operating_balance : '0.00',
             companyXp: typeof raw.company_xp === 'number' ? raw.company_xp : 0,
             companyLevel: typeof raw.company_level === 'number' ? raw.company_level : 1,
+            ...(typeof raw.before_orders === 'number' ? { beforeOrders: raw.before_orders } : {}),
+            ...(typeof raw.after_orders === 'number' ? { afterOrders: raw.after_orders } : {}),
+            ...(typeof raw.before_hourly_net === 'string' ? { beforeHourlyNet: raw.before_hourly_net } : {}),
+            ...(typeof raw.after_hourly_net === 'string' ? { afterHourlyNet: raw.after_hourly_net } : {}),
           },
         };
       } catch (err) {
@@ -1191,6 +1278,10 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
             rewardAmount: typeof raw.reward_amount === 'string' ? raw.reward_amount : '0.00',
             companyXp: typeof raw.company_xp === 'number' ? raw.company_xp : 0,
             companyLevel: typeof raw.company_level === 'number' ? raw.company_level : 1,
+            ...(typeof raw.before_orders === 'number' ? { beforeOrders: raw.before_orders } : {}),
+            ...(typeof raw.after_orders === 'number' ? { afterOrders: raw.after_orders } : {}),
+            ...(typeof raw.before_hourly_net === 'string' ? { beforeHourlyNet: raw.before_hourly_net } : {}),
+            ...(typeof raw.after_hourly_net === 'string' ? { afterHourlyNet: raw.after_hourly_net } : {}),
           },
         };
       } catch (err) {

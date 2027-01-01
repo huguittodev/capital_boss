@@ -9,6 +9,7 @@ import type {
 export type AdvisorInsightCode =
   | 'distress'
   | 'demand_bottleneck'
+  | 'campaign_running'
   | 'capacity_bottleneck'
   | 'contract_near_completion'
   | 'expansion_ready'
@@ -18,6 +19,7 @@ export interface AdvisorInsight {
   readonly code: AdvisorInsightCode;
   readonly severity: 'danger' | 'warning' | 'info' | 'success';
   readonly recommendedDesk: CooperativeDesk;
+  readonly recommendedActionCode: ExecutiveActionCode | null;
 }
 
 export interface ExecutiveActionMeta {
@@ -35,7 +37,7 @@ export interface ExecutiveActionMeta {
 }
 
 /**
- * UI metadata matching server `game_config_versions` v2 for display previews only.
+ * UI metadata matching server `game_config_versions` v2/v3 for display fallback only.
  * The PostgreSQL backend remains the sole authority for costs, cooldowns, and execution.
  */
 export const EXECUTIVE_ACTION_CATALOG: readonly ExecutiveActionMeta[] = [
@@ -68,6 +70,8 @@ export function estimateActionCost(
   meta: ExecutiveActionMeta,
   overview: CompanyBusinessOverview,
 ): string {
+  const fromServer = overview.actionStates?.find((a) => a.code === meta.code);
+  if (fromServer) return fromServer.cost;
   const base = toDecimal(meta.baseCost);
   if (!meta.costMult || !meta.levelKey) {
     return base.toFixed(2);
@@ -76,27 +80,73 @@ export function estimateActionCost(
   return base.mul(toDecimal(meta.costMult).pow(lvl)).toFixed(2);
 }
 
+function isCampaignActiveOrCooling(overview: CompanyBusinessOverview, nowMs: number): boolean {
+  if (overview.activeCampaignCode && overview.marketingEndsAt) {
+    const end = Date.parse(overview.marketingEndsAt);
+    if (Number.isFinite(end) && end > nowMs) return true;
+  }
+  if (overview.campaignCooldownUntil) {
+    const cd = Date.parse(overview.campaignCooldownUntil);
+    if (Number.isFinite(cd) && cd > nowMs) return true;
+  }
+  return false;
+}
+
 /**
- * Pure deterministic advisor selecting the single most helpful next action hint.
- * Priority: distress → demand bottleneck → capacity bottleneck → contract near completion → expansion ready → healthy growth.
+ * Pure deterministic advisor selecting the single most helpful next action.
+ * NEVER recommends a second marketing campaign while one is active or on cooldown!
  */
 export function getBusinessAdvisorInsight(
   overview: CompanyBusinessOverview,
   activeContract: CompanyContractItem | null,
+  nowMs: number = overview.serverNow ? Date.parse(overview.serverNow) : Date.now(),
 ): AdvisorInsight {
   if (overview.distressMode) {
-    return { code: 'distress', severity: 'danger', recommendedDesk: 'finance' };
+    return {
+      code: 'distress',
+      severity: 'danger',
+      recommendedDesk: 'finance',
+      recommendedActionCode: 'fin_cost_restructure',
+    };
   }
 
+  const campaignBusy = isCampaignActiveOrCooling(overview, nowMs);
+
   if (overview.capacityUnits > 0 && overview.effectiveDemand < overview.capacityUnits * 0.85) {
-    return { code: 'demand_bottleneck', severity: 'warning', recommendedDesk: 'marketing' };
+    if (campaignBusy) {
+      return {
+        code: 'campaign_running',
+        severity: 'info',
+        recommendedDesk: 'operations',
+        recommendedActionCode: 'ops_improve_quality',
+      };
+    }
+    return {
+      code: 'demand_bottleneck',
+      severity: 'warning',
+      recommendedDesk: 'marketing',
+      recommendedActionCode: 'mkt_local_campaign',
+    };
   }
 
   if (overview.capacityUnits > 0 && overview.effectiveDemand > overview.capacityUnits * 1.15) {
-    return { code: 'capacity_bottleneck', severity: 'warning', recommendedDesk: 'operations' };
+    return {
+      code: 'capacity_bottleneck',
+      severity: 'warning',
+      recommendedDesk: 'operations',
+      recommendedActionCode: 'ops_expand_capacity',
+    };
   }
 
   if (activeContract && activeContract.status === 'accepted') {
+    if (activeContract.minQuality > overview.qualityScore) {
+      return {
+        code: 'contract_near_completion',
+        severity: 'info',
+        recommendedDesk: 'operations',
+        recommendedActionCode: 'ops_improve_quality',
+      };
+    }
     const unitRatio =
       activeContract.targetUnits > 0 ? activeContract.progressUnits / activeContract.targetUnits : 1;
     const revTarget = toDecimal(activeContract.targetRevenue);
@@ -105,7 +155,12 @@ export function getBusinessAdvisorInsight(
       : 1;
     const minRatio = Math.min(unitRatio, revRatio);
     if (minRatio >= 0.75) {
-      return { code: 'contract_near_completion', severity: 'info', recommendedDesk: 'operations' };
+      return {
+        code: 'contract_near_completion',
+        severity: 'info',
+        recommendedDesk: 'operations',
+        recommendedActionCode: null,
+      };
     }
   }
 
@@ -113,11 +168,21 @@ export function getBusinessAdvisorInsight(
     const expCost = toDecimal('1800.00').mul(toDecimal('1.9').pow(Math.max(0, overview.expansionTier - 1)));
     const reserve = toDecimal(overview.requiredReserve);
     if (toDecimal(overview.operatingBalance).gte(expCost.plus(reserve))) {
-      return { code: 'expansion_ready', severity: 'success', recommendedDesk: 'ceo' };
+      return {
+        code: 'expansion_ready',
+        severity: 'success',
+        recommendedDesk: 'ceo',
+        recommendedActionCode: 'ceo_company_expansion',
+      };
     }
   }
 
-  return { code: 'healthy_growth', severity: 'success', recommendedDesk: 'ceo' };
+  return {
+    code: 'healthy_growth',
+    severity: 'success',
+    recommendedDesk: 'operations',
+    recommendedActionCode: 'ops_improve_quality',
+  };
 }
 
 export function getContractProgressRatio(contract: CompanyContractItem): number {

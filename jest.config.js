@@ -1,7 +1,10 @@
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
+  roots: ['<rootDir>/src', '<rootDir>/tests', '<rootDir>/plugins', '<rootDir>/scripts', '<rootDir>/modules'],
   testMatch: ['<rootDir>/tests/**/*.test.ts', '<rootDir>/tests/**/*.test.tsx'],
+  modulePathIgnorePatterns: ['<rootDir>/android/', '<rootDir>/ios/', '<rootDir>/supabase/', '<rootDir>/.expo/'],
+  watchPathIgnorePatterns: ['<rootDir>/android/', '<rootDir>/ios/', '<rootDir>/supabase/', '<rootDir>/.expo/'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
   },

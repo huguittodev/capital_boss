@@ -1,17 +1,23 @@
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CheckCircle2, Lock, Zap } from '@/components/icons';
 import { ProgressBar } from '@/components/ui';
+import { toDecimal } from '@/engine/money';
 import {
   EXECUTIVE_ACTION_CATALOG,
   estimateActionCost,
   getActionCurrentLevel,
 } from '@/features/multiplayer/businessAdvisor';
 import { COOP_DESK_COLORS, CoopDeskIcon } from '@/features/multiplayer/coopVisuals';
+import {
+  formatCountdownCompact,
+  mergeClientActionAvailability,
+} from '@/features/multiplayer/liveEarningsProjection';
 import type {
+  ActionBlockedReason,
   CompanyBusinessOverview,
   CompanyDashboard,
   CooperativeDesk,
@@ -33,14 +39,25 @@ import { coopStyles } from './coopStyles';
 
 const DESK_TABS: readonly CooperativeDesk[] = ['operations', 'marketing', 'finance', 'ceo'];
 
+function resolveSectorActionKey(sectorId: string, actionCode: string, field: 'title' | 'desc'): string {
+  if (sectorId === 'artisan_roastery' || sectorId === 'tech_studio') {
+    return `multiplayer.sectorActions.${sectorId}.${actionCode}.${field}`;
+  }
+  return `multiplayer.executiveActions.${actionCode}.${field}`;
+}
+
 export function CoopDepartmentsPanel({
   dashboard,
   overview,
+  liveOperatingBalance,
+  estimatedServerNowMs,
   isOffline,
   initialDesk = 'operations',
 }: {
   dashboard: CompanyDashboard;
   overview: CompanyBusinessOverview;
+  liveOperatingBalance?: string;
+  estimatedServerNowMs?: number;
   isOffline: boolean;
   initialDesk?: CooperativeDesk;
 }) {
@@ -48,10 +65,16 @@ export function CoopDepartmentsPanel({
   const locale = i18n.language.startsWith('es') ? 'es' : 'en';
   const [selectedDesk, setSelectedDesk] = useState<CooperativeDesk>(initialDesk);
   const [lastCompletedCode, setLastCompletedCode] = useState<string | null>(null);
+  const [pendingActionCode, setPendingActionCode] = useState<string | null>(null);
+  const [expandedBlockers, setExpandedBlockers] = useState<Record<string, boolean>>({});
 
   const isBusy = useMultiplayerStore((s) => s.isBusy);
   const myUserId = useMultiplayerStore((s) => s.session.userId);
   const executeExecutiveAction = useMultiplayerStore((s) => s.executeExecutiveAction);
+  const sendStructuredMessage = useMultiplayerStore((s) => s.sendStructuredMessage);
+
+  const effCash = liveOperatingBalance ?? overview.operatingBalance;
+  const nowMs = estimatedServerNowMs ?? (overview.serverNow ? Date.parse(overview.serverNow) : 0);
 
   const me = dashboard.members.find((m) => m.userId === myUserId);
   const isCeoOrFounder = Boolean(me?.isFounder || me?.leadDesks.includes('ceo'));
@@ -72,6 +95,54 @@ export function CoopDepartmentsPanel({
         ? overview.budgets.spentMkt
         : overview.budgets.spentCeo;
   const deskColor = COOP_DESK_COLORS[selectedDesk];
+
+  const formatReason = (
+    reason: ActionBlockedReason,
+    shortfall: string,
+    minLevel: number,
+    activeUntil: string | null,
+    cooldownUntil: string | null,
+    budgetRem: string | null,
+    handles: readonly string[],
+  ): string => {
+    switch (reason) {
+      case 'offline':
+        return t('multiplayer.sync.offline');
+      case 'busy':
+        return t('multiplayer.sync.syncing');
+      case 'max_level_reached':
+        return t('multiplayer.departments.maxReached');
+      case 'level_too_low':
+        return t('multiplayer.departments.requiresLevel', { level: minLevel });
+      case 'wrong_desk':
+        return handles[0]
+          ? t('multiplayer.departments.wrongDeskOwner', { handle: handles[0] })
+          : t('multiplayer.departments.wrongDeskGeneric');
+      case 'campaign_already_active':
+      case 'already_active': {
+        const rem = activeUntil ? Math.max(0, Date.parse(activeUntil) - nowMs) : 0;
+        return t('multiplayer.departments.activeRemaining', {
+          time: formatCountdownCompact(rem),
+        });
+      }
+      case 'action_on_cooldown': {
+        const rem = cooldownUntil ? Math.max(0, Date.parse(cooldownUntil) - nowMs) : 0;
+        return t('multiplayer.departments.cooldownRemaining', {
+          time: formatCountdownCompact(rem),
+        });
+      }
+      case 'department_budget_exceeded':
+        return t('multiplayer.departments.budgetExceeded', {
+          remaining: formatMoney(budgetRem ?? '0.00', locale, { compact: true }),
+        });
+      case 'insufficient_funds':
+        return t('multiplayer.departments.needMore', {
+          amount: formatMoney(shortfall, locale, { compact: false }),
+        });
+      default:
+        return '';
+    }
+  };
 
   return (
     <View style={{ gap: spacing.sm }}>
@@ -131,14 +202,27 @@ export function CoopDepartmentsPanel({
             })}
           </Text>
         ) : null}
-        {!canLeadDesk ? (
-          <View style={coopStyles.row}>
-            <Lock size={13} color={colors.warning} />
-            <Text style={[coopStyles.warningText, { flex: 1 }]}>
-              {t('multiplayer.departments.deskViewOnly', {
-                desk: t(`multiplayer.desks.${selectedDesk}`),
-              })}
-            </Text>
+        {!canLeadDesk && deskAssigned ? (
+          <View style={coopStyles.rowBetween}>
+            <View style={[coopStyles.row, { flex: 1 }]}>
+              <Lock size={13} color={colors.warning} />
+              <Text style={[coopStyles.warningText, { flex: 1 }]}>
+                {t('multiplayer.departments.wrongDeskOwner', { handle: deskOwners[0]?.handle ?? '' })}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              disabled={isOffline || isBusy}
+              onPress={() =>
+                void sendStructuredMessage(
+                  dashboard.company.id,
+                  selectedDesk === 'marketing' ? 'focus_sales' : 'focus_production',
+                )
+              }
+              style={coopStyles.chip}
+            >
+              <Text style={coopStyles.chipText}>{t('multiplayer.departments.askPartner')}</Text>
+            </Pressable>
           </View>
         ) : null}
       </View>
@@ -148,23 +232,59 @@ export function CoopDepartmentsPanel({
           <CheckCircle2 size={15} color={colors.successAccent} />
           <Text style={coopStyles.successText}>
             {t('multiplayer.departments.actionCompletedToast', {
-              action: t(`multiplayer.executiveActions.${lastCompletedCode}.title`),
+              action: t(resolveSectorActionKey(dashboard.company.sectorId, lastCompletedCode, 'title'), {
+                defaultValue: t(`multiplayer.executiveActions.${lastCompletedCode}.title`),
+              }),
             })}
           </Text>
         </View>
       ) : null}
 
-      {/* Solo-style Upgrade / Action Cards */}
+      {/* Authoritative Action Cards */}
       {actions.map((action) => {
-        const currentLvl = getActionCurrentLevel(action, overview);
-        const isMaxed = Boolean(action.maxLevel && currentLvl >= action.maxLevel);
-        const levelLocked = overview.companyLevel < action.minCompanyLevel;
-        const estCost = estimateActionCost(action, overview);
+        const srv = overview.actionStates?.find((a) => a.code === action.code);
+        const currentLvl = srv?.currentLevel ?? getActionCurrentLevel(action, overview);
+        const maxLvl = srv?.maxLevel ?? action.maxLevel ?? null;
+        const costStr = srv?.cost ?? estimateActionCost(action, overview);
+        const isMaxed = Boolean(maxLvl && currentLvl >= maxLvl);
         const isActiveNow =
           (action.isCampaign && overview.activeCampaignCode === action.code) ||
-          (action.isFocus &&
-            overview.strategicFocus === action.code.replace('ceo_focus_', ''));
-        const disabled = isOffline || isBusy || !canLeadDesk || isMaxed || levelLocked;
+          (action.isFocus && overview.strategicFocus === action.code.replace('ceo_focus_', ''));
+
+        const availability = srv
+          ? mergeClientActionAvailability(srv, effCash, isOffline, isBusy)
+          : {
+              enabled:
+                !isOffline &&
+                !isBusy &&
+                canLeadDesk &&
+                !isMaxed &&
+                overview.companyLevel >= action.minCompanyLevel &&
+                toDecimal(effCash).gte(toDecimal(costStr)),
+              shortfall: toDecimal(costStr).gt(toDecimal(effCash))
+                ? toDecimal(costStr).minus(toDecimal(effCash)).toFixed(2)
+                : '0.00',
+              primaryReason: isOffline
+                ? ('offline' as ActionBlockedReason)
+                : isBusy
+                  ? ('busy' as ActionBlockedReason)
+                  : isMaxed
+                    ? ('max_level_reached' as ActionBlockedReason)
+                    : !canLeadDesk
+                      ? ('wrong_desk' as ActionBlockedReason)
+                      : toDecimal(effCash).lt(toDecimal(costStr))
+                        ? ('insufficient_funds' as ActionBlockedReason)
+                        : null,
+              extraReasons: [] as readonly ActionBlockedReason[],
+            };
+
+        const isCapZeroGain =
+          action.code === 'ops_expand_capacity' &&
+          srv !== undefined &&
+          srv.estimatedDeltaOrders === 0 &&
+          toDecimal(srv.estimatedDeltaHourlyNet).lte(0);
+        const showExtra = Boolean(expandedBlockers[action.code]);
+        const disabled = !availability.enabled;
 
         return (
           <View key={action.code} style={styles.actionCard}>
@@ -174,69 +294,137 @@ export function CoopDepartmentsPanel({
               </View>
               <View style={styles.actionTextWrap}>
                 <Text style={coopStyles.sectionTitle} numberOfLines={2}>
-                  {t(`multiplayer.executiveActions.${action.code}.title`)}
+                  {t(resolveSectorActionKey(dashboard.company.sectorId, action.code, 'title'), {
+                    defaultValue: t(`multiplayer.executiveActions.${action.code}.title`),
+                  })}
                 </Text>
                 <Text style={coopStyles.metaText}>
-                  {t(`multiplayer.executiveActions.${action.code}.desc`)}
+                  {t(resolveSectorActionKey(dashboard.company.sectorId, action.code, 'desc'), {
+                    defaultValue: t(`multiplayer.executiveActions.${action.code}.desc`),
+                  })}
                 </Text>
+                {srv && !isMaxed ? (
+                  <Text style={isCapZeroGain ? coopStyles.warningText : styles.impactText}>
+                    {isCapZeroGain
+                      ? t('multiplayer.departments.zeroGainTag')
+                      : t('multiplayer.departments.gainPreview', {
+                          orders: `${srv.estimatedDeltaOrders >= 0 ? '+' : ''}${srv.estimatedDeltaOrders}`,
+                          net: `${toDecimal(srv.estimatedDeltaHourlyNet).gte(0) ? '+' : ''}${formatMoney(srv.estimatedDeltaHourlyNet, locale, { compact: true })}`,
+                        })}
+                  </Text>
+                ) : null}
               </View>
             </View>
 
-            {action.maxLevel ? (
+            {maxLvl ? (
               <ProgressBar
-                ratio={Math.min(1, currentLvl / action.maxLevel)}
+                ratio={Math.min(1, currentLvl / maxLvl)}
                 tone={isMaxed ? 'success' : 'primary'}
                 height={6}
               />
             ) : null}
 
-            <View style={coopStyles.rowBetween}>
-              <View style={coopStyles.row}>
-                {isMaxed ? (
-                  <CheckCircle2 size={14} color={colors.successAccent} />
-                ) : isActiveNow ? (
-                  <Zap size={14} color={colors.successAccent} />
-                ) : null}
-                <Text
-                  style={
-                    isMaxed || isActiveNow
-                      ? coopStyles.successText
-                      : levelLocked
+            <View style={styles.actionFooter}>
+              <View style={styles.reasonCol}>
+                <View style={coopStyles.row}>
+                  {isMaxed ? (
+                    <CheckCircle2 size={14} color={colors.successAccent} />
+                  ) : isActiveNow ? (
+                    <Zap size={14} color={colors.successAccent} />
+                  ) : null}
+                  <Text
+                    style={[
+                      availability.primaryReason
                         ? coopStyles.warningText
-                        : coopStyles.metaText
-                  }
-                >
-                  {isMaxed
-                    ? t('multiplayer.departments.maxReached')
-                    : levelLocked
-                      ? t('multiplayer.departments.requiresLevel', { level: action.minCompanyLevel })
-                      : action.maxLevel
+                        : isMaxed || isActiveNow
+                          ? coopStyles.successText
+                          : coopStyles.metaText,
+                      { flexShrink: 1 },
+                    ]}
+                    numberOfLines={2}
+                  >
+                    {availability.primaryReason
+                      ? formatReason(
+                          availability.primaryReason,
+                          availability.shortfall,
+                          srv?.minCompanyLevel ?? action.minCompanyLevel,
+                          srv?.activeUntil ?? overview.marketingEndsAt,
+                          srv?.cooldownUntil ?? overview.campaignCooldownUntil,
+                          srv?.budgetRemaining ?? null,
+                          srv?.responsibleHandles ?? deskOwners.map((o) => o.handle),
+                        )
+                      : maxLvl
                         ? t('multiplayer.departments.levelLabel', {
                             current: currentLvl,
-                            max: action.maxLevel,
+                            max: maxLvl,
                           })
-                        : isActiveNow
-                          ? t('multiplayer.departments.activeNow')
-                          : t('multiplayer.departments.readyLabel')}
-                </Text>
+                        : t('multiplayer.departments.readyLabel')}
+                  </Text>
+                </View>
+
+                {availability.extraReasons.length > 0 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() =>
+                      setExpandedBlockers((prev) => ({ ...prev, [action.code]: !prev[action.code] }))
+                    }
+                  >
+                    <Text style={styles.moreLink}>
+                      {showExtra
+                        ? availability.extraReasons
+                            .map((r) =>
+                              formatReason(
+                                r,
+                                availability.shortfall,
+                                srv?.minCompanyLevel ?? action.minCompanyLevel,
+                                srv?.activeUntil ?? null,
+                                srv?.cooldownUntil ?? null,
+                                srv?.budgetRemaining ?? null,
+                                srv?.responsibleHandles ?? [],
+                              ),
+                            )
+                            .join(' · ')
+                        : t('multiplayer.departments.moreBlockers', {
+                            count: availability.extraReasons.length,
+                          })}
+                    </Text>
+                  </Pressable>
+                ) : null}
               </View>
+
               <Pressable
+                testID={`coop-action-btn-${action.code}`}
                 accessibilityRole="button"
+                accessibilityState={{ disabled }}
                 disabled={disabled}
                 onPress={async () => {
-                  const ok = await executeExecutiveAction(dashboard.company.id, action.code);
-                  if (ok) {
-                    setLastCompletedCode(action.code);
-                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                  setPendingActionCode(action.code);
+                  try {
+                    const ok = await executeExecutiveAction(dashboard.company.id, action.code);
+                    if (ok) {
+                      setLastCompletedCode(action.code);
+                      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                    }
+                  } finally {
+                    setPendingActionCode(null);
                   }
                 }}
                 style={({ pressed }) => [
                   styles.priceBtn,
-                  disabled && styles.disabled,
+                  disabled && styles.priceBtnDisabled,
                   pressed && !disabled && styles.pressed,
                 ]}
               >
-                <Text style={styles.priceBtnText}>{formatMoney(estCost, locale)}</Text>
+                {pendingActionCode === action.code ? (
+                  <ActivityIndicator size="small" color={colors.textOnPrimary} />
+                ) : (
+                  <Text
+                    style={[styles.priceBtnText, disabled && styles.priceBtnTextDisabled]}
+                    numberOfLines={1}
+                  >
+                    {formatMoney(costStr, locale)}
+                  </Text>
+                )}
               </Pressable>
             </View>
           </View>
@@ -318,8 +506,28 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 2,
   },
+  impactText: {
+    ...typography.micro,
+    color: colors.successAccent,
+    fontFamily: fontFamilies.medium,
+  },
+  actionFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  reasonCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  moreLink: {
+    ...typography.micro,
+    color: colors.primaryAccent,
+  },
   priceBtn: {
-    minHeight: 38,
+    minHeight: 40,
     minWidth: 96,
     backgroundColor: colors.primary,
     borderWidth: borderWidths.hairline,
@@ -329,6 +537,11 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+  },
+  priceBtnDisabled: {
+    backgroundColor: colors.surfaceInteractive,
+    borderColor: colors.border,
   },
   priceBtnText: {
     ...typography.caption,
@@ -336,10 +549,8 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.bold,
     ...financialStyles.tabularValue,
   },
-  disabled: {
-    opacity: opacities.disabled,
-    backgroundColor: colors.surfaceInteractive,
-    borderColor: colors.border,
+  priceBtnTextDisabled: {
+    color: colors.textSecondary,
   },
   pressed: {
     opacity: opacities.pressed,

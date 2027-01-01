@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +7,8 @@ import {
   Activity,
   ArrowLeft,
   BarChart3,
+  ChevronDown,
+  ChevronUp,
   MessageSquare,
   RefreshCw,
   Sparkles,
@@ -30,6 +32,7 @@ import {
   CoopDeskIcon,
   CoopSectorBadgeIcon,
 } from '@/features/multiplayer/coopVisuals';
+import { projectLiveCompanySnapshot } from '@/features/multiplayer/liveEarningsProjection';
 import type {
   CooperativeDesk,
   StructuredMessageCode,
@@ -85,6 +88,9 @@ export function CoopCompanyDashboard({
   const locale = i18n.language.startsWith('es') ? 'es' : 'en';
   const [subTab, setSubTab] = useState<DashboardSubTab>('overview');
   const [preferredDesk, setPreferredDesk] = useState<CooperativeDesk>('operations');
+  const [showManagement, setShowManagement] = useState(false);
+  const [tickNowMs, setTickNowMs] = useState(() => Date.now());
+  const reconciledBoundaryRef = useRef<string | null>(null);
 
   const dashboard = useMultiplayerStore((s) => s.activeDashboard);
   const myUserId = useMultiplayerStore((s) => s.session.userId);
@@ -93,6 +99,11 @@ export function CoopCompanyDashboard({
   const error = useMultiplayerStore((s) => s.error);
   const overview = useMultiplayerStore((s) => s.activeBusinessOverview);
   const contracts = useMultiplayerStore((s) => s.activeContracts);
+  const snapshotReceivedAtMs = useMultiplayerStore((s) =>
+    s.activeDashboard ? s.snapshotReceivedAtMsByCompanyId[s.activeDashboard.company.id] : undefined,
+  );
+  const lastActionResult = useMultiplayerStore((s) => s.lastActionResult);
+  const clearLastActionResult = useMultiplayerStore((s) => s.clearLastActionResult);
   const lastCreatedCode = useMultiplayerStore((s) => s.lastCreatedInviteCode);
   const loadBusinessOverview = useMultiplayerStore((s) => s.loadBusinessOverview);
   const loadCompanyContracts = useMultiplayerStore((s) => s.loadCompanyContracts);
@@ -115,6 +126,34 @@ export function CoopCompanyDashboard({
     }
   }, [companyId, companyStatus, isOffline, loadBusinessOverview, loadCompanyContracts]);
 
+  const isOpEffect = companyStatus === 'active' || companyStatus === 'expanding';
+  useEffect(() => {
+    if (!companyId || !isOpEffect || isOffline) return;
+    const id = setInterval(() => {
+      setTickNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(id);
+  }, [companyId, isOpEffect, isOffline]);
+
+  const liveProjection =
+    overview && isOpEffect
+      ? projectLiveCompanySnapshot(
+          overview,
+          contracts?.active ?? null,
+          snapshotReceivedAtMs ?? tickNowMs,
+          tickNowMs,
+        )
+      : null;
+
+  useEffect(() => {
+    if (!companyId || isOffline || !liveProjection?.crossedBoundary || !liveProjection.boundaryKey) {
+      return;
+    }
+    if (reconciledBoundaryRef.current === liveProjection.boundaryKey) return;
+    reconciledBoundaryRef.current = liveProjection.boundaryKey;
+    void refreshActiveBusiness(companyId, { silent: true });
+  }, [companyId, isOffline, liveProjection?.boundaryKey, liveProjection?.crossedBoundary, refreshActiveBusiness]);
+
   if (!dashboard) {
     return null;
   }
@@ -128,8 +167,14 @@ export function CoopCompanyDashboard({
   const estMyHourly = overview ? computeCompanyShareHourlyNet(overview.hourlyNet, myShareBps) : '0.00';
   const hourlyNegative = overview ? toDecimal(overview.hourlyNet).isNegative() : false;
   const insight = overview
-    ? getBusinessAdvisorInsight(overview, contracts?.active ?? null)
+    ? getBusinessAdvisorInsight(
+        overview,
+        contracts?.active ?? null,
+        liveProjection?.estimatedServerNowMs,
+      )
     : null;
+  const liveCash = liveProjection?.operatingBalance ?? overview?.operatingBalance ?? company.operatingBalance;
+  const liveDist = liveProjection?.distributableEarnings ?? overview?.distributableEarnings;
   const utilRatio = overview ? Math.min(1, Math.max(0, overview.utilizationBps / 10_000)) : 0;
 
   const toggleDesk = (
@@ -384,10 +429,32 @@ export function CoopCompanyDashboard({
         ) : null}
 
         <View style={detailStyles.contentColumn}>
+          {lastActionResult &&
+          lastActionResult.beforeOrders !== undefined &&
+          lastActionResult.afterOrders !== undefined ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={clearLastActionResult}
+              style={styles.beforeAfterBanner}
+            >
+              <Sparkles size={14} color={colors.successAccent} />
+              <Text style={[coopStyles.successText, { flex: 1 }]}>
+                {t('multiplayer.detail.beforeAfterBanner', {
+                  before: Math.round(lastActionResult.beforeOrders),
+                  after: Math.round(lastActionResult.afterOrders),
+                  netBefore: formatMoney(lastActionResult.beforeHourlyNet ?? '0.00', locale, { compact: true }),
+                  netAfter: formatMoney(lastActionResult.afterHourlyNet ?? '0.00', locale, { compact: true }),
+                })}
+              </Text>
+            </Pressable>
+          ) : null}
+
           {isOperational && overview && subTab === 'departments' ? (
             <CoopDepartmentsPanel
               dashboard={dashboard}
               overview={overview}
+              liveOperatingBalance={liveCash}
+              estimatedServerNowMs={liveProjection?.estimatedServerNowMs}
               isOffline={isOffline}
               initialDesk={preferredDesk}
             />
@@ -396,12 +463,22 @@ export function CoopCompanyDashboard({
               dashboard={dashboard}
               overview={overview}
               contracts={contracts}
+              liveProgressUnits={liveProjection?.contractProgressUnits}
+              liveProgressRevenue={liveProjection?.contractProgressRevenue}
+              contractExpiresInMs={liveProjection?.contractExpiresInMs}
               isOffline={isOffline}
+              onJumpToDesk={(desk) => {
+                setPreferredDesk(desk);
+                setSubTab('departments');
+              }}
             />
           ) : isOperational && overview && subTab === 'finance' ? (
             <CoopFinanceGovernancePanel
               dashboard={dashboard}
               overview={overview}
+              liveOperatingBalance={liveCash}
+              liveDistributableEarnings={liveDist}
+              nextAutoPayoutInMs={liveProjection?.nextAutoPayoutInMs}
               isOffline={isOffline}
             />
           ) : (
@@ -415,11 +492,20 @@ export function CoopCompanyDashboard({
                 />
               ) : null}
 
-              {/* Operational Performance Stats Strip */}
+              {/* Sector Decision-First Card (Café Rush / Tech Studio Recurring Support) */}
               {isOperational && overview ? (
                 <View style={coopStyles.card}>
                   <Text style={coopStyles.sectionTitle}>
-                    {t('multiplayer.detail.performanceTitle')}
+                    {company.sectorId === 'artisan_roastery'
+                      ? t('multiplayer.detail.cafeRushLine', {
+                          demand: Math.round(overview.effectiveDemand),
+                          cap: Math.round(overview.capacityUnits),
+                        })
+                      : company.sectorId === 'tech_studio'
+                        ? t('multiplayer.detail.techSupportLine', {
+                            amount: formatMoney(overview.hourlyNet, locale, { compact: true }),
+                          })
+                        : t('multiplayer.detail.performanceTitle')}
                   </Text>
                   <View style={detailStyles.statsStrip}>
                     <View style={detailStyles.statCell}>
@@ -453,16 +539,70 @@ export function CoopCompanyDashboard({
                   </View>
                   <ProgressBar ratio={utilRatio} tone="primary" height={6} />
                   <View style={coopStyles.rowBetween}>
-                    <Text style={coopStyles.metaText}>
-                      {t('multiplayer.detail.qualityEffLine', {
-                        quality: Math.round(overview.qualityScore),
-                        efficiency: Math.round(overview.efficiencyScore),
-                        reputation: Math.round(overview.reputationScore),
-                      })}
-                    </Text>
-                  </View>
+                      <Text style={coopStyles.metaText}>
+                        {t('multiplayer.detail.qualityEffLine', {
+                          quality: Math.round(overview.qualityScore),
+                          efficiency: Math.round(overview.efficiencyScore),
+                          reputation: Math.round(overview.reputationScore),
+                        })}
+                      </Text>
+                    </View>
+                  {company.sectorId === 'tech_studio' ? (
+                    <View style={styles.milestoneRow}>
+                      <Text style={coopStyles.metaText}>
+                        {t('multiplayer.detail.techStaffLine', {
+                          count: overview.staffCount ?? 1 + overview.levels.opsCap,
+                        })}
+                      </Text>
+                      <Text style={toDecimal(overview.maintenanceRetainerHourly ?? '0.00').gt(0) ? coopStyles.successText : coopStyles.metaText}>
+                        {t('multiplayer.detail.techRetainerLine', {
+                          current: formatMoney(overview.maintenanceRetainerHourly ?? '0.00', locale, { compact: false }),
+                          cap: formatMoney(overview.maintenanceRetainerCapHourly ?? '250.00', locale, { compact: true }),
+                        })}
+                      </Text>
+                    </View>
+                  ) : company.sectorId === 'artisan_roastery' ? (
+                    <View style={styles.milestoneRow}>
+                      <Text style={coopStyles.metaText}>
+                        {t('multiplayer.detail.cafeStaffLine', {
+                          count: overview.staffCount ?? 1 + overview.levels.opsCap,
+                        })}
+                      </Text>
+                      <Text style={coopStyles.metaText}>{t('multiplayer.detail.milestonesTitle')}</Text>
+                      <Text style={overview.levels.opsCap >= 1 ? coopStyles.successText : coopStyles.metaText}>
+                        {`• ${t('multiplayer.detail.milestoneMachine')}`}
+                      </Text>
+                      <Text style={overview.expansionTier >= 2 ? coopStyles.successText : coopStyles.metaText}>
+                        {`• ${t('multiplayer.detail.milestoneCounter')}`}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
+
+              {/* Collapsible Management & Partner Tools */}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowManagement((v) => !v)}
+                style={coopStyles.card}
+              >
+                <View style={coopStyles.rowBetween}>
+                  <View style={coopStyles.row}>
+                    <Users size={16} color={colors.primaryAccent} />
+                    <Text style={coopStyles.sectionTitle}>
+                      {t('multiplayer.detail.managementToggle')}
+                    </Text>
+                  </View>
+                  {showManagement ? (
+                    <ChevronUp size={18} color={colors.textSecondary} />
+                  ) : (
+                    <ChevronDown size={18} color={colors.textSecondary} />
+                  )}
+                </View>
+              </Pressable>
+
+              {(!isOperational || showManagement) ? (
+                <>
 
               {/* Partners & Roles Card */}
               <View style={coopStyles.card}>
@@ -645,6 +785,8 @@ export function CoopCompanyDashboard({
                   </Text>
                 </Pressable>
               ) : null}
+                </>
+              ) : null}
             </>
           )}
         </View>
@@ -652,7 +794,7 @@ export function CoopCompanyDashboard({
 
       {/* Pinned Company Operating Cash Footer (explicitly distinguished from personal cash) */}
       <StickyBalanceFooter
-        balance={overview?.operatingBalance ?? company.operatingBalance}
+        balance={liveCash}
         label={t('multiplayer.detail.companyCashFooterLabel')}
         tone="success"
       />
@@ -739,5 +881,20 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: opacities.pressed,
+  },
+  beforeAfterBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.successSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  milestoneRow: {
+    gap: 2,
+    paddingTop: spacing.xs,
   },
 });

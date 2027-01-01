@@ -21,19 +21,24 @@ import {
   spacing,
   typography,
 } from '@/theme';
+import { formatMoney } from '@/utils/format';
 
 import { CoopCreateCompanyModal } from './CoopCreateCompanyModal';
 import { CoopDiscoveryAndMatchSection } from './CoopDiscoveryAndMatchSection';
 import { coopStyles } from './coopStyles';
 
-const COOP_SECTORS: readonly CooperativeSectorId[] = [
-  'tech_studio',
-  'artisan_roastery',
-  'clean_manufacturing',
+const COOP_SECTORS: readonly {
+  readonly id: Exclude<CooperativeSectorId, 'clean_manufacturing'>;
+  readonly launchCost: string;
+  readonly halfShare: string;
+}[] = [
+  { id: 'artisan_roastery', launchCost: '1000.00', halfShare: '500.00' },
+  { id: 'tech_studio', launchCost: '10000.00', halfShare: '5000.00' },
 ];
 
 export function NewCoopBusinessScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith('es') ? 'es' : 'en';
   const router = useRouter();
 
   const walletBalance = useMultiplayerStore((s) => s.walletSnapshot?.balance ?? '0.00');
@@ -96,43 +101,53 @@ export function NewCoopBusinessScreen() {
           <>
             <Text style={styles.sectionHint}>{t('multiplayer.newScreen.pickSectorHint')}</Text>
             <View style={styles.grid}>
-              {COOP_SECTORS.map((sectorId) => (
-                <Pressable
-                  key={sectorId}
-                  testID={`coop-sector-card-${sectorId}`}
-                  accessibilityRole="button"
-                  disabled={isDisconnected || isFull}
-                  onPress={() => setSelectedSector(sectorId)}
-                  style={({ pressed }) => [
-                    styles.gridCard,
-                    (isDisconnected || isFull) && styles.disabled,
-                    pressed && !isDisconnected && !isFull && styles.pressed,
-                  ]}
-                >
-                  <CoopSectorBadgeIcon sectorId={sectorId} size={26} circleSize={52} />
-                  <View style={styles.gridCardBody}>
-                    <Text style={styles.gridTitle} numberOfLines={2}>
-                      {t(`multiplayer.sectors.${sectorId}`)}
-                    </Text>
-                    <Text style={styles.gridDesc} numberOfLines={2}>
-                      {t(`multiplayer.newScreen.sectorHints.${sectorId}`)}
-                    </Text>
-                    <View style={styles.gridMetaRow}>
-                      <Users size={12} color={colors.textMuted} />
-                      <Text style={styles.gridMetaText}>
-                        {t('multiplayer.newScreen.sectorMeta')}
+              {COOP_SECTORS.map(({ id: sectorId, launchCost, halfShare }) => {
+                const cardDisabled = isDisconnected || isFull;
+                return (
+                  <Pressable
+                    key={sectorId}
+                    testID={`coop-sector-card-${sectorId}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: cardDisabled }}
+                    disabled={cardDisabled}
+                    onPress={() => setSelectedSector(sectorId)}
+                    style={({ pressed }) => [
+                      styles.gridCard,
+                      cardDisabled && styles.disabled,
+                      pressed && !cardDisabled && styles.pressed,
+                    ]}
+                  >
+                    <CoopSectorBadgeIcon sectorId={sectorId} size={26} circleSize={52} />
+                    <View style={styles.gridCardBody}>
+                      <Text style={styles.gridTitle} numberOfLines={2}>
+                        {t(`multiplayer.sectors.${sectorId}`)}
                       </Text>
+                      <Text style={styles.gridDesc} numberOfLines={3}>
+                        {t(`multiplayer.newScreen.sectorHints.${sectorId}`, {
+                          cost: formatMoney(launchCost, locale, { compact: true }),
+                          half: formatMoney(halfShare, locale, { compact: true }),
+                        })}
+                      </Text>
+                      <View style={styles.gridMetaRow}>
+                        <Users size={12} color={colors.textMuted} />
+                        <Text style={styles.gridMetaText}>
+                          {t('multiplayer.newScreen.sectorMeta')}
+                        </Text>
+                      </View>
                     </View>
-                  </View>
-                </Pressable>
-              ))}
+                  </Pressable>
+                );
+              })}
             </View>
             <View style={coopStyles.subCard}>
-              <Text style={coopStyles.metaText}>{t('multiplayer.newScreen.costRuleNote')}</Text>
+              <Text style={coopStyles.metaText}>{t('multiplayer.newScreen.launchSplitNote')}</Text>
+              <Text style={coopStyles.metaText}>
+                {t('multiplayer.newScreen.threeCompanyRule', { max: MAX_COOP_COMPANIES })}
+              </Text>
               <Text style={coopStyles.metaText}>
                 {t('multiplayer.newScreen.slotUsage', {
                   used: myCompanies.length,
-                  max: MAX_COOP_COMPANIES,
+                  max: Math.max(MAX_COOP_COMPANIES, myCompanies.length),
                 })}
               </Text>
             </View>
@@ -160,7 +175,7 @@ export function NewCoopBusinessScreen() {
       <CoopCreateCompanyModal
         key={selectedSector ?? 'closed'}
         visible={selectedSector !== null}
-        initialSectorId={selectedSector ?? 'tech_studio'}
+        initialSectorId={selectedSector ?? 'artisan_roastery'}
         isBusy={isBusy}
         isOffline={isDisconnected}
         onClose={() => setSelectedSector(null)}
@@ -188,10 +203,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   gridCard: {
-    flexBasis: '47%',
+    flexBasis: '46%',
     flexGrow: 1,
     minWidth: 0,
-    minHeight: 168,
+    minHeight: 176,
     backgroundColor: colors.surface,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
@@ -221,6 +236,7 @@ const styles = StyleSheet.create({
     ...typography.micro,
     color: colors.textMuted,
     fontFamily: fontFamilies.medium,
+    flexShrink: 1,
   },
   errorBox: {
     backgroundColor: colors.dangerSubtle,

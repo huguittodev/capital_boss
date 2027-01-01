@@ -1,8 +1,9 @@
 /**
- * Pure TypeScript cooperative portfolio financial calculations.
+ * Pure TypeScript cooperative portfolio financial calculations (Phase 2.3.7).
  * - Uses arbitrary-precision `decimal.js` via `@/engine/money` (ZERO native JS float math).
  * - Strictly separates personal online wallet cash, company operating cash, and
- *   ownership-adjusted estimated hourly profitability (never summed into spendable cash).
+ *   expected personal payout/hour (respecting each company's auto-payout policy!).
+ * - Models a 2-company cap for new starts while grandfathering legacy 3-company memberships.
  */
 import { ZERO_MONEY, toDecimal } from '@/engine/money';
 import type {
@@ -17,10 +18,14 @@ export interface CoopPortfolioSummary {
   readonly totalCompanies: number;
   readonly activeCompanyCount: number;
   readonly maxCompanies: number;
+  readonly effectiveDisplayCap: number;
   readonly personalWalletBalance: CanonicalMoneyString;
   readonly totalCompanyOperatingCash: CanonicalMoneyString;
   readonly totalCompanyHourlyNet: CanonicalMoneyString;
   readonly estimatedShareHourlyNet: CanonicalMoneyString;
+  readonly expectedPersonalHourlyPayout: CanonicalMoneyString;
+  readonly hasAutoPayoutCompany: boolean;
+  readonly nextAutoPayoutAt: string | null;
   readonly hasOverviewData: boolean;
   readonly totalActionableCount: number;
 }
@@ -35,6 +40,25 @@ export function computeCompanyShareHourlyNet(
 ): CanonicalMoneyString {
   const clampedBps = Math.max(0, Math.min(10_000, Math.round(Number.isFinite(ownershipBps) ? ownershipBps : 0)));
   return toDecimal(hourlyNet).mul(clampedBps).div(10_000).toDecimalPlaces(2).toFixed(2);
+}
+
+export function computeCompanyExpectedPayoutHourly(
+  overview: CompanyBusinessOverview,
+  ownershipBps: number,
+): CanonicalMoneyString {
+  const payoutBps = Math.max(0, Math.min(10_000, Math.round(overview.autoPayoutBps ?? 0)));
+  if (payoutBps <= 0) return ZERO_MONEY;
+  if (overview.myExpectedHourlyPayout) {
+    return toDecimal(overview.myExpectedHourlyPayout).toDecimalPlaces(2).toFixed(2);
+  }
+  const clampedShare = Math.max(0, Math.min(10_000, Math.round(Number.isFinite(ownershipBps) ? ownershipBps : 0)));
+  return toDecimal(overview.hourlyNet)
+    .mul(payoutBps)
+    .div(10_000)
+    .mul(clampedShare)
+    .div(10_000)
+    .toDecimalPlaces(2)
+    .toFixed(2);
 }
 
 export function computeCompanyActionableCount(
@@ -77,6 +101,9 @@ export function computeCoopPortfolioSummary(
   let totalCompanyCash = toDecimal(ZERO_MONEY);
   let totalCompanyHourly = toDecimal(ZERO_MONEY);
   let estimatedShareHourly = toDecimal(ZERO_MONEY);
+  let expectedPayoutHourly = toDecimal(ZERO_MONEY);
+  let hasAutoPayoutCompany = false;
+  let nextAutoPayoutAt: string | null = null;
   let hasOverviewData = false;
   let totalActionableCount = 0;
 
@@ -87,6 +114,14 @@ export function computeCoopPortfolioSummary(
     if (overview) {
       hasOverviewData = true;
       totalCompanyCash = totalCompanyCash.plus(toDecimal(overview.operatingBalance));
+      if ((overview.autoPayoutBps ?? 0) > 0) {
+        hasAutoPayoutCompany = true;
+        if (overview.nextAutoPayoutAt) {
+          if (!nextAutoPayoutAt || overview.nextAutoPayoutAt < nextAutoPayoutAt) {
+            nextAutoPayoutAt = overview.nextAutoPayoutAt;
+          }
+        }
+      }
     }
 
     if (isOperationalCompanyStatus(company.status)) {
@@ -96,6 +131,11 @@ export function computeCoopPortfolioSummary(
         totalCompanyHourly = totalCompanyHourly.plus(net);
         const clampedBps = Math.max(0, Math.min(10_000, Math.round(company.myOwnershipBps)));
         estimatedShareHourly = estimatedShareHourly.plus(net.mul(clampedBps).div(10_000));
+        if ((overview.autoPayoutBps ?? 0) > 0) {
+          expectedPayoutHourly = expectedPayoutHourly.plus(
+            toDecimal(computeCompanyExpectedPayoutHourly(overview, company.myOwnershipBps)),
+          );
+        }
       }
     }
   }
@@ -104,10 +144,14 @@ export function computeCoopPortfolioSummary(
     totalCompanies: companies.length,
     activeCompanyCount,
     maxCompanies: MAX_COOP_COMPANIES,
+    effectiveDisplayCap: Math.max(MAX_COOP_COMPANIES, companies.length),
     personalWalletBalance: walletBalance ?? ZERO_MONEY,
     totalCompanyOperatingCash: totalCompanyCash.toDecimalPlaces(2).toFixed(2),
     totalCompanyHourlyNet: totalCompanyHourly.toDecimalPlaces(2).toFixed(2),
     estimatedShareHourlyNet: estimatedShareHourly.toDecimalPlaces(2).toFixed(2),
+    expectedPersonalHourlyPayout: expectedPayoutHourly.toDecimalPlaces(2).toFixed(2),
+    hasAutoPayoutCompany,
+    nextAutoPayoutAt,
     hasOverviewData,
     totalActionableCount,
   };
