@@ -7,6 +7,7 @@ import type {
   CompanyContractsOverview,
   CompanyDashboard,
   CompanySummary,
+  CoopDividendBridgeReceipt,
   CooperativeDesk,
   CooperativeSectorId,
   CreateCompanyInput,
@@ -320,6 +321,10 @@ export interface MultiplayerApi {
   provisionProfile(handle: string, displayName: string, lang: 'en' | 'es'): Promise<MultiplayerResult<MultiplayerProfile>>;
   updateProfile(displayName: string, avatarId: string, lang: 'en' | 'es'): Promise<MultiplayerResult<MultiplayerProfile>>;
   getOwnWallet(): Promise<MultiplayerResult<MultiplayerWalletSnapshot>>;
+  getMyDividendBridgeReceipts?(
+    walletAccountId: string,
+    limit?: number,
+  ): Promise<MultiplayerResult<readonly CoopDividendBridgeReceipt[]>>;
   syncMyCoopEarnings?(): Promise<MultiplayerResult<SyncMyCoopEarningsResult>>;
   getStarterWorkOrder?(): Promise<MultiplayerResult<StarterWorkOrderState>>;
   startStarterWorkOrder?(): Promise<MultiplayerResult<{ status: string; completesAt: string; rewardAmount: string; isReady: boolean }>>;
@@ -458,6 +463,73 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
           return parsed ? { ok: true, data: parsed } : { ok: false, error: { code: 'invalid_response', retryable: false } };
         } catch (err) {
           return failFromRpc('getOwnWallet', err, _startedAtMs);
+        }
+      });
+    },
+
+    getMyDividendBridgeReceipts(walletAccountId, limit = 100) {
+      return withReadRetry(async () => {
+        const _startedAtMs = Date.now();
+        if (!walletAccountId || typeof walletAccountId !== 'string') {
+          return { ok: true, data: [] };
+        }
+        try {
+          const safeLimit = Math.min(200, Math.max(1, Math.floor(limit)));
+          const res = await withTimeout(
+            client
+              .from('financial_ledger_entries')
+              .select('id, tx_id, amount, created_at, financial_transactions!inner(category, company_id)')
+              .eq('account_id', walletAccountId)
+              .eq('direction', 'credit')
+              .in('financial_transactions.category', ['auto_dividend_payout', 'dividend_distribution'])
+              .order('id', { ascending: false })
+              .limit(safeLimit),
+          );
+          if (res.error) {
+            return { ok: false, error: failFromRpc('getMyDividendBridgeReceipts', res.error, _startedAtMs, res.status).error };
+          }
+          const rows = Array.isArray(res.data) ? res.data : [];
+          const out: CoopDividendBridgeReceipt[] = [];
+          for (const raw of rows) {
+            if (!raw || typeof raw !== 'object') continue;
+            const rec = raw as Record<string, unknown>;
+            const idNum = typeof rec.id === 'number' ? rec.id : Number(rec.id);
+            const txId = typeof rec.tx_id === 'string' ? rec.tx_id.trim() : '';
+            const amtRaw =
+              typeof rec.amount === 'string'
+                ? rec.amount.trim()
+                : typeof rec.amount === 'number' && Number.isFinite(rec.amount)
+                  ? rec.amount.toFixed(2)
+                  : '';
+            const txJoin = Array.isArray(rec.financial_transactions)
+              ? (rec.financial_transactions[0] as Record<string, unknown> | undefined)
+              : (rec.financial_transactions as Record<string, unknown> | undefined);
+            const cat = txJoin?.category;
+            if (
+              !Number.isSafeInteger(idNum) ||
+              idNum <= 0 ||
+              !txId ||
+              !/^\d+(\.\d{1,2})?$/.test(amtRaw) ||
+              !/[1-9]/.test(amtRaw) ||
+              (cat !== 'auto_dividend_payout' && cat !== 'dividend_distribution')
+            ) {
+              continue;
+            }
+            const [wholePart, fracPart = ''] = amtRaw.split('.');
+            const canonicalAmt = `${wholePart}.${fracPart.padEnd(2, '0')}`;
+            out.push({
+              entryId: idNum,
+              txId,
+              amount: canonicalAmt,
+              category: cat,
+              companyId: typeof txJoin?.company_id === 'string' ? txJoin.company_id : null,
+              createdAt: typeof rec.created_at === 'string' ? rec.created_at : '',
+            });
+          }
+          out.sort((a, b) => a.entryId - b.entryId);
+          return { ok: true, data: out };
+        } catch (err) {
+          return failFromRpc('getMyDividendBridgeReceipts', err, _startedAtMs);
         }
       });
     },

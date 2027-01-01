@@ -186,13 +186,13 @@ export function CoopContractsPanel({
 
   return (
     <View style={{ gap: spacing.sm }}>
-      <View style={coopStyles.rowBetween}>
-        <Text style={styles.sectionHeader}>
+      <View style={[coopStyles.rowBetween, { flexWrap: 'wrap' }]}>
+        <Text style={[styles.sectionHeader, { flexShrink: 1 }]}>
           {isTech
             ? t('multiplayer.contracts.currentClientProjectTitle')
             : t('multiplayer.contracts.currentProjectTitle')}
         </Text>
-        <Text style={coopStyles.metaText}>
+        <Text style={[coopStyles.metaText, { flexShrink: 0 }]}>
           {t('multiplayer.contracts.dailyLimitLine', { done: dailyDone, cap: dailyCap })}
         </Text>
       </View>
@@ -200,13 +200,13 @@ export function CoopContractsPanel({
       {displayActive ? (
         <View style={styles.activeCard}>
           <View style={coopStyles.rowBetween}>
-            <View style={[coopStyles.row, { flex: 1 }]}>
+            <View style={[coopStyles.row, { flex: 1, minWidth: 0, flexWrap: 'nowrap' }]}>
               <Briefcase size={17} color={colors.primaryAccent} />
-              <Text style={[coopStyles.sectionTitle, { flex: 1 }]} numberOfLines={2}>
+              <Text style={[coopStyles.sectionTitle, { flex: 1, minWidth: 0 }]} numberOfLines={2}>
                 {t(resolveContractTitleKey(displayActive))}
               </Text>
             </View>
-            <View style={coopStyles.badge}>
+            <View style={[coopStyles.badge, { flexShrink: 0 }]}>
               <Text style={coopStyles.badgeText}>{t('multiplayer.contracts.activeBadge')}</Text>
             </View>
           </View>
@@ -289,8 +289,13 @@ export function CoopContractsPanel({
           ) : null}
 
           {displayActive.minQuality > 0 ? (
-            <View style={coopStyles.rowBetween}>
-              <Text style={overview.qualityScore >= displayActive.minQuality ? coopStyles.successText : coopStyles.warningText}>
+            <View style={[coopStyles.rowBetween, { flexWrap: 'wrap' }]}>
+              <Text
+                style={[
+                  overview.qualityScore >= displayActive.minQuality ? coopStyles.successText : coopStyles.warningText,
+                  { flexShrink: 1 },
+                ]}
+              >
                 {overview.qualityScore >= displayActive.minQuality
                   ? t('multiplayer.contracts.qualityReqDone', {
                       current: Math.floor(overview.qualityScore),
@@ -307,7 +312,7 @@ export function CoopContractsPanel({
                   onPress={() => onJumpToDesk('operations')}
                   style={styles.upgradeLink}
                 >
-                  <Text style={styles.upgradeLinkText}>
+                  <Text style={styles.upgradeLinkText} numberOfLines={1}>
                     {t('multiplayer.contracts.unlockCta.quality', {
                       cost: formatMoney(qualAction?.cost ?? '280.00', locale, { compact: true }),
                     })}
@@ -413,17 +418,17 @@ export function CoopContractsPanel({
         return (
           <View key={ct.id} style={[coopStyles.card, !canAcceptNow && styles.lockedCard]}>
             <View style={coopStyles.rowBetween}>
-              <View style={[coopStyles.row, { flex: 1 }]}>
+              <View style={[coopStyles.row, { flex: 1, minWidth: 0, flexWrap: 'nowrap' }]}>
                 {canAcceptNow ? (
                   <Briefcase size={16} color={colors.textSecondary} />
                 ) : (
                   <Lock size={15} color={colors.warning} />
                 )}
-                <Text style={[coopStyles.sectionTitle, { flex: 1 }]} numberOfLines={2}>
+                <Text style={[coopStyles.sectionTitle, { flex: 1, minWidth: 0 }]} numberOfLines={2}>
                   {t(resolveContractTitleKey(ct))}
                 </Text>
               </View>
-              <View style={styles.rewardPill}>
+              <View style={[styles.rewardPill, { flexShrink: 0 }]}>
                 <Text style={styles.rewardPillText}>{formatMoney(ct.rewardAmount, locale)}</Text>
               </View>
             </View>
@@ -509,7 +514,12 @@ export function CoopContractsPanel({
 
               {ct.targetUnits > 0 ? (
                 <Text style={coopStyles.metaText}>
-                  {t('multiplayer.contracts.targetUnitsLabel', { target: Math.ceil(ct.targetUnits) })}
+                  {t(
+                    isTech
+                      ? 'multiplayer.contracts.targetUnitsTechLabel'
+                      : 'multiplayer.contracts.targetUnitsLabel',
+                    { target: Math.ceil(ct.targetUnits) },
+                  )}
                 </Text>
               ) : null}
               {toDecimal(ct.targetRevenue).gt(0) ? (
@@ -550,7 +560,7 @@ export function CoopContractsPanel({
                 }}
                 style={[
                   coopStyles.secondaryButton,
-                  { flex: 1 },
+                  { flex: 1, minWidth: 110 },
                   disabled && coopStyles.disabled,
                 ]}
               >
@@ -571,7 +581,14 @@ export function CoopContractsPanel({
                   onPress={() => onJumpToDesk?.(unlockAction.desk)}
                   style={styles.unlockBtn}
                 >
-                  <Text style={styles.unlockBtnText}>{unlockAction.label}</Text>
+                  <Text
+                    style={styles.unlockBtnText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                  >
+                    {unlockAction.label}
+                  </Text>
                   <ArrowRight size={13} color={colors.primaryAccent} />
                 </Pressable>
               ) : null}
@@ -682,6 +699,7 @@ const styles = StyleSheet.create({
   },
   unlockBtn: {
     minHeight: 40,
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -695,6 +713,7 @@ const styles = StyleSheet.create({
     ...typography.micro,
     color: colors.primaryAccent,
     fontFamily: fontFamilies.bold,
+    flexShrink: 1,
   },
   upgradeLink: {
     flexDirection: 'row',

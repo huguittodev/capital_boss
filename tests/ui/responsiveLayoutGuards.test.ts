@@ -79,4 +79,18 @@ describe('Phase 1.6.3.3.1 — Responsive Layout & Formatting Structural Guards',
     expect(fmtSrc).toContain('formatPercent(');
     expect(fmtSrc).not.toContain('pct.toFixed(');
   });
+
+  it('guards MultiplayerFoundationView and CoopContractsPanel against narrow-width overlap and copy regressions', () => {
+    const mpHub = readRepoFile('src/features/multiplayer/components/MultiplayerFoundationView.tsx');
+    expect(mpHub).toContain('heroBottomTopRow');
+    expect(mpHub).toContain('heroExplainRow');
+    expect(mpHub).toMatch(/stageSummaryRow:\s*\{[\s\S]*?minWidth:\s*0/);
+    expect(mpHub).toMatch(/stageSummaryText:\s*\{[\s\S]*?flexShrink:\s*1/);
+
+    const soloHub = readRepoFile('src/features/businesses/BusinessesScreen.tsx');
+    expect(soloHub).toMatch(/stageSummaryRow:\s*\{[\s\S]*?minWidth:\s*0/);
+
+    const contracts = readRepoFile('src/features/multiplayer/components/CoopContractsPanel.tsx');
+    expect(contracts).toContain('multiplayer.contracts.targetUnitsTechLabel');
+  });
 });

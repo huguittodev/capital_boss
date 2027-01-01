@@ -97,6 +97,8 @@ export const coopStyles = StyleSheet.create({
     fontSize: 14,
     color: colors.textOnPrimary,
     fontFamily: fontFamilies.semibold,
+    textAlign: 'center',
+    flexShrink: 1,
   },
   secondaryButton: {
     backgroundColor: colors.surfaceElevated,
@@ -115,6 +117,8 @@ export const coopStyles = StyleSheet.create({
     ...typography.secondary,
     color: colors.textPrimary,
     fontFamily: fontFamilies.semibold,
+    textAlign: 'center',
+    flexShrink: 1,
   },
   dangerButton: {
     backgroundColor: colors.dangerSubtle,
@@ -133,6 +137,8 @@ export const coopStyles = StyleSheet.create({
     ...typography.secondary,
     color: colors.dangerAccent,
     fontFamily: fontFamilies.semibold,
+    textAlign: 'center',
+    flexShrink: 1,
   },
   row: {
     flexDirection: 'row',

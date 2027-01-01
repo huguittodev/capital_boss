@@ -25,6 +25,7 @@ import type {
   CompanyContractsOverview,
   CompanyDashboard,
   CompanySummary,
+  CoopDividendBridgeReceipt,
   CooperativeDesk,
   CooperativeSectorId,
   CreateCompanyInput,
@@ -128,6 +129,7 @@ export interface MultiplayerStoreState {
   readonly lastSyncCredited: string;
   readonly lastReceiptAmount: string;
   readonly lastReceiptAt: string | null;
+  readonly dividendBridgeReceipts: readonly CoopDividendBridgeReceipt[];
   readonly nextPortfolioAutoPayoutAt: string | null;
   readonly lastActionResult: ExecutiveActionResult | null;
   readonly discoverableCompanies: readonly DiscoverableCompany[];
@@ -314,6 +316,7 @@ function clearedDomainData() {
     lastSyncCredited: '0.00',
     lastReceiptAmount: '0.00',
     lastReceiptAt: null as string | null,
+    dividendBridgeReceipts: [] as readonly CoopDividendBridgeReceipt[],
     nextPortfolioAutoPayoutAt: null as string | null,
     lastActionResult: null as ExecutiveActionResult | null,
     discoverableCompanies: [] as readonly DiscoverableCompany[],
@@ -896,6 +899,13 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         isSyncing: false,
         ...(silent ? {} : { isBusy: false, error: null }),
       });
+      if (ctx.api.getMyDividendBridgeReceipts && walletRes.data.accountId) {
+        void ctx.api.getMyDividendBridgeReceipts(walletRes.data.accountId).then((rRes) => {
+          if (rRes.ok && isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) {
+            set({ dividendBridgeReceipts: rRes.data });
+          }
+        });
+      }
     },
 
     async signOut(provider) {
@@ -1085,6 +1095,13 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
           lastReceiptAt: syncRes.data.lastReceiptAt,
           nextPortfolioAutoPayoutAt: syncRes.data.nextAutoPayoutAt,
         });
+        if (ctx.api.getMyDividendBridgeReceipts && syncRes.data.wallet.accountId) {
+          void ctx.api.getMyDividendBridgeReceipts(syncRes.data.wallet.accountId).then((rRes) => {
+            if (rRes.ok && isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) {
+              set({ dividendBridgeReceipts: rRes.data });
+            }
+          });
+        }
       }
       const firstErr = !compRes.ok ? compRes.error : !invRes.ok ? invRes.error : !mmRes.ok ? mmRes.error : null;
       if (firstErr) {
@@ -1685,6 +1702,13 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         connectionStatus: 'online',
         lastSyncedAtMs: Date.now(),
       });
+      if (ctx.api.getMyDividendBridgeReceipts && res.data.wallet.accountId) {
+        void ctx.api.getMyDividendBridgeReceipts(res.data.wallet.accountId).then((rRes) => {
+          if (rRes.ok && isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) {
+            set({ dividendBridgeReceipts: rRes.data });
+          }
+        });
+      }
     },
 
     async loadStarterWorkOrder() {

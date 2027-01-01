@@ -649,12 +649,30 @@ export function ProfileScreen() {
           <Text style={styles.statLabel}>{t('profile.statTaps')}</Text>
           <Text style={styles.statVal}>{gameState.profile.totalTaps}</Text>
         </View>
-        <View style={[styles.statRow, styles.statRowLast]}>
+        <View
+          style={[
+            styles.statRow,
+            !toDecimal(gameState.profile.coopDividendBridge?.totalBridgedToSolo ?? '0.00').gt(0) &&
+              styles.statRowLast,
+          ]}
+        >
           <Text style={styles.statLabel}>{t('profile.statLifetime')}</Text>
           <Text style={[styles.statVal, financialStyles.positiveText]}>
             {formatMoney(gameState.profile.totalEarnedLifetime, i18n.language, { compact: true })}
           </Text>
         </View>
+        {toDecimal(gameState.profile.coopDividendBridge?.totalBridgedToSolo ?? '0.00').gt(0) ? (
+          <View style={[styles.statRow, styles.statRowLast]}>
+            <Text style={styles.statLabel}>{t('profile.statCoopDividends')}</Text>
+            <Text style={[styles.statVal, financialStyles.positiveText]}>
+              {`+${formatMoney(
+                gameState.profile.coopDividendBridge?.totalBridgedToSolo ?? '0.00',
+                i18n.language,
+                { compact: true },
+              )}`}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       {/* Settings & Audio */}

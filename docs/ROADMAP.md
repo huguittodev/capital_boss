@@ -72,6 +72,16 @@
 
 ---
 
+## Phase 2 Multiplayer — Cooperative Businesses (Active Milestone)
+- [x] **2.3.7 — Cooperative Gameplay:** Live earnings projection, 40/20/40 launch economics, Café y Tostadero & Estudio Tech sectors, auto-payout policies (`Manual / 25% / 50% / 75%`), starter work order (`$500`), and forward-only migrations `001700`–`001800`.
+- [x] **2.3.7.1 — Balancing & Functional Closure:** Economy v4 (`001900`), provisional 3-company cap, capped recurring retainers (`$250/h`), authoritative contract requirements, per-partner dividend previews, `479/479` Jest tests, local PG17 & HTTP/JWT PASS (checkpoint `d28b6a5`).
+- [ ] **2.3.8 — Cloud & Human Validation (`TECHNICAL PASS — READY FOR HUMAN VALIDATION`):** Migrations `19/19` deployed fail-closed to Cloud Staging `hflwlsbqehbvjwfzzesu` (PG 17.12 logical backup verified), real Cloud HTTP/JWT `D.1–D.6` PASS (`0` ledger issues, `60–109 ms` real RPC latencies), standalone `arm64-v8a` & `x86_64` staging APKs built & verified, live emulator screenshots captured (`3` P2 visual/copy polish items logged), Advanced Testing QA wallets funded to `$6,000.00`. **Pendiente:** validación humana de 32 puntos + evaluación subjetiva (no cerrar hasta recibir resultados del propietario).
+- [ ] **2.4 — Critical Economy Fix (Next):** Corrección crítica del exploit de *Runway Collections* en `fashion_house` (modo individual).
+- [ ] **2.5 — Release Candidate:** Pulido P2 pre-release (`ISS-02/03/04`), revisión final de balance v4 tras feedback humano y RC v1.1.0.
+- [ ] **2.6 — Multiplayer Release:** Publicación de Capital Boss v1.1.0 en Google Play.
+
+---
+
 ## Key Risks & Mitigations
 | Risk | Impact | Mitigation |
 | :--- | :--- | :--- |

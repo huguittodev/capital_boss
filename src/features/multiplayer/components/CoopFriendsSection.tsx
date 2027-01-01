@@ -106,10 +106,10 @@ export function CoopFriendsSection({ isOffline }: { isOffline: boolean }) {
           <View style={{ gap: 6, marginTop: 4 }}>
             <Text style={coopStyles.label}>{t('multiplayer.friends.searchResults')}</Text>
             {searchResults.map((p) => (
-              <View key={p.id} style={coopStyles.rowBetween}>
-                <View style={{ flex: 1 }}>
-                  <Text style={coopStyles.value}>{p.displayName}</Text>
-                  <Text style={coopStyles.metaText}>{`@${p.handle}`}</Text>
+              <View key={p.id} style={[coopStyles.rowBetween, { flexWrap: 'wrap' }]}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={coopStyles.value} numberOfLines={1}>{p.displayName}</Text>
+                  <Text style={coopStyles.metaText} numberOfLines={1}>{`@${p.handle}`}</Text>
                 </View>
                 <Pressable
                   accessibilityRole="button"
@@ -139,10 +139,10 @@ export function CoopFriendsSection({ isOffline }: { isOffline: boolean }) {
             </Text>
           </View>
           {social.incomingRequests.map((req) => (
-            <View key={req.requestId} style={coopStyles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={coopStyles.body}>{req.displayName}</Text>
-                <Text style={coopStyles.metaText}>{`@${req.handle}`}</Text>
+            <View key={req.requestId} style={[coopStyles.rowBetween, { flexWrap: 'wrap' }]}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={coopStyles.body} numberOfLines={1}>{req.displayName}</Text>
+                <Text style={coopStyles.metaText} numberOfLines={1}>{`@${req.handle}`}</Text>
               </View>
               <View style={coopStyles.row}>
                 <Pressable
@@ -200,10 +200,10 @@ export function CoopFriendsSection({ isOffline }: { isOffline: boolean }) {
       ) : (
         social.friends.map((f) => (
           <View key={f.id} style={coopStyles.subCard}>
-            <View style={coopStyles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={coopStyles.value}>{f.displayName}</Text>
-                <Text style={coopStyles.metaText}>{`@${f.handle}`}</Text>
+            <View style={[coopStyles.rowBetween, { flexWrap: 'wrap' }]}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={coopStyles.value} numberOfLines={1}>{f.displayName}</Text>
+                <Text style={coopStyles.metaText} numberOfLines={1}>{`@${f.handle}`}</Text>
               </View>
               {invitableCompany ? (
                 <Pressable

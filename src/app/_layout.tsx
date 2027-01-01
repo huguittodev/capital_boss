@@ -18,6 +18,7 @@ import { AppLoadingScreen } from '@/components/AppLoadingScreen';
 import { FeedbackModal } from '@/components/FeedbackModal';
 import { OfflineEarningsModal } from '@/components/OfflineEarningsModal';
 import { OnboardingTutorialModal } from '@/components/OnboardingTutorialModal';
+import { useCoopSoloDividendBridge } from '@/hooks/useCoopSoloDividendBridge';
 import { useGameLoop } from '@/hooks/useGameLoop';
 import { initI18n } from '@/locales/i18n';
 import { bootstrapAdsAndConsent, refreshAdsIfNeeded } from '@/services/ads';
@@ -35,6 +36,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   useGameLoop();
+  useCoopSoloDividendBridge();
   const { t } = useTranslation();
   const adErrorCode = useGameStore((s) => s.adErrorCode);
   const clearAdError = useGameStore((s) => s.clearAdError);

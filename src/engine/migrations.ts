@@ -1638,6 +1638,36 @@ export function migrateRawGameState(
           ? candidate.profile.claimedRewardIds.filter((id): id is string => typeof id === 'string')
           : [],
         nextTxSeq,
+        ...(candidate.profile.coopDividendBridge &&
+        typeof candidate.profile.coopDividendBridge === 'object'
+          ? {
+              coopDividendBridge: {
+                watermarksByUserId: Object.fromEntries(
+                  Object.entries(
+                    candidate.profile.coopDividendBridge.watermarksByUserId ?? {},
+                  ).filter(
+                    (entry): entry is [string, number] =>
+                      typeof entry[0] === 'string' &&
+                      entry[0].length > 0 &&
+                      typeof entry[1] === 'number' &&
+                      Number.isSafeInteger(entry[1]) &&
+                      entry[1] >= 0,
+                  ),
+                ),
+                totalBridgedToSolo:
+                  typeof candidate.profile.coopDividendBridge.totalBridgedToSolo === 'string' &&
+                  toDecimal(candidate.profile.coopDividendBridge.totalBridgedToSolo).isFinite() &&
+                  toDecimal(candidate.profile.coopDividendBridge.totalBridgedToSolo).gte(0)
+                    ? toMoneyString(toDecimal(candidate.profile.coopDividendBridge.totalBridgedToSolo))
+                    : ZERO_MONEY,
+                recentTxIds: Array.isArray(candidate.profile.coopDividendBridge.recentTxIds)
+                  ? candidate.profile.coopDividendBridge.recentTxIds
+                      .filter((id): id is string => typeof id === 'string' && id.length > 0)
+                      .slice(-200)
+                  : [],
+              },
+            }
+          : {}),
       },
       businesses: supportedBusinesses,
       holdings: normalizedHoldings,

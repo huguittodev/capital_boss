@@ -50,6 +50,7 @@ import {
   buyVehicleItem as engineBuyVehicleItem,
   chooseGamePlaytest as engineChooseGamePlaytest,
   claimAuctionListedLot as engineClaimAuctionListedLot,
+  claimCoopDividendBridge as engineClaimCoopDividendBridge,
   claimDailyContractReward as engineClaimDailyContractReward,
   claimDailyStreakBonus as engineClaimDailyStreakBonus,
   claimOfflineAdDouble as engineClaimOfflineAdDouble,
@@ -167,6 +168,7 @@ import {
   type AchievementsCounters,
   type BankCardId,
   type CoffeeMenuItemId,
+  type CoopDividendBridgeReceipt,
   type CrisisOptionId,
   type DailyContractMetricId,
   type StreetStandUpgradeId,
@@ -587,6 +589,10 @@ interface GameStoreState {
   dismissOfflineModal: () => void;
   dismissAchievementToast: () => void;
   claimDailyContract: (contractId: string) => boolean;
+  applyCoopDividendBridge: (
+    coopUserId: string,
+    receipts: readonly CoopDividendBridgeReceipt[],
+  ) => { readonly creditedTotal: MoneyString; readonly newlyClaimedCount: number };
   claimDailyStreakBonus: () => boolean;
   refreshDailyContracts: () => void;
   clearError: () => void;
@@ -2509,6 +2515,29 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         void get().flushSave(true);
       }
       return ok;
+    },
+
+    applyCoopDividendBridge: (coopUserId, receipts) => {
+      if (!get().isHydrated || receipts.length === 0) {
+        return { creditedTotal: ZERO_MONEY, newlyClaimedCount: 0 };
+      }
+      const res = engineClaimCoopDividendBridge(
+        get().gameState,
+        coopUserId,
+        receipts,
+        sessionClock.nowMs(),
+      );
+      if (!res.ok || res.newlyClaimedCount === 0) {
+        return { creditedTotal: ZERO_MONEY, newlyClaimedCount: 0 };
+      }
+      commitEngineAction(res, 'milestone_completed', {
+        ignoreCashEarnedProgress: true,
+      });
+      void get().flushSave(true);
+      return {
+        creditedTotal: res.creditedTotal,
+        newlyClaimedCount: res.newlyClaimedCount,
+      };
     },
 
     claimDailyStreakBonus: () => {

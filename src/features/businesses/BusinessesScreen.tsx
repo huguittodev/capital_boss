@@ -1134,6 +1134,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   stageSummaryRow: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -1142,11 +1144,15 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textMuted,
     ...financialStyles.tabularValue,
+    flex: 1,
+    flexShrink: 1,
   },
   cardPendingPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    maxWidth: '100%',
+    flexShrink: 1,
     backgroundColor: colors.primarySubtle,
     borderWidth: borderWidths.hairline,
     borderColor: colors.primaryBorder,
@@ -1159,6 +1165,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.primaryAccent,
     ...financialStyles.tabularValue,
+    flexShrink: 1,
   },
   sectorIconCircle: {
     borderWidth: 1.5,
@@ -1190,16 +1197,22 @@ const styles = StyleSheet.create({
   subMetric: {
     ...typography.caption,
     color: colors.textMuted,
+    flex: 1,
+    flexShrink: 1,
   },
   activeProjectTag: {
     ...typography.caption,
     color: colors.primaryAccent,
     fontFamily: fontFamilies.semibold,
+    flex: 1,
+    flexShrink: 1,
   },
   warningTag: {
     ...typography.caption,
     color: colors.dangerAccent,
     fontFamily: fontFamilies.semibold,
+    flex: 1,
+    flexShrink: 1,
   },
   pressed: {
     opacity: opacities.pressed,

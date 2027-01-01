@@ -602,7 +602,7 @@ export function MultiplayerFoundationView() {
                 styles.heroMetaItem,
                 shareHourlyNegative ? styles.dangerText : null,
               ]}
-              numberOfLines={1}
+              numberOfLines={2}
             >
               {portfolio.hasAutoPayoutCompany
                 ? t('multiplayer.portfolio.expectedPayoutMeta', {
@@ -636,41 +636,54 @@ export function MultiplayerFoundationView() {
           ) : null}
         </View>
 
-        {/* Bottom strip */}
+        {/* Bottom strip — 2 clean rows so handle, env badge, actions, and payout link never collide on 320/360/412 dp */}
         <View style={styles.heroBottomBar}>
+          <View style={styles.heroBottomTopRow}>
+            <View style={styles.heroIdentityRow}>
+              <Text
+                style={styles.handleText}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {profile ? `@${profile.handle}` : ''}
+              </Text>
+              {renderEnvBadge()}
+            </View>
+            <View style={styles.heroBottomActions}>
+              <Pressable
+                testID="coop-refresh-btn"
+                disabled={isBusy}
+                accessibilityRole="button"
+                accessibilityLabel={t('multiplayer.refresh')}
+                onPress={handleRecoveryRefresh}
+                hitSlop={6}
+                style={({ pressed }) => [styles.iconStripBtn, pressed && styles.pressed, isBusy && coopStyles.disabled]}
+              >
+                <RefreshCw size={14} color={colors.textSecondary} />
+              </Pressable>
+              <Pressable
+                testID="coop-signout-btn"
+                accessibilityRole="button"
+                onPress={() => void signOut()}
+                hitSlop={6}
+                style={({ pressed }) => [styles.signOutStripBtn, pressed && styles.pressed]}
+              >
+                <Text style={styles.signOutStripText} numberOfLines={1}>
+                  {t('multiplayer.signOut')}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
           <Pressable
             accessibilityRole="button"
             onPress={() => setPayoutInfoVisible(true)}
-            style={styles.heroBottomLeft}
+            style={({ pressed }) => [styles.heroExplainRow, pressed && styles.pressed]}
           >
-            <Text style={styles.handleText} numberOfLines={1}>
-              {profile ? `@${profile.handle}` : ''}
+            <Text style={styles.explainLink} numberOfLines={1}>
+              {t('multiplayer.portfolio.explainBtn')}
             </Text>
-            <Text style={styles.explainLink}>{t('multiplayer.portfolio.explainBtn')}</Text>
-            {renderEnvBadge()}
+            <ChevronRight size={13} color={colors.primaryAccent} />
           </Pressable>
-          <View style={styles.heroBottomActions}>
-            <Pressable
-              testID="coop-refresh-btn"
-              accessibilityRole="button"
-              accessibilityLabel={t('multiplayer.refresh')}
-              disabled={isBusy}
-              onPress={handleRecoveryRefresh}
-              hitSlop={6}
-              style={({ pressed }) => [styles.iconStripBtn, pressed && styles.pressed, isBusy && coopStyles.disabled]}
-            >
-              <RefreshCw size={14} color={colors.textSecondary} />
-            </Pressable>
-            <Pressable
-              testID="coop-signout-btn"
-              accessibilityRole="button"
-              onPress={() => void signOut()}
-              hitSlop={6}
-              style={({ pressed }) => [styles.signOutStripBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.signOutStripText}>{t('multiplayer.signOut')}</Text>
-            </Pressable>
-          </View>
         </View>
       </View>
 
@@ -908,7 +921,11 @@ export function MultiplayerFoundationView() {
                     {isOp && ov ? (
                       <View style={styles.stageSummaryRow}>
                         <BarChart3 size={13} color={colors.textMuted} />
-                        <Text style={styles.stageSummaryText} numberOfLines={1}>
+                        <Text
+                          style={styles.stageSummaryText}
+                          numberOfLines={1}
+                          ellipsizeMode="tail"
+                        >
                           {t('multiplayer.portfolio.cardMetaActive', {
                             level: ov.companyLevel,
                             share: sharePct,
@@ -1099,28 +1116,43 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textMuted,
     ...financialStyles.tabularValue,
+    flexShrink: 1,
   },
   heroMetaDot: {
     ...typography.caption,
     color: colors.textMuted,
   },
   heroBottomBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
+    flexDirection: 'column',
+    gap: 6,
     backgroundColor: colors.surfaceElevated,
     borderTopWidth: borderWidths.hairline,
     borderTopColor: colors.borderSubtle,
-    paddingVertical: 7,
+    paddingVertical: 8,
     paddingHorizontal: spacing.md,
   },
-  heroBottomLeft: {
+  heroBottomTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.xs,
+  },
+  heroIdentityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
     flex: 1,
     minWidth: 0,
+  },
+  heroExplainRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.xs,
+    paddingTop: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderSubtle,
   },
   handleText: {
     ...typography.caption,
@@ -1131,6 +1163,8 @@ const styles = StyleSheet.create({
   explainLink: {
     ...typography.micro,
     color: colors.primaryAccent,
+    flex: 1,
+    flexShrink: 1,
   },
   creditedBadge: {
     ...typography.micro,
@@ -1413,6 +1447,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   stageSummaryRow: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -1421,11 +1457,15 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textMuted,
     ...financialStyles.tabularValue,
+    flex: 1,
+    flexShrink: 1,
   },
   cardPendingPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    maxWidth: '100%',
+    flexShrink: 1,
     backgroundColor: colors.primarySubtle,
     borderWidth: borderWidths.hairline,
     borderColor: colors.primaryBorder,
@@ -1438,6 +1478,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.primaryAccent,
     ...financialStyles.tabularValue,
+    flexShrink: 1,
   },
   companyNet: {
     ...typography.bodyMedium,

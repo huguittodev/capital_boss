@@ -100,18 +100,18 @@ export function CoopActivationPanel({
           const done = acceptedSet.has(m.userId);
           const funded = fundingMap.get(m.userId) ?? true;
           return (
-            <View key={m.userId} style={coopStyles.rowBetween}>
-              <View style={[coopStyles.row, { flex: 1 }]}>
+            <View key={m.userId} style={[coopStyles.rowBetween, { flexWrap: 'wrap' }]}>
+              <View style={[coopStyles.row, { flex: 1, minWidth: 0, flexWrap: 'nowrap' }]}>
                 {done ? (
                   <CheckCircle2 size={15} color={colors.successAccent} />
                 ) : (
                   <Clock size={15} color={colors.warning} />
                 )}
-                <Text style={coopStyles.metaText} numberOfLines={1}>
+                <Text style={[coopStyles.metaText, { flexShrink: 1 }]} numberOfLines={1}>
                   {`${m.displayName} · ${formatOwnershipPercent(m.ownershipBps, locale)}`}
                 </Text>
               </View>
-              <View style={coopStyles.row}>
+              <View style={[coopStyles.row, { flexShrink: 0 }]}>
                 {hasLaunchCost ? (
                   <View style={styles.fundingPill}>
                     <Wallet size={11} color={funded ? colors.successAccent : colors.warning} />

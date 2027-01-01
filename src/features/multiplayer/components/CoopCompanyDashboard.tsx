@@ -512,7 +512,12 @@ export function CoopCompanyDashboard({
                       <Text style={detailStyles.statLabel} numberOfLines={1}>
                         {t('multiplayer.detail.revenueShort')}
                       </Text>
-                      <Text style={[detailStyles.statValue, styles.emeraldText]} numberOfLines={1}>
+                      <Text
+                        style={[detailStyles.statValue, styles.emeraldText]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.72}
+                      >
                         {`${formatMoney(overview.hourlyRevenue, locale, { compact: true })}/h`}
                       </Text>
                     </View>
@@ -520,7 +525,12 @@ export function CoopCompanyDashboard({
                       <Text style={detailStyles.statLabel} numberOfLines={1}>
                         {t('multiplayer.detail.costsShort')}
                       </Text>
-                      <Text style={[detailStyles.statValue, styles.dangerText]} numberOfLines={1}>
+                      <Text
+                        style={[detailStyles.statValue, styles.dangerText]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.72}
+                      >
                         {`${formatMoney(
                           toDecimal(overview.hourlyVarCost).plus(toDecimal(overview.hourlyFixedCost)).toFixed(2),
                           locale,
@@ -532,7 +542,12 @@ export function CoopCompanyDashboard({
                       <Text style={detailStyles.statLabel} numberOfLines={1}>
                         {t('multiplayer.detail.utilizationShort')}
                       </Text>
-                      <Text style={detailStyles.statValue} numberOfLines={1}>
+                      <Text
+                        style={detailStyles.statValue}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.72}
+                      >
                         {`${Math.round(overview.utilizationBps / 100)}%`}
                       </Text>
                     </View>
@@ -587,9 +602,9 @@ export function CoopCompanyDashboard({
                 style={coopStyles.card}
               >
                 <View style={coopStyles.rowBetween}>
-                  <View style={coopStyles.row}>
+                  <View style={[coopStyles.row, { flex: 1, minWidth: 0, flexWrap: 'nowrap' }]}>
                     <Users size={16} color={colors.primaryAccent} />
-                    <Text style={coopStyles.sectionTitle}>
+                    <Text style={[coopStyles.sectionTitle, { flexShrink: 1 }]} numberOfLines={1}>
                       {t('multiplayer.detail.managementToggle')}
                     </Text>
                   </View>
@@ -619,16 +634,16 @@ export function CoopCompanyDashboard({
                 {members.map((m) => (
                   <View key={m.userId} style={coopStyles.subCard}>
                     <View style={coopStyles.rowBetween}>
-                      <View style={[coopStyles.row, { flex: 1 }]}>
+                      <View style={[coopStyles.row, { flex: 1, minWidth: 0, flexWrap: 'nowrap' }]}>
                         <UserCircle2 size={20} color={m.isFounder ? colors.prestige : colors.textSecondary} />
-                        <View style={{ flex: 1 }}>
+                        <View style={{ flex: 1, minWidth: 0 }}>
                           <Text style={coopStyles.value} numberOfLines={1}>
                             {`${m.displayName}${m.isFounder ? ' ★' : ''}`}
                           </Text>
-                          <Text style={coopStyles.metaText}>{`@${m.handle}`}</Text>
+                          <Text style={coopStyles.metaText} numberOfLines={1}>{`@${m.handle}`}</Text>
                         </View>
                       </View>
-                      <Text style={styles.shareText}>
+                      <Text style={[styles.shareText, { flexShrink: 0 }]}>
                         {formatOwnershipPercent(m.ownershipBps, locale)}
                       </Text>
                     </View>
@@ -791,6 +806,22 @@ export function CoopCompanyDashboard({
           )}
         </View>
       </ScrollView>
+
+      {/* Opaque top safe-area scrim so scrolled content never bleeds behind Android status bar */}
+      {safeTop > 0 ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: safeTop,
+            backgroundColor: 'rgba(11, 13, 18, 0.9)',
+            zIndex: 20,
+          }}
+        />
+      ) : null}
 
       {/* Pinned Company Operating Cash Footer (explicitly distinguished from personal cash) */}
       <StickyBalanceFooter

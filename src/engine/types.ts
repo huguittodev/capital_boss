@@ -936,7 +936,8 @@ export type TransactionType =
   | 'vault_expand'
   | 'daily_contract_reward'
   | 'daily_streak_reward'
-  | 'daily_reward';
+  | 'daily_reward'
+  | 'coop_dividend_bridge';
 
 export interface NewsFeedItem {
   readonly id: string;
@@ -993,6 +994,23 @@ export interface TransactionRecord {
   readonly createdAtMs: TimestampMs;
 }
 
+export type CoopDividendBridgeCategory = 'auto_dividend_payout' | 'dividend_distribution';
+
+export interface CoopDividendBridgeReceipt {
+  readonly entryId: number;
+  readonly txId: string;
+  readonly amount: MoneyString;
+  readonly category: CoopDividendBridgeCategory;
+  readonly companyId?: string | null;
+  readonly createdAt?: string;
+}
+
+export interface CoopDividendBridgeState {
+  readonly watermarksByUserId: Readonly<Record<string, number>>;
+  readonly totalBridgedToSolo: MoneyString;
+  readonly recentTxIds: readonly string[];
+}
+
 export interface PlayerProfile {
   readonly id: string;
   readonly bossName: string;
@@ -1006,6 +1024,8 @@ export interface PlayerProfile {
   readonly claimedRewardIds: readonly string[];
   /** Monotonic transaction sequence counter decoupled from simulation PRNGs. */
   readonly nextTxSeq: number;
+  /** Optional one-way Co-op -> Solo dividend bridge watermark & idempotency ledger. */
+  readonly coopDividendBridge?: CoopDividendBridgeState;
 }
 
 export type DailyContractDifficulty = 'easy' | 'medium' | 'hard';

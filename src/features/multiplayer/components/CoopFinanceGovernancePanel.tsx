@@ -124,21 +124,21 @@ export function CoopFinanceGovernancePanel({
         </View>
         <View style={styles.divider} />
         <View style={coopStyles.rowBetween}>
-          <Text style={coopStyles.metaText}>{t('multiplayer.finance.operatingLabel')}</Text>
-          <Text style={coopStyles.value}>{formatMoney(effCash, locale)}</Text>
+          <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>{t('multiplayer.finance.operatingLabel')}</Text>
+          <Text style={[coopStyles.value, { flexShrink: 0 }]}>{formatMoney(effCash, locale)}</Text>
         </View>
         <View style={coopStyles.rowBetween}>
-          <Text style={coopStyles.metaText}>{t('multiplayer.finance.restrictedLabel')}</Text>
-          <Text style={coopStyles.metaText}>{formatMoney(overview.restrictedBalance, locale)}</Text>
+          <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>{t('multiplayer.finance.restrictedLabel')}</Text>
+          <Text style={[coopStyles.metaText, { flexShrink: 0 }]}>{formatMoney(overview.restrictedBalance, locale)}</Text>
         </View>
         <View style={coopStyles.rowBetween}>
-          <Text style={coopStyles.metaText}>{t('multiplayer.finance.reserveLabel')}</Text>
-          <Text style={coopStyles.metaText}>{formatMoney(overview.requiredReserve, locale)}</Text>
+          <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>{t('multiplayer.finance.reserveLabel')}</Text>
+          <Text style={[coopStyles.metaText, { flexShrink: 0 }]}>{formatMoney(overview.requiredReserve, locale)}</Text>
         </View>
         <View style={styles.divider} />
         <View style={coopStyles.rowBetween}>
-          <Text style={coopStyles.metaText}>{t('multiplayer.finance.distributableLabel')}</Text>
-          <Text style={styles.emeraldVal}>{formatMoney(effDist, locale)}</Text>
+          <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>{t('multiplayer.finance.distributableLabel')}</Text>
+          <Text style={[styles.emeraldVal, { flexShrink: 0 }]}>{formatMoney(effDist, locale)}</Text>
         </View>
         <Text style={coopStyles.metaText}>{t('multiplayer.finance.starterCapitalProtected')}</Text>
       </View>
@@ -253,13 +253,13 @@ export function CoopFinanceGovernancePanel({
             const isMe = a.userId === myUserId;
             return (
               <View key={a.userId} style={coopStyles.rowBetween}>
-                <Text style={[coopStyles.metaText, isMe && styles.meLabel]} numberOfLines={1}>
+                <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }, isMe && styles.meLabel]} numberOfLines={1}>
                   {t('multiplayer.governance.partnerShareRow', {
                     handle: a.handle,
                     pct: formatOwnershipPercent(a.ownershipBps, locale),
                   })}
                 </Text>
-                <Text style={isMe ? coopStyles.value : coopStyles.metaText}>
+                <Text style={[isMe ? coopStyles.value : coopStyles.metaText, { flexShrink: 0 }]}>
                   {formatMoney(a.amount, locale)}
                 </Text>
               </View>
@@ -326,12 +326,12 @@ export function CoopFinanceGovernancePanel({
         return (
           <View key={prop.id} style={coopStyles.card}>
             <View style={coopStyles.rowBetween}>
-              <Text style={[coopStyles.sectionTitle, { flex: 1 }]}>
+              <Text style={[coopStyles.sectionTitle, { flex: 1, minWidth: 0 }]}>
                 {amountStr
                   ? `${t(`multiplayer.governance.types.${prop.proposalType}`)} · ${amountStr}`
                   : t(`multiplayer.governance.types.${prop.proposalType}`)}
               </Text>
-              <View style={coopStyles.badge}>
+              <View style={[coopStyles.badge, { flexShrink: 0 }]}>
                 <Text style={coopStyles.badgeText}>
                   {t(`multiplayer.governance.status.${prop.status}`)}
                 </Text>
@@ -450,12 +450,12 @@ export function CoopFinanceGovernancePanel({
                     : null;
                 return (
                   <View key={prop.id} style={coopStyles.rowBetween}>
-                    <Text style={[coopStyles.metaText, { flex: 1 }]} numberOfLines={1}>
+                    <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
                       {amountStr
                         ? `${t(`multiplayer.governance.types.${prop.proposalType}`)} · ${amountStr}`
                         : t(`multiplayer.governance.types.${prop.proposalType}`)}
                     </Text>
-                    <Text style={coopStyles.metaText}>
+                    <Text style={[coopStyles.metaText, { flexShrink: 0 }]}>
                       {t(`multiplayer.governance.status.${prop.status}`)}
                     </Text>
                   </View>

@@ -358,6 +358,22 @@ export function BusinessDetailScreen() {
         </View>
       </ScrollView>
 
+      {/* Opaque top safe-area scrim so scrolled content never bleeds behind Android status bar */}
+      {safeTop > 0 ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: safeTop,
+            backgroundColor: 'rgba(11, 13, 18, 0.9)',
+            zIndex: 20,
+          }}
+        />
+      ) : null}
+
       {/* Pinned Always-Visible Balance Bar */}
       <StickyBalanceFooter balance={balance} />
     </View>

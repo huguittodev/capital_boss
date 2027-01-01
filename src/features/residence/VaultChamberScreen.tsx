@@ -530,6 +530,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+    minWidth: 0,
   },
   tierBadge: {
     flexDirection: 'row',

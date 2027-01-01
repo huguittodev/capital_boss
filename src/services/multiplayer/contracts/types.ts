@@ -3,6 +3,15 @@ import type { MultiplayerAuthErrorCode } from '../auth/googleAuthAdapter';
 /** Canonical 2-decimal monetary string returned by server (`NUMERIC(24,2)` serialized as text). */
 export type CanonicalMoneyString = string;
 
+export interface CoopDividendBridgeReceipt {
+  readonly entryId: number;
+  readonly txId: string;
+  readonly amount: CanonicalMoneyString;
+  readonly category: 'auto_dividend_payout' | 'dividend_distribution';
+  readonly companyId: string | null;
+  readonly createdAt: string;
+}
+
 export type MultiplayerLifecycleStatus =
   | 'active'
   | 'restricted'

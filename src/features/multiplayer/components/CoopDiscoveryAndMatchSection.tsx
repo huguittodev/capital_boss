@@ -129,9 +129,9 @@ export function CoopDiscoveryAndMatchSection({
 
         {matchmaking.active && matchmaking.status === 'proposal_available' && matchmaking.proposal ? (
           <View style={coopStyles.subCard}>
-            <View style={coopStyles.row}>
+            <View style={[coopStyles.row, { flexWrap: 'nowrap' }]}>
               <CoopSectorBadgeIcon sectorId={matchmaking.proposal.sectorId} size={18} circleSize={36} />
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={coopStyles.sectionTitle}>{matchmaking.proposal.companyName}</Text>
                 <Text style={coopStyles.metaText}>
                   {t('multiplayer.matchmaking.proposalMeta', {
@@ -167,8 +167,8 @@ export function CoopDiscoveryAndMatchSection({
             </View>
           </View>
         ) : matchmaking.active && matchmaking.status === 'searching' ? (
-          <View style={coopStyles.rowBetween}>
-            <Text style={coopStyles.body}>{t('multiplayer.matchmaking.searching')}</Text>
+          <View style={[coopStyles.rowBetween, { flexWrap: 'wrap' }]}>
+            <Text style={[coopStyles.body, { flexShrink: 1 }]}>{t('multiplayer.matchmaking.searching')}</Text>
             <Pressable
               accessibilityRole="button"
               disabled={isOffline}
@@ -218,9 +218,9 @@ export function CoopDiscoveryAndMatchSection({
         ) : (
           discoverable.map((c) => (
             <View key={c.id} style={coopStyles.subCard}>
-              <View style={coopStyles.rowBetween}>
+              <View style={[coopStyles.rowBetween, { flexWrap: 'wrap' }]}>
                 <CoopSectorBadgeIcon sectorId={c.sectorId} size={18} circleSize={36} />
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={coopStyles.value} numberOfLines={1}>{c.name}</Text>
                   <Text style={coopStyles.metaText}>
                     {`${t(`multiplayer.sectors.${c.sectorId}`)} · ${c.memberCount}/${c.maxMembers} · ${t(`multiplayer.playStyles.${c.playStyle}`)}`}

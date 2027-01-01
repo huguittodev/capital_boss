@@ -59,6 +59,8 @@ import {
   SAVE_SCHEMA_VERSION,
   type BankCardId,
   type BusinessEntity,
+  type CoopDividendBridgeReceipt,
+  type CoopDividendBridgeState,
   type EngineResult,
   type FacilityId,
   type GameState,
@@ -960,6 +962,136 @@ export function selectBankCard(
     state: {
       ...state,
       selectedCardId: card.id,
+    },
+  };
+}
+
+/**
+ * Safe, strictly one-way Co-op -> Solo dividend bridge.
+ *
+ * Security invariants:
+ * - Only accepts positive server-issued `auto_dividend_payout` or `dividend_distribution` credits.
+ * - Rejects QA seeds, starter orders, debits, and non-positive or malformed amounts.
+ * - Double-locked idempotency via per-user monotonic `entryId` watermark + bounded `recentTxIds`
+ *   (plus `claimedRewardIds`), surviving >100 ad/contract claims and app restarts.
+ * - NEVER moves money from Solo to Co-op.
+ */
+const COOP_DIVIDEND_BRIDGE_MAX_RECENT_TX_IDS = 200;
+
+export function claimCoopDividendBridge(
+  state: GameState,
+  coopUserId: string,
+  receipts: readonly CoopDividendBridgeReceipt[],
+  nowMs: TimestampMs,
+): EngineResult<{
+  readonly creditedTotal: MoneyString;
+  readonly newlyClaimedCount: number;
+  readonly transaction?: TransactionRecord;
+}> {
+  const userId = typeof coopUserId === 'string' ? coopUserId.trim() : '';
+  if (!userId) {
+    return { ok: false, reason: 'requirements_not_met', state };
+  }
+
+  const prevBridge: CoopDividendBridgeState = state.profile.coopDividendBridge ?? {
+    watermarksByUserId: {},
+    totalBridgedToSolo: ZERO_MONEY,
+    recentTxIds: [],
+  };
+  const prevWatermark = prevBridge.watermarksByUserId[userId] ?? 0;
+  const seenTxIds = new Set<string>(prevBridge.recentTxIds);
+  const claimedSet = new Set<string>(state.profile.claimedRewardIds);
+
+  const sorted = [...receipts].sort((a, b) => a.entryId - b.entryId);
+  const accepted: { readonly entryId: number; readonly txId: string; readonly amount: MoneyString }[] = [];
+  const batchEntryIds = new Set<number>();
+
+  for (const r of sorted) {
+    if (!r || typeof r !== 'object') continue;
+    if (!Number.isSafeInteger(r.entryId) || r.entryId <= 0 || r.entryId <= prevWatermark) continue;
+    if (batchEntryIds.has(r.entryId)) continue;
+    if (r.category !== 'auto_dividend_payout' && r.category !== 'dividend_distribution') continue;
+    const txId = typeof r.txId === 'string' ? r.txId.trim() : '';
+    if (!txId || seenTxIds.has(txId) || claimedSet.has(`coop_div_bridge:${txId}`)) continue;
+    let dec;
+    try {
+      dec = toDecimal(r.amount);
+    } catch {
+      continue;
+    }
+    if (!dec.isFinite() || dec.lte(0)) continue;
+    const canonical = toMoneyString(dec);
+    if (toDecimal(canonical).lte(0)) continue;
+
+    batchEntryIds.add(r.entryId);
+    seenTxIds.add(txId);
+    accepted.push({ entryId: r.entryId, txId, amount: canonical });
+  }
+
+  if (accepted.length === 0) {
+    return {
+      ok: true,
+      creditedTotal: ZERO_MONEY,
+      newlyClaimedCount: 0,
+      state,
+    };
+  }
+
+  let creditedTotal = ZERO_MONEY;
+  let maxEntryId = prevWatermark;
+  let nextClaimedRewardIds = state.profile.claimedRewardIds;
+  const nextRecentTxIds = [...prevBridge.recentTxIds];
+
+  for (const item of accepted) {
+    creditedTotal = addMoney(creditedTotal, item.amount);
+    if (item.entryId > maxEntryId) maxEntryId = item.entryId;
+    nextRecentTxIds.push(item.txId);
+    nextClaimedRewardIds = appendClaimedRewardId(
+      nextClaimedRewardIds,
+      `coop_div_bridge:${item.txId}`,
+    );
+  }
+
+  const trimmedRecentTxIds =
+    nextRecentTxIds.length > COOP_DIVIDEND_BRIDGE_MAX_RECENT_TX_IDS
+      ? nextRecentTxIds.slice(nextRecentTxIds.length - COOP_DIVIDEND_BRIDGE_MAX_RECENT_TX_IDS)
+      : nextRecentTxIds;
+
+  const nextBalance = addMoney(state.profile.balance, creditedTotal);
+  const nextLifetime = addMoney(state.profile.totalEarnedLifetime, creditedTotal);
+  const nextTotalBridged = addMoney(prevBridge.totalBridgedToSolo, creditedTotal);
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
+    'coop_dividend_bridge',
+    creditedTotal,
+    nextBalance,
+    nowMs,
+    `coop-div-${maxEntryId}`,
+  );
+
+  return {
+    ok: true,
+    creditedTotal,
+    newlyClaimedCount: accepted.length,
+    transaction,
+    state: {
+      ...state,
+      profile: {
+        ...state.profile,
+        balance: nextBalance,
+        totalEarnedLifetime: nextLifetime,
+        claimedRewardIds: nextClaimedRewardIds,
+        nextTxSeq,
+        coopDividendBridge: {
+          watermarksByUserId: {
+            ...prevBridge.watermarksByUserId,
+            [userId]: maxEntryId,
+          },
+          totalBridgedToSolo: nextTotalBridged,
+          recentTxIds: trimmedRecentTxIds,
+        },
+      },
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
 }
