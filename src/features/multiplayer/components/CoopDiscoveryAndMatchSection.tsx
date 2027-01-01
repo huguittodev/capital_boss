@@ -2,8 +2,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { RefreshCw, Search, Sparkles, Tag } from '@/components/icons';
+import { CoopSectorBadgeIcon } from '@/features/multiplayer/coopVisuals';
 import type { CooperativeSectorId, PlayStyle } from '@/services/multiplayer/contracts/types';
-import { formatOwnershipPercent, validateInviteCodeInput } from '@/services/multiplayer/contracts/validation';
+import {
+  formatOwnershipPercent,
+  validateInviteCodeInput,
+} from '@/services/multiplayer/contracts/validation';
 import { useMultiplayerStore } from '@/stores/useMultiplayerStore';
 import { colors } from '@/theme';
 
@@ -22,7 +27,7 @@ export function CoopDiscoveryAndMatchSection({
   onJoinedCompany,
 }: {
   isOffline: boolean;
-  onJoinedCompany: () => void;
+  onJoinedCompany: (companyId?: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language.startsWith('es') ? 'es' : 'en';
@@ -52,20 +57,24 @@ export function CoopDiscoveryAndMatchSection({
     const id = await redeemInviteCode(check.normalized);
     if (id) {
       setCodeInput('');
-      onJoinedCompany();
+      onJoinedCompany(id);
     }
   };
 
   return (
-    <View style={coopStyles.card}>
-      <Text style={coopStyles.title}>{t('multiplayer.matchmaking.title')}</Text>
-
-      <View style={coopStyles.subCard}>
-        <Text style={coopStyles.sectionTitle}>{t('multiplayer.invitations.redeemTitle')}</Text>
+    <View style={{ gap: 10 }}>
+      <View style={coopStyles.card}>
+        <View style={coopStyles.row}>
+          <Tag size={16} color={colors.primaryAccent} />
+          <Text style={coopStyles.sectionTitle}>{t('multiplayer.invitations.redeemTitle')}</Text>
+        </View>
         <View style={coopStyles.row}>
           <TextInput
             value={codeInput}
-            onChangeText={setCodeInput}
+            onChangeText={(val) => {
+              setCodeInput(val);
+              if (codeError) setCodeError(null);
+            }}
             placeholder="CB-XXXX-XXXX-XXXX"
             placeholderTextColor={colors.textMuted}
             autoCapitalize="characters"
@@ -85,8 +94,11 @@ export function CoopDiscoveryAndMatchSection({
         {codeError ? <Text style={coopStyles.errorText}>{codeError}</Text> : null}
       </View>
 
-      <View style={coopStyles.subCard}>
-        <Text style={coopStyles.sectionTitle}>{t('multiplayer.matchmaking.preferencesTitle')}</Text>
+      <View style={coopStyles.card}>
+        <View style={coopStyles.row}>
+          <Sparkles size={16} color={colors.primaryAccent} />
+          <Text style={coopStyles.sectionTitle}>{t('multiplayer.matchmaking.preferencesTitle')}</Text>
+        </View>
         <View style={coopStyles.row}>
           {SECTORS.map((s) => (
             <Pressable
@@ -118,15 +130,20 @@ export function CoopDiscoveryAndMatchSection({
 
         {matchmaking.active && matchmaking.status === 'proposal_available' && matchmaking.proposal ? (
           <View style={coopStyles.subCard}>
-            <Text style={coopStyles.sectionTitle}>{matchmaking.proposal.companyName}</Text>
-            <Text style={coopStyles.metaText}>
-              {t('multiplayer.matchmaking.proposalMeta', {
-                sector: t(`multiplayer.sectors.${matchmaking.proposal.sectorId}`),
-                members: `${matchmaking.proposal.memberCount}/${matchmaking.proposal.maxMembers}`,
-                share: formatOwnershipPercent(matchmaking.proposal.offeredOwnershipBps, locale),
-                score: matchmaking.proposal.compatibilityScore,
-              })}
-            </Text>
+            <View style={coopStyles.row}>
+              <CoopSectorBadgeIcon sectorId={matchmaking.proposal.sectorId} size={18} circleSize={36} />
+              <View style={{ flex: 1 }}>
+                <Text style={coopStyles.sectionTitle}>{matchmaking.proposal.companyName}</Text>
+                <Text style={coopStyles.metaText}>
+                  {t('multiplayer.matchmaking.proposalMeta', {
+                    sector: t(`multiplayer.sectors.${matchmaking.proposal.sectorId}`),
+                    members: `${matchmaking.proposal.memberCount}/${matchmaking.proposal.maxMembers}`,
+                    share: formatOwnershipPercent(matchmaking.proposal.offeredOwnershipBps, locale),
+                    score: matchmaking.proposal.compatibilityScore,
+                  })}
+                </Text>
+              </View>
+            </View>
             <View style={coopStyles.row}>
               <Pressable
                 accessibilityRole="button"
@@ -134,9 +151,9 @@ export function CoopDiscoveryAndMatchSection({
                 onPress={async () => {
                   if (!matchmaking.requestId) return;
                   const id = await acceptProposal(matchmaking.requestId);
-                  if (id) onJoinedCompany();
+                  if (id) onJoinedCompany(id);
                 }}
-                style={coopStyles.primaryButton}
+                style={[coopStyles.primaryButton, { flex: 1 }]}
               >
                 <Text style={coopStyles.primaryButtonText}>{t('multiplayer.actions.accept')}</Text>
               </Pressable>
@@ -177,50 +194,55 @@ export function CoopDiscoveryAndMatchSection({
             }
             style={[coopStyles.primaryButton, (isOffline || isBusy) && coopStyles.disabled]}
           >
+            <Search size={15} color={colors.textOnPrimary} />
             <Text style={coopStyles.primaryButtonText}>{t('multiplayer.matchmaking.findPartners')}</Text>
           </Pressable>
         )}
       </View>
 
-      <View style={coopStyles.rowBetween}>
-        <Text style={coopStyles.sectionTitle}>{t('multiplayer.discovery.title')}</Text>
-        <Pressable
-          accessibilityRole="button"
-          disabled={isOffline}
-          onPress={() => void refreshDiscover(sector, 'any', playStyle)}
-          style={coopStyles.secondaryButton}
-        >
-          <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.refresh')}</Text>
-        </Pressable>
-      </View>
+      <View style={coopStyles.card}>
+        <View style={coopStyles.rowBetween}>
+          <Text style={coopStyles.sectionTitle}>{t('multiplayer.discovery.title')}</Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={isOffline}
+            onPress={() => void refreshDiscover(sector, 'any', playStyle)}
+            style={coopStyles.secondaryButton}
+          >
+            <RefreshCw size={14} color={colors.textSecondary} />
+            <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.refresh')}</Text>
+          </Pressable>
+        </View>
 
-      {discoverable.length === 0 ? (
-        <Text style={coopStyles.body}>{t('multiplayer.discovery.empty')}</Text>
-      ) : (
-        discoverable.map((c) => (
-          <View key={c.id} style={coopStyles.subCard}>
-            <View style={coopStyles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={coopStyles.value}>{c.name}</Text>
-                <Text style={coopStyles.metaText}>
-                  {`${t(`multiplayer.sectors.${c.sectorId}`)} · ${c.memberCount}/${c.maxMembers} · ${t(`multiplayer.playStyles.${c.playStyle}`)}`}
-                </Text>
+        {discoverable.length === 0 ? (
+          <Text style={coopStyles.body}>{t('multiplayer.discovery.empty')}</Text>
+        ) : (
+          discoverable.map((c) => (
+            <View key={c.id} style={coopStyles.subCard}>
+              <View style={coopStyles.rowBetween}>
+                <CoopSectorBadgeIcon sectorId={c.sectorId} size={18} circleSize={36} />
+                <View style={{ flex: 1 }}>
+                  <Text style={coopStyles.value} numberOfLines={1}>{c.name}</Text>
+                  <Text style={coopStyles.metaText}>
+                    {`${t(`multiplayer.sectors.${c.sectorId}`)} · ${c.memberCount}/${c.maxMembers} · ${t(`multiplayer.playStyles.${c.playStyle}`)}`}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isOffline || isBusy}
+                  onPress={async () => {
+                    const ok = await joinPublicCompany(c.id);
+                    if (ok) onJoinedCompany(c.id);
+                  }}
+                  style={coopStyles.primaryButton}
+                >
+                  <Text style={coopStyles.primaryButtonText}>{t('multiplayer.actions.join')}</Text>
+                </Pressable>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                disabled={isOffline || isBusy}
-                onPress={async () => {
-                  const ok = await joinPublicCompany(c.id);
-                  if (ok) onJoinedCompany();
-                }}
-                style={coopStyles.primaryButton}
-              >
-                <Text style={coopStyles.primaryButtonText}>{t('multiplayer.actions.join')}</Text>
-              </Pressable>
             </View>
-          </View>
-        ))
-      )}
+          ))
+        )}
+      </View>
     </View>
   );
 }

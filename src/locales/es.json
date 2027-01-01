@@ -2917,6 +2917,61 @@
       "marketing": "Marketing",
       "finance": "Finanzas"
     },
+    "desksShort": {
+      "ceo": "CEO",
+      "operations": "Ops",
+      "marketing": "Mkt",
+      "finance": "Fin"
+    },
+    "portfolio": {
+      "sharePerHourLabel": "Tu parte co-op / hora (est.)",
+      "companiesOutputMeta": "Producción: {{amount}}/h",
+      "companyCashMeta": "Caja empresas: {{amount}}",
+      "startCoopCta": "Crear Co-op",
+      "joinOrFullCta": "{{max}}/{{max}} Plazas llenas",
+      "partnersBtn": "Socios",
+      "emptyTitle": "Crea tu primer negocio compartido",
+      "emptyDesc": "Asóciate con 2 a 4 jugadores, reparte la participación y creced juntos en tiempo real.",
+      "cardMetaActive": "Nv. {{level}} · {{share}} · {{cash}}",
+      "walletSeparationNote": "Cartera online: {{wallet}}. La caja paga mejoras; los dividendos pasan ganancias a tu cartera.",
+      "onlineWalletShort": "Cartera online"
+    },
+    "newScreen": {
+      "title": "Nuevo negocio co-op",
+      "tabCreate": "Crear",
+      "tabJoin": "Unirse y buscar",
+      "pickSectorHint": "Elige un sector para tu empresa compartida.",
+      "sectorHints": {
+        "tech_studio": "Productos digitales y alto crecimiento",
+        "artisan_roastery": "Demanda estable y clientes fieles",
+        "clean_manufacturing": "Capacidad escalable y grandes contratos"
+      },
+      "sectorMeta": "2–4 socios · Gratis para crear",
+      "costRuleNote": "Crear es gratis. El capital inicial se activa cuando todos los socios aceptan el lanzamiento.",
+      "slotUsage": "Plazas activas de empresa: {{used}}/{{max}}",
+      "slotsFullNote": "Ya alcanzaste el límite de {{max}} empresas cooperativas."
+    },
+    "detail": {
+      "loadingCompany": "Cargando empresa...",
+      "companyIncomePerHour": "Beneficio neto de la empresa / hora",
+      "myShareFooter": "Tu parte ({{pct}}): ~{{amount}}/h · Se cobra por dividendos",
+      "levelLabel": "Nivel",
+      "partnersLabel": "Socios",
+      "kpiSubActive": "{{members}} socios · {{share}} · {{util}}% uso",
+      "kpiSubPrelaunch": "{{status}} · {{share}} parte",
+      "performanceTitle": "Rendimiento del negocio",
+      "revenueShort": "Ingresos",
+      "costsShort": "Gastos",
+      "utilizationShort": "Uso",
+      "qualityEffLine": "Calidad {{quality}} · Eficiencia {{efficiency}} · Reputación {{reputation}}",
+      "companyCashFooterLabel": "Caja empresa",
+      "tabsShort": {
+        "overview": "Resumen",
+        "departments": "Áreas",
+        "contracts": "Contratos",
+        "finance": "Finanzas"
+      }
+    },
     "company": {
       "createCta": "Crear empresa",
       "createTitle": "Nueva empresa cooperativa",
@@ -3062,7 +3117,9 @@
       "levelLabel": "Nv. {{current}}/{{max}}",
       "activeNow": "Activa ahora",
       "readyLabel": "Lista",
-      "runAction": "Ejecutar"
+      "runAction": "Ejecutar",
+      "unassignedLead": "Libre (CEO/Fundador)",
+      "actionCompletedToast": "Completado: {{action}}"
     },
     "executiveActions": {
       "ops_expand_capacity": {

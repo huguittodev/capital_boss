@@ -1,6 +1,9 @@
+import * as Haptics from 'expo-haptics';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Award, Briefcase, CheckCircle2, Clock } from '@/components/icons';
+import { ProgressBar } from '@/components/ui';
 import { toDecimal } from '@/engine/money';
 import { getContractProgressRatio } from '@/features/multiplayer/businessAdvisor';
 import type {
@@ -10,6 +13,15 @@ import type {
   CompanyDashboard,
 } from '@/services/multiplayer/contracts/types';
 import { useMultiplayerStore } from '@/stores/useMultiplayerStore';
+import {
+  borderWidths,
+  colors,
+  financialStyles,
+  fontFamilies,
+  radii,
+  spacing,
+  typography,
+} from '@/theme';
 import { formatMoney } from '@/utils/format';
 
 import { coopStyles } from './coopStyles';
@@ -66,23 +78,46 @@ export function CoopContractsPanel({
   };
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: spacing.sm }}>
       {active ? (
-        <View style={coopStyles.subCard}>
+        <View style={styles.activeCard}>
           <View style={coopStyles.rowBetween}>
-            <Text style={coopStyles.sectionTitle}>
-              {t(`multiplayer.contracts.archetypes.${active.archetype}`)}
-            </Text>
+            <View style={coopStyles.row}>
+              <Briefcase size={17} color={colors.primaryAccent} />
+              <Text style={coopStyles.sectionTitle}>
+                {t(`multiplayer.contracts.archetypes.${active.archetype}`)}
+              </Text>
+            </View>
             <View style={coopStyles.badge}>
               <Text style={coopStyles.badgeText}>{t('multiplayer.contracts.activeBadge')}</Text>
             </View>
           </View>
-          <Text style={coopStyles.metaText}>
+
+          <Text style={styles.rewardText}>
             {t('multiplayer.contracts.rewardLine', {
               reward: formatMoney(active.rewardAmount, locale),
               xp: active.xpReward,
             })}
           </Text>
+
+          <ProgressBar
+            ratio={getContractProgressRatio(active)}
+            tone={isContractReady(active, overview) ? 'success' : 'primary'}
+            height={8}
+          />
+
+          <View style={coopStyles.rowBetween}>
+            <Text style={coopStyles.metaText}>
+              {t('multiplayer.contracts.completionPct', {
+                pct: Math.round(getContractProgressRatio(active) * 100),
+              })}
+            </Text>
+            <View style={coopStyles.row}>
+              <Clock size={12} color={colors.textMuted} />
+              <Text style={coopStyles.metaText}>{`${active.durationHours}h`}</Text>
+            </View>
+          </View>
+
           {active.targetUnits > 0 ? (
             <Text style={coopStyles.metaText}>
               {t('multiplayer.contracts.unitsProgress', {
@@ -107,22 +142,24 @@ export function CoopContractsPanel({
               })}
             </Text>
           ) : null}
-          <Text style={coopStyles.metaText}>
-            {t('multiplayer.contracts.completionPct', {
-              pct: Math.round(getContractProgressRatio(active) * 100),
-            })}
-          </Text>
 
           <View style={coopStyles.row}>
             <Pressable
               accessibilityRole="button"
               disabled={isOffline || isBusy || !isContractReady(active, overview)}
-              onPress={() => void claimContractReward(dashboard.company.id, active.id)}
+              onPress={async () => {
+                const ok = await claimContractReward(dashboard.company.id, active.id);
+                if (ok) {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+                }
+              }}
               style={[
-                coopStyles.primaryButton,
+                styles.claimBtn,
+                { flex: 1 },
                 (isOffline || isBusy || !isContractReady(active, overview)) && coopStyles.disabled,
               ]}
             >
+              <CheckCircle2 size={16} color={colors.textOnPrimary} />
               <Text style={coopStyles.primaryButtonText}>
                 {t('multiplayer.contracts.claimCta')}
               </Text>
@@ -142,17 +179,24 @@ export function CoopContractsPanel({
           </View>
         </View>
       ) : (
-        <Text style={coopStyles.metaText}>{t('multiplayer.contracts.noneActive')}</Text>
+        <View style={coopStyles.card}>
+          <Text style={coopStyles.metaText}>{t('multiplayer.contracts.noneActive')}</Text>
+        </View>
       )}
 
-      <Text style={coopStyles.sectionTitle}>{t('multiplayer.contracts.availableTitle')}</Text>
+      <Text style={styles.sectionHeader}>{t('multiplayer.contracts.availableTitle')}</Text>
       {available.map((ct) => (
-        <View key={ct.id} style={coopStyles.subCard}>
+        <View key={ct.id} style={coopStyles.card}>
           <View style={coopStyles.rowBetween}>
-            <Text style={[coopStyles.value, { flex: 1 }]}>
-              {t(`multiplayer.contracts.archetypes.${ct.archetype}`)}
-            </Text>
-            <Text style={coopStyles.badgeText}>{formatMoney(ct.rewardAmount, locale)}</Text>
+            <View style={[coopStyles.row, { flex: 1 }]}>
+              <Briefcase size={16} color={colors.textSecondary} />
+              <Text style={[coopStyles.sectionTitle, { flex: 1 }]} numberOfLines={1}>
+                {t(`multiplayer.contracts.archetypes.${ct.archetype}`)}
+              </Text>
+            </View>
+            <View style={styles.rewardPill}>
+              <Text style={styles.rewardPillText}>{formatMoney(ct.rewardAmount, locale)}</Text>
+            </View>
           </View>
           <Text style={coopStyles.metaText}>
             {t('multiplayer.contracts.offerMeta', {
@@ -163,7 +207,12 @@ export function CoopContractsPanel({
           <Pressable
             accessibilityRole="button"
             disabled={isOffline || isBusy || Boolean(active)}
-            onPress={() => void acceptContract(dashboard.company.id, ct.id)}
+            onPress={async () => {
+              const ok = await acceptContract(dashboard.company.id, ct.id);
+              if (ok) {
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+              }
+            }}
             style={[
               coopStyles.secondaryButton,
               (isOffline || isBusy || Boolean(active)) && coopStyles.disabled,
@@ -177,17 +226,72 @@ export function CoopContractsPanel({
       ))}
 
       {completed.length > 0 ? (
-        <View style={coopStyles.subCard}>
-          <Text style={coopStyles.sectionTitle}>
-            {t('multiplayer.contracts.completedTitle', { count: overview.contractsCompletedCount })}
-          </Text>
-          {completed.slice(0, 5).map((ct) => (
-            <Text key={ct.id} style={coopStyles.metaText}>
-              {`${t(`multiplayer.contracts.archetypes.${ct.archetype}`)} · +${formatMoney(ct.rewardAmount, locale)}`}
+        <View style={coopStyles.card}>
+          <View style={coopStyles.row}>
+            <Award size={16} color={colors.successAccent} />
+            <Text style={coopStyles.sectionTitle}>
+              {t('multiplayer.contracts.completedTitle', { count: overview.contractsCompletedCount })}
             </Text>
+          </View>
+          {completed.slice(0, 5).map((ct) => (
+            <View key={ct.id} style={coopStyles.rowBetween}>
+              <Text style={coopStyles.metaText}>
+                {t(`multiplayer.contracts.archetypes.${ct.archetype}`)}
+              </Text>
+              <Text style={coopStyles.successText}>
+                {`+${formatMoney(ct.rewardAmount, locale)}`}
+              </Text>
+            </View>
           ))}
         </View>
       ) : null}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  activeCard: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryBorder,
+    borderWidth: 1,
+    borderRadius: radii.xl,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  sectionHeader: {
+    ...typography.h3,
+    color: colors.textPrimary,
+    marginTop: 2,
+  },
+  rewardText: {
+    ...typography.secondary,
+    color: colors.successAccent,
+    fontFamily: fontFamilies.bold,
+    ...financialStyles.tabularValue,
+  },
+  rewardPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+    backgroundColor: colors.successSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
+  },
+  rewardPillText: {
+    ...typography.caption,
+    color: colors.successAccent,
+    fontFamily: fontFamilies.bold,
+    ...financialStyles.tabularValue,
+  },
+  claimBtn: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.success,
+    borderRadius: radii.md,
+    paddingVertical: 11,
+    paddingHorizontal: spacing.md,
+  },
+});

@@ -1,6 +1,15 @@
 import { StyleSheet } from 'react-native';
 
-import { borderWidths, colors, radii, spacing, typography } from '@/theme';
+import {
+  borderWidths,
+  colors,
+  financialStyles,
+  fontFamilies,
+  opacities,
+  radii,
+  spacing,
+  typography,
+} from '@/theme';
 
 export const coopStyles = StyleSheet.create({
   card: {
@@ -10,8 +19,6 @@ export const coopStyles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: spacing.lg,
     gap: spacing.sm,
-    marginHorizontal: spacing.md,
-    marginTop: spacing.md,
   },
   subCard: {
     backgroundColor: colors.surfaceElevated,
@@ -41,6 +48,7 @@ export const coopStyles = StyleSheet.create({
   value: {
     ...typography.cardTitle,
     color: colors.textPrimary,
+    ...financialStyles.tabularValue,
   },
   metaText: {
     ...typography.caption,
@@ -58,6 +66,7 @@ export const coopStyles = StyleSheet.create({
   badgeText: {
     ...typography.micro,
     color: colors.primaryAccent,
+    ...financialStyles.tabularValue,
   },
   input: {
     backgroundColor: colors.surfaceElevated,
@@ -72,24 +81,32 @@ export const coopStyles = StyleSheet.create({
   },
   primaryButton: {
     backgroundColor: colors.primary,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
     borderRadius: radii.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    paddingVertical: 11,
+    paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
   },
   primaryButtonText: {
     ...typography.bodyMedium,
-    color: colors.textPrimary,
+    fontSize: 14,
+    color: colors.textOnPrimary,
+    fontFamily: fontFamilies.semibold,
   },
   secondaryButton: {
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
     borderColor: colors.borderStrong,
     borderRadius: radii.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: 11,
     paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
@@ -97,6 +114,7 @@ export const coopStyles = StyleSheet.create({
   secondaryButtonText: {
     ...typography.secondary,
     color: colors.textPrimary,
+    fontFamily: fontFamilies.semibold,
   },
   dangerButton: {
     backgroundColor: colors.dangerSubtle,
@@ -105,6 +123,8 @@ export const coopStyles = StyleSheet.create({
     borderRadius: radii.md,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 44,
@@ -112,6 +132,7 @@ export const coopStyles = StyleSheet.create({
   dangerButtonText: {
     ...typography.secondary,
     color: colors.dangerAccent,
+    fontFamily: fontFamilies.semibold,
   },
   row: {
     flexDirection: 'row',
@@ -133,7 +154,10 @@ export const coopStyles = StyleSheet.create({
     backgroundColor: colors.surfaceElevated,
     borderWidth: borderWidths.hairline,
     borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
   },
   chipActive: {
     backgroundColor: colors.primarySubtle,
@@ -142,6 +166,7 @@ export const coopStyles = StyleSheet.create({
   chipText: {
     ...typography.caption,
     color: colors.textSecondary,
+    fontFamily: fontFamilies.semibold,
   },
   chipTextActive: {
     color: colors.primaryAccent,
@@ -159,6 +184,10 @@ export const coopStyles = StyleSheet.create({
     color: colors.successAccent,
   },
   disabled: {
-    opacity: 0.48,
+    opacity: opacities.disabled,
+  },
+  pressed: {
+    opacity: opacities.pressed,
+    transform: [{ scale: 0.988 }],
   },
 });

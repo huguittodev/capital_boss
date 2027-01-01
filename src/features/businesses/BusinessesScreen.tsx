@@ -45,6 +45,7 @@ import {
   type SectorId,
 } from '@/engine';
 import { useGameStore } from '@/stores/useGameStore';
+import { useMultiplayerStore } from '@/stores/useMultiplayerStore';
 import {
   borderWidths,
   colors,
@@ -98,6 +99,21 @@ const HeaderBalancePill = memo(function HeaderBalancePill({ locale }: { readonly
       <Wallet size={14} color={colors.successAccent} />
       <Text style={styles.balancePillText}>
         {formatMoney(balance, locale, { compact: true })}
+      </Text>
+    </View>
+  );
+});
+
+const CoopHeaderBalancePill = memo(function CoopHeaderBalancePill({ locale }: { readonly locale: string }) {
+  const walletBalance = useMultiplayerStore((s) => s.walletSnapshot?.balance ?? null);
+  if (walletBalance === null) {
+    return null;
+  }
+  return (
+    <View style={styles.balancePill} testID="coop-header-wallet-pill">
+      <Wallet size={14} color={colors.primaryAccent} />
+      <Text style={[styles.balancePillText, { color: colors.primaryAccent }]}>
+        {formatMoney(walletBalance, locale, { compact: true })}
       </Text>
     </View>
   );
@@ -305,22 +321,31 @@ const CompanyRowCard = memo(function CompanyRowCard({
   );
 });
 
-export function StickyBalanceFooter({ balance }: { readonly balance: string }) {
+export function StickyBalanceFooter({
+  balance,
+  label,
+  tone = 'success',
+}: {
+  readonly balance: string;
+  readonly label?: string;
+  readonly tone?: 'success' | 'primary';
+}) {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
 
   const useCompact = toDecimal(balance).abs().gte('1000000000000');
+  const accentColor = tone === 'primary' ? colors.primaryAccent : colors.successAccent;
 
   return (
     <View style={[styles.stickyBalanceBar, { paddingBottom: Math.max(spacing.md, insets.bottom) }]}>
       <View style={styles.stickyBalanceLeft}>
-        <Wallet size={16} color={colors.successAccent} />
+        <Wallet size={16} color={accentColor} />
         <Text style={styles.stickyBalanceLabel} numberOfLines={1}>
-          {t('businesses.balanceLabel')}:
+          {label ?? t('businesses.balanceLabel')}:
         </Text>
       </View>
       <Text
-        style={styles.stickyBalanceValue}
+        style={[styles.stickyBalanceValue, tone === 'primary' && { color: colors.primaryAccent }]}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.62}
@@ -574,7 +599,11 @@ export function BusinessesScreen() {
         >
           {t('businesses.title')}
         </Text>
-        <HeaderBalancePill locale={i18n.language} />
+        {multiplayerEnabled && viewMode === 'coop' ? (
+          <CoopHeaderBalancePill locale={i18n.language} />
+        ) : (
+          <HeaderBalancePill locale={i18n.language} />
+        )}
       </View>
 
       {multiplayerEnabled ? (

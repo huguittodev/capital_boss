@@ -1,7 +1,20 @@
+import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
+import { Lock, Users } from '@/components/icons';
+import { CoopSectorBadgeIcon } from '@/features/multiplayer/coopVisuals';
 import type {
   CompanyVisibility,
   CooperativeSectorId,
@@ -11,23 +24,27 @@ import {
   createOperationId,
   validateCompanyNameInput,
 } from '@/services/multiplayer/contracts/validation';
-import { colors, spacing } from '@/theme';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme';
 
 import { coopStyles } from './coopStyles';
 
 interface Props {
   visible: boolean;
+  initialSectorId?: CooperativeSectorId;
   isBusy: boolean;
   isOffline: boolean;
   onClose: () => void;
-  onCreate: (input: {
-    name: string;
-    sectorId: CooperativeSectorId;
-    visibility: CompanyVisibility;
-    maxMembers: 2 | 3 | 4;
-    preferredLang: 'en' | 'es';
-    playStyle: PlayStyle;
-  }, operationId: string) => Promise<string | null>;
+  onCreate: (
+    input: {
+      name: string;
+      sectorId: CooperativeSectorId;
+      visibility: CompanyVisibility;
+      maxMembers: 2 | 3 | 4;
+      preferredLang: 'en' | 'es';
+      playStyle: PlayStyle;
+    },
+    operationId: string,
+  ) => Promise<string | null>;
 }
 
 const SECTORS: readonly CooperativeSectorId[] = [
@@ -38,11 +55,18 @@ const SECTORS: readonly CooperativeSectorId[] = [
 const SIZES: readonly (2 | 3 | 4)[] = [2, 3, 4];
 const STYLES: readonly PlayStyle[] = ['casual', 'balanced', 'active'];
 
-export function CoopCreateCompanyModal({ visible, isBusy, isOffline, onClose, onCreate }: Props) {
+export function CoopCreateCompanyModal({
+  visible,
+  initialSectorId = 'tech_studio',
+  isBusy,
+  isOffline,
+  onClose,
+  onCreate,
+}: Props) {
   const { t, i18n } = useTranslation();
   const [name, setName] = useState('');
-  const [sectorId, setSectorId] = useState<CooperativeSectorId>('tech_studio');
-  const [maxMembers, setMaxMembers] = useState<2 | 3 | 4>(4);
+  const [sectorId, setSectorId] = useState<CooperativeSectorId>(initialSectorId);
+  const [maxMembers, setMaxMembers] = useState<2 | 3 | 4>(2);
   const [visibility, setVisibility] = useState<CompanyVisibility>('private');
   const [playStyle, setPlayStyle] = useState<PlayStyle>('balanced');
   const [localError, setLocalError] = useState<string | null>(null);
@@ -70,6 +94,7 @@ export function CoopCreateCompanyModal({ visible, isBusy, isOffline, onClose, on
       opId,
     );
     if (createdId) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setName('');
       setPendingOpId(null);
       onClose();
@@ -77,19 +102,34 @@ export function CoopCreateCompanyModal({ visible, isBusy, isOffline, onClose, on
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <View style={coopStyles.card}>
-            <Text style={coopStyles.title}>{t('multiplayer.company.createTitle')}</Text>
-            <Text style={coopStyles.body}>{t('multiplayer.company.createSubtitle')}</Text>
+    <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <View style={styles.modalCard}>
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.scrollContent}
+          >
+            <View style={styles.headerRow}>
+              <CoopSectorBadgeIcon sectorId={sectorId} size={22} circleSize={44} />
+              <View style={styles.flex1}>
+                <Text style={coopStyles.title}>{t('multiplayer.company.createTitle')}</Text>
+                <Text style={coopStyles.metaText}>{t(`multiplayer.sectors.${sectorId}`)}</Text>
+              </View>
+            </View>
 
             <Text style={coopStyles.label}>{t('multiplayer.company.nameLabel')}</Text>
             <TextInput
+              testID="coop-create-name-input"
               value={name}
               onChangeText={(txt) => {
                 setName(txt);
                 setPendingOpId(null);
+                if (localError) setLocalError(null);
               }}
               placeholder={t('multiplayer.company.namePlaceholder')}
               placeholderTextColor={colors.textMuted}
@@ -123,6 +163,7 @@ export function CoopCreateCompanyModal({ visible, isBusy, isOffline, onClose, on
                   onPress={() => setMaxMembers(size)}
                   style={[coopStyles.chip, maxMembers === size && coopStyles.chipActive]}
                 >
+                  <Users size={12} color={maxMembers === size ? colors.primaryAccent : colors.textMuted} />
                   <Text style={[coopStyles.chipText, maxMembers === size && coopStyles.chipTextActive]}>
                     {t('multiplayer.company.playersCount', { count: size })}
                   </Text>
@@ -139,6 +180,9 @@ export function CoopCreateCompanyModal({ visible, isBusy, isOffline, onClose, on
                   onPress={() => setVisibility(v)}
                   style={[coopStyles.chip, visibility === v && coopStyles.chipActive]}
                 >
+                  {v === 'private' ? (
+                    <Lock size={12} color={visibility === v ? colors.primaryAccent : colors.textMuted} />
+                  ) : null}
                   <Text style={[coopStyles.chipText, visibility === v && coopStyles.chipTextActive]}>
                     {t(`multiplayer.visibility.${v}`)}
                   </Text>
@@ -169,12 +213,13 @@ export function CoopCreateCompanyModal({ visible, isBusy, isOffline, onClose, on
 
             {localError ? <Text style={coopStyles.errorText}>{localError}</Text> : null}
 
-            <View style={coopStyles.row}>
+            <View style={styles.actions}>
               <Pressable
+                testID="coop-create-submit-btn"
                 accessibilityRole="button"
                 disabled={isBusy || isOffline}
                 onPress={() => void handleSubmit()}
-                style={[coopStyles.primaryButton, styles.flex1, (isBusy || isOffline) && coopStyles.disabled]}
+                style={[coopStyles.primaryButton, (isBusy || isOffline) && coopStyles.disabled]}
               >
                 <Text style={coopStyles.primaryButtonText}>{t('multiplayer.company.createSubmit')}</Text>
               </Pressable>
@@ -186,9 +231,9 @@ export function CoopCreateCompanyModal({ visible, isBusy, isOffline, onClose, on
                 <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.actions.cancel')}</Text>
               </Pressable>
             </View>
-          </View>
-        </ScrollView>
-      </View>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -198,13 +243,36 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.scrim,
     justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  modalCard: {
+    maxHeight: '90%',
+    backgroundColor: colors.glassElevated,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.xxl,
+    overflow: 'hidden',
   },
   scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingVertical: spacing.lg,
+    padding: spacing.xl,
+    gap: spacing.sm,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing.xs,
   },
   flex1: {
     flex: 1,
+    minWidth: 0,
+  },
+  actions: {
+    gap: spacing.sm,
+    marginTop: spacing.xs,
   },
 });
+
+// Keep typography/fontFamilies referenced cleanly
+void typography;
+void fontFamilies;

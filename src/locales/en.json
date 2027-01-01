@@ -2917,6 +2917,61 @@
       "marketing": "Marketing",
       "finance": "Finance"
     },
+    "desksShort": {
+      "ceo": "CEO",
+      "operations": "Ops",
+      "marketing": "Mkt",
+      "finance": "Fin"
+    },
+    "portfolio": {
+      "sharePerHourLabel": "Your co-op share / hour (est.)",
+      "companiesOutputMeta": "Output: {{amount}}/h",
+      "companyCashMeta": "Company cash: {{amount}}",
+      "startCoopCta": "Start Co-op",
+      "joinOrFullCta": "{{max}}/{{max}} Slots Full",
+      "partnersBtn": "Partners",
+      "emptyTitle": "Build your first shared business",
+      "emptyDesc": "Team up with 2 to 4 partners, split ownership, and grow together in real time.",
+      "cardMetaActive": "Lv. {{level}} · {{share}} · {{cash}}",
+      "walletSeparationNote": "Online wallet: {{wallet}}. Company cash pays upgrades; dividends move profits to your wallet.",
+      "onlineWalletShort": "Online wallet"
+    },
+    "newScreen": {
+      "title": "Start Co-op Business",
+      "tabCreate": "Create",
+      "tabJoin": "Join & Match",
+      "pickSectorHint": "Choose a sector for your shared company.",
+      "sectorHints": {
+        "tech_studio": "Digital products and high-margin growth",
+        "artisan_roastery": "Steady craft demand and loyal buyers",
+        "clean_manufacturing": "Scalable capacity and large contracts"
+      },
+      "sectorMeta": "2–4 partners · Free to start",
+      "costRuleNote": "Free to create. Starter capital unlocks once all partners agree and launch the company.",
+      "slotUsage": "Active company slots: {{used}}/{{max}}",
+      "slotsFullNote": "You already reached the limit of {{max}} cooperative companies."
+    },
+    "detail": {
+      "loadingCompany": "Loading company...",
+      "companyIncomePerHour": "Company net profit / hour",
+      "myShareFooter": "Your share ({{pct}}): ~{{amount}}/h · Paid via dividends",
+      "levelLabel": "Level",
+      "partnersLabel": "Partners",
+      "kpiSubActive": "{{members}} partners · {{share}} · {{util}}% util.",
+      "kpiSubPrelaunch": "{{status}} · {{share}} share",
+      "performanceTitle": "Business performance",
+      "revenueShort": "Revenue",
+      "costsShort": "Costs",
+      "utilizationShort": "Utilization",
+      "qualityEffLine": "Quality {{quality}} · Efficiency {{efficiency}} · Reputation {{reputation}}",
+      "companyCashFooterLabel": "Company cash",
+      "tabsShort": {
+        "overview": "Overview",
+        "departments": "Desks",
+        "contracts": "Contracts",
+        "finance": "Finance"
+      }
+    },
     "company": {
       "createCta": "Create company",
       "createTitle": "New cooperative company",
@@ -3062,7 +3117,9 @@
       "levelLabel": "Lv. {{current}}/{{max}}",
       "activeNow": "Active now",
       "readyLabel": "Ready",
-      "runAction": "Run"
+      "runAction": "Run",
+      "unassignedLead": "Open (CEO/Founder)",
+      "actionCompletedToast": "Completed: {{action}}"
     },
     "executiveActions": {
       "ops_expand_capacity": {

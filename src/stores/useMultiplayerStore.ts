@@ -120,6 +120,7 @@ export interface MultiplayerStoreState {
   readonly social: SocialOverview;
   readonly searchResults: readonly PublicPlayerSummary[];
   readonly myCompanies: readonly CompanySummary[];
+  readonly companyOverviewsById: Readonly<Record<string, CompanyBusinessOverview>>;
   readonly discoverableCompanies: readonly DiscoverableCompany[];
   readonly activeDashboard: CompanyDashboard | null;
   readonly activeBusinessOverview: CompanyBusinessOverview | null;
@@ -291,6 +292,7 @@ function clearedDomainData() {
     social: EMPTY_SOCIAL,
     searchResults: [] as readonly PublicPlayerSummary[],
     myCompanies: [] as readonly CompanySummary[],
+    companyOverviewsById: {} as Readonly<Record<string, CompanyBusinessOverview>>,
     discoverableCompanies: [] as readonly DiscoverableCompany[],
     activeDashboard: null,
     activeBusinessOverview: null,
@@ -1057,8 +1059,9 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         applyConnError(firstErr);
         return;
       }
+      const nextCompanies = compRes.ok ? compRes.data : get().myCompanies;
       set({
-        myCompanies: compRes.ok ? compRes.data : get().myCompanies,
+        myCompanies: nextCompanies,
         myInvitations: invRes.ok ? invRes.data : get().myInvitations,
         matchmaking: mmRes.ok ? mmRes.data : get().matchmaking,
         connectionStatus: 'online',
@@ -1066,6 +1069,32 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         isSyncing: false,
         ...(silent ? {} : { isBusy: false, error: null }),
       });
+
+      // Hydrate authoritative overviews for portfolio cards (up to server cap of 3 companies).
+      if (compRes.ok && compRes.data.length > 0) {
+        const targets = compRes.data.slice(0, 3);
+        const ovResults = await Promise.all(
+          targets.map(async (c) => ({
+            id: c.id,
+            res: await ctx.api.getCompanyBusinessOverview(c.id),
+          })),
+        );
+        if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId) || !isScopeSeqCurrent('hub', seq)) return;
+        const activeIds = new Set(compRes.data.map((c) => c.id));
+        const nextMap: Record<string, CompanyBusinessOverview> = {};
+        const prevMap = get().companyOverviewsById;
+        for (const [k, v] of Object.entries(prevMap)) {
+          if (activeIds.has(k)) nextMap[k] = v;
+        }
+        for (const item of ovResults) {
+          if (item.res.ok) {
+            nextMap[item.id] = item.res.data;
+          }
+        }
+        set({ companyOverviewsById: nextMap });
+      } else if (compRes.ok && compRes.data.length === 0) {
+        set({ companyOverviewsById: {} });
+      }
     },
 
     async createCompany(input, operationId) {
@@ -1341,7 +1370,13 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         set({ error: res.error });
         return;
       }
-      set({ activeBusinessOverview: res.data, connectionStatus: 'online', lastSyncedAtMs: Date.now(), ...(silent ? {} : { error: null }) });
+      set((state) => ({
+        activeBusinessOverview: res.data,
+        companyOverviewsById: { ...state.companyOverviewsById, [companyId]: res.data },
+        connectionStatus: 'online',
+        lastSyncedAtMs: Date.now(),
+        ...(silent ? {} : { error: null }),
+      }));
     },
 
     async loadCompanyContracts(companyId, opts) {

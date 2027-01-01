@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 
+import {
+  Handshake,
+  Search,
+  Shield,
+  UserCheck,
+  Users,
+} from '@/components/icons';
 import { useMultiplayerStore } from '@/stores/useMultiplayerStore';
 import { colors } from '@/theme';
 
@@ -65,66 +72,72 @@ export function CoopFriendsSection({ isOffline }: { isOffline: boolean }) {
   };
 
   return (
-    <View style={coopStyles.card}>
-      <Text style={coopStyles.title}>{t('multiplayer.friends.title')}</Text>
-
-      <Text style={coopStyles.label}>{t('multiplayer.friends.searchLabel')}</Text>
-      <View style={coopStyles.row}>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('multiplayer.friends.searchPlaceholder')}
-          placeholderTextColor={colors.textMuted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          style={[coopStyles.input, { flex: 1 }]}
-          accessibilityLabel={t('multiplayer.friends.searchLabel')}
-        />
-        <Pressable
-          accessibilityRole="button"
-          disabled={isOffline || isBusy || query.trim().length < 2}
-          onPress={() => void searchPlayers(query)}
-          style={[
-            coopStyles.primaryButton,
-            (isOffline || isBusy || query.trim().length < 2) && coopStyles.disabled,
-          ]}
-        >
-          <Text style={coopStyles.primaryButtonText}>{t('multiplayer.actions.search')}</Text>
-        </Pressable>
-      </View>
-
-      {searchResults.length > 0 ? (
-        <View style={coopStyles.subCard}>
-          <Text style={coopStyles.sectionTitle}>{t('multiplayer.friends.searchResults')}</Text>
-          {searchResults.map((p) => (
-            <View key={p.id} style={coopStyles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={coopStyles.value}>{p.displayName}</Text>
-                <Text style={coopStyles.metaText}>{`@${p.handle}`}</Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                disabled={isOffline || isBusy}
-                onPress={async () => {
-                  const ok = await sendFriendRequest(p.id);
-                  if (ok) setFeedback(t('multiplayer.friends.requestSent'));
-                }}
-                style={coopStyles.secondaryButton}
-              >
-                <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.friends.add')}</Text>
-              </Pressable>
-            </View>
-          ))}
+    <View style={{ gap: 10 }}>
+      <View style={coopStyles.subCard}>
+        <View style={coopStyles.row}>
+          <Search size={15} color={colors.primaryAccent} />
+          <Text style={coopStyles.sectionTitle}>{t('multiplayer.friends.searchLabel')}</Text>
         </View>
-      ) : null}
+        <View style={coopStyles.row}>
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('multiplayer.friends.searchPlaceholder')}
+            placeholderTextColor={colors.textMuted}
+            autoCapitalize="none"
+            autoCorrect={false}
+            style={[coopStyles.input, { flex: 1 }]}
+            accessibilityLabel={t('multiplayer.friends.searchLabel')}
+          />
+          <Pressable
+            accessibilityRole="button"
+            disabled={isOffline || isBusy || query.trim().length < 2}
+            onPress={() => void searchPlayers(query)}
+            style={[
+              coopStyles.primaryButton,
+              (isOffline || isBusy || query.trim().length < 2) && coopStyles.disabled,
+            ]}
+          >
+            <Text style={coopStyles.primaryButtonText}>{t('multiplayer.actions.search')}</Text>
+          </Pressable>
+        </View>
+
+        {searchResults.length > 0 ? (
+          <View style={{ gap: 6, marginTop: 4 }}>
+            <Text style={coopStyles.label}>{t('multiplayer.friends.searchResults')}</Text>
+            {searchResults.map((p) => (
+              <View key={p.id} style={coopStyles.rowBetween}>
+                <View style={{ flex: 1 }}>
+                  <Text style={coopStyles.value}>{p.displayName}</Text>
+                  <Text style={coopStyles.metaText}>{`@${p.handle}`}</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isOffline || isBusy}
+                  onPress={async () => {
+                    const ok = await sendFriendRequest(p.id);
+                    if (ok) setFeedback(t('multiplayer.friends.requestSent'));
+                  }}
+                  style={coopStyles.secondaryButton}
+                >
+                  <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.friends.add')}</Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
 
       {feedback ? <Text style={coopStyles.successText}>{feedback}</Text> : null}
 
       {social.incomingRequests.length > 0 ? (
         <View style={coopStyles.subCard}>
-          <Text style={coopStyles.sectionTitle}>
-            {t('multiplayer.friends.incoming', { count: social.incomingRequests.length })}
-          </Text>
+          <View style={coopStyles.row}>
+            <UserCheck size={15} color={colors.successAccent} />
+            <Text style={coopStyles.sectionTitle}>
+              {t('multiplayer.friends.incoming', { count: social.incomingRequests.length })}
+            </Text>
+          </View>
           {social.incomingRequests.map((req) => (
             <View key={req.requestId} style={coopStyles.rowBetween}>
               <View style={{ flex: 1 }}>
@@ -175,9 +188,13 @@ export function CoopFriendsSection({ isOffline }: { isOffline: boolean }) {
         </View>
       ) : null}
 
-      <Text style={coopStyles.sectionTitle}>
-        {t('multiplayer.friends.listTitle', { count: social.friends.length })}
-      </Text>
+      <View style={coopStyles.row}>
+        <Users size={15} color={colors.textSecondary} />
+        <Text style={coopStyles.sectionTitle}>
+          {t('multiplayer.friends.listTitle', { count: social.friends.length })}
+        </Text>
+      </View>
+
       {social.friends.length === 0 ? (
         <Text style={coopStyles.body}>{t('multiplayer.friends.empty')}</Text>
       ) : (
@@ -188,8 +205,6 @@ export function CoopFriendsSection({ isOffline }: { isOffline: boolean }) {
                 <Text style={coopStyles.value}>{f.displayName}</Text>
                 <Text style={coopStyles.metaText}>{`@${f.handle}`}</Text>
               </View>
-            </View>
-            <View style={coopStyles.row}>
               {invitableCompany ? (
                 <Pressable
                   accessibilityRole="button"
@@ -200,9 +215,12 @@ export function CoopFriendsSection({ isOffline }: { isOffline: boolean }) {
                   }}
                   style={coopStyles.primaryButton}
                 >
+                  <Handshake size={14} color={colors.textOnPrimary} />
                   <Text style={coopStyles.primaryButtonText}>{t('multiplayer.invitations.invite')}</Text>
                 </Pressable>
               ) : null}
+            </View>
+            <View style={coopStyles.row}>
               <Pressable
                 accessibilityRole="button"
                 disabled={isOffline}
@@ -237,7 +255,10 @@ export function CoopFriendsSection({ isOffline }: { isOffline: boolean }) {
 
       {social.blockedPlayers.length > 0 ? (
         <View style={coopStyles.subCard}>
-          <Text style={coopStyles.sectionTitle}>{t('multiplayer.friends.blockedTitle')}</Text>
+          <View style={coopStyles.row}>
+            <Shield size={15} color={colors.textMuted} />
+            <Text style={coopStyles.sectionTitle}>{t('multiplayer.friends.blockedTitle')}</Text>
+          </View>
           {social.blockedPlayers.map((b) => (
             <View key={b.id} style={coopStyles.rowBetween}>
               <Text style={coopStyles.body}>{`@${b.handle}`}</Text>

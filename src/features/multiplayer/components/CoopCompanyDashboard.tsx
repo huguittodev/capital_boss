@@ -1,15 +1,56 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import {
+  Activity,
+  ArrowLeft,
+  BarChart3,
+  MessageSquare,
+  RefreshCw,
+  Sparkles,
+  Tag,
+  Trash2,
+  UserCircle2,
+  Users,
+} from '@/components/icons';
+import { ProgressBar, SegmentedControl } from '@/components/ui';
+import { toDecimal } from '@/engine/money';
+import { StickyBalanceFooter } from '@/features/businesses/BusinessesScreen';
+import { businessDetailStyles as detailStyles } from '@/features/businesses/components/businessDetailStyles';
 import { getBusinessAdvisorInsight } from '@/features/multiplayer/businessAdvisor';
+import {
+  computeCompanyShareHourlyNet,
+  isOperationalCompanyStatus,
+} from '@/features/multiplayer/coopPortfolioMetrics';
+import {
+  COOP_DESK_COLORS,
+  COOP_SECTOR_VISUALS,
+  CoopDeskIcon,
+  CoopSectorBadgeIcon,
+} from '@/features/multiplayer/coopVisuals';
 import type {
   CooperativeDesk,
   StructuredMessageCode,
 } from '@/services/multiplayer/contracts/types';
 import { formatOwnershipPercent } from '@/services/multiplayer/contracts/validation';
-import { getMultiplayerSyncCoordinator, useMultiplayerStore } from '@/stores/useMultiplayerStore';
+import {
+  getMultiplayerSyncCoordinator,
+  useMultiplayerStore,
+} from '@/stores/useMultiplayerStore';
+import {
+  borderWidths,
+  colors,
+  financialStyles,
+  fontFamilies,
+  opacities,
+  radii,
+  spacing,
+  typography,
+} from '@/theme';
 import { formatMoney } from '@/utils/format';
+import { useSafeTopInset } from '@/utils/safeArea';
 
 import { CoopActivationPanel } from './CoopActivationPanel';
 import { CoopContractsPanel } from './CoopContractsPanel';
@@ -40,11 +81,16 @@ export function CoopCompanyDashboard({
   onBack: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const safeTop = useSafeTopInset();
   const locale = i18n.language.startsWith('es') ? 'es' : 'en';
   const [subTab, setSubTab] = useState<DashboardSubTab>('overview');
+  const [preferredDesk, setPreferredDesk] = useState<CooperativeDesk>('operations');
 
   const dashboard = useMultiplayerStore((s) => s.activeDashboard);
+  const myUserId = useMultiplayerStore((s) => s.session.userId);
+  const syncStatus = useMultiplayerStore((s) => s.syncStatus);
   const isBusy = useMultiplayerStore((s) => s.isBusy);
+  const error = useMultiplayerStore((s) => s.error);
   const overview = useMultiplayerStore((s) => s.activeBusinessOverview);
   const contracts = useMultiplayerStore((s) => s.activeContracts);
   const lastCreatedCode = useMultiplayerStore((s) => s.lastCreatedInviteCode);
@@ -74,12 +120,23 @@ export function CoopCompanyDashboard({
   }
 
   const { company, members, activeInviteCodes, activity, messages } = dashboard;
-  const isOperational = company.status === 'active' || company.status === 'expanding';
+  const isOperational = isOperationalCompanyStatus(company.status);
+  const theme = COOP_SECTOR_VISUALS[company.sectorId];
+  const me = members.find((m) => m.userId === myUserId);
+  const myShareBps = me?.ownershipBps ?? 0;
+  const mySharePct = formatOwnershipPercent(myShareBps, locale);
+  const estMyHourly = overview ? computeCompanyShareHourlyNet(overview.hourlyNet, myShareBps) : '0.00';
+  const hourlyNegative = overview ? toDecimal(overview.hourlyNet).isNegative() : false;
   const insight = overview
     ? getBusinessAdvisorInsight(overview, contracts?.active ?? null)
     : null;
+  const utilRatio = overview ? Math.min(1, Math.max(0, overview.utilizationBps / 10_000)) : 0;
 
-  const toggleDesk = (userId: string, currentDesks: readonly CooperativeDesk[], desk: CooperativeDesk) => {
+  const toggleDesk = (
+    userId: string,
+    currentDesks: readonly CooperativeDesk[],
+    desk: CooperativeDesk,
+  ) => {
     const next = currentDesks.includes(desk)
       ? currentDesks.filter((d) => d !== desk)
       : [...currentDesks, desk];
@@ -95,246 +152,592 @@ export function CoopCompanyDashboard({
         {
           text: t('multiplayer.actions.leave'),
           style: 'destructive',
-          onPress: () => void leaveRecruitingCompany(company.id),
+          onPress: async () => {
+            const ok = await leaveRecruitingCompany(company.id);
+            if (ok) onBack();
+          },
         },
       ],
     );
   };
 
+  const handleAdvisorPress = () => {
+    if (!insight) return;
+    setPreferredDesk(insight.recommendedDesk);
+    setSubTab('departments');
+  };
+
   return (
-    <View style={coopStyles.card}>
-      <View style={coopStyles.rowBetween}>
-        <Text style={[coopStyles.title, { flex: 1 }]}>{company.name}</Text>
-        <View style={coopStyles.row}>
-          <Pressable
-            testID="coop-dashboard-refresh-btn"
-            accessibilityRole="button"
-            disabled={isBusy}
-            onPress={() => {
-              void refreshActiveBusiness(company.id);
-              getMultiplayerSyncCoordinator().forceResync();
-            }}
-            style={[coopStyles.secondaryButton, isBusy && coopStyles.disabled]}
-          >
-            <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.refresh')}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={onBack} style={coopStyles.secondaryButton}>
-            <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.actions.back')}</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={coopStyles.row}>
-        <View style={coopStyles.badge}>
-          <Text style={coopStyles.badgeText}>{t(`multiplayer.status.${company.status}`)}</Text>
-        </View>
-        <Text style={coopStyles.metaText}>
-          {`${t(`multiplayer.sectors.${company.sectorId}`)} · ${company.memberCount}/${company.maxMembers}`}
-        </Text>
-        {overview && isOperational ? (
-          <Text style={coopStyles.metaText}>
-            {t('multiplayer.business.levelBadge', { level: overview.companyLevel })}
-          </Text>
-        ) : null}
-      </View>
-
-      {isOperational && insight ? (
-        <View style={coopStyles.subCard}>
-          <Text
-            style={
-              insight.severity === 'danger'
-                ? coopStyles.errorText
-                : insight.severity === 'warning'
-                  ? coopStyles.warningText
-                  : coopStyles.successText
-            }
-          >
-            {t(`multiplayer.advisor.${insight.code}`)}
-          </Text>
-        </View>
-      ) : null}
-
-      {isOperational ? (
-        <View style={coopStyles.row}>
-          {(['overview', 'departments', 'contracts', 'finance'] as const).map((tab) => (
+    <View style={detailStyles.root}>
+      <ScrollView
+        style={detailStyles.scroll}
+        contentContainerStyle={detailStyles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Edge-to-Edge Sector Colored Gradient Hero (mirrors Solo BusinessDetailScreen) */}
+        <LinearGradient
+          colors={[...theme.heroGradient]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[detailStyles.heroGradient, { paddingTop: safeTop + spacing.sm }]}
+        >
+          <View style={detailStyles.heroNavRow}>
             <Pressable
-              key={tab}
               accessibilityRole="button"
-              onPress={() => setSubTab(tab)}
-              style={[coopStyles.chip, subTab === tab && coopStyles.chipActive]}
+              accessibilityLabel={t('multiplayer.actions.back')}
+              onPress={onBack}
+              hitSlop={12}
+              style={({ pressed }) => [detailStyles.heroIconBtn, pressed && styles.pressed]}
             >
-              <Text style={[coopStyles.chipText, subTab === tab && coopStyles.chipTextActive]}>
-                {t(`multiplayer.business.tabs.${tab}`)}
-              </Text>
+              <ArrowLeft size={22} color="#FFFFFF" />
             </Pressable>
-          ))}
-        </View>
-      ) : null}
 
-      {isOperational && overview && subTab === 'departments' ? (
-        <CoopDepartmentsPanel dashboard={dashboard} overview={overview} isOffline={isOffline} />
-      ) : isOperational && overview && subTab === 'contracts' ? (
-        <CoopContractsPanel
-          dashboard={dashboard}
-          overview={overview}
-          contracts={contracts}
-          isOffline={isOffline}
-        />
-      ) : isOperational && overview && subTab === 'finance' ? (
-        <CoopFinanceGovernancePanel
-          dashboard={dashboard}
-          overview={overview}
-          isOffline={isOffline}
-        />
-      ) : (
-        <>
-          <View style={coopStyles.subCard}>
-            <Text style={coopStyles.label}>{t('multiplayer.company.walletLabel')}</Text>
-            <Text style={coopStyles.value}>{formatMoney(company.operatingBalance, locale)}</Text>
-            {overview && isOperational ? (
-              <View style={coopStyles.rowBetween}>
-                <Text style={coopStyles.metaText}>
-                  {t('multiplayer.business.hourlyNet', {
-                    amount: formatMoney(overview.hourlyNet, locale),
-                  })}
-                </Text>
-                <Text style={coopStyles.metaText}>
-                  {t('multiplayer.business.utilization', {
-                    pct: Math.round(overview.utilizationBps / 100),
-                  })}
-                </Text>
-              </View>
-            ) : (
-              <Text style={coopStyles.metaText}>{t('multiplayer.company.recruitingOnlyNotice')}</Text>
-            )}
-          </View>
-
-          {company.status === 'ready' && overview ? (
-            <CoopActivationPanel dashboard={dashboard} overview={overview} isOffline={isOffline} />
-          ) : null}
-
-          <Text style={coopStyles.sectionTitle}>
-            {t('multiplayer.company.membersTitle', {
-              count: members.length,
-              max: company.maxMembers,
-            })}
-          </Text>
-          {members.map((m) => (
-            <View key={m.userId} style={coopStyles.subCard}>
-              <View style={coopStyles.rowBetween}>
-                <View style={{ flex: 1 }}>
-                  <Text style={coopStyles.value}>
-                    {`${m.displayName} ${m.isFounder ? '★' : ''}`.trim()}
-                  </Text>
-                  <Text style={coopStyles.metaText}>{`@${m.handle}`}</Text>
-                </View>
-                <Text style={coopStyles.value}>{formatOwnershipPercent(m.ownershipBps, locale)}</Text>
-              </View>
-              <View style={coopStyles.row}>
-                {DESKS.map((desk) => {
-                  const active = m.leadDesks.includes(desk);
-                  if (!company.canManage && !active) return null;
-                  return (
-                    <Pressable
-                      key={desk}
-                      accessibilityRole="button"
-                      disabled={!company.canManage || isOffline}
-                      onPress={() => toggleDesk(m.userId, m.leadDesks, desk)}
-                      style={[coopStyles.chip, active && coopStyles.chipActive]}
-                    >
-                      <Text style={[coopStyles.chipText, active && coopStyles.chipTextActive]}>
-                        {t(`multiplayer.desks.${desk}`)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          ))}
-
-          {company.canManage && (company.status === 'recruiting' || company.status === 'ready') ? (
-            <View style={coopStyles.subCard}>
-              <Text style={coopStyles.sectionTitle}>{t('multiplayer.invitations.codesTitle')}</Text>
-              {lastCreatedCode ? (
-                <View style={coopStyles.subCard}>
-                  <Text style={coopStyles.value} selectable>
-                    {lastCreatedCode.inviteCode}
-                  </Text>
-                  <Text style={coopStyles.metaText}>{t('multiplayer.invitations.codeShownOnce')}</Text>
-                  <Pressable accessibilityRole="button" onPress={clearLastCreatedCode} style={coopStyles.secondaryButton}>
-                    <Text style={coopStyles.secondaryButtonText}>{t('multiplayer.actions.dismiss')}</Text>
-                  </Pressable>
+            <View style={styles.heroRightActions}>
+              {syncStatus === 'live' && !isOffline ? (
+                <View style={styles.heroLivePill}>
+                  <View style={styles.liveDot} />
+                  <Text style={styles.heroLiveText}>{t('multiplayer.sync.live')}</Text>
                 </View>
               ) : null}
               <Pressable
+                testID="coop-dashboard-refresh-btn"
+                disabled={isBusy}
                 accessibilityRole="button"
-                disabled={isOffline}
-                onPress={() => void createInviteCode(company.id, 1)}
-                style={coopStyles.primaryButton}
+                accessibilityLabel={t('multiplayer.refresh')}
+                onPress={() => {
+                  void refreshActiveBusiness(company.id);
+                  getMultiplayerSyncCoordinator().forceResync();
+                }}
+                style={({ pressed }) => [
+                  detailStyles.heroIconBtn,
+                  isBusy && coopStyles.disabled,
+                  pressed && styles.pressed,
+                ]}
               >
-                <Text style={coopStyles.primaryButtonText}>{t('multiplayer.invitations.generateCode')}</Text>
+                <RefreshCw size={18} color="#FFFFFF" />
               </Pressable>
-              {activeInviteCodes.map((ic) => (
-                <View key={ic.id} style={coopStyles.rowBetween}>
-                  <Text style={coopStyles.metaText}>{`••••-${ic.codeHint} (${ic.usesCount}/${ic.maxUses})`}</Text>
+            </View>
+          </View>
+
+          <View style={detailStyles.heroIdentity}>
+            <CoopSectorBadgeIcon sectorId={company.sectorId} size={28} circleSize={56} />
+            <Text style={detailStyles.heroTitle} numberOfLines={2}>
+              {company.name}
+            </Text>
+          </View>
+        </LinearGradient>
+
+        {/* Floating Overlapping Income Card (mirrors Solo floatingIncomeCard) */}
+        <View style={detailStyles.floatingIncomeCard}>
+          <View style={detailStyles.floatingIncomeBody}>
+            <Text
+              style={[
+                detailStyles.floatingIncomeAmount,
+                !isOperational
+                  ? styles.textPrimary
+                  : hourlyNegative
+                    ? detailStyles.dangerText
+                    : styles.textPrimary,
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.62}
+            >
+              {isOperational && overview
+                ? formatMoney(overview.hourlyNet, locale, { compact: false })
+                : t(`multiplayer.status.${company.status}`)}
+            </Text>
+            <Text style={detailStyles.floatingIncomeCaption}>
+              {isOperational
+                ? t('multiplayer.detail.companyIncomePerHour')
+                : t('multiplayer.company.recruitingOnlyNotice')}
+            </Text>
+          </View>
+
+          {isOperational && overview ? (
+            <View style={detailStyles.holdingFooter}>
+              <Sparkles size={13} color={colors.primaryAccent} />
+              <Text style={detailStyles.holdingFooterText} numberOfLines={1}>
+                {t('multiplayer.detail.myShareFooter', {
+                  pct: mySharePct,
+                  amount: formatMoney(estMyHourly, locale, { compact: true }),
+                })}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Compact 2-Column KPI Tiles (mirrors Solo kpiRow) */}
+        <View style={detailStyles.kpiRow}>
+          <View style={detailStyles.kpiTileSmall}>
+            <BarChart3 size={20} color={colors.textSecondary} />
+            <Text
+              style={detailStyles.kpiValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {isOperational && overview
+                ? `${overview.companyLevel}`
+                : `${company.memberCount}/${company.maxMembers}`}
+            </Text>
+            <Text style={detailStyles.kpiLabel} numberOfLines={1}>
+              {isOperational
+                ? t('multiplayer.detail.levelLabel')
+                : t('multiplayer.detail.partnersLabel')}
+            </Text>
+          </View>
+
+          <View style={detailStyles.kpiTileWide}>
+            <Users size={20} color={theme.accentColor} />
+            <Text
+              style={detailStyles.kpiValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.72}
+            >
+              {t(`multiplayer.sectors.${company.sectorId}`)}
+            </Text>
+            <Text
+              style={detailStyles.kpiLabel}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.78}
+            >
+              {isOperational && overview
+                ? t('multiplayer.detail.kpiSubActive', {
+                    members: `${company.memberCount}/${company.maxMembers}`,
+                    share: mySharePct,
+                    util: Math.round(overview.utilizationBps / 100),
+                  })
+                : t('multiplayer.detail.kpiSubPrelaunch', {
+                    status: t(`multiplayer.status.${company.status}`),
+                    share: mySharePct,
+                  })}
+            </Text>
+          </View>
+        </View>
+
+        {/* Error strip if last action failed */}
+        {error ? (
+          <View style={styles.errorWrap}>
+            <Text style={coopStyles.errorText}>
+              {t(`multiplayer.errors.${error.code}`, {
+                defaultValue: t('multiplayer.errors.unexpected'),
+              })}
+            </Text>
+          </View>
+        ) : null}
+
+        {/* Advisor actionable tip (tap jumps directly to recommended desk) */}
+        {isOperational && insight ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={handleAdvisorPress}
+            style={({ pressed }) => [
+              styles.advisorStrip,
+              insight.severity === 'danger' && styles.advisorDanger,
+              insight.severity === 'warning' && styles.advisorWarning,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Sparkles
+              size={15}
+              color={
+                insight.severity === 'danger'
+                  ? colors.dangerAccent
+                  : insight.severity === 'warning'
+                    ? colors.warning
+                    : colors.successAccent
+              }
+            />
+            <Text
+              style={[
+                styles.advisorText,
+                insight.severity === 'danger'
+                  ? coopStyles.errorText
+                  : insight.severity === 'warning'
+                    ? coopStyles.warningText
+                    : coopStyles.successText,
+              ]}
+              numberOfLines={2}
+            >
+              {t(`multiplayer.advisor.${insight.code}`)}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {/* Single-Line 4-Tab SegmentedControl (mirrors Solo tabSwitchContainer) */}
+        {isOperational ? (
+          <View style={styles.tabsWrap}>
+            <SegmentedControl
+              options={[
+                { value: 'overview', label: t('multiplayer.detail.tabsShort.overview') },
+                { value: 'departments', label: t('multiplayer.detail.tabsShort.departments') },
+                { value: 'contracts', label: t('multiplayer.detail.tabsShort.contracts') },
+                { value: 'finance', label: t('multiplayer.detail.tabsShort.finance') },
+              ]}
+              value={subTab}
+              onChange={(next) => setSubTab(next)}
+            />
+          </View>
+        ) : null}
+
+        <View style={detailStyles.contentColumn}>
+          {isOperational && overview && subTab === 'departments' ? (
+            <CoopDepartmentsPanel
+              dashboard={dashboard}
+              overview={overview}
+              isOffline={isOffline}
+              initialDesk={preferredDesk}
+            />
+          ) : isOperational && overview && subTab === 'contracts' ? (
+            <CoopContractsPanel
+              dashboard={dashboard}
+              overview={overview}
+              contracts={contracts}
+              isOffline={isOffline}
+            />
+          ) : isOperational && overview && subTab === 'finance' ? (
+            <CoopFinanceGovernancePanel
+              dashboard={dashboard}
+              overview={overview}
+              isOffline={isOffline}
+            />
+          ) : (
+            <>
+              {/* Activation Panel when Ready */}
+              {company.status === 'ready' && overview ? (
+                <CoopActivationPanel
+                  dashboard={dashboard}
+                  overview={overview}
+                  isOffline={isOffline}
+                />
+              ) : null}
+
+              {/* Operational Performance Stats Strip */}
+              {isOperational && overview ? (
+                <View style={coopStyles.card}>
+                  <Text style={coopStyles.sectionTitle}>
+                    {t('multiplayer.detail.performanceTitle')}
+                  </Text>
+                  <View style={detailStyles.statsStrip}>
+                    <View style={detailStyles.statCell}>
+                      <Text style={detailStyles.statLabel} numberOfLines={1}>
+                        {t('multiplayer.detail.revenueShort')}
+                      </Text>
+                      <Text style={[detailStyles.statValue, styles.emeraldText]} numberOfLines={1}>
+                        {`${formatMoney(overview.hourlyRevenue, locale, { compact: true })}/h`}
+                      </Text>
+                    </View>
+                    <View style={detailStyles.statCell}>
+                      <Text style={detailStyles.statLabel} numberOfLines={1}>
+                        {t('multiplayer.detail.costsShort')}
+                      </Text>
+                      <Text style={[detailStyles.statValue, styles.dangerText]} numberOfLines={1}>
+                        {`${formatMoney(
+                          toDecimal(overview.hourlyVarCost).plus(toDecimal(overview.hourlyFixedCost)).toFixed(2),
+                          locale,
+                          { compact: true },
+                        )}/h`}
+                      </Text>
+                    </View>
+                    <View style={detailStyles.statCell}>
+                      <Text style={detailStyles.statLabel} numberOfLines={1}>
+                        {t('multiplayer.detail.utilizationShort')}
+                      </Text>
+                      <Text style={detailStyles.statValue} numberOfLines={1}>
+                        {`${Math.round(overview.utilizationBps / 100)}%`}
+                      </Text>
+                    </View>
+                  </View>
+                  <ProgressBar ratio={utilRatio} tone="primary" height={6} />
+                  <View style={coopStyles.rowBetween}>
+                    <Text style={coopStyles.metaText}>
+                      {t('multiplayer.detail.qualityEffLine', {
+                        quality: Math.round(overview.qualityScore),
+                        efficiency: Math.round(overview.efficiencyScore),
+                        reputation: Math.round(overview.reputationScore),
+                      })}
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+
+              {/* Partners & Roles Card */}
+              <View style={coopStyles.card}>
+                <View style={coopStyles.row}>
+                  <Users size={16} color={colors.primaryAccent} />
+                  <Text style={coopStyles.sectionTitle}>
+                    {t('multiplayer.company.membersTitle', {
+                      count: members.length,
+                      max: company.maxMembers,
+                    })}
+                  </Text>
+                </View>
+
+                {members.map((m) => (
+                  <View key={m.userId} style={coopStyles.subCard}>
+                    <View style={coopStyles.rowBetween}>
+                      <View style={[coopStyles.row, { flex: 1 }]}>
+                        <UserCircle2 size={20} color={m.isFounder ? colors.prestige : colors.textSecondary} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={coopStyles.value} numberOfLines={1}>
+                            {`${m.displayName}${m.isFounder ? ' ★' : ''}`}
+                          </Text>
+                          <Text style={coopStyles.metaText}>{`@${m.handle}`}</Text>
+                        </View>
+                      </View>
+                      <Text style={styles.shareText}>
+                        {formatOwnershipPercent(m.ownershipBps, locale)}
+                      </Text>
+                    </View>
+                    <View style={coopStyles.row}>
+                      {DESKS.map((desk) => {
+                        const active = m.leadDesks.includes(desk);
+                        if (!company.canManage && !active) return null;
+                        const dColor = COOP_DESK_COLORS[desk];
+                        return (
+                          <Pressable
+                            key={desk}
+                            accessibilityRole="button"
+                            disabled={!company.canManage || isOffline}
+                            onPress={() => toggleDesk(m.userId, m.leadDesks, desk)}
+                            style={[
+                              coopStyles.chip,
+                              active && { backgroundColor: `${dColor}22`, borderColor: dColor },
+                            ]}
+                          >
+                            <CoopDeskIcon
+                              desk={desk}
+                              size={12}
+                              color={active ? dColor : colors.textMuted}
+                            />
+                            <Text
+                              style={[
+                                coopStyles.chipText,
+                                active && { color: colors.textPrimary },
+                              ]}
+                            >
+                              {t(`multiplayer.desksShort.${desk}`)}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ))}
+              </View>
+
+              {/* Invite Codes while Recruiting / Ready */}
+              {company.canManage && (company.status === 'recruiting' || company.status === 'ready') ? (
+                <View style={coopStyles.card}>
+                  <View style={coopStyles.row}>
+                    <Tag size={16} color={colors.primaryAccent} />
+                    <Text style={coopStyles.sectionTitle}>
+                      {t('multiplayer.invitations.codesTitle')}
+                    </Text>
+                  </View>
+                  {lastCreatedCode ? (
+                    <View style={coopStyles.subCard}>
+                      <Text style={coopStyles.value} selectable>
+                        {lastCreatedCode.inviteCode}
+                      </Text>
+                      <Text style={coopStyles.metaText}>
+                        {t('multiplayer.invitations.codeShownOnce')}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={clearLastCreatedCode}
+                        style={coopStyles.secondaryButton}
+                      >
+                        <Text style={coopStyles.secondaryButtonText}>
+                          {t('multiplayer.actions.dismiss')}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
                   <Pressable
                     accessibilityRole="button"
                     disabled={isOffline}
-                    onPress={() => void revokeInviteCode(ic.id, company.id)}
-                    style={coopStyles.dangerButton}
+                    onPress={() => void createInviteCode(company.id, 1)}
+                    style={[coopStyles.primaryButton, isOffline && coopStyles.disabled]}
                   >
-                    <Text style={coopStyles.dangerButtonText}>{t('multiplayer.actions.revoke')}</Text>
+                    <Text style={coopStyles.primaryButtonText}>
+                      {t('multiplayer.invitations.generateCode')}
+                    </Text>
                   </Pressable>
+                  {activeInviteCodes.map((ic) => (
+                    <View key={ic.id} style={coopStyles.rowBetween}>
+                      <Text style={coopStyles.metaText}>
+                        {`••••-${ic.codeHint} (${ic.usesCount}/${ic.maxUses})`}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={isOffline}
+                        onPress={() => void revokeInviteCode(ic.id, company.id)}
+                        style={coopStyles.dangerButton}
+                      >
+                        <Text style={coopStyles.dangerButtonText}>
+                          {t('multiplayer.actions.revoke')}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ))}
                 </View>
-              ))}
-            </View>
-          ) : null}
+              ) : null}
 
-          <View style={coopStyles.subCard}>
-            <Text style={coopStyles.sectionTitle}>{t('multiplayer.messages.title')}</Text>
-            <View style={coopStyles.row}>
-              {QUICK_MESSAGES.map((code) => (
+              {/* Quick Partner Signals */}
+              <View style={coopStyles.card}>
+                <View style={coopStyles.row}>
+                  <MessageSquare size={16} color={colors.textSecondary} />
+                  <Text style={coopStyles.sectionTitle}>{t('multiplayer.messages.title')}</Text>
+                </View>
+                <View style={coopStyles.row}>
+                  {QUICK_MESSAGES.map((code) => (
+                    <Pressable
+                      key={code}
+                      accessibilityRole="button"
+                      disabled={isOffline}
+                      onPress={() => void sendStructuredMessage(company.id, code)}
+                      style={coopStyles.chip}
+                    >
+                      <Text style={coopStyles.chipText}>
+                        {t(`multiplayer.messages.codes.${code}`)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {messages.slice(0, 5).map((msg) => (
+                  <Text key={msg.id} style={coopStyles.metaText}>
+                    {`@${msg.senderHandle}: ${t(`multiplayer.messages.codes.${msg.messageCode}`)}`}
+                  </Text>
+                ))}
+              </View>
+
+              {/* Recent Partner Activity */}
+              {activity.length > 0 ? (
+                <View style={coopStyles.card}>
+                  <View style={coopStyles.row}>
+                    <Activity size={16} color={colors.textSecondary} />
+                    <Text style={coopStyles.sectionTitle}>{t('multiplayer.activity.title')}</Text>
+                  </View>
+                  {activity.slice(0, 6).map((a) => (
+                    <Text key={a.id} style={coopStyles.metaText}>
+                      {`${a.actorHandle ? `@${a.actorHandle} · ` : ''}${t(`multiplayer.activity.events.${a.eventCode}`)}`}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+
+              {/* Leave Company (pre-launch only) */}
+              {(company.status === 'recruiting' || company.status === 'ready') &&
+              !company.ownershipFinalized ? (
                 <Pressable
-                  key={code}
                   accessibilityRole="button"
                   disabled={isOffline}
-                  onPress={() => void sendStructuredMessage(company.id, code)}
-                  style={coopStyles.chip}
+                  onPress={confirmLeave}
+                  style={coopStyles.dangerButton}
                 >
-                  <Text style={coopStyles.chipText}>{t(`multiplayer.messages.codes.${code}`)}</Text>
+                  <Trash2 size={15} color={colors.dangerAccent} />
+                  <Text style={coopStyles.dangerButtonText}>
+                    {t('multiplayer.company.leaveAction')}
+                  </Text>
                 </Pressable>
-              ))}
-            </View>
-            {messages.slice(0, 5).map((msg) => (
-              <Text key={msg.id} style={coopStyles.metaText}>
-                {`@${msg.senderHandle}: ${t(`multiplayer.messages.codes.${msg.messageCode}`)}`}
-              </Text>
-            ))}
-          </View>
+              ) : null}
+            </>
+          )}
+        </View>
+      </ScrollView>
 
-          {activity.length > 0 ? (
-            <View style={coopStyles.subCard}>
-              <Text style={coopStyles.sectionTitle}>{t('multiplayer.activity.title')}</Text>
-              {activity.slice(0, 6).map((a) => (
-                <Text key={a.id} style={coopStyles.metaText}>
-                  {`${a.actorHandle ? `@${a.actorHandle} · ` : ''}${t(`multiplayer.activity.events.${a.eventCode}`)}`}
-                </Text>
-              ))}
-            </View>
-          ) : null}
-
-          {(company.status === 'recruiting' || company.status === 'ready') && !company.ownershipFinalized ? (
-            <Pressable
-              accessibilityRole="button"
-              disabled={isOffline}
-              onPress={confirmLeave}
-              style={coopStyles.dangerButton}
-            >
-              <Text style={coopStyles.dangerButtonText}>{t('multiplayer.company.leaveAction')}</Text>
-            </Pressable>
-          ) : null}
-        </>
-      )}
+      {/* Pinned Company Operating Cash Footer (explicitly distinguished from personal cash) */}
+      <StickyBalanceFooter
+        balance={overview?.operatingBalance ?? company.operatingBalance}
+        label={t('multiplayer.detail.companyCashFooterLabel')}
+        tone="success"
+      />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  heroRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  heroLivePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radii.full,
+    backgroundColor: colors.glassElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.successAccent,
+  },
+  heroLiveText: {
+    ...typography.micro,
+    color: colors.successAccent,
+  },
+  textPrimary: {
+    color: colors.textPrimary,
+  },
+  emeraldText: {
+    color: colors.successAccent,
+  },
+  dangerText: {
+    color: colors.dangerAccent,
+  },
+  shareText: {
+    ...typography.bodyMedium,
+    color: colors.primaryAccent,
+    fontFamily: fontFamilies.bold,
+    ...financialStyles.tabularValue,
+  },
+  tabsWrap: {
+    marginHorizontal: spacing.lg,
+  },
+  errorWrap: {
+    marginHorizontal: spacing.lg,
+    backgroundColor: colors.dangerSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.dangerBorder,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+  },
+  advisorStrip: {
+    marginHorizontal: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.successSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  advisorWarning: {
+    backgroundColor: colors.warningSubtle,
+    borderColor: colors.warningBorder,
+  },
+  advisorDanger: {
+    backgroundColor: colors.dangerSubtle,
+    borderColor: colors.dangerBorder,
+  },
+  advisorText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  pressed: {
+    opacity: opacities.pressed,
+  },
+});
