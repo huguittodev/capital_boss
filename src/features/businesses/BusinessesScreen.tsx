@@ -119,6 +119,20 @@ const CoopHeaderBalancePill = memo(function CoopHeaderBalancePill({ locale }: { 
   );
 });
 
+const CoopTabBridge = memo(function CoopTabBridge() {
+  const soloBalance = useGameStore((s) => s.gameState.profile.balance);
+  const applySoloToCoopContribution = useGameStore((s) => s.applySoloToCoopContribution);
+  return (
+    <MultiplayerFoundationView
+      soloBalance={soloBalance}
+      onApplySoloContribution={(operationId, amount) => {
+        const res = applySoloToCoopContribution(operationId, amount);
+        return res.ok;
+      }}
+    />
+  );
+});
+
 const EMPTY_HOURLY: BusinessHourlyNumbers = {
   hourlyRevenue: '0.00',
   hourlyExpense: '0.00',
@@ -632,7 +646,7 @@ export function BusinessesScreen() {
       ) : null}
 
       {multiplayerEnabled && viewMode === 'coop' ? (
-        <MultiplayerFoundationView />
+        <CoopTabBridge />
       ) : (
         <>
 

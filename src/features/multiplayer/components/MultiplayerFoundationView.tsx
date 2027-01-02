@@ -16,7 +16,7 @@ import {
   Wallet,
   X,
 } from '@/components/icons';
-import { BottomSheet, EmptyState } from '@/components/ui';
+import { BottomSheet, EmptyState, ProgressBar } from '@/components/ui';
 import { resolveMultiplayerConfig } from '@/config/multiplayer';
 import {
   MAX_COOP_COMPANIES,
@@ -33,6 +33,7 @@ import { toDecimal, toMoneyString } from '@/engine/money';
 import { formatRpcErrorDiagnostic } from '@/services/multiplayer/api/multiplayerApi';
 import type { MultiplayerAvatarId } from '@/services/multiplayer/contracts/types';
 import {
+  createOperationId,
   formatOwnershipPercent,
   validateDisplayNameInput,
   validateHandleInput,
@@ -74,7 +75,15 @@ const AVATAR_OPTIONS: readonly MultiplayerAvatarId[] = [
  *   ownership-adjusted estimated profit (never summed as spendable personal cash).
  * - Preserves validated private Realtime broadcast synchronization coordinator.
  */
-export function MultiplayerFoundationView() {
+export interface MultiplayerFoundationViewProps {
+  readonly soloBalance?: string;
+  readonly onApplySoloContribution?: (operationId: string, amount: string) => boolean;
+}
+
+export function MultiplayerFoundationView({
+  soloBalance = '0.00',
+  onApplySoloContribution,
+}: MultiplayerFoundationViewProps = {}) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const locale = i18n.language.startsWith('es') ? 'es' : 'en';
@@ -94,6 +103,7 @@ export function MultiplayerFoundationView() {
   const companyOverviewsById = useMultiplayerStore((s) => s.companyOverviewsById);
   const snapshotReceivedAtMsByCompanyId = useMultiplayerStore((s) => s.snapshotReceivedAtMsByCompanyId);
   const starterOrder = useMultiplayerStore((s) => s.starterOrder);
+  const seedFundingStatus = useMultiplayerStore((s) => s.seedFundingStatus);
   const lastSyncCredited = useMultiplayerStore((s) => s.lastSyncCredited);
   const nextPortfolioAutoPayoutAt = useMultiplayerStore((s) => s.nextPortfolioAutoPayoutAt);
   const myInvitations = useMultiplayerStore((s) => s.myInvitations);
@@ -112,6 +122,10 @@ export function MultiplayerFoundationView() {
   const startStarterWorkOrder = useMultiplayerStore((s) => s.startStarterWorkOrder);
   const claimStarterWorkOrder = useMultiplayerStore((s) => s.claimStarterWorkOrder);
   const loadStarterWorkOrder = useMultiplayerStore((s) => s.loadStarterWorkOrder);
+  const loadCoopSeedFundingStatus = useMultiplayerStore((s) => s.loadCoopSeedFundingStatus);
+  const fundCoopWalletFromSolo = useMultiplayerStore((s) => s.fundCoopWalletFromSolo);
+  const startBackupGig = useMultiplayerStore((s) => s.startBackupGig);
+  const claimBackupGig = useMultiplayerStore((s) => s.claimBackupGig);
   const withdrawCoopToSolo = useMultiplayerStore((s) => s.withdrawCoopToSolo);
   const signOut = useMultiplayerStore((s) => s.signOut);
 
@@ -119,6 +133,8 @@ export function MultiplayerFoundationView() {
   const [payoutInfoVisible, setPayoutInfoVisible] = useState(false);
   const [withdrawingKey, setWithdrawingKey] = useState<'half' | 'all' | null>(null);
   const [withdrawNotice, setWithdrawNotice] = useState<string | null>(null);
+  const [seedFundingBusy, setSeedFundingBusy] = useState(false);
+  const [seedFundingNotice, setSeedFundingNotice] = useState<string | null>(null);
   const [tickNowMs, setTickNowMs] = useState(() => Date.now());
   const [handleInput, setHandleInput] = useState('');
   const [displayNameInput, setDisplayNameInput] = useState('');
@@ -160,18 +176,35 @@ export function MultiplayerFoundationView() {
   }, [withdrawNotice]);
 
   useEffect(() => {
+    if (!seedFundingNotice) return;
+    const timer = setTimeout(() => {
+      setSeedFundingNotice(null);
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [seedFundingNotice]);
+
+  useEffect(() => {
     if (!isForeground || isDisconnected) return;
     if (authUiPhase !== 'authenticated_ready') return;
     const hasTimerTarget =
       Boolean(nextPayoutIso) ||
       starterOrder?.order?.status === 'in_progress' ||
+      seedFundingStatus?.backupGig.activeGig?.status === 'in_progress' ||
       myCompanies.some((c) => isOperationalCompanyStatus(c.status));
     if (!hasTimerTarget) return;
     const id = setInterval(() => {
       setTickNowMs(Date.now());
     }, 1000);
     return () => clearInterval(id);
-  }, [authUiPhase, isDisconnected, isForeground, myCompanies, nextPayoutIso, starterOrder?.order?.status]);
+  }, [
+    authUiPhase,
+    isDisconnected,
+    isForeground,
+    myCompanies,
+    nextPayoutIso,
+    seedFundingStatus?.backupGig.activeGig?.status,
+    starterOrder?.order?.status,
+  ]);
 
   useEffect(() => {
     if (!starterOrder?.order || starterOrder.order.status !== 'in_progress') return;
@@ -180,6 +213,15 @@ export function MultiplayerFoundationView() {
       void loadStarterWorkOrder();
     }
   }, [loadStarterWorkOrder, starterOrder?.order, tickNowMs]);
+
+  useEffect(() => {
+    const activeGig = seedFundingStatus?.backupGig.activeGig;
+    if (!activeGig || activeGig.status !== 'in_progress') return;
+    const completesMs = Date.parse(activeGig.completesAt);
+    if (Number.isFinite(completesMs) && tickNowMs >= completesMs && !activeGig.isReady) {
+      void loadCoopSeedFundingStatus();
+    }
+  }, [loadCoopSeedFundingStatus, seedFundingStatus?.backupGig.activeGig, tickNowMs]);
 
   const handleRecoveryRefresh = () => {
     if (isBusy) return;
@@ -883,11 +925,15 @@ export function MultiplayerFoundationView() {
         </Pressable>
       ) : null}
 
-      {/* Pre-Business Starter Paid Work Order ($500 once, available without a company) */}
-      {myCompanies.length === 0 && starterOrder?.eligible ? (
+      {/* Pre-Business Starter Paid Work Order ($1,250 once, available before launching an operational company) */}
+      {starterOrder?.eligible ? (
         <View style={coopStyles.card} testID="coop-starter-order-card">
           <Text style={coopStyles.sectionTitle}>{t('multiplayer.starterOrder.title')}</Text>
-          <Text style={coopStyles.metaText}>{t('multiplayer.starterOrder.subtitle')}</Text>
+          <Text style={coopStyles.metaText}>
+            {t('multiplayer.starterOrder.subtitle', {
+              amount: formatMoney(starterOrder.rewardAmount, locale, { compact: false }),
+            })}
+          </Text>
           {starterOrder.order?.status === 'in_progress' ? (
             (() => {
               const remMs = Math.max(0, Date.parse(starterOrder.order.completesAt) - tickNowMs);
@@ -928,6 +974,199 @@ export function MultiplayerFoundationView() {
             </Pressable>
           )}
           <Text style={coopStyles.metaText}>{t('multiplayer.starterOrder.earnedNote')}</Text>
+        </View>
+      ) : null}
+
+      {/* Launch Seed Funding & Anti-Soft-Lock Backup Dispatch (Option 1) */}
+      {!starterOrder?.eligible &&
+      seedFundingStatus &&
+      (seedFundingStatus.starterClaimed || seedFundingStatus.hasOperationalCompany) ? (() => {
+        const minDec = toDecimal(seedFundingStatus.minAmount);
+        const walletDec = toDecimal(seedFundingStatus.walletBalance);
+        const ceilingDec = toDecimal(seedFundingStatus.walletCeiling);
+        const maxFundDec = toDecimal(seedFundingStatus.maxFundable);
+        const soloDec = toDecimal(soloBalance);
+        const showSoloSeed = seedFundingStatus.enabled && maxFundDec.gte(minDec);
+        const bg = seedFundingStatus.backupGig;
+        const activeGig = bg.activeGig;
+        const showBackupGig = bg.enabled && (bg.eligible || activeGig !== null);
+        if (!showSoloSeed && !showBackupGig) {
+          return null;
+        }
+        const rawTransfer = maxFundDec.lt(soloDec) ? maxFundDec : soloDec;
+        const transferAmount = toMoneyString(rawTransfer);
+        const canTransfer =
+          showSoloSeed &&
+          !isDisconnected &&
+          !isBusy &&
+          !seedFundingBusy &&
+          rawTransfer.gte(minDec);
+        const progressRatio = ceilingDec.gt(0)
+          ? Math.max(0, Math.min(1, walletDec.div(ceilingDec).toNumber()))
+          : 0;
+
+        const handleSeedTransfer = async () => {
+          if (!canTransfer) return;
+          setSeedFundingBusy(true);
+          setSeedFundingNotice(null);
+          const opId = createOperationId();
+          try {
+            const res = await fundCoopWalletFromSolo(transferAmount, opId);
+            if (res.ok) {
+              const applied = res.amount ?? transferAmount;
+              if (onApplySoloContribution) {
+                onApplySoloContribution(opId, applied);
+              }
+              setSeedFundingNotice(
+                t('multiplayer.seedFunding.topUpSuccess', {
+                  amount: formatMoney(applied, locale, { compact: false }),
+                }),
+              );
+            }
+          } finally {
+            setSeedFundingBusy(false);
+          }
+        };
+
+        return (
+          <View style={coopStyles.card} testID="coop-seed-funding-card">
+            <View style={styles.seedHeaderRow}>
+              <View style={styles.seedTitleGroup}>
+                <Wallet size={16} color={colors.primaryAccent} />
+                <Text style={styles.seedTitle} numberOfLines={1}>
+                  {t('multiplayer.seedFunding.title')}
+                </Text>
+              </View>
+              <Text style={styles.seedProgressValue} numberOfLines={1}>
+                {`${formatMoney(seedFundingStatus.walletBalance, locale, { compact: true })} / ${formatMoney(seedFundingStatus.walletCeiling, locale, { compact: true })}`}
+              </Text>
+            </View>
+            <ProgressBar ratio={progressRatio} tone={progressRatio >= 1 ? 'success' : 'primary'} height={6} />
+            <Text style={styles.seedSubtitle}>
+              {t('multiplayer.seedFunding.subtitle', {
+                ceiling: formatMoney(seedFundingStatus.walletCeiling, locale, { compact: true }),
+              })}
+            </Text>
+
+            {showSoloSeed ? (
+              <View style={styles.seedSectionBox}>
+                <View style={styles.seedHeaderRow}>
+                  <Text style={styles.seedSectionLabel} numberOfLines={1}>
+                    {t('multiplayer.seedFunding.soloTopUpTitle')}
+                  </Text>
+                  <Text style={styles.seedCapMeta} numberOfLines={1}>
+                    {t('multiplayer.seedFunding.dailyRemaining', {
+                      amount: formatMoney(seedFundingStatus.dailyRemaining, locale, { compact: true }),
+                    })}
+                  </Text>
+                </View>
+                <Pressable
+                  testID="coop-seed-transfer-btn"
+                  accessibilityRole="button"
+                  disabled={!canTransfer}
+                  onPress={() => void handleSeedTransfer()}
+                  style={({ pressed }) => [
+                    styles.seedPrimaryBtn,
+                    !canTransfer && coopStyles.disabled,
+                    pressed && canTransfer && styles.pressed,
+                  ]}
+                >
+                  {seedFundingBusy ? (
+                    <ActivityIndicator size="small" color={colors.textOnPrimary} />
+                  ) : (
+                    <Text style={styles.seedPrimaryBtnText} numberOfLines={1}>
+                      {rawTransfer.gte(minDec)
+                        ? t('multiplayer.seedFunding.topUpCta', {
+                            amount: formatMoney(transferAmount, locale, { compact: false }),
+                          })
+                        : t('multiplayer.seedFunding.topUpUnavailable')}
+                    </Text>
+                  )}
+                </Pressable>
+                {soloDec.lt(minDec) ? (
+                  <Text style={styles.seedHintText}>
+                    {t('multiplayer.seedFunding.soloBalanceLow')}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+
+            {showBackupGig ? (
+              <View style={styles.seedSectionBox} testID="coop-backup-gig-box">
+                <View style={styles.seedHeaderRow}>
+                  <Text style={styles.seedSectionLabel} numberOfLines={1}>
+                    {t('multiplayer.seedFunding.backupGigTitle')}
+                  </Text>
+                  <Text style={styles.seedCapMeta} numberOfLines={1}>
+                    {t('multiplayer.seedFunding.backupGigQuota', {
+                      done: bg.claimedToday,
+                      cap: bg.dailyCapCount,
+                    })}
+                  </Text>
+                </View>
+                {activeGig && activeGig.status === 'in_progress' ? (
+                  (() => {
+                    const remMs = Math.max(0, Date.parse(activeGig.completesAt) - tickNowMs);
+                    const ready = activeGig.isReady || remMs <= 0;
+                    return (
+                      <Pressable
+                        testID="coop-backup-gig-claim-btn"
+                        accessibilityRole="button"
+                        disabled={isDisconnected || isBusy || !ready}
+                        onPress={() => void claimBackupGig()}
+                        style={({ pressed }) => [
+                          styles.seedSecondaryBtn,
+                          ready && styles.seedClaimReadyBtn,
+                          (isDisconnected || isBusy || !ready) && coopStyles.disabled,
+                          pressed && ready && styles.pressed,
+                        ]}
+                      >
+                        <Text
+                          style={[styles.seedSecondaryBtnText, ready && styles.seedClaimReadyText]}
+                          numberOfLines={1}
+                        >
+                          {ready
+                            ? t('multiplayer.seedFunding.backupGigClaimCta', {
+                                amount: formatMoney(activeGig.rewardAmount, locale, { compact: false }),
+                              })
+                            : t('multiplayer.seedFunding.backupGigInProgress', {
+                                time: formatCountdownCompact(remMs),
+                              })}
+                        </Text>
+                      </Pressable>
+                    );
+                  })()
+                ) : (
+                  <Pressable
+                    testID="coop-backup-gig-start-btn"
+                    accessibilityRole="button"
+                    disabled={isDisconnected || isBusy || !bg.eligible}
+                    onPress={() => void startBackupGig()}
+                    style={({ pressed }) => [
+                      styles.seedSecondaryBtn,
+                      (isDisconnected || isBusy || !bg.eligible) && coopStyles.disabled,
+                      pressed && bg.eligible && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.seedSecondaryBtnText} numberOfLines={1}>
+                      {t('multiplayer.seedFunding.backupGigStartCta', {
+                        amount: formatMoney(bg.rewardAmount, locale, { compact: false }),
+                        seconds: bg.durationSeconds,
+                      })}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+            ) : null}
+          </View>
+        );
+      })() : null}
+
+      {seedFundingNotice ? (
+        <View style={styles.withdrawNoticePill} testID="coop-seed-notice-pill">
+          <Text style={styles.withdrawNoticeText} numberOfLines={2}>
+            {seedFundingNotice}
+          </Text>
         </View>
       ) : null}
 
@@ -1380,6 +1619,102 @@ const styles = StyleSheet.create({
     color: colors.successAccent,
     fontFamily: fontFamilies.medium,
     textAlign: 'center',
+  },
+  seedHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  seedTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+    minWidth: 0,
+  },
+  seedTitle: {
+    ...typography.cardTitle,
+    fontSize: 15,
+    color: colors.textPrimary,
+    flexShrink: 1,
+  },
+  seedProgressValue: {
+    ...typography.caption,
+    color: colors.primaryAccent,
+    fontFamily: fontFamilies.bold,
+    ...financialStyles.tabularValue,
+    flexShrink: 0,
+  },
+  seedSubtitle: {
+    ...typography.caption,
+    color: colors.textMuted,
+  },
+  seedSectionBox: {
+    gap: spacing.xs,
+    padding: spacing.sm,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderSubtle,
+  },
+  seedSectionLabel: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.semibold,
+    flex: 1,
+    minWidth: 0,
+  },
+  seedCapMeta: {
+    ...typography.micro,
+    color: colors.textMuted,
+    ...financialStyles.tabularValue,
+    flexShrink: 0,
+  },
+  seedPrimaryBtn: {
+    minHeight: 40,
+    borderRadius: radii.md,
+    backgroundColor: colors.primary,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
+  },
+  seedPrimaryBtnText: {
+    ...typography.caption,
+    fontSize: 13.5,
+    color: colors.textOnPrimary,
+    fontFamily: fontFamilies.semibold,
+  },
+  seedSecondaryBtn: {
+    minHeight: 40,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
+  },
+  seedSecondaryBtnText: {
+    ...typography.caption,
+    fontSize: 13.5,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.semibold,
+  },
+  seedClaimReadyBtn: {
+    backgroundColor: colors.successSubtle,
+    borderColor: colors.successBorder,
+  },
+  seedClaimReadyText: {
+    color: colors.successAccent,
+  },
+  seedHintText: {
+    ...typography.micro,
+    color: colors.textMuted,
   },
   actionRow: {
     flexDirection: 'row',

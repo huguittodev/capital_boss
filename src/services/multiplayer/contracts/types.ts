@@ -335,6 +335,13 @@ export type MultiplayerErrorCode =
   | 'company_not_active'
   | 'daily_contribution_cap_reached'
   | 'solo_bridge_disabled'
+  | 'seed_wallet_ceiling_reached'
+  | 'seed_daily_cap_reached'
+  | 'seed_amount_exceeds_limit'
+  | 'backup_gig_not_eligible'
+  | 'backup_gig_daily_cap_reached'
+  | 'backup_gig_not_ready'
+  | 'starter_order_available'
   | 'region_already_unlocked'
   | 'region_locked'
   | 'ship_locked'
@@ -863,6 +870,69 @@ export interface ExecutiveActionResult {
   readonly afterOrders?: number;
   readonly beforeHourlyNet?: CanonicalMoneyString;
   readonly afterHourlyNet?: CanonicalMoneyString;
+}
+
+export interface BackupGigItem {
+  readonly id: string;
+  readonly status: 'in_progress' | 'claimed' | 'cancelled';
+  readonly rewardAmount: CanonicalMoneyString;
+  readonly startedAt: string;
+  readonly completesAt: string;
+  readonly claimedAt: string | null;
+  readonly isReady: boolean;
+}
+
+export interface CoopSeedFundingStatus {
+  readonly enabled: boolean;
+  readonly serverNow: string;
+  readonly utcDay: string;
+  readonly walletBalance: CanonicalMoneyString;
+  readonly walletCeiling: CanonicalMoneyString;
+  readonly dailyCap: CanonicalMoneyString;
+  readonly minAmount: CanonicalMoneyString;
+  readonly usedToday: CanonicalMoneyString;
+  readonly dailyRemaining: CanonicalMoneyString;
+  readonly maxFundable: CanonicalMoneyString;
+  readonly starterClaimed: boolean;
+  readonly hasOperationalCompany: boolean;
+  readonly backupGig: {
+    readonly enabled: boolean;
+    readonly eligible: boolean;
+    readonly rewardAmount: CanonicalMoneyString;
+    readonly durationSeconds: number;
+    readonly claimedToday: number;
+    readonly dailyCapCount: number;
+    readonly activeGig: BackupGigItem | null;
+  };
+}
+
+export interface FundCoopWalletFromSoloResult {
+  readonly txId: string | null;
+  readonly amount: CanonicalMoneyString;
+  readonly walletBalance: CanonicalMoneyString;
+  readonly walletCeiling: CanonicalMoneyString;
+  readonly dailyCap: CanonicalMoneyString;
+  readonly usedToday: CanonicalMoneyString;
+  readonly dailyRemaining: CanonicalMoneyString;
+  readonly maxFundable: CanonicalMoneyString;
+  readonly utcDay: string;
+}
+
+export interface StartBackupGigResult {
+  readonly id: string;
+  readonly status: string;
+  readonly rewardAmount: CanonicalMoneyString;
+  readonly startedAt: string;
+  readonly completesAt: string;
+  readonly isReady: boolean;
+}
+
+export interface ClaimBackupGigResult {
+  readonly gigId: string;
+  readonly txId: string | null;
+  readonly rewardAmount: CanonicalMoneyString;
+  readonly walletBalance: CanonicalMoneyString;
+  readonly claimedToday: number;
 }
 
 export interface MultiplayerError {

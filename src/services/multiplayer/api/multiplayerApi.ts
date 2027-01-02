@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
   ActivateCompanyResult,
   ActivationConsentResult,
+  ClaimBackupGigResult,
   CompanyBusinessOverview,
   CompanyCapitalBridgeStatus,
   CompanyContractsOverview,
@@ -11,6 +12,7 @@ import type {
   CompanySummary,
   ContributeSoloCapitalResult,
   CoopDividendBridgeReceipt,
+  CoopSeedFundingStatus,
   CooperativeDesk,
   CooperativeSectorId,
   CreateCompanyInput,
@@ -18,6 +20,7 @@ import type {
   DiscoverableCompany,
   ExecutiveActionCode,
   ExecutiveActionResult,
+  FundCoopWalletFromSoloResult,
   MaritimeOverview,
   MaritimeRegionId,
   MaritimeShipClass,
@@ -36,6 +39,7 @@ import type {
   PublicPlayerSummary,
   ReportReasonCode,
   SocialOverview,
+  StartBackupGigResult,
   StarterWorkOrderState,
   StructuredMessageCode,
   SyncMyCoopEarningsResult,
@@ -200,6 +204,27 @@ export function mapRpcError(
   }
   if (msg.includes('solo_bridge_disabled')) {
     return withStatus('solo_bridge_disabled', false);
+  }
+  if (msg.includes('seed_wallet_ceiling_reached')) {
+    return withStatus('seed_wallet_ceiling_reached', false);
+  }
+  if (msg.includes('seed_daily_cap_reached')) {
+    return withStatus('seed_daily_cap_reached', false);
+  }
+  if (msg.includes('seed_amount_exceeds_limit')) {
+    return withStatus('seed_amount_exceeds_limit', false);
+  }
+  if (msg.includes('backup_gig_not_eligible')) {
+    return withStatus('backup_gig_not_eligible', false);
+  }
+  if (msg.includes('backup_gig_daily_cap_reached')) {
+    return withStatus('backup_gig_daily_cap_reached', false);
+  }
+  if (msg.includes('backup_gig_not_ready')) {
+    return withStatus('backup_gig_not_ready', false);
+  }
+  if (msg.includes('starter_order_available')) {
+    return withStatus('starter_order_available', false);
   }
   if (msg.includes('region_already_unlocked')) return withStatus('region_already_unlocked', false);
   if (msg.includes('region_locked')) return withStatus('region_locked', false);
@@ -369,6 +394,13 @@ export interface MultiplayerApi {
     amount: string,
     operationId: string,
   ): Promise<MultiplayerResult<WithdrawCoopToSoloResult>>;
+  getCoopSeedFundingStatus?(): Promise<MultiplayerResult<CoopSeedFundingStatus>>;
+  fundCoopWalletFromSolo?(
+    amount: string,
+    operationId: string,
+  ): Promise<MultiplayerResult<FundCoopWalletFromSoloResult>>;
+  startBackupGig?(): Promise<MultiplayerResult<StartBackupGigResult>>;
+  claimBackupGig?(operationId: string): Promise<MultiplayerResult<ClaimBackupGigResult>>;
   setMySpecialty?(
     companyId: string,
     specialty: PartnerSpecialty,
@@ -657,7 +689,7 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
           data: {
             status: raw.status,
             completesAt: typeof raw.completes_at === 'string' ? raw.completes_at : '',
-            rewardAmount: typeof raw.reward_amount === 'string' ? raw.reward_amount : '500.00',
+            rewardAmount: typeof raw.reward_amount === 'string' ? raw.reward_amount : '1250.00',
             isReady: Boolean(raw.is_ready),
           },
         };
@@ -678,13 +710,155 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
         return {
           ok: true,
           data: {
-            rewardAmount: typeof raw.reward_amount === 'string' ? raw.reward_amount : '500.00',
+            rewardAmount: typeof raw.reward_amount === 'string' ? raw.reward_amount : '1250.00',
             walletBalance: raw.wallet_balance,
             txId: typeof raw.tx_id === 'string' ? raw.tx_id : null,
           },
         };
       } catch (err) {
         return failFromRpc('claimStarterWorkOrder', err, _startedAtMs, undefined, operationId);
+      }
+    },
+
+    getCoopSeedFundingStatus() {
+      return withReadRetry(async () => {
+        const _startedAtMs = Date.now();
+        try {
+          const res = await withTimeout(client.rpc('rpc_get_coop_seed_funding_status'));
+          if (res.error) return { ok: false, error: failFromRpc('getCoopSeedFundingStatus', res.error, _startedAtMs, res.status).error };
+          const raw = res.data as Record<string, unknown> | null;
+          if (!raw || typeof raw.wallet_balance !== 'string' || typeof raw.wallet_ceiling !== 'string') {
+            return { ok: false, error: { code: 'invalid_response', retryable: false } };
+          }
+          const bg = raw.backup_gig && typeof raw.backup_gig === 'object'
+            ? (raw.backup_gig as Record<string, unknown>)
+            : {};
+          const ag = bg.active_gig && typeof bg.active_gig === 'object'
+            ? (bg.active_gig as Record<string, unknown>)
+            : null;
+          return {
+            ok: true,
+            data: {
+              enabled: raw.enabled === true,
+              serverNow: typeof raw.server_now === 'string' ? raw.server_now : '',
+              utcDay: typeof raw.utc_day === 'string' ? raw.utc_day : '',
+              walletBalance: raw.wallet_balance,
+              walletCeiling: raw.wallet_ceiling,
+              dailyCap: typeof raw.daily_cap === 'string' ? raw.daily_cap : '1250.00',
+              minAmount: typeof raw.min_amount === 'string' ? raw.min_amount : '1.00',
+              usedToday: typeof raw.used_today === 'string' ? raw.used_today : '0.00',
+              dailyRemaining: typeof raw.daily_remaining === 'string' ? raw.daily_remaining : '0.00',
+              maxFundable: typeof raw.max_fundable === 'string' ? raw.max_fundable : '0.00',
+              starterClaimed: raw.starter_claimed === true,
+              hasOperationalCompany: raw.has_operational_company === true,
+              backupGig: {
+                enabled: bg.enabled === true,
+                eligible: bg.eligible === true,
+                rewardAmount: typeof bg.reward_amount === 'string' ? bg.reward_amount : '350.00',
+                durationSeconds: Number(bg.duration_seconds ?? 30),
+                claimedToday: Number(bg.claimed_today ?? 0),
+                dailyCapCount: Number(bg.daily_cap_count ?? 4),
+                activeGig: ag && typeof ag.id === 'string'
+                  ? {
+                      id: ag.id,
+                      status: (ag.status as 'in_progress' | 'claimed' | 'cancelled') ?? 'in_progress',
+                      rewardAmount: typeof ag.reward_amount === 'string' ? ag.reward_amount : '350.00',
+                      startedAt: typeof ag.started_at === 'string' ? ag.started_at : '',
+                      completesAt: typeof ag.completes_at === 'string' ? ag.completes_at : '',
+                      claimedAt: typeof ag.claimed_at === 'string' ? ag.claimed_at : null,
+                      isReady: ag.is_ready === true,
+                    }
+                  : null,
+              },
+            },
+          };
+        } catch (err) {
+          return failFromRpc('getCoopSeedFundingStatus', err, _startedAtMs);
+        }
+      });
+    },
+
+    async fundCoopWalletFromSolo(amount, operationId) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_fund_coop_wallet_from_solo', {
+            p_amount: amount,
+            p_operation_id: operationId,
+          }),
+        );
+        if (res.error) return { ok: false, error: failFromRpc('fundCoopWalletFromSolo', res.error, _startedAtMs, res.status, operationId).error };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.wallet_balance !== 'string' || typeof raw.amount !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            txId: typeof raw.tx_id === 'string' ? raw.tx_id : null,
+            amount: raw.amount,
+            walletBalance: raw.wallet_balance,
+            walletCeiling: typeof raw.wallet_ceiling === 'string' ? raw.wallet_ceiling : '1250.00',
+            dailyCap: typeof raw.daily_cap === 'string' ? raw.daily_cap : '1250.00',
+            usedToday: typeof raw.used_today === 'string' ? raw.used_today : '0.00',
+            dailyRemaining: typeof raw.daily_remaining === 'string' ? raw.daily_remaining : '0.00',
+            maxFundable: typeof raw.max_fundable === 'string' ? raw.max_fundable : '0.00',
+            utcDay: typeof raw.utc_day === 'string' ? raw.utc_day : '',
+          },
+        };
+      } catch (err) {
+        return failFromRpc('fundCoopWalletFromSolo', err, _startedAtMs, undefined, operationId);
+      }
+    },
+
+    async startBackupGig() {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(client.rpc('rpc_start_backup_gig'));
+        if (res.error) return { ok: false, error: failFromRpc('startBackupGig', res.error, _startedAtMs, res.status).error };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.id !== 'string' || typeof raw.status !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            id: raw.id,
+            status: raw.status,
+            rewardAmount: typeof raw.reward_amount === 'string' ? raw.reward_amount : '350.00',
+            startedAt: typeof raw.started_at === 'string' ? raw.started_at : '',
+            completesAt: typeof raw.completes_at === 'string' ? raw.completes_at : '',
+            isReady: Boolean(raw.is_ready),
+          },
+        };
+      } catch (err) {
+        return failFromRpc('startBackupGig', err, _startedAtMs);
+      }
+    },
+
+    async claimBackupGig(operationId) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_claim_backup_gig', { p_operation_id: operationId }),
+        );
+        if (res.error) return { ok: false, error: failFromRpc('claimBackupGig', res.error, _startedAtMs, res.status, operationId).error };
+        const raw = res.data as Record<string, unknown> | null;
+        if (!raw || typeof raw.wallet_balance !== 'string') {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            gigId: typeof raw.gig_id === 'string' ? raw.gig_id : '',
+            txId: typeof raw.tx_id === 'string' ? raw.tx_id : null,
+            rewardAmount: typeof raw.reward_amount === 'string' ? raw.reward_amount : '350.00',
+            walletBalance: raw.wallet_balance,
+            claimedToday: Number(raw.claimed_today ?? 0),
+          },
+        };
+      } catch (err) {
+        return failFromRpc('claimBackupGig', err, _startedAtMs, undefined, operationId);
       }
     },
 

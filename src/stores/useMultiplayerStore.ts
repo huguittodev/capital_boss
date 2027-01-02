@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { resolveMultiplayerConfig, type ResolvedMultiplayerConfig } from '@/config/multiplayer';
+import { isOperationalCompanyStatus } from '@/features/multiplayer/coopPortfolioMetrics';
 import { createMultiplayerApi, type MultiplayerApi } from '@/services/multiplayer/api/multiplayerApi';
 import {
   clearAuthDiagnostics,
@@ -27,6 +28,7 @@ import type {
   CompanyDashboard,
   CompanySummary,
   CoopDividendBridgeReceipt,
+  CoopSeedFundingStatus,
   CooperativeDesk,
   CooperativeSectorId,
   CreateCompanyInput,
@@ -131,6 +133,7 @@ export interface MultiplayerStoreState {
   readonly companyOverviewsById: Readonly<Record<string, CompanyBusinessOverview>>;
   readonly snapshotReceivedAtMsByCompanyId: Readonly<Record<string, number>>;
   readonly starterOrder: StarterWorkOrderState | null;
+  readonly seedFundingStatus: CoopSeedFundingStatus | null;
   readonly lastSyncCredited: string;
   readonly lastReceiptAmount: string;
   readonly lastReceiptAt: string | null;
@@ -224,6 +227,13 @@ export interface MultiplayerStoreState {
   readonly loadStarterWorkOrder: () => Promise<void>;
   readonly startStarterWorkOrder: () => Promise<boolean>;
   readonly claimStarterWorkOrder: (operationId?: string) => Promise<boolean>;
+  readonly loadCoopSeedFundingStatus: () => Promise<void>;
+  readonly fundCoopWalletFromSolo: (
+    amount: string,
+    operationId?: string,
+  ) => Promise<{ readonly ok: boolean; readonly amount?: string; readonly txId?: string | null }>;
+  readonly startBackupGig: () => Promise<boolean>;
+  readonly claimBackupGig: (operationId?: string) => Promise<boolean>;
   readonly loadCapitalBridgeStatus: (companyId: string) => Promise<void>;
   readonly contributeSoloCapital: (
     companyId: string,
@@ -337,6 +347,7 @@ function clearedDomainData() {
     companyOverviewsById: {} as Readonly<Record<string, CompanyBusinessOverview>>,
     snapshotReceivedAtMsByCompanyId: {} as Readonly<Record<string, number>>,
     starterOrder: null as StarterWorkOrderState | null,
+    seedFundingStatus: null as CoopSeedFundingStatus | null,
     lastSyncCredited: '0.00',
     lastReceiptAmount: '0.00',
     lastReceiptAt: null as string | null,
@@ -1165,8 +1176,15 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         ...(silent ? {} : { isBusy: false, error: null }),
       });
 
-      if (compRes.ok && compRes.data.length === 0 && ctx.api.getStarterWorkOrder) {
+      if (
+        compRes.ok &&
+        compRes.data.every((c) => !isOperationalCompanyStatus(c.status)) &&
+        ctx.api.getStarterWorkOrder
+      ) {
         void get().loadStarterWorkOrder();
+      }
+      if (ctx.api.getCoopSeedFundingStatus) {
+        void get().loadCoopSeedFundingStatus();
       }
 
       // Hydrate authoritative overviews for portfolio cards (up to 3 for grandfathered legacy memberships).
@@ -1864,6 +1882,9 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
           }
         });
       }
+      if (ctx.api.getCoopSeedFundingStatus) {
+        void get().loadCoopSeedFundingStatus();
+      }
       return true;
     },
 
@@ -2044,7 +2065,99 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
         return false;
       }
       set({ isBusy: false });
-      await Promise.all([get().loadStarterWorkOrder(), get().refreshAccount()]);
+      await Promise.all([
+        get().loadStarterWorkOrder(),
+        get().refreshAccount(),
+        ...(ctx.api.getCoopSeedFundingStatus ? [get().loadCoopSeedFundingStatus()] : []),
+      ]);
+      return true;
+    },
+
+    async loadCoopSeedFundingStatus() {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.getCoopSeedFundingStatus) return;
+      const res = await ctx.api.getCoopSeedFundingStatus();
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (res.ok) {
+        set({ seedFundingStatus: res.data });
+      }
+    },
+
+    async fundCoopWalletFromSolo(amount, operationId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.fundCoopWalletFromSolo) return { ok: false };
+      const opId = operationId ?? createOperationId();
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.fundCoopWalletFromSolo(amount, opId);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return { ok: false };
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return { ok: false };
+      }
+      const prevWallet = get().walletSnapshot;
+      set({
+        isBusy: false,
+        connectionStatus: 'online',
+        ...(prevWallet
+          ? {
+              walletSnapshot: {
+                ...prevWallet,
+                balance: res.data.walletBalance,
+                syncedAtMs: Date.now(),
+              },
+            }
+          : {}),
+      });
+      await Promise.all([
+        get().refreshAccount({ silent: true }),
+        get().loadCoopSeedFundingStatus(),
+      ]);
+      return { ok: true, amount: res.data.amount, txId: res.data.txId };
+    },
+
+    async startBackupGig() {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.startBackupGig) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.startBackupGig();
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await get().loadCoopSeedFundingStatus();
+      return true;
+    },
+
+    async claimBackupGig(operationId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.claimBackupGig) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.claimBackupGig(operationId ?? createOperationId());
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      const prevWallet = get().walletSnapshot;
+      set({
+        isBusy: false,
+        connectionStatus: 'online',
+        ...(prevWallet
+          ? {
+              walletSnapshot: {
+                ...prevWallet,
+                balance: res.data.walletBalance,
+                syncedAtMs: Date.now(),
+              },
+            }
+          : {}),
+      });
+      await Promise.all([
+        get().loadCoopSeedFundingStatus(),
+        get().refreshAccount({ silent: true }),
+      ]);
       return true;
     },
 
