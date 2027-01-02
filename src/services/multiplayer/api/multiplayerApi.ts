@@ -7,6 +7,7 @@ import type {
   CompanyCapitalBridgeStatus,
   CompanyContractsOverview,
   CompanyDashboard,
+  CompanyGovernanceMode,
   CompanySummary,
   ContributeSoloCapitalResult,
   CoopDividendBridgeReceipt,
@@ -17,14 +18,19 @@ import type {
   DiscoverableCompany,
   ExecutiveActionCode,
   ExecutiveActionResult,
+  MaritimeOverview,
+  MaritimeRegionId,
+  MaritimeShipClass,
   MatchmakingPreferences,
   MatchmakingState,
+  MemberSpecialtyItem,
   MultiplayerError,
   MultiplayerOperationResult,
   MultiplayerProfile,
   MultiplayerResult,
   MultiplayerWalletSnapshot,
   MyInvitationsOverview,
+  PartnerSpecialty,
   PlayStyle,
   ProposalType,
   PublicPlayerSummary,
@@ -195,6 +201,19 @@ export function mapRpcError(
   if (msg.includes('solo_bridge_disabled')) {
     return withStatus('solo_bridge_disabled', false);
   }
+  if (msg.includes('region_already_unlocked')) return withStatus('region_already_unlocked', false);
+  if (msg.includes('region_locked')) return withStatus('region_locked', false);
+  if (msg.includes('ship_locked')) return withStatus('ship_locked', false);
+  if (msg.includes('no_idle_ship')) return withStatus('no_idle_ship', false);
+  if (msg.includes('no_assigned_ship')) return withStatus('no_assigned_ship', false);
+  if (msg.includes('convoy_already_active')) return withStatus('convoy_already_active', false);
+  if (msg.includes('convoy_not_found')) return withStatus('convoy_not_found', false);
+  if (msg.includes('convoy_cannot_self_join')) return withStatus('convoy_cannot_self_join', false);
+  if (msg.includes('convoy_already_joined')) return withStatus('convoy_already_joined', false);
+  if (msg.includes('convoy_not_ready')) return withStatus('convoy_not_ready', false);
+  if (msg.includes('fleet_already_maintained')) return withStatus('fleet_already_maintained', false);
+  if (msg.includes('specialty_on_cooldown')) return withStatus('specialty_on_cooldown', false);
+  if (msg.includes('route_has_no_ships')) return withStatus('route_has_no_ships', false);
   if (msg.includes('invalid_operation_id')) return withStatus('invalid_operation_id', false);
   if (msg.includes('ownership_invariant_violation')) return withStatus('ownership_invariant_violation', false);
   if (msg.includes('activation_consent_incomplete')) return withStatus('activation_consent_incomplete', false);
@@ -350,6 +369,47 @@ export interface MultiplayerApi {
     amount: string,
     operationId: string,
   ): Promise<MultiplayerResult<WithdrawCoopToSoloResult>>;
+  setMySpecialty?(
+    companyId: string,
+    specialty: PartnerSpecialty,
+  ): Promise<MultiplayerResult<{ specialty: PartnerSpecialty }>>;
+  getMaritimeOverview?(
+    companyId: string,
+  ): Promise<MultiplayerResult<MaritimeOverview>>;
+  maritimeUnlockRegion?(
+    companyId: string,
+    regionId: MaritimeRegionId,
+    operationId: string,
+  ): Promise<MultiplayerResult<{ regionId: string; cost: string }>>;
+  maritimeBuyShip?(
+    companyId: string,
+    shipClass: MaritimeShipClass,
+    operationId: string,
+  ): Promise<MultiplayerResult<{ shipClass: string; routeId: string; cost: string }>>;
+  maritimeAssignShip?(
+    companyId: string,
+    routeId: string,
+    shipClass: MaritimeShipClass,
+    delta: -1 | 1,
+  ): Promise<MultiplayerResult<{ routeId: string; shipClass: string; assigned: number }>>;
+  maritimeMaintainFleet?(
+    companyId: string,
+    operationId: string,
+  ): Promise<MultiplayerResult<{ cost: string }>>;
+  maritimeLaunchConvoy?(
+    companyId: string,
+    routeId: string,
+    operationId: string,
+  ): Promise<MultiplayerResult<{ convoyId: string; baseReward: string }>>;
+  maritimeJoinConvoy?(
+    companyId: string,
+    convoyId: string,
+  ): Promise<MultiplayerResult<{ convoyId: string; synergyMult: string }>>;
+  maritimeClaimConvoy?(
+    companyId: string,
+    convoyId: string,
+    operationId: string,
+  ): Promise<MultiplayerResult<{ convoyId: string; payout: string; coopJoined: boolean }>>;
   syncMyCoopEarnings?(): Promise<MultiplayerResult<SyncMyCoopEarningsResult>>;
   getStarterWorkOrder?(): Promise<MultiplayerResult<StarterWorkOrderState>>;
   startStarterWorkOrder?(): Promise<MultiplayerResult<{ status: string; completesAt: string; rewardAmount: string; isReady: boolean }>>;
@@ -816,6 +876,7 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
             p_preferred_lang: input.preferredLang,
             p_play_style: input.playStyle,
             p_operation_id: input.operationId,
+            p_governance_mode: input.governanceMode ?? 'one_partner_one_vote',
           }),
         );
         if (res.error) return { ok: false, error: failFromRpc('createCompany', res.error, _startedAtMs, res.status, input.operationId).error };
@@ -1560,6 +1621,27 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
               companyId: raw.company_id,
               sectorId: raw.sector_id as CooperativeSectorId,
               companyStatus: raw.company_status as CompanyCapitalBridgeStatus['companyStatus'],
+              governanceMode:
+                raw.governance_mode === 'one_partner_one_vote' ||
+                raw.governance_mode === 'ownership_weighted'
+                  ? (raw.governance_mode as CompanyGovernanceMode)
+                  : undefined,
+              mySpecialty:
+                raw.my_specialty === 'navigator' ||
+                raw.my_specialty === 'fleet_engineer' ||
+                raw.my_specialty === 'trade_broker' ||
+                raw.my_specialty === 'treasurer'
+                  ? (raw.my_specialty as PartnerSpecialty)
+                  : undefined,
+              memberSpecialties: Array.isArray(raw.member_specialties)
+                ? (raw.member_specialties as Record<string, unknown>[])
+                    .filter((m) => m && typeof m.user_id === 'string' && typeof m.handle === 'string')
+                    .map((m) => ({
+                      userId: m.user_id as string,
+                      handle: m.handle as string,
+                      specialty: (m.specialty as PartnerSpecialty) ?? 'navigator',
+                    }))
+                : undefined,
               enabled: raw.enabled === true,
               scaleTier: typeof raw.scale_tier === 'number' ? raw.scale_tier : 1,
               companyLevel: typeof raw.company_level === 'number' ? raw.company_level : 1,
@@ -1666,6 +1748,237 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
         };
       } catch (err) {
         return failFromRpc('withdrawCoopToSolo', err, _startedAtMs, undefined, operationId);
+      }
+    },
+
+    async setMySpecialty(companyId, specialty) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_set_my_specialty', {
+            p_company_id: companyId,
+            p_specialty: specialty,
+          }),
+        );
+        if (res.error) return { ok: false, error: failFromRpc('setMySpecialty', res.error, _startedAtMs, res.status).error };
+        return { ok: true, data: { specialty } };
+      } catch (err) {
+        return failFromRpc('setMySpecialty', err, _startedAtMs);
+      }
+    },
+
+    getMaritimeOverview(companyId) {
+      return withReadRetry(async () => {
+        const _startedAtMs = Date.now();
+        try {
+          const res = await withTimeout(
+            client.rpc('rpc_get_maritime_overview', { p_company_id: companyId }),
+          );
+          if (res.error) return { ok: false, error: failFromRpc('getMaritimeOverview', res.error, _startedAtMs, res.status).error };
+          const raw = res.data as Record<string, unknown> | null;
+          if (!raw || typeof raw.company_id !== 'string') {
+            return { ok: false, error: { code: 'invalid_response', retryable: false } };
+          }
+          const parseSpecList = (val: unknown): MemberSpecialtyItem[] =>
+            Array.isArray(val)
+              ? (val as Record<string, unknown>[])
+                  .filter((m) => m && typeof m.user_id === 'string' && typeof m.handle === 'string')
+                  .map((m) => ({
+                    userId: m.user_id as string,
+                    handle: m.handle as string,
+                    specialty: (m.specialty as PartnerSpecialty) ?? 'navigator',
+                  }))
+              : [];
+          const ac = raw.active_convoy && typeof raw.active_convoy === 'object'
+            ? (raw.active_convoy as Record<string, unknown>)
+            : null;
+          const overview: MaritimeOverview = {
+            companyId: raw.company_id,
+            serverNow: typeof raw.server_now === 'string' ? raw.server_now : '',
+            governanceMode: (raw.governance_mode as CompanyGovernanceMode) ?? 'one_partner_one_vote',
+            mySpecialty: (raw.my_specialty as PartnerSpecialty) ?? 'navigator',
+            memberSpecialties: parseSpecList(raw.member_specialties),
+            operatingBalance: typeof raw.operating_balance === 'string' ? raw.operating_balance : '0.00',
+            hourlyRevenue: typeof raw.hourly_revenue === 'string' ? raw.hourly_revenue : '0.00',
+            hourlyOpex: typeof raw.hourly_opex === 'string' ? raw.hourly_opex : '0.00',
+            hourlyNet: typeof raw.hourly_net === 'string' ? raw.hourly_net : '0.00',
+            unlockedRegions: Array.isArray(raw.unlocked_regions) ? (raw.unlocked_regions as MaritimeRegionId[]) : ['mediterranean'],
+            fleetCounts: (raw.fleet_counts as Record<string, number>) ?? {},
+            idleCounts: (raw.idle_counts as Record<string, number>) ?? {},
+            conditionBps: typeof raw.condition_bps === 'number' ? raw.condition_bps : 10000,
+            maintenanceCost: typeof raw.maintenance_cost === 'string' ? raw.maintenance_cost : '0.00',
+            nextSurgeInSec: typeof raw.next_surge_in_sec === 'number' ? raw.next_surge_in_sec : 0,
+            totalConvoysCompleted: typeof raw.total_convoys_completed === 'number' ? raw.total_convoys_completed : 0,
+            regions: Array.isArray(raw.regions)
+              ? (raw.regions as Record<string, unknown>[]).map((r) => ({
+                  id: r.id as MaritimeRegionId,
+                  order: Number(r.order ?? 1),
+                  minRegions: Number(r.min_regions ?? 0),
+                  unlocked: r.unlocked === true,
+                  baseCost: String(r.base_cost ?? '0.00'),
+                  effectiveCost: String(r.effective_cost ?? '0.00'),
+                }))
+              : [],
+            ships: Array.isArray(raw.ships)
+              ? (raw.ships as Record<string, unknown>[]).map((s) => ({
+                  id: s.id as MaritimeShipClass,
+                  order: Number(s.order ?? 1),
+                  minRegions: Number(s.min_regions ?? 1),
+                  unlocked: s.unlocked === true,
+                  owned: Number(s.owned ?? 0),
+                  idle: Number(s.idle ?? 0),
+                  baseCost: String(s.base_cost ?? '0.00'),
+                  effectiveCost: String(s.effective_cost ?? '0.00'),
+                  hourlyRev: String(s.hourly_rev ?? '0.00'),
+                  hourlyOpex: String(s.hourly_opex ?? '0.00'),
+                  teu: Number(s.teu ?? 10),
+                }))
+              : [],
+            routes: Array.isArray(raw.routes)
+              ? (raw.routes as Record<string, unknown>[]).map((rt) => ({
+                  id: String(rt.id ?? ''),
+                  regionId: rt.region_id as MaritimeRegionId,
+                  order: Number(rt.order ?? 1),
+                  unlocked: rt.unlocked === true,
+                  baseMult: String(rt.base_mult ?? '1.00'),
+                  demandMult: String(rt.demand_mult ?? '1.00'),
+                  isHot: rt.is_hot === true,
+                  assigned: (rt.assigned as Record<string, number>) ?? {},
+                  hourlyRev: String(rt.hourly_rev ?? '0.00'),
+                }))
+              : [],
+            activeConvoy: ac
+              ? {
+                  id: String(ac.id ?? ''),
+                  routeId: String(ac.route_id ?? ''),
+                  status: (ac.status as 'sailing' | 'claimed') ?? 'sailing',
+                  launchedBy: String(ac.launched_by ?? ''),
+                  launchedByHandle: String(ac.launched_by_handle ?? ''),
+                  joinedBy: typeof ac.joined_by === 'string' ? ac.joined_by : null,
+                  joinedByHandle: typeof ac.joined_by_handle === 'string' ? ac.joined_by_handle : null,
+                  dispatchCost: String(ac.dispatch_cost ?? '0.00'),
+                  baseReward: String(ac.base_reward ?? '0.00'),
+                  synergyMult: String(ac.synergy_mult ?? '1.00'),
+                  estimatedPayout: String(ac.estimated_payout ?? '0.00'),
+                  launchedAt: String(ac.launched_at ?? ''),
+                  completesAt: String(ac.completes_at ?? ''),
+                  isReady: ac.is_ready === true,
+                  canJoin: ac.can_join === true,
+                }
+              : null,
+            recentConvoys: Array.isArray(raw.recent_convoys)
+              ? (raw.recent_convoys as Record<string, unknown>[]).map((cv) => ({
+                  id: String(cv.id ?? ''),
+                  routeId: String(cv.route_id ?? ''),
+                  launchedByHandle: String(cv.launched_by_handle ?? ''),
+                  joinedByHandle: typeof cv.joined_by_handle === 'string' ? cv.joined_by_handle : null,
+                  synergyMult: String(cv.synergy_mult ?? '1.00'),
+                  payout: String(cv.payout ?? '0.00'),
+                }))
+              : [],
+          };
+          return { ok: true, data: overview };
+        } catch (err) {
+          return failFromRpc('getMaritimeOverview', err, _startedAtMs);
+        }
+      });
+    },
+
+    async maritimeUnlockRegion(companyId, regionId, operationId) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_maritime_unlock_region', { p_company_id: companyId, p_region_id: regionId, p_operation_id: operationId }),
+        );
+        if (res.error) return { ok: false, error: failFromRpc('maritimeUnlockRegion', res.error, _startedAtMs, res.status, operationId).error };
+        const raw = (res.data ?? {}) as Record<string, unknown>;
+        return { ok: true, data: { regionId: String(raw.region_id ?? regionId), cost: String(raw.cost ?? '0.00') } };
+      } catch (err) {
+        return failFromRpc('maritimeUnlockRegion', err, _startedAtMs, undefined, operationId);
+      }
+    },
+
+    async maritimeBuyShip(companyId, shipClass, operationId) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_maritime_buy_ship', { p_company_id: companyId, p_ship_class: shipClass, p_operation_id: operationId }),
+        );
+        if (res.error) return { ok: false, error: failFromRpc('maritimeBuyShip', res.error, _startedAtMs, res.status, operationId).error };
+        const raw = (res.data ?? {}) as Record<string, unknown>;
+        return { ok: true, data: { shipClass: String(raw.ship_class ?? shipClass), routeId: String(raw.route_id ?? ''), cost: String(raw.cost ?? '0.00') } };
+      } catch (err) {
+        return failFromRpc('maritimeBuyShip', err, _startedAtMs, undefined, operationId);
+      }
+    },
+
+    async maritimeAssignShip(companyId, routeId, shipClass, delta) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_maritime_assign_ship', { p_company_id: companyId, p_route_id: routeId, p_ship_class: shipClass, p_delta: delta }),
+        );
+        if (res.error) return { ok: false, error: failFromRpc('maritimeAssignShip', res.error, _startedAtMs, res.status).error };
+        const raw = (res.data ?? {}) as Record<string, unknown>;
+        return { ok: true, data: { routeId, shipClass, assigned: Number(raw.assigned ?? 0) } };
+      } catch (err) {
+        return failFromRpc('maritimeAssignShip', err, _startedAtMs);
+      }
+    },
+
+    async maritimeMaintainFleet(companyId, operationId) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_maritime_maintain_fleet', { p_company_id: companyId, p_operation_id: operationId }),
+        );
+        if (res.error) return { ok: false, error: failFromRpc('maritimeMaintainFleet', res.error, _startedAtMs, res.status, operationId).error };
+        const raw = (res.data ?? {}) as Record<string, unknown>;
+        return { ok: true, data: { cost: String(raw.cost ?? '0.00') } };
+      } catch (err) {
+        return failFromRpc('maritimeMaintainFleet', err, _startedAtMs, undefined, operationId);
+      }
+    },
+
+    async maritimeLaunchConvoy(companyId, routeId, operationId) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_maritime_launch_convoy', { p_company_id: companyId, p_route_id: routeId, p_operation_id: operationId }),
+        );
+        if (res.error) return { ok: false, error: failFromRpc('maritimeLaunchConvoy', res.error, _startedAtMs, res.status, operationId).error };
+        const raw = (res.data ?? {}) as Record<string, unknown>;
+        return { ok: true, data: { convoyId: String(raw.convoy_id ?? ''), baseReward: String(raw.base_reward ?? '0.00') } };
+      } catch (err) {
+        return failFromRpc('maritimeLaunchConvoy', err, _startedAtMs, undefined, operationId);
+      }
+    },
+
+    async maritimeJoinConvoy(companyId, convoyId) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_maritime_join_convoy', { p_company_id: companyId, p_convoy_id: convoyId }),
+        );
+        if (res.error) return { ok: false, error: failFromRpc('maritimeJoinConvoy', res.error, _startedAtMs, res.status).error };
+        const raw = (res.data ?? {}) as Record<string, unknown>;
+        return { ok: true, data: { convoyId: String(raw.convoy_id ?? convoyId), synergyMult: String(raw.synergy_mult ?? '1.65') } };
+      } catch (err) {
+        return failFromRpc('maritimeJoinConvoy', err, _startedAtMs);
+      }
+    },
+
+    async maritimeClaimConvoy(companyId, convoyId, operationId) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_maritime_claim_convoy', { p_company_id: companyId, p_convoy_id: convoyId, p_operation_id: operationId }),
+        );
+        if (res.error) return { ok: false, error: failFromRpc('maritimeClaimConvoy', res.error, _startedAtMs, res.status, operationId).error };
+        const raw = (res.data ?? {}) as Record<string, unknown>;
+        return { ok: true, data: { convoyId: String(raw.convoy_id ?? convoyId), payout: String(raw.payout ?? '0.00'), coopJoined: raw.coop_joined === true } };
+      } catch (err) {
+        return failFromRpc('maritimeClaimConvoy', err, _startedAtMs, undefined, operationId);
       }
     },
 

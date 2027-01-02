@@ -16,6 +16,7 @@ import {
 import { Lock, Users } from '@/components/icons';
 import { CoopSectorBadgeIcon } from '@/features/multiplayer/coopVisuals';
 import type {
+  CompanyGovernanceMode,
   CompanyVisibility,
   CooperativeSectorId,
   PlayStyle,
@@ -42,21 +43,26 @@ interface Props {
       maxMembers: 2 | 3 | 4;
       preferredLang: 'en' | 'es';
       playStyle: PlayStyle;
+      governanceMode: CompanyGovernanceMode;
     },
     operationId: string,
   ) => Promise<string | null>;
 }
 
 const SECTORS: readonly CooperativeSectorId[] = [
-  'artisan_roastery',
+  'maritime_fleet',
   'tech_studio',
 ];
 const SIZES: readonly (2 | 3 | 4)[] = [2, 3, 4];
 const STYLES: readonly PlayStyle[] = ['casual', 'balanced', 'active'];
+const GOV_MODES: readonly CompanyGovernanceMode[] = [
+  'one_partner_one_vote',
+  'ownership_weighted',
+];
 
 export function CoopCreateCompanyModal({
   visible,
-  initialSectorId = 'artisan_roastery',
+  initialSectorId = 'maritime_fleet',
   isBusy,
   isOffline,
   onClose,
@@ -68,6 +74,7 @@ export function CoopCreateCompanyModal({
   const [maxMembers, setMaxMembers] = useState<2 | 3 | 4>(2);
   const [visibility, setVisibility] = useState<CompanyVisibility>('private');
   const [playStyle, setPlayStyle] = useState<PlayStyle>('balanced');
+  const [governanceMode, setGovernanceMode] = useState<CompanyGovernanceMode>('one_partner_one_vote');
   const [localError, setLocalError] = useState<string | null>(null);
   const [pendingOpId, setPendingOpId] = useState<string | null>(null);
 
@@ -89,6 +96,7 @@ export function CoopCreateCompanyModal({
         maxMembers,
         preferredLang: lang,
         playStyle,
+        governanceMode,
       },
       opId,
     );
@@ -200,6 +208,22 @@ export function CoopCreateCompanyModal({
                 >
                   <Text style={[coopStyles.chipText, playStyle === st && coopStyles.chipTextActive]}>
                     {t(`multiplayer.playStyles.${st}`)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <Text style={coopStyles.label}>{t('multiplayer.company.governanceLabel')}</Text>
+            <View style={coopStyles.row}>
+              {GOV_MODES.map((gm) => (
+                <Pressable
+                  key={gm}
+                  accessibilityRole="button"
+                  onPress={() => setGovernanceMode(gm)}
+                  style={[coopStyles.chip, governanceMode === gm && coopStyles.chipActive]}
+                >
+                  <Text style={[coopStyles.chipText, governanceMode === gm && coopStyles.chipTextActive]}>
+                    {t(`multiplayer.governanceModes.${gm}`)}
                   </Text>
                 </Pressable>
               ))}

@@ -2899,6 +2899,19 @@
       "company_not_active": "Esta empresa aún no está operando.",
       "daily_contribution_cap_reached": "Alcanzaste tu límite diario de inversión desde Individual para esta empresa.",
       "solo_bridge_disabled": "Las transferencias entre Individual y Co-op están desactivadas temporalmente.",
+      "region_already_unlocked": "Esta región marítima ya está desbloqueada.",
+      "region_locked": "Desbloquea primero las regiones marítimas necesarias.",
+      "ship_locked": "Desbloquea más regiones marítimas para comprar este buque.",
+      "no_idle_ship": "No hay barcos libres de esta clase.",
+      "no_assigned_ship": "No hay barcos de esta clase asignados en esta ruta.",
+      "convoy_already_active": "Ya hay un convoy navegando en esta empresa.",
+      "convoy_not_found": "Convoy no encontrado o ya cobrado.",
+      "convoy_cannot_self_join": "Espera a que otro socio se una a este convoy.",
+      "convoy_already_joined": "Un socio ya se unió a este convoy.",
+      "convoy_not_ready": "Este convoy aún no ha llegado a puerto.",
+      "fleet_already_maintained": "El casco de la flota ya está al 100%.",
+      "specialty_on_cooldown": "Puedes cambiar de especialidad una vez por hora.",
+      "route_has_no_ships": "Asigna al menos un barco a esta ruta primero.",
       "invalid_operation_id": "Vuelve a intentar esa acción.",
       "ownership_invariant_violation": "La participación debe sumar 100% antes de lanzar.",
       "activation_consent_incomplete": "Todos los socios deben confirmar antes de iniciar.",
@@ -2967,7 +2980,8 @@
       "any": "Cualquier sector",
       "tech_studio": "Estudio Tech",
       "artisan_roastery": "Café y Tostadero",
-      "clean_manufacturing": "Manufactura Limpia"
+      "clean_manufacturing": "Manufactura Limpia",
+      "maritime_fleet": "Naviera Global"
     },
     "playStyles": {
       "casual": "Casual",
@@ -3046,7 +3060,8 @@
       "sectorHints": {
         "tech_studio": "Entrega proyectos cliente · Apertura {{cost}} ({{half}} c/u para 2)",
         "artisan_roastery": "Gestiona el ritmo del día · Apertura {{cost}} ({{half}} c/u para 2)",
-        "clean_manufacturing": "Capacidad escalable y grandes contratos"
+        "clean_manufacturing": "Capacidad escalable y grandes contratos",
+        "maritime_fleet": "Mapa marítimo, flota y convoys co-op · Apertura {{cost}} ({{half}} c/u para 2)"
       },
       "sectorMeta": "2–4 socios · Gratis para crear",
       "costRuleNote": "Crear es gratis. El capital inicial se activa cuando todos los socios aceptan el lanzamiento.",
@@ -3054,7 +3069,7 @@
       "slotsFullNote": "Ya alcanzaste el límite de {{max}} empresas cooperativas.",
       "launchSplitNote": "El coste de apertura se divide según participación al activar (40% capital operativo, 20% reserva, 40% alta). Borradores e invitaciones son gratis.",
       "twoCompanyRule": "Nuevos jugadores pueden tener 1 Café y Tostadero y 1 Estudio Tech. Las empresas heredadas se conservan intactas.",
-      "threeCompanyRule": "Gestiona hasta {{max}} empresas cooperativas (Café y Tostadero o Estudio Tech, incluso con distintos socios)."
+      "threeCompanyRule": "Gestiona hasta {{max}} empresas cooperativas (Naviera Global o Estudio Tech, incluso con distintos socios)."
     },
     "detail": {
       "loadingCompany": "Cargando empresa...",
@@ -3098,6 +3113,7 @@
       "playersCount": "{{count}} jugadores",
       "visibilityLabel": "Visibilidad",
       "playStyleLabel": "Ritmo",
+      "governanceLabel": "Regla de votación",
       "creationFeeNotice": "Coste de creación (desarrollo): $0,00. El saldo individual nunca se transfiere.",
       "ownershipEqualNotice": "Durante el reclutamiento, la participación se reparte por igual entre los socios activos.",
       "createSubmit": "Crear empresa",
@@ -3506,6 +3522,91 @@
       "claimCta": "Reclamar {{amount}}",
       "earnedNote": "Se gana una sola vez por cuenta — no se duplica con ayudas heredadas.",
       "readyHint": "¡Listo para cobrar en tu cartera online!"
+    },
+    "governanceModes": {
+      "one_partner_one_vote": "1 socio = 1 voto",
+      "ownership_weighted": "Por % de acciones"
+    },
+    "specialties": {
+      "title": "Especialidad del socio",
+      "subtitle": "Todos pueden operar acciones diarias. Tu especialidad suma un bonus de equipo sin bloquear a nadie.",
+      "items": {
+        "navigator": { "label": "Navegante", "bonus": "−15% regiones · ×1.85 convoy" },
+        "fleet_engineer": { "label": "Ingeniero", "bonus": "−15% barcos y mant." },
+        "trade_broker": { "label": "Broker", "bonus": "×1.85 bonus de convoy" },
+        "treasurer": { "label": "Tesorero", "bonus": "−15% coste flota/h" }
+      }
+    },
+    "maritime": {
+      "loading": "Cargando centro marítimo...",
+      "mapTitle": "Mapa marítimo global",
+      "surgeTimer": "Nuevo boom {{time}}",
+      "hotBadge": "BOOM ×{{mult}}",
+      "routeRegionMeta": "{{region}} · Base ×{{baseMult}} · {{rev}}/h",
+      "unlockReqRegions": "Desbloquea primero {{count}} regiones marítimas.",
+      "navigatorDiscountHint": "Especialidad Navegante activa: −15% de coste.",
+      "unlockReadyHint": "Abre este corredor para desbloquear rutas y barcos mayores.",
+      "unlockRegionCta": "Abrir corredor · {{cost}}",
+      "idleCount": "{{count}} en puerto",
+      "conditionTitle": "Estado de la flota",
+      "conditionFull": "Flota al 100% de estado",
+      "maintainCta": "Mantenimiento en dique · {{cost}}",
+      "shipyardTitle": "Astillero",
+      "shipStats": "+{{rev}}/h · −{{opex}}/h · {{teu}} TEU",
+      "shipReqRegions": "Requiere {{count}} regiones abiertas",
+      "buyShipCta": "Comprar barco · {{cost}}",
+      "buyShipDiscountCta": "Comprar (−15%) · {{cost}}",
+      "tabs": {
+        "map": "Mapa y Rutas",
+        "fleet": "Flota",
+        "finance": "Finanzas"
+      },
+      "regions": {
+        "mediterranean": "Mediterráneo",
+        "north_atlantic": "Atlántico Norte",
+        "panama_corridor": "Corredor Panamá",
+        "indian_ocean": "Océano Índico",
+        "east_asia": "Asia Oriental",
+        "arctic_express": "Ruta Ártica"
+      },
+      "routes": {
+        "med_gibraltar": "Gibraltar – Róterdam",
+        "med_suez": "Gibraltar – Suez",
+        "atl_rotterdam_ny": "Róterdam – Nueva York",
+        "pan_canal_link": "Nueva York – Panamá",
+        "pan_pacific_coast": "Panamá – Los Ángeles",
+        "ind_dubai_mumbai": "Dubái – Bombay",
+        "asia_singapore_tokyo": "Singapur – Tokio",
+        "arc_northern_sea": "Múrmansk – Bering"
+      },
+      "routesShort": {
+        "med_gibraltar": "GIB-RTM",
+        "med_suez": "GIB-SUZ",
+        "atl_rotterdam_ny": "RTM-NYC",
+        "pan_canal_link": "NYC-PAN",
+        "pan_pacific_coast": "PAN-LAX",
+        "ind_dubai_mumbai": "DXB-BOM",
+        "asia_singapore_tokyo": "SIN-TYO",
+        "arc_northern_sea": "MMK-BER"
+      },
+      "ships": {
+        "feeder_freighter": "Carguero Feeder",
+        "panamax_container": "Portacontenedores Panamax",
+        "vlcc_tanker": "Superpetrolero VLCC",
+        "megamax_carrier": "Megabuque Megamax"
+      },
+      "convoy": {
+        "activeTitle": "Convoy en ruta: {{route}}",
+        "joinedStatus": "¡@{{a}} + @{{b}} unidos! Est. {{payout}}",
+        "waitingPartner": "Lanzado por @{{a}} — únete para multiplicar. Base {{payout}}",
+        "joinCta": "Unirse al convoy (+65% / +85%)",
+        "claimCta": "Cobrar convoy · {{payout}}",
+        "arrivesIn": "Llega en {{time}}",
+        "alreadyActiveCta": "Convoy navegando ahora",
+        "assignFirstCta": "Asigna un barco primero",
+        "launchCta": "Lanzar convoy co-op",
+        "recentTitle": "Convoys completados ({{count}})"
+      }
     }
   }
 }

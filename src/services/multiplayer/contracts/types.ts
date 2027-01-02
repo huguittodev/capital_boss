@@ -12,10 +12,122 @@ export interface CoopDividendBridgeReceipt {
   readonly createdAt: string;
 }
 
+export type PartnerSpecialty = 'navigator' | 'fleet_engineer' | 'trade_broker' | 'treasurer';
+export type CompanyGovernanceMode = 'one_partner_one_vote' | 'ownership_weighted';
+
+export interface MemberSpecialtyItem {
+  readonly userId: string;
+  readonly handle: string;
+  readonly specialty: PartnerSpecialty;
+}
+
+export type MaritimeRegionId =
+  | 'mediterranean'
+  | 'north_atlantic'
+  | 'panama_corridor'
+  | 'indian_ocean'
+  | 'east_asia'
+  | 'arctic_express';
+
+export type MaritimeShipClass =
+  | 'feeder_freighter'
+  | 'panamax_container'
+  | 'vlcc_tanker'
+  | 'megamax_carrier';
+
+export interface MaritimeRegionCatalogItem {
+  readonly id: MaritimeRegionId;
+  readonly order: number;
+  readonly minRegions: number;
+  readonly unlocked: boolean;
+  readonly baseCost: CanonicalMoneyString;
+  readonly effectiveCost: CanonicalMoneyString;
+}
+
+export interface MaritimeShipCatalogItem {
+  readonly id: MaritimeShipClass;
+  readonly order: number;
+  readonly minRegions: number;
+  readonly unlocked: boolean;
+  readonly owned: number;
+  readonly idle: number;
+  readonly baseCost: CanonicalMoneyString;
+  readonly effectiveCost: CanonicalMoneyString;
+  readonly hourlyRev: CanonicalMoneyString;
+  readonly hourlyOpex: CanonicalMoneyString;
+  readonly teu: number;
+}
+
+export interface MaritimeRouteItem {
+  readonly id: string;
+  readonly regionId: MaritimeRegionId;
+  readonly order: number;
+  readonly unlocked: boolean;
+  readonly baseMult: string;
+  readonly demandMult: string;
+  readonly isHot: boolean;
+  readonly assigned: Readonly<Record<string, number>>;
+  readonly hourlyRev: CanonicalMoneyString;
+}
+
+export interface MaritimeConvoyItem {
+  readonly id: string;
+  readonly routeId: string;
+  readonly status: 'sailing' | 'claimed';
+  readonly launchedBy: string;
+  readonly launchedByHandle: string;
+  readonly joinedBy: string | null;
+  readonly joinedByHandle: string | null;
+  readonly dispatchCost: CanonicalMoneyString;
+  readonly baseReward: CanonicalMoneyString;
+  readonly synergyMult: string;
+  readonly estimatedPayout: CanonicalMoneyString;
+  readonly launchedAt: string;
+  readonly completesAt: string;
+  readonly isReady: boolean;
+  readonly canJoin: boolean;
+}
+
+export interface MaritimeRecentConvoy {
+  readonly id: string;
+  readonly routeId: string;
+  readonly launchedByHandle: string;
+  readonly joinedByHandle: string | null;
+  readonly synergyMult: string;
+  readonly payout: CanonicalMoneyString;
+}
+
+export interface MaritimeOverview {
+  readonly companyId: string;
+  readonly serverNow: string;
+  readonly governanceMode: CompanyGovernanceMode;
+  readonly mySpecialty: PartnerSpecialty;
+  readonly memberSpecialties: readonly MemberSpecialtyItem[];
+  readonly operatingBalance: CanonicalMoneyString;
+  readonly hourlyRevenue: CanonicalMoneyString;
+  readonly hourlyOpex: CanonicalMoneyString;
+  readonly hourlyNet: CanonicalMoneyString;
+  readonly unlockedRegions: readonly MaritimeRegionId[];
+  readonly fleetCounts: Readonly<Record<string, number>>;
+  readonly idleCounts: Readonly<Record<string, number>>;
+  readonly conditionBps: number;
+  readonly maintenanceCost: CanonicalMoneyString;
+  readonly nextSurgeInSec: number;
+  readonly totalConvoysCompleted: number;
+  readonly regions: readonly MaritimeRegionCatalogItem[];
+  readonly ships: readonly MaritimeShipCatalogItem[];
+  readonly routes: readonly MaritimeRouteItem[];
+  readonly activeConvoy: MaritimeConvoyItem | null;
+  readonly recentConvoys: readonly MaritimeRecentConvoy[];
+}
+
 export interface CompanyCapitalBridgeStatus {
   readonly companyId: string;
   readonly sectorId: CooperativeSectorId;
   readonly companyStatus: CompanyStatus;
+  readonly governanceMode?: CompanyGovernanceMode;
+  readonly mySpecialty?: PartnerSpecialty;
+  readonly memberSpecialties?: readonly MemberSpecialtyItem[];
   readonly enabled: boolean;
   readonly scaleTier: number;
   readonly companyLevel: number;
@@ -79,7 +191,7 @@ export type MultiplayerSyncStatus =
   | 'offline'
   | 'fallback';
 
-export type CooperativeSectorId = 'tech_studio' | 'artisan_roastery' | 'clean_manufacturing';
+export type CooperativeSectorId = 'tech_studio' | 'artisan_roastery' | 'clean_manufacturing' | 'maritime_fleet';
 export type CooperativeDesk = 'ceo' | 'operations' | 'marketing' | 'finance';
 export type PlayStyle = 'casual' | 'balanced' | 'active';
 export type CompanyVisibility = 'private' | 'public';
@@ -134,7 +246,15 @@ export type ActivityEventCode =
   | 'distress_recovered'
   | 'auto_dividend_paid'
   | 'payout_policy_updated'
-  | 'solo_capital_contributed';
+  | 'solo_capital_contributed'
+  | 'maritime_region_unlocked'
+  | 'maritime_ship_bought'
+  | 'maritime_route_assigned'
+  | 'maritime_convoy_launched'
+  | 'maritime_convoy_joined'
+  | 'maritime_convoy_claimed'
+  | 'maritime_fleet_maintained'
+  | 'specialty_updated';
 
 export type StrategicFocus = 'balanced' | 'growth' | 'efficiency' | 'quality';
 
@@ -215,6 +335,19 @@ export type MultiplayerErrorCode =
   | 'company_not_active'
   | 'daily_contribution_cap_reached'
   | 'solo_bridge_disabled'
+  | 'region_already_unlocked'
+  | 'region_locked'
+  | 'ship_locked'
+  | 'no_idle_ship'
+  | 'no_assigned_ship'
+  | 'convoy_already_active'
+  | 'convoy_not_found'
+  | 'convoy_cannot_self_join'
+  | 'convoy_already_joined'
+  | 'convoy_not_ready'
+  | 'fleet_already_maintained'
+  | 'specialty_on_cooldown'
+  | 'route_has_no_ships'
   | 'invalid_operation_id'
   | 'ownership_invariant_violation'
   | 'activation_consent_incomplete'
@@ -449,6 +582,7 @@ export interface CreateCompanyInput {
   readonly maxMembers: 2 | 3 | 4;
   readonly preferredLang: 'en' | 'es';
   readonly playStyle: PlayStyle;
+  readonly governanceMode?: CompanyGovernanceMode;
   readonly operationId: string;
 }
 

@@ -8,6 +8,7 @@ import {
   Cpu,
   Crown,
   Landmark,
+  Ship,
   TrendingUp,
   Wrench,
 } from '@/components/icons';
@@ -43,6 +44,13 @@ export const COOP_SECTOR_VISUALS: Readonly<Record<CooperativeSectorId, CoopSecto
     ringColor: 'rgba(20, 184, 166, 0.48)',
     accentColor: '#14B8A6',
   },
+  maritime_fleet: {
+    gradient: ['#06B6D4', '#0E7490'],
+    heroGradient: ['#0B2430', '#0D1318'],
+    iconColor: '#FFFFFF',
+    ringColor: 'rgba(6, 182, 212, 0.50)',
+    accentColor: '#22D3EE',
+  },
 };
 
 export const COOP_DESK_COLORS: Readonly<Record<CooperativeDesk, string>> = {
@@ -65,6 +73,8 @@ export function renderCoopSectorGlyph(
       return <Coffee size={size} color={color} strokeWidth={strokeWidth} />;
     case 'clean_manufacturing':
       return <Wrench size={size} color={color} strokeWidth={strokeWidth} />;
+    case 'maritime_fleet':
+      return <Ship size={size} color={color} strokeWidth={strokeWidth} />;
     default:
       return <Building2 size={size} color={color} strokeWidth={strokeWidth} />;
   }

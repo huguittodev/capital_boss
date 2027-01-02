@@ -58,7 +58,7 @@ const RESERVED_HANDLES = new Set([
   'help',
 ]);
 
-const VALID_SECTORS = new Set<CooperativeSectorId>(['tech_studio', 'artisan_roastery', 'clean_manufacturing']);
+const VALID_SECTORS = new Set<CooperativeSectorId>(['tech_studio', 'artisan_roastery', 'clean_manufacturing', 'maritime_fleet']);
 const VALID_DESKS = new Set<CooperativeDesk>(['ceo', 'operations', 'marketing', 'finance']);
 const VALID_STYLES = new Set<PlayStyle>(['casual', 'balanced', 'active']);
 const VALID_STATUSES = new Set<CompanyStatus>([
@@ -112,6 +112,15 @@ const VALID_EVENT_CODES = new Set<ActivityEventCode>([
   'distress_recovered',
   'auto_dividend_paid',
   'payout_policy_updated',
+  'solo_capital_contributed',
+  'maritime_region_unlocked',
+  'maritime_ship_bought',
+  'maritime_route_assigned',
+  'maritime_convoy_launched',
+  'maritime_convoy_joined',
+  'maritime_convoy_claimed',
+  'maritime_fleet_maintained',
+  'specialty_updated',
 ]);
 const VALID_FOCUS = new Set<StrategicFocus>(['balanced', 'growth', 'efficiency', 'quality']);
 const VALID_CONTRACT_ARCHETYPES = new Set<ContractArchetype>([

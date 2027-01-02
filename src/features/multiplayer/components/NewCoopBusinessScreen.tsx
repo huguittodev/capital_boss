@@ -28,11 +28,11 @@ import { CoopDiscoveryAndMatchSection } from './CoopDiscoveryAndMatchSection';
 import { coopStyles } from './coopStyles';
 
 const COOP_SECTORS: readonly {
-  readonly id: Exclude<CooperativeSectorId, 'clean_manufacturing'>;
+  readonly id: 'maritime_fleet' | 'tech_studio';
   readonly launchCost: string;
   readonly halfShare: string;
 }[] = [
-  { id: 'artisan_roastery', launchCost: '1000.00', halfShare: '500.00' },
+  { id: 'maritime_fleet', launchCost: '2500.00', halfShare: '1250.00' },
   { id: 'tech_studio', launchCost: '10000.00', halfShare: '5000.00' },
 ];
 
@@ -175,7 +175,7 @@ export function NewCoopBusinessScreen() {
       <CoopCreateCompanyModal
         key={selectedSector ?? 'closed'}
         visible={selectedSector !== null}
-        initialSectorId={selectedSector ?? 'artisan_roastery'}
+        initialSectorId={selectedSector ?? 'maritime_fleet'}
         isBusy={isBusy}
         isOffline={isDisconnected}
         onClose={() => setSelectedSector(null)}

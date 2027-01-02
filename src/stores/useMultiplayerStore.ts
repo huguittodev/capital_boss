@@ -34,6 +34,9 @@ import type {
   DiscoverableCompany,
   ExecutiveActionCode,
   ExecutiveActionResult,
+  MaritimeOverview,
+  MaritimeRegionId,
+  MaritimeShipClass,
   MatchmakingPreferences,
   MatchmakingState,
   MultiplayerConnectionStatus,
@@ -42,6 +45,7 @@ import type {
   MultiplayerSyncStatus,
   MultiplayerWalletSnapshot,
   MyInvitationsOverview,
+  PartnerSpecialty,
   PlayStyle,
   ProposalType,
   PublicPlayerSummary,
@@ -133,6 +137,7 @@ export interface MultiplayerStoreState {
   readonly dividendBridgeReceipts: readonly CoopDividendBridgeReceipt[];
   readonly withdrawalBridgeReceipts: readonly CoopDividendBridgeReceipt[];
   readonly capitalBridgeStatusByCompanyId: Readonly<Record<string, CompanyCapitalBridgeStatus>>;
+  readonly maritimeOverviewByCompanyId: Readonly<Record<string, MaritimeOverview>>;
   readonly nextPortfolioAutoPayoutAt: string | null;
   readonly lastActionResult: ExecutiveActionResult | null;
   readonly discoverableCompanies: readonly DiscoverableCompany[];
@@ -226,6 +231,15 @@ export interface MultiplayerStoreState {
     operationId: string,
   ) => Promise<{ readonly ok: boolean; readonly amount?: string; readonly txId?: string | null }>;
   readonly withdrawCoopToSolo: (amount: string, operationId?: string) => Promise<boolean>;
+  readonly setMySpecialty: (companyId: string, specialty: PartnerSpecialty) => Promise<boolean>;
+  readonly loadMaritimeOverview: (companyId: string) => Promise<void>;
+  readonly maritimeUnlockRegion: (companyId: string, regionId: MaritimeRegionId) => Promise<boolean>;
+  readonly maritimeBuyShip: (companyId: string, shipClass: MaritimeShipClass) => Promise<boolean>;
+  readonly maritimeAssignShip: (companyId: string, routeId: string, shipClass: MaritimeShipClass, delta: -1 | 1) => Promise<boolean>;
+  readonly maritimeMaintainFleet: (companyId: string) => Promise<boolean>;
+  readonly maritimeLaunchConvoy: (companyId: string, routeId: string) => Promise<boolean>;
+  readonly maritimeJoinConvoy: (companyId: string, convoyId: string) => Promise<boolean>;
+  readonly maritimeClaimConvoy: (companyId: string, convoyId: string) => Promise<boolean>;
   readonly clearLastActionResult: () => void;
 
   readonly resetForTests: () => void;
@@ -329,6 +343,7 @@ function clearedDomainData() {
     dividendBridgeReceipts: [] as readonly CoopDividendBridgeReceipt[],
     withdrawalBridgeReceipts: [] as readonly CoopDividendBridgeReceipt[],
     capitalBridgeStatusByCompanyId: {} as Readonly<Record<string, CompanyCapitalBridgeStatus>>,
+    maritimeOverviewByCompanyId: {} as Readonly<Record<string, MaritimeOverview>>,
     nextPortfolioAutoPayoutAt: null as string | null,
     lastActionResult: null as ExecutiveActionResult | null,
     discoverableCompanies: [] as readonly DiscoverableCompany[],
@@ -1513,10 +1528,14 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
     },
 
     async refreshActiveBusiness(companyId, opts) {
+      const dash = get().activeDashboard;
+      const isMaritime = dash?.company.id === companyId && dash.company.sectorId === 'maritime_fleet';
       await Promise.all([
         get().loadCompanyDashboard(companyId, opts),
         get().loadBusinessOverview(companyId, opts),
         get().loadCompanyContracts(companyId, opts),
+        get().loadCapitalBridgeStatus(companyId),
+        ...(isMaritime ? [get().loadMaritimeOverview(companyId)] : []),
       ]);
     },
 
@@ -1845,6 +1864,147 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
           }
         });
       }
+      return true;
+    },
+
+    async setMySpecialty(companyId, specialty) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.setMySpecialty) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.setMySpecialty(companyId, specialty);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false, connectionStatus: 'online' });
+      const isMaritime = get().activeDashboard?.company.sectorId === 'maritime_fleet';
+      await Promise.all([
+        get().loadCapitalBridgeStatus(companyId),
+        get().loadBusinessOverview(companyId),
+        ...(isMaritime ? [get().loadMaritimeOverview(companyId)] : []),
+      ]);
+      return true;
+    },
+
+    async loadMaritimeOverview(companyId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.getMaritimeOverview || !companyId) return;
+      const res = await ctx.api.getMaritimeOverview(companyId);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (res.ok) {
+        set({
+          maritimeOverviewByCompanyId: {
+            ...get().maritimeOverviewByCompanyId,
+            [companyId]: res.data,
+          },
+          connectionStatus: 'online',
+        });
+      }
+    },
+
+    async maritimeUnlockRegion(companyId, regionId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.maritimeUnlockRegion) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.maritimeUnlockRegion(companyId, regionId, createOperationId());
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await Promise.all([get().loadMaritimeOverview(companyId), get().loadBusinessOverview(companyId)]);
+      return true;
+    },
+
+    async maritimeBuyShip(companyId, shipClass) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.maritimeBuyShip) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.maritimeBuyShip(companyId, shipClass, createOperationId());
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await Promise.all([get().loadMaritimeOverview(companyId), get().loadBusinessOverview(companyId)]);
+      return true;
+    },
+
+    async maritimeAssignShip(companyId, routeId, shipClass, delta) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.maritimeAssignShip) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.maritimeAssignShip(companyId, routeId, shipClass, delta);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await Promise.all([get().loadMaritimeOverview(companyId), get().loadBusinessOverview(companyId)]);
+      return true;
+    },
+
+    async maritimeMaintainFleet(companyId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.maritimeMaintainFleet) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.maritimeMaintainFleet(companyId, createOperationId());
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await Promise.all([get().loadMaritimeOverview(companyId), get().loadBusinessOverview(companyId)]);
+      return true;
+    },
+
+    async maritimeLaunchConvoy(companyId, routeId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.maritimeLaunchConvoy) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.maritimeLaunchConvoy(companyId, routeId, createOperationId());
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await Promise.all([get().loadMaritimeOverview(companyId), get().loadBusinessOverview(companyId)]);
+      return true;
+    },
+
+    async maritimeJoinConvoy(companyId, convoyId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.maritimeJoinConvoy) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.maritimeJoinConvoy(companyId, convoyId);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await get().loadMaritimeOverview(companyId);
+      return true;
+    },
+
+    async maritimeClaimConvoy(companyId, convoyId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.maritimeClaimConvoy) return false;
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.maritimeClaimConvoy(companyId, convoyId, createOperationId());
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      set({ isBusy: false });
+      await Promise.all([get().loadMaritimeOverview(companyId), get().loadBusinessOverview(companyId)]);
       return true;
     },
 

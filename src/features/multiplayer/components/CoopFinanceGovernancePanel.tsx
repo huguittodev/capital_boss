@@ -12,6 +12,7 @@ import {
   Scale,
 } from '@/components/icons';
 import { ProgressBar } from '@/components/ui';
+import { PARTNER_SPECIALTIES } from '@/config/maritimeCoop';
 import { gteMoney, toDecimal, toMoneyString } from '@/engine/money';
 import {
   computeDividendPreview,
@@ -20,6 +21,7 @@ import {
 import type {
   CompanyBusinessOverview,
   CompanyDashboard,
+  PartnerSpecialty,
 } from '@/services/multiplayer/contracts/types';
 import {
   createOperationId,
@@ -77,6 +79,7 @@ export function CoopFinanceGovernancePanel({
     (s) => s.capitalBridgeStatusByCompanyId[dashboard.company.id] ?? null,
   );
   const contributeSoloCapital = useMultiplayerStore((s) => s.contributeSoloCapital);
+  const setMySpecialty = useMultiplayerStore((s) => s.setMySpecialty);
   const createProposal = useMultiplayerStore((s) => s.createProposal);
   const voteProposal = useMultiplayerStore((s) => s.voteProposal);
   const executeProposal = useMultiplayerStore((s) => s.executeProposal);
@@ -156,6 +159,84 @@ export function CoopFinanceGovernancePanel({
         </View>
         <Text style={coopStyles.metaText}>{t('multiplayer.finance.starterCapitalProtected')}</Text>
       </View>
+
+      {/* Hybrid Partner Specialty & Governance Mode Card */}
+      {capitalStatus?.mySpecialty ? (
+        <View style={coopStyles.card} testID="coop-specialty-card">
+          <View style={coopStyles.rowBetween}>
+            <Text style={[coopStyles.sectionTitle, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
+              {t('multiplayer.specialties.title')}
+            </Text>
+            {capitalStatus.governanceMode ? (
+              <Text style={styles.tierPill} numberOfLines={1}>
+                {t(`multiplayer.governanceModes.${capitalStatus.governanceMode}`)}
+              </Text>
+            ) : null}
+          </View>
+          <Text style={coopStyles.metaText}>
+            {t('multiplayer.specialties.subtitle')}
+          </Text>
+          <View style={styles.specGrid}>
+            {PARTNER_SPECIALTIES.map((spec: PartnerSpecialty) => {
+              const selected = capitalStatus.mySpecialty === spec;
+              return (
+                <Pressable
+                  key={spec}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  disabled={isOffline || isBusy || selected}
+                  onPress={async () => {
+                    setPendingAction(`spec_${spec}`);
+                    try {
+                      const ok = await setMySpecialty(dashboard.company.id, spec);
+                      if (ok) {
+                        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                      }
+                    } finally {
+                      setPendingAction(null);
+                    }
+                  }}
+                  style={[
+                    styles.specBtn,
+                    selected && styles.specBtnActive,
+                    (isOffline || isBusy) && !selected && coopStyles.disabled,
+                  ]}
+                >
+                  {pendingAction === `spec_${spec}` ? (
+                    <ActivityIndicator size="small" color={colors.primaryAccent} />
+                  ) : (
+                    <>
+                      <Text
+                        style={[styles.specTitle, selected && styles.specTitleActive]}
+                        numberOfLines={1}
+                      >
+                        {t(`multiplayer.specialties.items.${spec}.label`)}
+                      </Text>
+                      <Text style={styles.specBonus} numberOfLines={1}>
+                        {t(`multiplayer.specialties.items.${spec}.bonus`)}
+                      </Text>
+                    </>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+          {capitalStatus.memberSpecialties && capitalStatus.memberSpecialties.length > 0 ? (
+            <View style={styles.previewBox}>
+              {capitalStatus.memberSpecialties.map((m) => (
+                <View key={m.userId} style={coopStyles.rowBetween}>
+                  <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
+                    {`@${m.handle}`}
+                  </Text>
+                  <Text style={[coopStyles.value, { flexShrink: 0 }]} numberOfLines={1}>
+                    {t(`multiplayer.specialties.items.${m.specialty}.label`)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* Scaled Solo -> Co-op Daily Partner Contribution Card (Phase 2.5A) */}
       {capitalStatus ? (() => {
@@ -792,6 +873,39 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     overflow: 'hidden',
     flexShrink: 0,
+  },
+  specGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  specBtn: {
+    width: '48.8%',
+    minHeight: 48,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderStrong,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 8,
+    justifyContent: 'center',
+    gap: 2,
+  },
+  specBtnActive: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryAccent,
+  },
+  specTitle: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontFamily: fontFamilies.bold,
+  },
+  specTitleActive: {
+    color: colors.primaryAccent,
+  },
+  specBonus: {
+    ...typography.micro,
+    color: colors.textSecondary,
   },
   meLabel: {
     color: colors.textPrimary,

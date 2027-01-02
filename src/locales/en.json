@@ -2899,6 +2899,19 @@
       "company_not_active": "This company is not operating yet.",
       "daily_contribution_cap_reached": "You reached today's Solo investment limit for this company.",
       "solo_bridge_disabled": "Solo-to-Co-op transfers are currently disabled.",
+      "region_already_unlocked": "This maritime region is already unlocked.",
+      "region_locked": "Unlock the required maritime regions first.",
+      "ship_locked": "Unlock more maritime regions to buy this ship class.",
+      "no_idle_ship": "No idle ships of that class available.",
+      "no_assigned_ship": "No ships of that class are assigned to this route.",
+      "convoy_already_active": "A convoy is already sailing on this company.",
+      "convoy_not_found": "Convoy not found or already claimed.",
+      "convoy_cannot_self_join": "Wait for a partner to join this convoy.",
+      "convoy_already_joined": "A partner already joined this convoy.",
+      "convoy_not_ready": "This convoy has not arrived yet.",
+      "fleet_already_maintained": "Your fleet hull is already at 100%.",
+      "specialty_on_cooldown": "You can switch specialty once per hour.",
+      "route_has_no_ships": "Assign at least one ship to this route first.",
       "invalid_operation_id": "Please try that action again.",
       "ownership_invariant_violation": "Partner shares must total 100% before launch.",
       "activation_consent_incomplete": "Every partner must agree before launching.",
@@ -2967,7 +2980,8 @@
       "any": "Any sector",
       "tech_studio": "Tech Studio",
       "artisan_roastery": "Café & Roastery",
-      "clean_manufacturing": "Clean Manufacturing"
+      "clean_manufacturing": "Clean Manufacturing",
+      "maritime_fleet": "Maritime Fleet"
     },
     "playStyles": {
       "casual": "Casual",
@@ -3046,7 +3060,8 @@
       "sectorHints": {
         "tech_studio": "Deliver client projects · Launch {{cost}} ({{half}} each for 2)",
         "artisan_roastery": "Manage today's rush · Launch {{cost}} ({{half}} each for 2)",
-        "clean_manufacturing": "Scalable capacity and large contracts"
+        "clean_manufacturing": "Scalable capacity and large contracts",
+        "maritime_fleet": "Interactive sea map, fleet & co-op convoys · Launch {{cost}} ({{half}} each for 2)"
       },
       "sectorMeta": "2–4 partners · Free to start",
       "costRuleNote": "Free to create. Starter capital unlocks once all partners agree and launch the company.",
@@ -3054,7 +3069,7 @@
       "slotsFullNote": "You already reached the limit of {{max}} cooperative companies.",
       "launchSplitNote": "Launch costs are split by ownership at activation (40% working capital, 20% reserve, 40% setup). Drafts & invites are free.",
       "twoCompanyRule": "New players can operate 1 Café & Roastery and 1 Tech Studio. Existing legacy memberships remain intact.",
-      "threeCompanyRule": "Operate up to {{max}} cooperative companies (Café & Roastery or Tech Studio, including multiple partnerships)."
+      "threeCompanyRule": "Operate up to {{max}} cooperative companies (Maritime Fleet or Tech Studio, including multiple partnerships)."
     },
     "detail": {
       "loadingCompany": "Loading company...",
@@ -3098,6 +3113,7 @@
       "playersCount": "{{count}} players",
       "visibilityLabel": "Visibility",
       "playStyleLabel": "Pace",
+      "governanceLabel": "Voting rule",
       "creationFeeNotice": "Creation fee (development): $0.00. Single-player cash is never transferred.",
       "ownershipEqualNotice": "While recruiting, equity splits evenly among active partners.",
       "createSubmit": "Create company",
@@ -3506,6 +3522,91 @@
       "claimCta": "Claim {{amount}}",
       "earnedNote": "Earned once per account — never duplicated with legacy founder grants.",
       "readyHint": "Ready to collect into your online wallet!"
+    },
+    "governanceModes": {
+      "one_partner_one_vote": "1 partner = 1 vote",
+      "ownership_weighted": "By ownership %"
+    },
+    "specialties": {
+      "title": "Partner specialty",
+      "subtitle": "Everyone can run daily actions. Your specialty adds a team bonus without blocking partners.",
+      "items": {
+        "navigator": { "label": "Navigator", "bonus": "−15% regions · ×1.85 convoy" },
+        "fleet_engineer": { "label": "Engineer", "bonus": "−15% ships & upkeep" },
+        "trade_broker": { "label": "Broker", "bonus": "×1.85 co-op convoy bonus" },
+        "treasurer": { "label": "Treasurer", "bonus": "−15% fleet upkeep/h" }
+      }
+    },
+    "maritime": {
+      "loading": "Loading maritime command...",
+      "mapTitle": "Global sea map",
+      "surgeTimer": "New surge {{time}}",
+      "hotBadge": "HOT ×{{mult}}",
+      "routeRegionMeta": "{{region}} · Base ×{{baseMult}} · {{rev}}/h",
+      "unlockReqRegions": "Unlock {{count}} maritime regions first.",
+      "navigatorDiscountHint": "Navigator specialty active: −15% region cost!",
+      "unlockReadyHint": "Open this sea corridor to unlock routes & higher-tier ships.",
+      "unlockRegionCta": "Unlock corridor · {{cost}}",
+      "idleCount": "{{count}} idle",
+      "conditionTitle": "Fleet hull condition",
+      "conditionFull": "Fleet at 100% condition",
+      "maintainCta": "Drydock maintenance · {{cost}}",
+      "shipyardTitle": "Shipyard",
+      "shipStats": "+{{rev}}/h · −{{opex}}/h · {{teu}} TEU",
+      "shipReqRegions": "Needs {{count}} unlocked regions",
+      "buyShipCta": "Buy ship · {{cost}}",
+      "buyShipDiscountCta": "Buy (−15%) · {{cost}}",
+      "tabs": {
+        "map": "Map & Routes",
+        "fleet": "Fleet",
+        "finance": "Finance"
+      },
+      "regions": {
+        "mediterranean": "Mediterranean",
+        "north_atlantic": "North Atlantic",
+        "panama_corridor": "Panama Corridor",
+        "indian_ocean": "Indian Ocean",
+        "east_asia": "East Asia",
+        "arctic_express": "Arctic Express"
+      },
+      "routes": {
+        "med_gibraltar": "Gibraltar – Rotterdam",
+        "med_suez": "Gibraltar – Suez",
+        "atl_rotterdam_ny": "Rotterdam – New York",
+        "pan_canal_link": "New York – Panama",
+        "pan_pacific_coast": "Panama – Los Angeles",
+        "ind_dubai_mumbai": "Dubai – Mumbai",
+        "asia_singapore_tokyo": "Singapore – Tokyo",
+        "arc_northern_sea": "Murmansk – Bering"
+      },
+      "routesShort": {
+        "med_gibraltar": "GIB-RTM",
+        "med_suez": "GIB-SUZ",
+        "atl_rotterdam_ny": "RTM-NYC",
+        "pan_canal_link": "NYC-PAN",
+        "pan_pacific_coast": "PAN-LAX",
+        "ind_dubai_mumbai": "DXB-BOM",
+        "asia_singapore_tokyo": "SIN-TYO",
+        "arc_northern_sea": "MMK-BER"
+      },
+      "ships": {
+        "feeder_freighter": "Feeder Freighter",
+        "panamax_container": "Panamax Container",
+        "vlcc_tanker": "VLCC Tanker",
+        "megamax_carrier": "Megamax Carrier"
+      },
+      "convoy": {
+        "activeTitle": "Convoy sailing: {{route}}",
+        "joinedStatus": "@{{a}} + @{{b}} teamed up! Est. {{payout}}",
+        "waitingPartner": "@{{a}} launched — join to boost payout! Base {{payout}}",
+        "joinCta": "Join convoy (+65% / +85%)",
+        "claimCta": "Claim convoy · {{payout}}",
+        "arrivesIn": "Arrives in {{time}}",
+        "alreadyActiveCta": "Convoy currently sailing",
+        "assignFirstCta": "Assign a ship to launch",
+        "launchCta": "Launch co-op convoy",
+        "recentTitle": "Recent convoys ({{count}} total)"
+      }
     }
   }
 }

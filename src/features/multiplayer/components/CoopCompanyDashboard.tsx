@@ -59,6 +59,7 @@ import { CoopActivationPanel } from './CoopActivationPanel';
 import { CoopContractsPanel } from './CoopContractsPanel';
 import { CoopDepartmentsPanel } from './CoopDepartmentsPanel';
 import { CoopFinanceGovernancePanel } from './CoopFinanceGovernancePanel';
+import { MaritimeFleetCoopView } from './MaritimeFleetCoopView';
 import { coopStyles } from './coopStyles';
 
 type DashboardSubTab = 'overview' | 'departments' | 'contracts' | 'finance';
@@ -418,8 +419,8 @@ export function CoopCompanyDashboard({
           </Pressable>
         ) : null}
 
-        {/* Single-Line 4-Tab SegmentedControl (mirrors Solo tabSwitchContainer) */}
-        {isOperational ? (
+        {/* Single-Line 4-Tab SegmentedControl (hidden for bespoke Maritime Fleet) */}
+        {isOperational && company.sectorId !== 'maritime_fleet' ? (
           <View style={styles.tabsWrap}>
             <SegmentedControl
               options={[
@@ -435,6 +436,19 @@ export function CoopCompanyDashboard({
         ) : null}
 
         <View style={detailStyles.contentColumn}>
+          {isOperational && overview && company.sectorId === 'maritime_fleet' ? (
+            <MaritimeFleetCoopView
+              dashboard={dashboard}
+              overview={overview}
+              liveOperatingBalance={liveCash}
+              liveDistributableEarnings={liveDist}
+              nextAutoPayoutInMs={liveProjection?.nextAutoPayoutInMs}
+              soloBalance={soloBalance}
+              onApplySoloContribution={onApplySoloContribution}
+              isOffline={isOffline}
+            />
+          ) : (
+            <>
           {lastActionResult &&
           lastActionResult.beforeOrders !== undefined &&
           lastActionResult.afterOrders !== undefined ? (
@@ -810,6 +824,8 @@ export function CoopCompanyDashboard({
               ) : null}
                 </>
               ) : null}
+            </>
+          )}
             </>
           )}
         </View>
