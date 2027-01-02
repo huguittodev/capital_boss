@@ -7,8 +7,55 @@ export interface CoopDividendBridgeReceipt {
   readonly entryId: number;
   readonly txId: string;
   readonly amount: CanonicalMoneyString;
-  readonly category: 'auto_dividend_payout' | 'dividend_distribution';
+  readonly category: 'auto_dividend_payout' | 'dividend_distribution' | 'coop_to_solo_withdrawal';
   readonly companyId: string | null;
+  readonly createdAt: string;
+}
+
+export interface CompanyCapitalBridgeStatus {
+  readonly companyId: string;
+  readonly sectorId: CooperativeSectorId;
+  readonly companyStatus: CompanyStatus;
+  readonly enabled: boolean;
+  readonly scaleTier: number;
+  readonly companyLevel: number;
+  readonly expansionTier: number;
+  readonly partnerLevel: number;
+  readonly companyMult: string;
+  readonly partnerMult: string;
+  readonly baseDailyCap: CanonicalMoneyString;
+  readonly hardDailyCap: CanonicalMoneyString;
+  readonly dailyCap: CanonicalMoneyString;
+  readonly usedToday: CanonicalMoneyString;
+  readonly remainingToday: CanonicalMoneyString;
+  readonly minContribution: CanonicalMoneyString;
+  readonly minWithdrawal: CanonicalMoneyString;
+  readonly walletBalance: CanonicalMoneyString;
+  readonly utcDay: string;
+  readonly resetsAt: string;
+}
+
+export interface ContributeSoloCapitalResult {
+  readonly txId: string | null;
+  readonly companyId: string;
+  readonly amount: CanonicalMoneyString;
+  readonly operatingBalance: CanonicalMoneyString;
+  readonly scaleTier: number;
+  readonly companyLevel: number;
+  readonly expansionTier: number;
+  readonly partnerLevel: number;
+  readonly dailyCap: CanonicalMoneyString;
+  readonly usedToday: CanonicalMoneyString;
+  readonly remainingToday: CanonicalMoneyString;
+  readonly utcDay: string;
+}
+
+export interface WithdrawCoopToSoloResult {
+  readonly entryId: number;
+  readonly txId: string;
+  readonly amount: CanonicalMoneyString;
+  readonly walletBalance: CanonicalMoneyString;
+  readonly category: 'coop_to_solo_withdrawal';
   readonly createdAt: string;
 }
 
@@ -86,7 +133,8 @@ export type ActivityEventCode =
   | 'distress_entered'
   | 'distress_recovered'
   | 'auto_dividend_paid'
-  | 'payout_policy_updated';
+  | 'payout_policy_updated'
+  | 'solo_capital_contributed';
 
 export type StrategicFocus = 'balanced' | 'growth' | 'efficiency' | 'quality';
 
@@ -165,6 +213,8 @@ export type MultiplayerErrorCode =
   | 'invalid_message_code'
   | 'company_not_ready'
   | 'company_not_active'
+  | 'daily_contribution_cap_reached'
+  | 'solo_bridge_disabled'
   | 'invalid_operation_id'
   | 'ownership_invariant_violation'
   | 'activation_consent_incomplete'

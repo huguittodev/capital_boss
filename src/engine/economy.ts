@@ -1011,7 +1011,13 @@ export function claimCoopDividendBridge(
     if (!r || typeof r !== 'object') continue;
     if (!Number.isSafeInteger(r.entryId) || r.entryId <= 0 || r.entryId <= prevWatermark) continue;
     if (batchEntryIds.has(r.entryId)) continue;
-    if (r.category !== 'auto_dividend_payout' && r.category !== 'dividend_distribution') continue;
+    if (
+      r.category !== 'auto_dividend_payout' &&
+      r.category !== 'dividend_distribution' &&
+      r.category !== 'coop_to_solo_withdrawal'
+    ) {
+      continue;
+    }
     const txId = typeof r.txId === 'string' ? r.txId.trim() : '';
     if (!txId || seenTxIds.has(txId) || claimedSet.has(`coop_div_bridge:${txId}`)) continue;
     let dec;
@@ -1089,12 +1095,129 @@ export function claimCoopDividendBridge(
             [userId]: maxEntryId,
           },
           totalBridgedToSolo: nextTotalBridged,
+          ...(prevBridge.totalContributedToCoop !== undefined
+            ? { totalContributedToCoop: prevBridge.totalContributedToCoop }
+            : {}),
           recentTxIds: trimmedRecentTxIds,
         },
       },
       lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
     },
   };
+}
+
+/**
+ * Pure Solo -> Co-op capital contribution debit after server authorization.
+ * - Uses exact MoneyDecimal arithmetic; rejects malformed, non-positive, or insufficient balance amounts.
+ * - Idempotent per `operationId` via `claimedRewardIds` (`solo_contrib:<operationId>`).
+ */
+export function applySoloToCoopContribution(
+  state: GameState,
+  operationId: string,
+  amount: MoneyString,
+  nowMs: TimestampMs,
+): EngineResult<{
+  readonly debitedAmount: MoneyString;
+  readonly alreadyApplied: boolean;
+  readonly transaction?: TransactionRecord;
+}> {
+  const opId = typeof operationId === 'string' ? operationId.trim() : '';
+  if (!opId) {
+    return { ok: false, reason: 'requirements_not_met', state };
+  }
+  const claimKey = `solo_contrib:${opId}`;
+  if (state.profile.claimedRewardIds.includes(claimKey)) {
+    return {
+      ok: true,
+      debitedAmount: ZERO_MONEY,
+      alreadyApplied: true,
+      state,
+    };
+  }
+
+  let dec;
+  try {
+    dec = toDecimal(amount);
+  } catch {
+    return { ok: false, reason: 'requirements_not_met', state };
+  }
+  if (!dec.isFinite() || dec.lte(0)) {
+    return { ok: false, reason: 'requirements_not_met', state };
+  }
+  const canonical = toMoneyString(dec);
+  if (toDecimal(canonical).lte(0)) {
+    return { ok: false, reason: 'requirements_not_met', state };
+  }
+  if (!gteMoney(state.profile.balance, canonical)) {
+    return { ok: false, reason: 'insufficient_funds', state };
+  }
+
+  const nextBalance = subMoney(state.profile.balance, canonical);
+  const prevBridge: CoopDividendBridgeState = state.profile.coopDividendBridge ?? {
+    watermarksByUserId: {},
+    totalBridgedToSolo: ZERO_MONEY,
+    totalContributedToCoop: ZERO_MONEY,
+    recentTxIds: [],
+  };
+  const nextTotalContributed = addMoney(
+    prevBridge.totalContributedToCoop ?? ZERO_MONEY,
+    canonical,
+  );
+  const nextClaimedRewardIds = appendClaimedRewardId(
+    state.profile.claimedRewardIds,
+    claimKey,
+  );
+  const [transaction, nextTxSeq] = createSequencedTransaction(
+    state.profile.nextTxSeq,
+    'coop_solo_contribution',
+    `-${canonical}`,
+    nextBalance,
+    nowMs,
+    `coop-contrib-${opId}`,
+  );
+
+  return {
+    ok: true,
+    debitedAmount: canonical,
+    alreadyApplied: false,
+    transaction,
+    state: {
+      ...state,
+      profile: {
+        ...state.profile,
+        balance: nextBalance,
+        claimedRewardIds: nextClaimedRewardIds,
+        nextTxSeq,
+        coopDividendBridge: {
+          ...prevBridge,
+          totalContributedToCoop: nextTotalContributed,
+        },
+      },
+      lastTickAtMs: Math.max(state.lastTickAtMs, nowMs),
+    },
+  };
+}
+
+/**
+ * Pure deterministic Co-op Alliance passive bonus ratio for Solo progression (future-ready).
+ * Bounded strictly in [0, 0.15] (+0% to +15%).
+ */
+export function computeCoopAllianceBonusRatio(
+  partnerLevel: number,
+  activeCompanyCount: number,
+): number {
+  const safeCompanies = Number.isFinite(activeCompanyCount)
+    ? Math.max(0, Math.floor(activeCompanyCount))
+    : 0;
+  if (safeCompanies <= 0) {
+    return 0;
+  }
+  const safeLevel = Number.isFinite(partnerLevel)
+    ? Math.max(1, Math.min(20, Math.floor(partnerLevel)))
+    : 1;
+  const levelBonus = (safeLevel - 1) * 0.006;
+  const companyBonus = Math.min(3, safeCompanies) * 0.015;
+  return Math.min(0.15, Math.round((levelBonus + companyBonus) * 10000) / 10000);
 }
 
 /**

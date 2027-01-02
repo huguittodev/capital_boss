@@ -1683,6 +1683,15 @@ export function migrateRawGameState(
                   toDecimal(candidate.profile.coopDividendBridge.totalBridgedToSolo).gte(0)
                     ? toMoneyString(toDecimal(candidate.profile.coopDividendBridge.totalBridgedToSolo))
                     : ZERO_MONEY,
+                ...(typeof candidate.profile.coopDividendBridge.totalContributedToCoop === 'string' &&
+                toDecimal(candidate.profile.coopDividendBridge.totalContributedToCoop).isFinite() &&
+                toDecimal(candidate.profile.coopDividendBridge.totalContributedToCoop).gte(0)
+                  ? {
+                      totalContributedToCoop: toMoneyString(
+                        toDecimal(candidate.profile.coopDividendBridge.totalContributedToCoop),
+                      ),
+                    }
+                  : {}),
                 recentTxIds: Array.isArray(candidate.profile.coopDividendBridge.recentTxIds)
                   ? candidate.profile.coopDividendBridge.recentTxIds
                       .filter((id): id is string => typeof id === 'string' && id.length > 0)

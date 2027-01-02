@@ -10,7 +10,13 @@ import { colors, spacing, typography } from '@/theme';
 
 import { CoopCompanyDashboard } from './CoopCompanyDashboard';
 
-export function CoopCompanyDetailScreen() {
+export function CoopCompanyDetailScreen({
+  soloBalance,
+  onApplySoloContribution,
+}: {
+  readonly soloBalance?: string;
+  readonly onApplySoloContribution?: (operationId: string, amount: string) => boolean;
+} = {}) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { t } = useTranslation();
@@ -47,6 +53,8 @@ export function CoopCompanyDetailScreen() {
   return (
     <CoopCompanyDashboard
       isOffline={isOffline}
+      soloBalance={soloBalance}
+      onApplySoloContribution={onApplySoloContribution}
       onBack={() => {
         router.back();
       }}

@@ -45,6 +45,7 @@ import {
   buyFacility as engineBuyFacility,
   buyRealEstateProperty as engineBuyRealEstateProperty,
   buyStockShares as engineBuyStockShares,
+  applySoloToCoopContribution as engineApplySoloToCoopContribution,
   buyVaultAsset as engineBuyVaultAsset,
   bindPlayGamesSaveOwner,
   buyVehicleItem as engineBuyVehicleItem,
@@ -595,6 +596,10 @@ interface GameStoreState {
     coopUserId: string,
     receipts: readonly CoopDividendBridgeReceipt[],
   ) => { readonly creditedTotal: MoneyString; readonly newlyClaimedCount: number };
+  applySoloToCoopContribution: (
+    operationId: string,
+    amount: MoneyString,
+  ) => { readonly ok: boolean; readonly debitedAmount: MoneyString; readonly alreadyApplied: boolean };
   claimDailyStreakBonus: () => boolean;
   refreshDailyContracts: () => void;
   clearError: () => void;
@@ -2539,6 +2544,32 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       return {
         creditedTotal: res.creditedTotal,
         newlyClaimedCount: res.newlyClaimedCount,
+      };
+    },
+
+    applySoloToCoopContribution: (operationId, amount) => {
+      if (!get().isHydrated) {
+        return { ok: false, debitedAmount: ZERO_MONEY, alreadyApplied: false };
+      }
+      const res = engineApplySoloToCoopContribution(
+        get().gameState,
+        operationId,
+        amount,
+        sessionClock.nowMs(),
+      );
+      if (!res.ok) {
+        return { ok: false, debitedAmount: ZERO_MONEY, alreadyApplied: false };
+      }
+      if (!res.alreadyApplied) {
+        commitEngineAction(res, 'milestone_completed', {
+          ignoreCashEarnedProgress: true,
+        });
+        void get().flushSave(true);
+      }
+      return {
+        ok: true,
+        debitedAmount: res.debitedAmount,
+        alreadyApplied: res.alreadyApplied,
       };
     },
 

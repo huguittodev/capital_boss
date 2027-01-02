@@ -22,6 +22,7 @@ import {
 } from '@/services/multiplayer/auth/sessionLifecycle';
 import type {
   CompanyBusinessOverview,
+  CompanyCapitalBridgeStatus,
   CompanyContractsOverview,
   CompanyDashboard,
   CompanySummary,
@@ -130,6 +131,8 @@ export interface MultiplayerStoreState {
   readonly lastReceiptAmount: string;
   readonly lastReceiptAt: string | null;
   readonly dividendBridgeReceipts: readonly CoopDividendBridgeReceipt[];
+  readonly withdrawalBridgeReceipts: readonly CoopDividendBridgeReceipt[];
+  readonly capitalBridgeStatusByCompanyId: Readonly<Record<string, CompanyCapitalBridgeStatus>>;
   readonly nextPortfolioAutoPayoutAt: string | null;
   readonly lastActionResult: ExecutiveActionResult | null;
   readonly discoverableCompanies: readonly DiscoverableCompany[];
@@ -216,6 +219,13 @@ export interface MultiplayerStoreState {
   readonly loadStarterWorkOrder: () => Promise<void>;
   readonly startStarterWorkOrder: () => Promise<boolean>;
   readonly claimStarterWorkOrder: (operationId?: string) => Promise<boolean>;
+  readonly loadCapitalBridgeStatus: (companyId: string) => Promise<void>;
+  readonly contributeSoloCapital: (
+    companyId: string,
+    amount: string,
+    operationId: string,
+  ) => Promise<{ readonly ok: boolean; readonly amount?: string; readonly txId?: string | null }>;
+  readonly withdrawCoopToSolo: (amount: string, operationId?: string) => Promise<boolean>;
   readonly clearLastActionResult: () => void;
 
   readonly resetForTests: () => void;
@@ -317,6 +327,8 @@ function clearedDomainData() {
     lastReceiptAmount: '0.00',
     lastReceiptAt: null as string | null,
     dividendBridgeReceipts: [] as readonly CoopDividendBridgeReceipt[],
+    withdrawalBridgeReceipts: [] as readonly CoopDividendBridgeReceipt[],
+    capitalBridgeStatusByCompanyId: {} as Readonly<Record<string, CompanyCapitalBridgeStatus>>,
     nextPortfolioAutoPayoutAt: null as string | null,
     lastActionResult: null as ExecutiveActionResult | null,
     discoverableCompanies: [] as readonly DiscoverableCompany[],
@@ -906,6 +918,13 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
           }
         });
       }
+      if (ctx.api.getMyCoopWithdrawalReceipts && walletRes.data.accountId) {
+        void ctx.api.getMyCoopWithdrawalReceipts(walletRes.data.accountId).then((wRes) => {
+          if (wRes.ok && isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) {
+            set({ withdrawalBridgeReceipts: wRes.data });
+          }
+        });
+      }
     },
 
     async signOut(provider) {
@@ -1099,6 +1118,13 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
           void ctx.api.getMyDividendBridgeReceipts(syncRes.data.wallet.accountId).then((rRes) => {
             if (rRes.ok && isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) {
               set({ dividendBridgeReceipts: rRes.data });
+            }
+          });
+        }
+        if (ctx.api.getMyCoopWithdrawalReceipts && syncRes.data.wallet.accountId) {
+          void ctx.api.getMyCoopWithdrawalReceipts(syncRes.data.wallet.accountId).then((wRes) => {
+            if (wRes.ok && isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) {
+              set({ withdrawalBridgeReceipts: wRes.data });
             }
           });
         }
@@ -1709,6 +1735,117 @@ export const useMultiplayerStore = create<MultiplayerStoreState>((set, get) => {
           }
         });
       }
+      if (ctx.api.getMyCoopWithdrawalReceipts && res.data.wallet.accountId) {
+        void ctx.api.getMyCoopWithdrawalReceipts(res.data.wallet.accountId).then((wRes) => {
+          if (wRes.ok && isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) {
+            set({ withdrawalBridgeReceipts: wRes.data });
+          }
+        });
+      }
+    },
+
+    async loadCapitalBridgeStatus(companyId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.getCompanyCapitalBridgeStatus || !companyId) return;
+      const res = await ctx.api.getCompanyCapitalBridgeStatus(companyId);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return;
+      if (res.ok) {
+        set({
+          capitalBridgeStatusByCompanyId: {
+            ...get().capitalBridgeStatusByCompanyId,
+            [companyId]: res.data,
+          },
+        });
+      }
+    },
+
+    async contributeSoloCapital(companyId, amount, operationId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.contributeSoloCapital) {
+        return { ok: false };
+      }
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.contributeSoloCapital(companyId, amount, operationId);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) {
+        return { ok: false };
+      }
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return { ok: false };
+      }
+      const prevCap = get().capitalBridgeStatusByCompanyId[companyId];
+      set({
+        isBusy: false,
+        connectionStatus: 'online',
+        ...(prevCap
+          ? {
+              capitalBridgeStatusByCompanyId: {
+                ...get().capitalBridgeStatusByCompanyId,
+                [companyId]: {
+                  ...prevCap,
+                  dailyCap: res.data.dailyCap,
+                  usedToday: res.data.usedToday,
+                  remainingToday: res.data.remainingToday,
+                  scaleTier: res.data.scaleTier,
+                  companyLevel: res.data.companyLevel,
+                  expansionTier: res.data.expansionTier,
+                  partnerLevel: res.data.partnerLevel,
+                },
+              },
+            }
+          : {}),
+      });
+      await Promise.all([
+        get().loadBusinessOverview(companyId),
+        get().loadCapitalBridgeStatus(companyId),
+      ]);
+      return { ok: true, amount: res.data.amount, txId: res.data.txId };
+    },
+
+    async withdrawCoopToSolo(amount, operationId) {
+      const ctx = captureContext();
+      if (!ctx || !ctx.api.withdrawCoopToSolo) return false;
+      const opId = operationId ?? createOperationId();
+      set({ isBusy: true, error: null });
+      const res = await ctx.api.withdrawCoopToSolo(amount, opId);
+      if (!isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) return false;
+      if (!res.ok) {
+        set({ isBusy: false, error: res.error });
+        return false;
+      }
+      const prevWallet = get().walletSnapshot;
+      const newReceipt: CoopDividendBridgeReceipt = {
+        entryId: res.data.entryId,
+        txId: res.data.txId,
+        amount: res.data.amount,
+        category: 'coop_to_solo_withdrawal',
+        companyId: null,
+        createdAt: res.data.createdAt,
+      };
+      const existing = get().withdrawalBridgeReceipts.filter((r) => r.entryId !== newReceipt.entryId);
+      const merged = [...existing, newReceipt].sort((a, b) => a.entryId - b.entryId);
+      set({
+        isBusy: false,
+        connectionStatus: 'online',
+        withdrawalBridgeReceipts: merged,
+        ...(prevWallet
+          ? {
+              walletSnapshot: {
+                ...prevWallet,
+                balance: res.data.walletBalance,
+                syncedAtMs: Date.now(),
+              },
+            }
+          : {}),
+      });
+      if (ctx.api.getMyCoopWithdrawalReceipts && prevWallet?.accountId) {
+        void ctx.api.getMyCoopWithdrawalReceipts(prevWallet.accountId).then((wRes) => {
+          if (wRes.ok && isResponseGenerationCurrent(get().session, ctx.gen, ctx.userId)) {
+            set({ withdrawalBridgeReceipts: wRes.data });
+          }
+        });
+      }
+      return true;
     },
 
     async loadStarterWorkOrder() {

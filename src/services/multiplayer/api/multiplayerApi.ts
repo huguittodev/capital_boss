@@ -4,9 +4,11 @@ import type {
   ActivateCompanyResult,
   ActivationConsentResult,
   CompanyBusinessOverview,
+  CompanyCapitalBridgeStatus,
   CompanyContractsOverview,
   CompanyDashboard,
   CompanySummary,
+  ContributeSoloCapitalResult,
   CoopDividendBridgeReceipt,
   CooperativeDesk,
   CooperativeSectorId,
@@ -31,6 +33,7 @@ import type {
   StarterWorkOrderState,
   StructuredMessageCode,
   SyncMyCoopEarningsResult,
+  WithdrawCoopToSoloResult,
 } from '../contracts/types';
 import {
   parseBusinessOverviewResponse,
@@ -186,6 +189,12 @@ export function mapRpcError(
   if (msg.includes('invalid_message_code')) return withStatus('invalid_message_code', false);
   if (msg.includes('company_not_ready')) return withStatus('company_not_ready', false);
   if (msg.includes('company_not_active')) return withStatus('company_not_active', false);
+  if (msg.includes('daily_contribution_cap_reached')) {
+    return withStatus('daily_contribution_cap_reached', false);
+  }
+  if (msg.includes('solo_bridge_disabled')) {
+    return withStatus('solo_bridge_disabled', false);
+  }
   if (msg.includes('invalid_operation_id')) return withStatus('invalid_operation_id', false);
   if (msg.includes('ownership_invariant_violation')) return withStatus('ownership_invariant_violation', false);
   if (msg.includes('activation_consent_incomplete')) return withStatus('activation_consent_incomplete', false);
@@ -325,6 +334,22 @@ export interface MultiplayerApi {
     walletAccountId: string,
     limit?: number,
   ): Promise<MultiplayerResult<readonly CoopDividendBridgeReceipt[]>>;
+  getMyCoopWithdrawalReceipts?(
+    walletAccountId: string,
+    limit?: number,
+  ): Promise<MultiplayerResult<readonly CoopDividendBridgeReceipt[]>>;
+  getCompanyCapitalBridgeStatus?(
+    companyId: string,
+  ): Promise<MultiplayerResult<CompanyCapitalBridgeStatus>>;
+  contributeSoloCapital?(
+    companyId: string,
+    amount: string,
+    operationId: string,
+  ): Promise<MultiplayerResult<ContributeSoloCapitalResult>>;
+  withdrawCoopToSolo?(
+    amount: string,
+    operationId: string,
+  ): Promise<MultiplayerResult<WithdrawCoopToSoloResult>>;
   syncMyCoopEarnings?(): Promise<MultiplayerResult<SyncMyCoopEarningsResult>>;
   getStarterWorkOrder?(): Promise<MultiplayerResult<StarterWorkOrderState>>;
   startStarterWorkOrder?(): Promise<MultiplayerResult<{ status: string; completesAt: string; rewardAmount: string; isReady: boolean }>>;
@@ -1439,6 +1464,208 @@ export function createMultiplayerApi(client: SupabaseClient): MultiplayerApi {
         };
       } catch (err) {
         return failFromRpc('voteProposal', err, _startedAtMs);
+      }
+    },
+
+    getMyCoopWithdrawalReceipts(walletAccountId, limit = 100) {
+      return withReadRetry(async () => {
+        const _startedAtMs = Date.now();
+        if (!walletAccountId || typeof walletAccountId !== 'string') {
+          return { ok: true, data: [] };
+        }
+        try {
+          const safeLimit = Math.min(200, Math.max(1, Math.floor(limit)));
+          const res = await withTimeout(
+            client
+              .from('financial_ledger_entries')
+              .select('id, tx_id, amount, created_at, financial_transactions!inner(category, company_id)')
+              .eq('account_id', walletAccountId)
+              .eq('direction', 'debit')
+              .eq('financial_transactions.category', 'coop_to_solo_withdrawal')
+              .order('id', { ascending: false })
+              .limit(safeLimit),
+          );
+          if (res.error) {
+            return { ok: false, error: failFromRpc('getMyCoopWithdrawalReceipts', res.error, _startedAtMs, res.status).error };
+          }
+          const rows = Array.isArray(res.data) ? res.data : [];
+          const out: CoopDividendBridgeReceipt[] = [];
+          for (const raw of rows) {
+            if (!raw || typeof raw !== 'object') continue;
+            const rec = raw as Record<string, unknown>;
+            const idNum = typeof rec.id === 'number' ? rec.id : Number(rec.id);
+            const txId = typeof rec.tx_id === 'string' ? rec.tx_id.trim() : '';
+            const amtRaw =
+              typeof rec.amount === 'string'
+                ? rec.amount.trim()
+                : typeof rec.amount === 'number' && Number.isFinite(rec.amount)
+                  ? rec.amount.toFixed(2)
+                  : '';
+            const txJoin = Array.isArray(rec.financial_transactions)
+              ? (rec.financial_transactions[0] as Record<string, unknown> | undefined)
+              : (rec.financial_transactions as Record<string, unknown> | undefined);
+            if (
+              !Number.isSafeInteger(idNum) ||
+              idNum <= 0 ||
+              !txId ||
+              !/^\d+(\.\d{1,2})?$/.test(amtRaw) ||
+              !/[1-9]/.test(amtRaw) ||
+              txJoin?.category !== 'coop_to_solo_withdrawal'
+            ) {
+              continue;
+            }
+            const [wholePart, fracPart = ''] = amtRaw.split('.');
+            const canonicalAmt = `${wholePart}.${fracPart.padEnd(2, '0')}`;
+            out.push({
+              entryId: idNum,
+              txId,
+              amount: canonicalAmt,
+              category: 'coop_to_solo_withdrawal',
+              companyId: typeof txJoin?.company_id === 'string' ? txJoin.company_id : null,
+              createdAt: typeof rec.created_at === 'string' ? rec.created_at : '',
+            });
+          }
+          out.sort((a, b) => a.entryId - b.entryId);
+          return { ok: true, data: out };
+        } catch (err) {
+          return failFromRpc('getMyCoopWithdrawalReceipts', err, _startedAtMs);
+        }
+      });
+    },
+
+    getCompanyCapitalBridgeStatus(companyId) {
+      return withReadRetry(async () => {
+        const _startedAtMs = Date.now();
+        try {
+          const res = await withTimeout(
+            client.rpc('rpc_get_company_capital_bridge_status', {
+              p_company_id: companyId,
+            }),
+          );
+          if (res.error) {
+            return { ok: false, error: failFromRpc('getCompanyCapitalBridgeStatus', res.error, _startedAtMs, res.status).error };
+          }
+          const raw = res.data as Record<string, unknown> | null;
+          if (
+            !raw ||
+            typeof raw.company_id !== 'string' ||
+            typeof raw.daily_cap !== 'string' ||
+            typeof raw.remaining_today !== 'string'
+          ) {
+            return { ok: false, error: { code: 'invalid_response', retryable: false } };
+          }
+          return {
+            ok: true,
+            data: {
+              companyId: raw.company_id,
+              sectorId: raw.sector_id as CooperativeSectorId,
+              companyStatus: raw.company_status as CompanyCapitalBridgeStatus['companyStatus'],
+              enabled: raw.enabled === true,
+              scaleTier: typeof raw.scale_tier === 'number' ? raw.scale_tier : 1,
+              companyLevel: typeof raw.company_level === 'number' ? raw.company_level : 1,
+              expansionTier: typeof raw.expansion_tier === 'number' ? raw.expansion_tier : 1,
+              partnerLevel: typeof raw.partner_level === 'number' ? raw.partner_level : 1,
+              companyMult: typeof raw.company_mult === 'string' ? raw.company_mult : '1.0000',
+              partnerMult: typeof raw.partner_mult === 'string' ? raw.partner_mult : '1.0000',
+              baseDailyCap: typeof raw.base_daily_cap === 'string' ? raw.base_daily_cap : '1500.00',
+              hardDailyCap: typeof raw.hard_daily_cap === 'string' ? raw.hard_daily_cap : '4500.00',
+              dailyCap: raw.daily_cap,
+              usedToday: typeof raw.used_today === 'string' ? raw.used_today : '0.00',
+              remainingToday: raw.remaining_today,
+              minContribution: typeof raw.min_contribution === 'string' ? raw.min_contribution : '1.00',
+              minWithdrawal: typeof raw.min_withdrawal === 'string' ? raw.min_withdrawal : '0.01',
+              walletBalance: typeof raw.wallet_balance === 'string' ? raw.wallet_balance : '0.00',
+              utcDay: typeof raw.utc_day === 'string' ? raw.utc_day : '',
+              resetsAt: typeof raw.resets_at === 'string' ? raw.resets_at : '',
+            },
+          };
+        } catch (err) {
+          return failFromRpc('getCompanyCapitalBridgeStatus', err, _startedAtMs);
+        }
+      });
+    },
+
+    async contributeSoloCapital(companyId, amount, operationId) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_contribute_solo_capital', {
+            p_company_id: companyId,
+            p_amount: amount,
+            p_operation_id: operationId,
+          }),
+        );
+        if (res.error) {
+          return { ok: false, error: failFromRpc('contributeSoloCapital', res.error, _startedAtMs, res.status, operationId).error };
+        }
+        const raw = res.data as Record<string, unknown> | null;
+        if (
+          !raw ||
+          typeof raw.company_id !== 'string' ||
+          typeof raw.amount !== 'string' ||
+          typeof raw.operating_balance !== 'string'
+        ) {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            txId: typeof raw.tx_id === 'string' ? raw.tx_id : null,
+            companyId: raw.company_id,
+            amount: raw.amount,
+            operatingBalance: raw.operating_balance,
+            scaleTier: typeof raw.scale_tier === 'number' ? raw.scale_tier : 1,
+            companyLevel: typeof raw.company_level === 'number' ? raw.company_level : 1,
+            expansionTier: typeof raw.expansion_tier === 'number' ? raw.expansion_tier : 1,
+            partnerLevel: typeof raw.partner_level === 'number' ? raw.partner_level : 1,
+            dailyCap: typeof raw.daily_cap === 'string' ? raw.daily_cap : '1500.00',
+            usedToday: typeof raw.used_today === 'string' ? raw.used_today : '0.00',
+            remainingToday: typeof raw.remaining_today === 'string' ? raw.remaining_today : '0.00',
+            utcDay: typeof raw.utc_day === 'string' ? raw.utc_day : '',
+          },
+        };
+      } catch (err) {
+        return failFromRpc('contributeSoloCapital', err, _startedAtMs, undefined, operationId);
+      }
+    },
+
+    async withdrawCoopToSolo(amount, operationId) {
+      const _startedAtMs = Date.now();
+      try {
+        const res = await withTimeout(
+          client.rpc('rpc_withdraw_coop_to_solo', {
+            p_amount: amount,
+            p_operation_id: operationId,
+          }),
+        );
+        if (res.error) {
+          return { ok: false, error: failFromRpc('withdrawCoopToSolo', res.error, _startedAtMs, res.status, operationId).error };
+        }
+        const raw = res.data as Record<string, unknown> | null;
+        const entryIdNum = typeof raw?.entry_id === 'number' ? raw.entry_id : Number(raw?.entry_id);
+        if (
+          !raw ||
+          !Number.isSafeInteger(entryIdNum) ||
+          entryIdNum <= 0 ||
+          typeof raw.tx_id !== 'string' ||
+          typeof raw.amount !== 'string' ||
+          typeof raw.wallet_balance !== 'string'
+        ) {
+          return { ok: false, error: { code: 'invalid_response', retryable: false } };
+        }
+        return {
+          ok: true,
+          data: {
+            entryId: entryIdNum,
+            txId: raw.tx_id,
+            amount: raw.amount,
+            walletBalance: raw.wallet_balance,
+            category: 'coop_to_solo_withdrawal',
+            createdAt: typeof raw.created_at === 'string' ? raw.created_at : '',
+          },
+        };
+      } catch (err) {
+        return failFromRpc('withdrawCoopToSolo', err, _startedAtMs, undefined, operationId);
       }
     },
 

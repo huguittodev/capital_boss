@@ -950,7 +950,8 @@ export type TransactionType =
   | 'daily_contract_reward'
   | 'daily_streak_reward'
   | 'daily_reward'
-  | 'coop_dividend_bridge';
+  | 'coop_dividend_bridge'
+  | 'coop_solo_contribution';
 
 export interface NewsFeedItem {
   readonly id: string;
@@ -1007,7 +1008,10 @@ export interface TransactionRecord {
   readonly createdAtMs: TimestampMs;
 }
 
-export type CoopDividendBridgeCategory = 'auto_dividend_payout' | 'dividend_distribution';
+export type CoopDividendBridgeCategory =
+  | 'auto_dividend_payout'
+  | 'dividend_distribution'
+  | 'coop_to_solo_withdrawal';
 
 export interface CoopDividendBridgeReceipt {
   readonly entryId: number;
@@ -1021,6 +1025,7 @@ export interface CoopDividendBridgeReceipt {
 export interface CoopDividendBridgeState {
   readonly watermarksByUserId: Readonly<Record<string, number>>;
   readonly totalBridgedToSolo: MoneyString;
+  readonly totalContributedToCoop?: MoneyString;
   readonly recentTxIds: readonly string[];
 }
 

@@ -78,9 +78,13 @@ const QUICK_MESSAGES: readonly StructuredMessageCode[] = [
 
 export function CoopCompanyDashboard({
   isOffline,
+  soloBalance,
+  onApplySoloContribution,
   onBack,
 }: {
   isOffline: boolean;
+  soloBalance?: string;
+  onApplySoloContribution?: (operationId: string, amount: string) => boolean;
   onBack: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -107,6 +111,7 @@ export function CoopCompanyDashboard({
   const lastCreatedCode = useMultiplayerStore((s) => s.lastCreatedInviteCode);
   const loadBusinessOverview = useMultiplayerStore((s) => s.loadBusinessOverview);
   const loadCompanyContracts = useMultiplayerStore((s) => s.loadCompanyContracts);
+  const loadCapitalBridgeStatus = useMultiplayerStore((s) => s.loadCapitalBridgeStatus);
   const refreshActiveBusiness = useMultiplayerStore((s) => s.refreshActiveBusiness);
   const assignCompanyDesks = useMultiplayerStore((s) => s.assignCompanyDesks);
   const createInviteCode = useMultiplayerStore((s) => s.createInviteCode);
@@ -123,8 +128,9 @@ export function CoopCompanyDashboard({
     void loadBusinessOverview(companyId);
     if (companyStatus === 'active' || companyStatus === 'expanding') {
       void loadCompanyContracts(companyId);
+      void loadCapitalBridgeStatus(companyId);
     }
-  }, [companyId, companyStatus, isOffline, loadBusinessOverview, loadCompanyContracts]);
+  }, [companyId, companyStatus, isOffline, loadBusinessOverview, loadCompanyContracts, loadCapitalBridgeStatus]);
 
   const isOpEffect = companyStatus === 'active' || companyStatus === 'expanding';
   useEffect(() => {
@@ -479,6 +485,8 @@ export function CoopCompanyDashboard({
               liveOperatingBalance={liveCash}
               liveDistributableEarnings={liveDist}
               nextAutoPayoutInMs={liveProjection?.nextAutoPayoutInMs}
+              soloBalance={soloBalance}
+              onApplySoloContribution={onApplySoloContribution}
               isOffline={isOffline}
             />
           ) : (

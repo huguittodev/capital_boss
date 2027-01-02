@@ -12,7 +12,7 @@ import {
   Scale,
 } from '@/components/icons';
 import { ProgressBar } from '@/components/ui';
-import { toDecimal } from '@/engine/money';
+import { gteMoney, toDecimal, toMoneyString } from '@/engine/money';
 import {
   computeDividendPreview,
   formatCountdownCompact,
@@ -21,7 +21,10 @@ import type {
   CompanyBusinessOverview,
   CompanyDashboard,
 } from '@/services/multiplayer/contracts/types';
-import { formatOwnershipPercent } from '@/services/multiplayer/contracts/validation';
+import {
+  createOperationId,
+  formatOwnershipPercent,
+} from '@/services/multiplayer/contracts/validation';
 import { useMultiplayerStore } from '@/stores/useMultiplayerStore';
 import {
   borderWidths,
@@ -45,6 +48,8 @@ export function CoopFinanceGovernancePanel({
   liveOperatingBalance,
   liveDistributableEarnings,
   nextAutoPayoutInMs,
+  soloBalance,
+  onApplySoloContribution,
   isOffline,
 }: {
   dashboard: CompanyDashboard;
@@ -52,17 +57,26 @@ export function CoopFinanceGovernancePanel({
   liveOperatingBalance?: string;
   liveDistributableEarnings?: string;
   nextAutoPayoutInMs?: number | null;
+  soloBalance?: string;
+  onApplySoloContribution?: (operationId: string, amount: string) => boolean;
   isOffline: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language.startsWith('es') ? 'es' : 'en';
   const [selectedPct, setSelectedPct] = useState<25 | 50 | 100>(50);
+  const [contribPreset, setContribPreset] = useState<25 | 50 | 100>(50);
+  const [contribNotice, setContribNotice] = useState<string | null>(null);
+  const [contribError, setContribError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [showManagement, setShowManagement] = useState(false);
 
   const isBusy = useMultiplayerStore((s) => s.isBusy);
   const myUserId = useMultiplayerStore((s) => s.session.userId);
+  const capitalStatus = useMultiplayerStore(
+    (s) => s.capitalBridgeStatusByCompanyId[dashboard.company.id] ?? null,
+  );
+  const contributeSoloCapital = useMultiplayerStore((s) => s.contributeSoloCapital);
   const createProposal = useMultiplayerStore((s) => s.createProposal);
   const voteProposal = useMultiplayerStore((s) => s.voteProposal);
   const executeProposal = useMultiplayerStore((s) => s.executeProposal);
@@ -142,6 +156,166 @@ export function CoopFinanceGovernancePanel({
         </View>
         <Text style={coopStyles.metaText}>{t('multiplayer.finance.starterCapitalProtected')}</Text>
       </View>
+
+      {/* Scaled Solo -> Co-op Daily Partner Contribution Card (Phase 2.5A) */}
+      {capitalStatus ? (() => {
+        const capDec = toDecimal(capitalStatus.dailyCap);
+        const usedDec = toDecimal(capitalStatus.usedToday);
+        const remDec = toDecimal(capitalStatus.remainingToday);
+        const minDec = toDecimal(capitalStatus.minContribution);
+        const soloDec = toDecimal(soloBalance ?? '0.00');
+        const maxInvestDec = remDec.lt(soloDec) ? remDec : soloDec;
+        const selectedRaw = maxInvestDec.mul(contribPreset).div(100);
+        const investAmountStr = toMoneyString(selectedRaw);
+        const investDec = toDecimal(investAmountStr);
+        const progressRatio = capDec.gt(0)
+          ? Math.max(0, Math.min(1, usedDec.div(capDec).toNumber()))
+          : 0;
+        const canInvest =
+          capitalStatus.enabled &&
+          !isOffline &&
+          !isBusy &&
+          remDec.gte(minDec) &&
+          soloDec.gte(minDec) &&
+          investDec.gte(minDec) &&
+          gteMoney(soloBalance ?? '0.00', investAmountStr);
+
+        const handleInvest = async () => {
+          if (!canInvest) return;
+          setPendingAction('solo_contrib');
+          setContribNotice(null);
+          setContribError(null);
+          const opId = createOperationId();
+          try {
+            const res = await contributeSoloCapital(
+              dashboard.company.id,
+              investAmountStr,
+              opId,
+            );
+            if (!res.ok) {
+              setContribError(
+                t(`multiplayer.errors.${useMultiplayerStore.getState().error?.code ?? 'unexpected'}`, {
+                  defaultValue: t('multiplayer.errors.unexpected'),
+                }),
+              );
+              return;
+            }
+            const appliedAmt = res.amount ?? investAmountStr;
+            if (onApplySoloContribution) {
+              onApplySoloContribution(opId, appliedAmt);
+            }
+            setContribNotice(
+              t('multiplayer.finance.soloContribSuccess', {
+                amount: formatMoney(appliedAmt, locale, { compact: false }),
+              }),
+            );
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+          } finally {
+            setPendingAction(null);
+          }
+        };
+
+        return (
+          <View style={coopStyles.card} testID="coop-solo-contrib-card">
+            <View style={coopStyles.rowBetween}>
+              <Text style={[coopStyles.sectionTitle, { flex: 1, minWidth: 0 }]} numberOfLines={2}>
+                {t('multiplayer.finance.soloContribTitle')}
+              </Text>
+              <Text style={styles.tierPill} numberOfLines={1}>
+                {t('multiplayer.finance.soloContribTierBadge', {
+                  tier: capitalStatus.scaleTier,
+                  companyLvl: capitalStatus.companyLevel,
+                  partnerLvl: capitalStatus.partnerLevel,
+                })}
+              </Text>
+            </View>
+            <Text style={coopStyles.metaText}>
+              {t('multiplayer.finance.soloContribSubtitle')}
+            </Text>
+            <Text style={coopStyles.metaText}>
+              {t('multiplayer.finance.soloContribMultipliers', {
+                companyMult: Number(capitalStatus.companyMult).toFixed(2),
+                partnerMult: Number(capitalStatus.partnerMult).toFixed(2),
+              })}
+            </Text>
+
+            <View style={{ gap: 4 }}>
+              <View style={coopStyles.rowBetween}>
+                <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
+                  {t('multiplayer.finance.soloContribProgress', {
+                    used: formatMoney(capitalStatus.usedToday, locale, { compact: true }),
+                    cap: formatMoney(capitalStatus.dailyCap, locale, { compact: true }),
+                  })}
+                </Text>
+                <Text style={styles.remainingVal} numberOfLines={1}>
+                  {t('multiplayer.finance.soloContribRemaining', {
+                    amount: formatMoney(capitalStatus.remainingToday, locale, { compact: true }),
+                  })}
+                </Text>
+              </View>
+              <ProgressBar ratio={progressRatio} tone="primary" />
+            </View>
+
+            {soloBalance !== undefined ? (
+              <Text style={coopStyles.metaText}>
+                {t('multiplayer.finance.soloContribSoloBalance', {
+                  amount: formatMoney(soloBalance, locale, { compact: false }),
+                })}
+              </Text>
+            ) : null}
+
+            <View style={styles.presetRow}>
+              {([25, 50, 100] as const).map((pct) => {
+                const selected = contribPreset === pct;
+                return (
+                  <Pressable
+                    key={pct}
+                    testID={`coop-contrib-pct-${pct}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => setContribPreset(pct)}
+                    style={[styles.presetBtn, selected && styles.presetBtnActive]}
+                  >
+                    <Text style={[styles.presetPct, selected && styles.presetPctActive]}>
+                      {pct === 100 ? t('multiplayer.finance.soloContribPresetMax') : `${pct}%`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {!capitalStatus.enabled ? (
+              <Text style={coopStyles.metaText}>{t('multiplayer.finance.soloContribDisabled')}</Text>
+            ) : remDec.lt(minDec) ? (
+              <Text style={coopStyles.metaText}>{t('multiplayer.finance.soloContribCapReached')}</Text>
+            ) : soloDec.lt(minDec) ? (
+              <Text style={coopStyles.metaText}>{t('multiplayer.finance.soloContribInsufficientSolo')}</Text>
+            ) : null}
+
+            {contribError ? <Text style={coopStyles.errorText}>{contribError}</Text> : null}
+            {contribNotice ? <Text style={coopStyles.successText}>{contribNotice}</Text> : null}
+
+            <Pressable
+              testID="coop-solo-contrib-submit"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canInvest }}
+              disabled={!canInvest}
+              onPress={() => void handleInvest()}
+              style={[coopStyles.primaryButton, !canInvest && coopStyles.disabled]}
+            >
+              {pendingAction === 'solo_contrib' ? (
+                <ActivityIndicator size="small" color={colors.textOnPrimary} />
+              ) : (
+                <Text style={coopStyles.primaryButtonText} numberOfLines={1}>
+                  {t('multiplayer.finance.soloContribCta', {
+                    amount: formatMoney(investAmountStr, locale, { compact: false }),
+                  })}
+                </Text>
+              )}
+            </Pressable>
+          </View>
+        );
+      })() : null}
 
       {/* Equal-Width Automatic Payout Policy Card */}
       <View style={coopStyles.card}>
@@ -540,6 +714,25 @@ const styles = StyleSheet.create({
     color: colors.successAccent,
     fontFamily: fontFamilies.bold,
     ...financialStyles.tabularValue,
+  },
+  remainingVal: {
+    ...typography.caption,
+    color: colors.successAccent,
+    fontFamily: fontFamilies.bold,
+    ...financialStyles.tabularValue,
+    flexShrink: 0,
+  },
+  tierPill: {
+    ...typography.micro,
+    color: colors.primaryAccent,
+    backgroundColor: colors.primarySoft,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.primaryBorder,
+    borderRadius: radii.sm,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 3,
+    overflow: 'hidden',
+    flexShrink: 0,
   },
   meLabel: {
     color: colors.textPrimary,
