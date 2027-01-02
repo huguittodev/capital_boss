@@ -95,7 +95,6 @@ export function MultiplayerFoundationView() {
   const snapshotReceivedAtMsByCompanyId = useMultiplayerStore((s) => s.snapshotReceivedAtMsByCompanyId);
   const starterOrder = useMultiplayerStore((s) => s.starterOrder);
   const lastSyncCredited = useMultiplayerStore((s) => s.lastSyncCredited);
-  const lastReceiptAmount = useMultiplayerStore((s) => s.lastReceiptAmount);
   const nextPortfolioAutoPayoutAt = useMultiplayerStore((s) => s.nextPortfolioAutoPayoutAt);
   const myInvitations = useMultiplayerStore((s) => s.myInvitations);
   const social = useMultiplayerStore((s) => s.social);
@@ -151,6 +150,14 @@ export function MultiplayerFoundationView() {
   const hasCreditedSinceVisit = toDecimal(lastSyncCredited).gt(0);
   const nextPayoutIso = nextPortfolioAutoPayoutAt ?? portfolio.nextAutoPayoutAt;
   const nextPayoutInMs = nextPayoutIso ? Math.max(0, Date.parse(nextPayoutIso) - tickNowMs) : null;
+
+  useEffect(() => {
+    if (!withdrawNotice) return;
+    const timer = setTimeout(() => {
+      setWithdrawNotice(null);
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [withdrawNotice]);
 
   useEffect(() => {
     if (!isForeground || isDisconnected) return;
@@ -630,93 +637,97 @@ export function MultiplayerFoundationView() {
                 amount: formatMoney(lastSyncCredited, locale, { compact: false }),
               })}
             </Text>
-          ) : toDecimal(lastReceiptAmount).gt(0) ? (
-            <Text style={styles.heroMetaItem} numberOfLines={1}>
-              {t('multiplayer.portfolio.lastReceiptMeta', {
-                amount: formatMoney(lastReceiptAmount, locale, { compact: false }),
-              })}
-            </Text>
           ) : null}
-        </View>
 
-        {/* Hybrid Wallet 1:1 Co-op -> Solo Withdrawal Strip */}
-        {(() => {
-          const walletDec = toDecimal(portfolio.personalWalletBalance);
-          const canWithdraw = walletDec.gte('0.01') && !isDisconnected && !isBusy;
-          const handleWithdraw = async (mode: 'half' | 'all') => {
-            if (!canWithdraw) return;
-            const rawAmt = mode === 'half' ? walletDec.div(2) : walletDec;
-            const amtStr = toMoneyString(rawAmt);
-            if (!toDecimal(amtStr).gte('0.01')) return;
-            setWithdrawingKey(mode);
-            setWithdrawNotice(null);
-            try {
-              const ok = await withdrawCoopToSolo(amtStr);
-              if (ok) {
-                setWithdrawNotice(
-                  t('multiplayer.portfolio.withdrawSuccess', {
-                    amount: formatMoney(amtStr, locale, { compact: false }),
-                  }),
-                );
+          {/* Hybrid Wallet 1:1 Co-op -> Solo Withdrawal Inset Box */}
+          {(() => {
+            const walletDec = toDecimal(portfolio.personalWalletBalance);
+            const canWithdraw = walletDec.gte('0.01') && !isDisconnected && !isBusy;
+            const handleWithdraw = async (mode: 'half' | 'all') => {
+              if (!canWithdraw) return;
+              const rawAmt = mode === 'half' ? walletDec.div(2) : walletDec;
+              const amtStr = toMoneyString(rawAmt);
+              if (!toDecimal(amtStr).gte('0.01')) return;
+              setWithdrawingKey(mode);
+              setWithdrawNotice(null);
+              try {
+                const ok = await withdrawCoopToSolo(amtStr);
+                if (ok) {
+                  setWithdrawNotice(
+                    t('multiplayer.portfolio.withdrawSuccess', {
+                      amount: formatMoney(amtStr, locale, { compact: false }),
+                    }),
+                  );
+                }
+              } finally {
+                setWithdrawingKey(null);
               }
-            } finally {
-              setWithdrawingKey(null);
-            }
-          };
-          return (
-            <View style={styles.withdrawStrip}>
-              <Text style={styles.withdrawLabel} numberOfLines={1}>
-                {t('multiplayer.portfolio.withdrawToSoloTitle')}
-              </Text>
-              <View style={styles.withdrawBtns}>
-                <Pressable
-                  testID="coop-withdraw-half-btn"
-                  accessibilityRole="button"
-                  disabled={!canWithdraw || withdrawingKey !== null}
-                  onPress={() => void handleWithdraw('half')}
-                  style={({ pressed }) => [
-                    styles.withdrawPill,
-                    (!canWithdraw || withdrawingKey !== null) && coopStyles.disabled,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  {withdrawingKey === 'half' ? (
-                    <ActivityIndicator size="small" color={colors.successAccent} />
-                  ) : (
-                    <Text style={styles.withdrawPillText} numberOfLines={1}>
-                      {t('multiplayer.portfolio.withdraw50Cta')}
+            };
+            return (
+              <>
+                <View style={styles.withdrawBox}>
+                  <View style={styles.withdrawLeft}>
+                    <Wallet
+                      size={14}
+                      color={canWithdraw ? colors.successAccent : colors.textMuted}
+                    />
+                    <Text style={styles.withdrawLabel} numberOfLines={1}>
+                      {t('multiplayer.portfolio.withdrawToSoloTitle')}
                     </Text>
-                  )}
-                </Pressable>
-                <Pressable
-                  testID="coop-withdraw-all-btn"
-                  accessibilityRole="button"
-                  disabled={!canWithdraw || withdrawingKey !== null}
-                  onPress={() => void handleWithdraw('all')}
-                  style={({ pressed }) => [
-                    styles.withdrawPill,
-                    styles.withdrawPillPrimary,
-                    (!canWithdraw || withdrawingKey !== null) && coopStyles.disabled,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  {withdrawingKey === 'all' ? (
-                    <ActivityIndicator size="small" color={colors.successAccent} />
-                  ) : (
-                    <Text style={[styles.withdrawPillText, styles.withdrawPillTextPrimary]} numberOfLines={1}>
-                      {t('multiplayer.portfolio.withdrawAllCta')}
+                  </View>
+                  <View style={styles.withdrawBtns}>
+                    <Pressable
+                      testID="coop-withdraw-half-btn"
+                      accessibilityRole="button"
+                      disabled={!canWithdraw || withdrawingKey !== null}
+                      onPress={() => void handleWithdraw('half')}
+                      style={({ pressed }) => [
+                        styles.withdrawPill,
+                        (!canWithdraw || withdrawingKey !== null) && coopStyles.disabled,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      {withdrawingKey === 'half' ? (
+                        <ActivityIndicator size="small" color={colors.successAccent} />
+                      ) : (
+                        <Text style={styles.withdrawPillText} numberOfLines={1}>
+                          {t('multiplayer.portfolio.withdraw50Cta')}
+                        </Text>
+                      )}
+                    </Pressable>
+                    <Pressable
+                      testID="coop-withdraw-all-btn"
+                      accessibilityRole="button"
+                      disabled={!canWithdraw || withdrawingKey !== null}
+                      onPress={() => void handleWithdraw('all')}
+                      style={({ pressed }) => [
+                        styles.withdrawPill,
+                        styles.withdrawPillPrimary,
+                        (!canWithdraw || withdrawingKey !== null) && coopStyles.disabled,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      {withdrawingKey === 'all' ? (
+                        <ActivityIndicator size="small" color={colors.successAccent} />
+                      ) : (
+                        <Text style={[styles.withdrawPillText, styles.withdrawPillTextPrimary]} numberOfLines={1}>
+                          {t('multiplayer.portfolio.withdrawAllCta')}
+                        </Text>
+                      )}
+                    </Pressable>
+                  </View>
+                </View>
+                {withdrawNotice ? (
+                  <View style={styles.withdrawNoticePill}>
+                    <Text style={styles.withdrawNoticeText} numberOfLines={2}>
+                      {withdrawNotice}
                     </Text>
-                  )}
-                </Pressable>
-              </View>
-            </View>
-          );
-        })()}
-        {withdrawNotice ? (
-          <Text style={styles.withdrawNoticeText} numberOfLines={2}>
-            {withdrawNotice}
-          </Text>
-        ) : null}
+                  </View>
+                ) : null}
+              </>
+            );
+          })()}
+        </View>
 
         {/* Bottom strip — 2 clean rows so handle, env badge, actions, and payout link never collide on 320/360/412 dp */}
         <View style={styles.heroBottomBar}>
@@ -1047,16 +1058,6 @@ export function MultiplayerFoundationView() {
         </View>
       )}
 
-      {/* Compact Personal Wallet Explanation Footer */}
-      <View style={styles.walletNoteRow}>
-        <Wallet size={13} color={colors.primaryAccent} />
-        <Text style={styles.walletNoteText}>
-          {t('multiplayer.portfolio.walletSeparationNote', {
-            wallet: formatMoney(portfolio.personalWalletBalance, locale, { compact: false }),
-          })}
-        </Text>
-      </View>
-
       {/* Partners & Company Invitations Bottom Sheet (keeps social secondary) */}
       <BottomSheet
         visible={partnersSheetVisible}
@@ -1310,20 +1311,31 @@ const styles = StyleSheet.create({
     ...typography.micro,
     color: colors.textSecondary,
   },
-  withdrawStrip: {
+  withdrawBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
-    paddingTop: spacing.xs,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.borderSubtle,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.borderSubtle,
+  },
+  withdrawLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+    minWidth: 0,
   },
   withdrawLabel: {
     ...typography.caption,
     color: colors.textSecondary,
-    flex: 1,
-    minWidth: 0,
+    fontFamily: fontFamilies.medium,
+    flexShrink: 1,
   },
   withdrawBtns: {
     flexDirection: 'row',
@@ -1332,8 +1344,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   withdrawPill: {
-    minWidth: 48,
-    minHeight: 32,
+    minWidth: 52,
+    minHeight: 34,
     paddingHorizontal: spacing.sm,
     borderRadius: radii.sm,
     backgroundColor: colors.surface,
@@ -1354,9 +1366,20 @@ const styles = StyleSheet.create({
   withdrawPillTextPrimary: {
     color: colors.successAccent,
   },
+  withdrawNoticePill: {
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radii.sm,
+    backgroundColor: colors.successSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
+  },
   withdrawNoticeText: {
     ...typography.caption,
     color: colors.successAccent,
+    fontFamily: fontFamilies.medium,
+    textAlign: 'center',
   },
   actionRow: {
     flexDirection: 'row',
@@ -1625,18 +1648,6 @@ const styles = StyleSheet.create({
   },
   dangerText: {
     color: colors.dangerAccent,
-  },
-  walletNoteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.xs,
-    paddingVertical: spacing.xs,
-  },
-  walletNoteText: {
-    ...typography.caption,
-    color: colors.textMuted,
-    flex: 1,
   },
   sheetCloseBtn: {
     width: 36,

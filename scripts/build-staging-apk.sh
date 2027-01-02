@@ -146,6 +146,8 @@ if [ -n "$SECRET_FOR_LEAK_CHECK" ]; then
 fi
 CLEARTEXT_ATTR="$(grep -c "networkSecurityConfig" "$BUILD_LOG_DIR/aapt2-manifest-${ABI_LABEL}.txt" || true)"
 CRED_MOD_PRESENT="$(unzip -p "$APK_DST" assets/index.android.bundle | grep -aoF "CapitalBossGoogleAuth" | wc -l || true)"
+FEEDBACK_URL_CFG="$(grep -E '^EXPO_PUBLIC_FEEDBACK_FORM_ACTION_URL=' "$REPO_ROOT/.env" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '\r' | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//" || true)"
+FEEDBACK_FORM_EMBEDDED="$(unzip -p "$APK_DST" assets/index.android.bundle | grep -aoF "forms/d/e/" | wc -l || true)"
 
 echo "BUNDLE_WEB_CLIENT_ID_EMBEDDED=$CID_MATCHES"
 echo "BUNDLE_STAGING_URL_EMBEDDED=$URL_MATCHES"
@@ -153,12 +155,16 @@ echo "BUNDLE_LOCAL_IP_LEAKED=$LOCAL_IP_LEAK"
 echo "BUNDLE_GOOGLE_SECRET_LEAKED=$SECRET_LEAK"
 echo "MANIFEST_DEV_CLEARTEXT_XML_COUNT=$CLEARTEXT_ATTR"
 echo "CREDENTIAL_MANAGER_MODULE_REFS=$CRED_MOD_PRESENT"
+echo "BUNDLE_FEEDBACK_FORM_EMBEDDED=$FEEDBACK_FORM_EMBEDDED"
 
 [ "$CID_MATCHES" -ge 1 ] || { echo "FAIL: Google Web Client ID missing"; exit 1; }
 [ "$URL_MATCHES" -ge 1 ] || { echo "FAIL: Staging URL missing"; exit 1; }
 [ "$LOCAL_IP_LEAK" -eq 0 ] || { echo "FAIL: Local IP leaked into staging bundle!"; exit 1; }
 [ "$SECRET_LEAK" -eq 0 ] || { echo "CRITICAL: Google OAuth secret leaked into staging APK!"; exit 1; }
 [ "$CLEARTEXT_ATTR" -eq 0 ] || { echo "FAIL: Dev cleartext networkSecurityConfig leaked into staging manifest!"; exit 1; }
+if [ -n "$FEEDBACK_URL_CFG" ]; then
+  [ "$FEEDBACK_FORM_EMBEDDED" -ge 1 ] || { echo "FAIL: Feedback Google Form endpoint missing from compiled bundle!"; exit 1; }
+fi
 
 echo "=== STAGING BUILD COMPLETE ==="
 echo "DURATION_SEC=$DURATION"

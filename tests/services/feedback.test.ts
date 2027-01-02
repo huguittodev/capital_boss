@@ -56,6 +56,46 @@ describe('Feedback config, trigger eligibility, and Google Forms service', () =>
         metaEntryKey: 'entry.333333',
       });
     });
+
+    it('uses literal process.env.EXPO_PUBLIC_FEEDBACK_* accesses for Expo/Metro release inlining', () => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const fs = require('fs') as { readFileSync: (p: string, enc: string) => string };
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const path = require('path') as { resolve: (...s: string[]) => string };
+      const src = fs.readFileSync(path.resolve(process.cwd(), 'src/config/feedback.ts'), 'utf8');
+
+      expect(src).toContain('process.env.EXPO_PUBLIC_FEEDBACK_FORM_ACTION_URL');
+      expect(src).toContain('process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_RATING');
+      expect(src).toContain('process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_MESSAGE');
+      expect(src).toContain('process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_META');
+
+      const prevUrl = process.env.EXPO_PUBLIC_FEEDBACK_FORM_ACTION_URL;
+      const prevRating = process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_RATING;
+      const prevMsg = process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_MESSAGE;
+      const prevMeta = process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_META;
+      try {
+        process.env.EXPO_PUBLIC_FEEDBACK_FORM_ACTION_URL =
+          'https://docs.google.com/forms/d/e/1FAIpQLRuntime/formResponse';
+        process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_RATING = 'entry.9001';
+        process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_MESSAGE = 'entry.9002';
+        process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_META = 'entry.9003';
+        expect(resolveFeedbackEndpoint()).toEqual({
+          actionUrl: 'https://docs.google.com/forms/d/e/1FAIpQLRuntime/formResponse',
+          ratingEntryKey: 'entry.9001',
+          messageEntryKey: 'entry.9002',
+          metaEntryKey: 'entry.9003',
+        });
+      } finally {
+        if (prevUrl === undefined) delete process.env.EXPO_PUBLIC_FEEDBACK_FORM_ACTION_URL;
+        else process.env.EXPO_PUBLIC_FEEDBACK_FORM_ACTION_URL = prevUrl;
+        if (prevRating === undefined) delete process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_RATING;
+        else process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_RATING = prevRating;
+        if (prevMsg === undefined) delete process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_MESSAGE;
+        else process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_MESSAGE = prevMsg;
+        if (prevMeta === undefined) delete process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_META;
+        else process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_META = prevMeta;
+      }
+    });
   });
 
   describe('shouldAutoPromptFeedback', () => {

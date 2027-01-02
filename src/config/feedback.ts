@@ -57,8 +57,28 @@ function normalizeEntryKey(raw: string | undefined): string {
   return '';
 }
 
+export interface FeedbackEnvInput {
+  readonly EXPO_PUBLIC_FEEDBACK_FORM_ACTION_URL?: string;
+  readonly EXPO_PUBLIC_FEEDBACK_ENTRY_RATING?: string;
+  readonly EXPO_PUBLIC_FEEDBACK_ENTRY_MESSAGE?: string;
+  readonly EXPO_PUBLIC_FEEDBACK_ENTRY_META?: string;
+}
+
+/**
+ * Reads runtime feedback env vars via literal static `process.env.EXPO_PUBLIC_*`
+ * member accesses so Expo/Metro Babel inlining embeds them into release APKs and AABs.
+ */
+export function readRuntimeFeedbackEnv(): FeedbackEnvInput {
+  return {
+    EXPO_PUBLIC_FEEDBACK_FORM_ACTION_URL: process.env.EXPO_PUBLIC_FEEDBACK_FORM_ACTION_URL,
+    EXPO_PUBLIC_FEEDBACK_ENTRY_RATING: process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_RATING,
+    EXPO_PUBLIC_FEEDBACK_ENTRY_MESSAGE: process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_MESSAGE,
+    EXPO_PUBLIC_FEEDBACK_ENTRY_META: process.env.EXPO_PUBLIC_FEEDBACK_ENTRY_META,
+  };
+}
+
 export function resolveFeedbackEndpoint(
-  env: Readonly<Record<string, string | undefined>> = process.env,
+  env: FeedbackEnvInput = readRuntimeFeedbackEnv(),
 ): GoogleFormsFeedbackEndpoint | null {
   const actionUrl = normalizeGoogleFormsActionUrl(env.EXPO_PUBLIC_FEEDBACK_FORM_ACTION_URL);
   const ratingEntryKey = normalizeEntryKey(env.EXPO_PUBLIC_FEEDBACK_ENTRY_RATING);

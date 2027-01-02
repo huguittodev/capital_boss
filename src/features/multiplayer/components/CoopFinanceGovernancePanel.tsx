@@ -218,9 +218,12 @@ export function CoopFinanceGovernancePanel({
         return (
           <View style={coopStyles.card} testID="coop-solo-contrib-card">
             <View style={coopStyles.rowBetween}>
-              <Text style={[coopStyles.sectionTitle, { flex: 1, minWidth: 0 }]} numberOfLines={2}>
-                {t('multiplayer.finance.soloContribTitle')}
-              </Text>
+              <View style={styles.contribTitleRow}>
+                <Coins size={17} color={colors.primaryAccent} />
+                <Text style={[coopStyles.sectionTitle, { flexShrink: 1 }]} numberOfLines={1}>
+                  {t('multiplayer.finance.soloContribTitle')}
+                </Text>
+              </View>
               <Text style={styles.tierPill} numberOfLines={1}>
                 {t('multiplayer.finance.soloContribTierBadge', {
                   tier: capitalStatus.scaleTier,
@@ -229,40 +232,51 @@ export function CoopFinanceGovernancePanel({
                 })}
               </Text>
             </View>
-            <Text style={coopStyles.metaText}>
-              {t('multiplayer.finance.soloContribSubtitle')}
-            </Text>
-            <Text style={coopStyles.metaText}>
-              {t('multiplayer.finance.soloContribMultipliers', {
-                companyMult: Number(capitalStatus.companyMult).toFixed(2),
-                partnerMult: Number(capitalStatus.partnerMult).toFixed(2),
-              })}
-            </Text>
 
-            <View style={{ gap: 4 }}>
+            <View style={styles.previewBox}>
               <View style={coopStyles.rowBetween}>
                 <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
+                  {t('multiplayer.finance.soloContribLimitLabel')}
+                </Text>
+                <Text style={[coopStyles.value, { flexShrink: 0 }]} numberOfLines={1}>
                   {t('multiplayer.finance.soloContribProgress', {
                     used: formatMoney(capitalStatus.usedToday, locale, { compact: true }),
                     cap: formatMoney(capitalStatus.dailyCap, locale, { compact: true }),
                   })}
                 </Text>
+              </View>
+              <ProgressBar ratio={progressRatio} tone="primary" />
+              <View style={coopStyles.rowBetween}>
+                <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
+                  {t('multiplayer.finance.soloContribRemainingLabel')}
+                </Text>
                 <Text style={styles.remainingVal} numberOfLines={1}>
-                  {t('multiplayer.finance.soloContribRemaining', {
-                    amount: formatMoney(capitalStatus.remainingToday, locale, { compact: true }),
+                  {formatMoney(capitalStatus.remainingToday, locale, { compact: true })}
+                </Text>
+              </View>
+              <View style={styles.divider} />
+              {soloBalance !== undefined ? (
+                <View style={coopStyles.rowBetween}>
+                  <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
+                    {t('multiplayer.finance.soloContribSoloBalanceLabel')}
+                  </Text>
+                  <Text style={[coopStyles.metaText, { flexShrink: 0 }]} numberOfLines={1}>
+                    {formatMoney(soloBalance, locale, { compact: false })}
+                  </Text>
+                </View>
+              ) : null}
+              <View style={coopStyles.rowBetween}>
+                <Text style={[coopStyles.metaText, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
+                  {t('multiplayer.finance.soloContribScalingLabel')}
+                </Text>
+                <Text style={[coopStyles.metaText, { flexShrink: 0 }]} numberOfLines={1}>
+                  {t('multiplayer.finance.soloContribMultipliers', {
+                    companyMult: Number(capitalStatus.companyMult).toFixed(2),
+                    partnerMult: Number(capitalStatus.partnerMult).toFixed(2),
                   })}
                 </Text>
               </View>
-              <ProgressBar ratio={progressRatio} tone="primary" />
             </View>
-
-            {soloBalance !== undefined ? (
-              <Text style={coopStyles.metaText}>
-                {t('multiplayer.finance.soloContribSoloBalance', {
-                  amount: formatMoney(soloBalance, locale, { compact: false }),
-                })}
-              </Text>
-            ) : null}
 
             <View style={styles.presetRow}>
               {([25, 50, 100] as const).map((pct) => {
@@ -284,16 +298,26 @@ export function CoopFinanceGovernancePanel({
               })}
             </View>
 
-            {!capitalStatus.enabled ? (
-              <Text style={coopStyles.metaText}>{t('multiplayer.finance.soloContribDisabled')}</Text>
-            ) : remDec.lt(minDec) ? (
-              <Text style={coopStyles.metaText}>{t('multiplayer.finance.soloContribCapReached')}</Text>
-            ) : soloDec.lt(minDec) ? (
-              <Text style={coopStyles.metaText}>{t('multiplayer.finance.soloContribInsufficientSolo')}</Text>
-            ) : null}
+            <Text style={styles.centeredNote}>
+              {!capitalStatus.enabled
+                ? t('multiplayer.finance.soloContribDisabled')
+                : remDec.lt(minDec)
+                  ? t('multiplayer.finance.soloContribCapReached')
+                  : soloDec.lt(minDec)
+                    ? t('multiplayer.finance.soloContribInsufficientSolo')
+                    : t('multiplayer.finance.soloContribSubtitle')}
+            </Text>
 
-            {contribError ? <Text style={coopStyles.errorText}>{contribError}</Text> : null}
-            {contribNotice ? <Text style={coopStyles.successText}>{contribNotice}</Text> : null}
+            {contribError ? (
+              <View style={styles.contribErrorPill}>
+                <Text style={styles.contribErrorText}>{contribError}</Text>
+              </View>
+            ) : null}
+            {contribNotice ? (
+              <View style={styles.contribSuccessPill}>
+                <Text style={styles.contribSuccessText}>{contribNotice}</Text>
+              </View>
+            ) : null}
 
             <Pressable
               testID="coop-solo-contrib-submit"
@@ -721,6 +745,41 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.bold,
     ...financialStyles.tabularValue,
     flexShrink: 0,
+  },
+  contribTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+    minWidth: 0,
+  },
+  contribSuccessPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 7,
+    borderRadius: radii.sm,
+    backgroundColor: colors.successSubtle,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.successBorder,
+  },
+  contribSuccessText: {
+    ...typography.caption,
+    color: colors.successAccent,
+    fontFamily: fontFamilies.medium,
+    textAlign: 'center',
+  },
+  contribErrorPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 7,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: borderWidths.hairline,
+    borderColor: colors.danger,
+  },
+  contribErrorText: {
+    ...typography.caption,
+    color: colors.danger,
+    fontFamily: fontFamilies.medium,
+    textAlign: 'center',
   },
   tierPill: {
     ...typography.micro,

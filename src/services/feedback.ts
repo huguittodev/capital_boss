@@ -129,7 +129,7 @@ export class GoogleFormsFeedbackService implements FeedbackService {
     readonly fetchImpl?: FetchLike;
     readonly allowLocalDevFallback?: boolean;
   }) {
-    this.getEndpoint = options?.getEndpoint ?? (() => resolveFeedbackEndpoint(process.env));
+    this.getEndpoint = options?.getEndpoint ?? (() => resolveFeedbackEndpoint());
     this.fetchImpl = options?.fetchImpl ?? ((url, init) => fetch(url, init));
     this.allowLocalDevFallback = options?.allowLocalDevFallback ?? Boolean(typeof __DEV__ !== 'undefined' && __DEV__);
   }
